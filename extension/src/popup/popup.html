@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HIS Phẫu thuật &amp; Chẩn đoán</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup-root">
+      <header class="popup-header">
+        <h1 class="popup-title">HIS Phẫu thuật &amp; Chẩn đoán</h1>
+      </header>
+
+      <section class="status-section">
+        <div class="status-row">
+          <span class="status-label">Phiên HIS:</span>
+          <span id="auth-status" class="badge badge-muted">Đang kiểm tra...</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Mã đợt điều trị:</span>
+          <span id="patient-id" class="patient-id">--</span>
+        </div>
+      </section>
+
+      <section class="actions-section">
+        <button id="fetch-btn" type="button" class="btn btn-primary" disabled>
+          Lấy thông tin PT
+        </button>
+        <button id="open-his-btn" type="button" class="btn btn-secondary">
+          Mở trang HIS
+        </button>
+      </section>
+
+      <section id="result-section" class="result-section" hidden></section>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

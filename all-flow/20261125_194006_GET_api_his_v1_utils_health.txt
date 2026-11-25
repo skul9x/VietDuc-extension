@@ -1,0 +1,42 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/utils/health
+TIME: 11/25/2026, 7:40:06 PM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/utils/health' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:a462eba2-acd2-6e6c-6955-9a8c039b337e' \
+  -H \
+  'uri: http://10.212.1.100:2320/quan-ly-noi-tru/danh-sach-nguoi-benh-noi-tru'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": {
+    "appTime": "2026-11-25T19:40:06+07:00",
+    "db1Time": "2026-11-25T19:40:06+07:00",
+    "db2Time": "2026-11-25T19:40:06+07:00",
+    "db2Lag": 0
+  },
+  "message": null,
+  "trace": "VD-HIS-APP-01-201:2329-6b06d7262a0e5be1d39b368030125e39-2026-11-25 19:40:06"
+}

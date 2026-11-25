@@ -1,0 +1,30 @@
+═══════════════════════════════════════════
+REQUEST: POST http://127.0.0.1:2131/api/his/v1/thong-tin-may-tinh/thiet-lap
+TIME: 11/25/2026, 7:40:06 PM
+STATUS: 0 
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  POST \
+  'http://127.0.0.1:2131/api/his/v1/thong-tin-may-tinh/thiet-lap' \
+  -H \
+  'sec-ch-ua-platform: "Linux"' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"' \
+  -H \
+  'content-type: application/json' \
+  -H \
+  'sec-ch-ua-mobile: ?0' \
+  --data-raw \
+  '{"be":"http://10.212.1.100:2301","fe":"http://10.212.1.100:2320"}'
+
+── RESPONSE BODY ─────────────────────────
+
+[Empty response]

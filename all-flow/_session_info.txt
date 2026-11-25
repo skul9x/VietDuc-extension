@@ -1,0 +1,97 @@
+══════════════════════════════════════
+cURL & Response Saver - Session Export
+══════════════════════════════════════
+
+Exported: 11/25/2026, 7:40:43 PM
+Total Requests in Session: 88
+Selected for Export: 87
+Duration: 0m 41s
+
+Files in this archive:
+1. 20261125_194005_GET_manifest.json.txt
+2. 20261125_194005_GET_module_env_locales_vietduc_vi_translation.json.txt
+3. 20261125_194006_GET_locales_vi_translation.json.txt
+4. 20261125_194006_GET_api_his_v1_nv-thiet-lap-ui.txt
+5. 20261125_194006_GET_api_his_v1_utils_health.txt
+6. 20261125_194006_POST_api_his_v1_thong-tin-may-tinh_thiet-lap.txt
+7. 20261125_194006_GET_api_his_v1_utils_health.txt
+8. 20261125_194006_GET_api_his_v1_dm-pham-vi-truy-cap_kiem-tra.txt
+9. 20261125_194006_GET_api_his_v1_dm-benh-vien_tong-hop.txt
+10. 20261125_194006_GET_api_his_v1_dm-thiet-lap_thiet-lap-giao-dien.txt
+11. 20261125_194006_GET_api_his_v1_nv-thiet-lap.txt
+12. 20261125_194007_GET_api_his_v1_dm-khoa_theo-tai-khoan.txt
+13. 20261125_194007_GET_api_his_v1_nv-thong-bao_tong-hop.txt
+14. 20261125_194007_GET_api_his_v1_nv-thiet-lap.txt
+15. 20261125_194007_GET_api_his_v1_dm-dashboard-bi.txt
+16. 20261125_194007_GET_api_his_v1_nv-thong-bao_thong-ke.txt
+17. 20261125_194007_GET_api_external-report-access_list.txt
+18. 20261125_194007_PUT_api_his_v1_data-center.txt
+19. 20261125_194007_GET_api_his_v1_dm-phieu-in_tong-hop.txt
+20. 20261125_194007_GET_api_his_v1_dm-phong_tong-hop.txt
+21. 20261125_194007_GET_api_his_v1_dm-phong_tong-hop.txt
+22. 20261125_194007_PUT_api_his_v1_data-center.txt
+23. 20261125_194007_GET_api_his_v1_files_benh-vien_2025-12-18_logo_e238092.txt
+24. 20261125_194007_PUT_api_his_v1_data-center.txt
+25. 20261125_194007_GET_api_his_v1_dm-phong_tong-hop.txt
+26. 20261125_194007_GET_api_his_v1_kho-thiet-lap-chon-kho_tong-hop.txt
+27. 20261125_194007_GET_api_his_v1_nb-thong-tin-theo-doi.txt
+28. 20261125_194007_GET_api_his_v1_dm-phong_tong-hop.txt
+29. 20261125_194007_GET_api_his_v1_dm-phong_tong-hop.txt
+30. 20261125_194007_GET_api_his_v1_dm-phong_tong-hop.txt
+31. 20261125_194007_PUT_api_his_v1_data-center.txt
+32. 20261125_194007_GET_api_his_v1_dm-phong_tong-hop.txt
+33. 20261125_194007_PUT_api_his_v1_data-center.txt
+34. 20261125_194007_PUT_api_his_v1_data-center.txt
+35. 20261125_194007_GET_api_his_v1_nb-dot-dieu-tri_noi-tru.txt
+36. 20261125_194007_GET_api_his_v1_nb-dot-dieu-tri_trang-thai-ky.txt
+37. 20261125_194012_GET_api_his_v1_dm-pham-vi-truy-cap_kiem-tra.txt
+38. 20261125_194012_GET_api_his_v1_nb-tien-su-di-ung_canh-bao_571534.txt
+39. 20261125_194012_GET_api_his_v1_dm-nhan-vien_tong-hop.txt
+40. 20261125_194012_GET_api_his_v1_nb-chuyen-khoa.txt
+41. 20261125_194012_GET_api_his_v1_nb-dot-dieu-tri_tong-ket-ra-vien_571534.txt
+42. 20261125_194012_GET_api_his_v1_nb-dot-dieu-tri_571534.txt
+43. 20261125_194012_GET_api_his_v1_nb-duyet-bao-hiem_571534.txt
+44. 20261125_194012_GET_api_his_v1_nb-dot-dieu-tri_noi-tru_571534.txt
+45. 20261125_194013_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_571534.txt
+46. 20261125_194013_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_571534.txt
+47. 20261125_194013_GET_api_his_v1_nb-phuc-hoi-cn_trang-thai_571534.txt
+48. 20261125_194013_GET_api_his_v1_dm-nhan-vien_tong-hop.txt
+49. 20261125_194013_GET_api_his_v1_dm-phong_tong-hop.txt
+50. 20261125_194013_GET_api_his_v1_dm-phong_tong-hop.txt
+51. 20261125_194013_GET_api_his_v1_kho-thiet-lap-chon-kho_tong-hop.txt
+52. 20261125_194013_GET_api_his_v1_nb-sang-loc-suy-dd.txt
+53. 20261125_194013_GET_api_his_v1_nb-dv-kho_ton-tai-tra-kho.txt
+54. 20261125_194013_GET_api_his_v1_nb-muon-nb.txt
+55. 20261125_194013_GET_api_his_v1_nb-chuyen-khoa.txt
+56. 20261125_194013_GET_api_his_v1_nb-phieu-thu_tong-hop.txt
+57. 20261125_194013_GET_api_his_v1_nb-phieu-thu_tong-hop.txt
+58. 20261125_194013_GET_api_his_v1_nb-thong-tin-san-phu_571534.txt
+59. 20261125_194013_GET_api_his_v1_nb-chuyen-vien.txt
+60. 20261125_194013_GET_api_his_v1_dm-quay-tiep-don_theo-tai-khoan.txt
+61. 20261125_194013_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_571534.txt
+62. 20261125_194013_GET_api_his_v1_nb-dv-che-pham-mau-chuyen-khoa_cho-tiep.txt
+63. 20261125_194013_GET_api_his_v1_nb-to-dieu-tri_tong-hop.txt
+64. 20261125_194013_GET_api_his_v1_dm-phong_tong-hop.txt
+65. 20261125_194013_GET_api_his_v1_nb-luu-tru-ba_571534.txt
+66. 20261125_194013_GET_api_his_v1_nb-thuoc-lao_tong-hop.txt
+67. 20261125_194013_GET_api_his_v1_nb-dot-dieu-tri_571534.txt
+68. 20261125_194013_GET_api_his_v1_dm-thiet-lap_gia-tri.txt
+69. 20261125_194013_GET_api_his_v1_nb-dot-dieu-tri_tong-tien_571534.txt
+70. 20261125_194013_GET_api_his_v1_nb-to-dieu-tri_tong-hop.txt
+71. 20261125_194013_GET_api_his_v1_nb-dot-dieu-tri_tong-hop_571534.txt
+72. 20261125_194013_GET_api_his_v1_dm-thiet-lap_gia-tri.txt
+73. 20261125_194013_GET_api_his_v1_dm-thiet-lap_gia-tri.txt
+74. 20261125_194013_POST_api_his_v1_nb-lay-so-tiep-don_dong-quay_193.txt
+75. 20261125_194013_GET_api_his_v1_nb-dot-dieu-tri_tong-hop.txt
+76. 20261125_194021_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_571534.txt
+77. 20261125_194033_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_571534.txt
+78. 20261125_194035_GET_api_his_v1_nv-lich-su-ky_bao-cao_3005301.txt
+79. 20261125_194035_GET_api_his_v1_nb-luu-tru-ba_571534.txt
+80. 20261125_194035_GET_api_his_v1_dm-nhan-vien-khoa_11152.txt
+81. 20261125_194036_GET_api_his_v1_files_bao-cao_2026-11-25_d297a336-d7ea-.txt
+82. 20261125_194036_GET_http__10.212.1.1002320_be235486-6bed-4079-9294-92a.txt
+83. 20261125_194036_GET_api_his_v1_dm-bao-cao_17.txt
+84. 20261125_194036_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+85. 20261125_194036_GET_http__10.212.1.1002320_3e0346a6-84dd-4b15-ad96-ded.txt
+86. 20261125_194036_GET_api_his_v1_nb-luu-tru-ba_571534.txt
+87. 20261125_194039_GET_api_his_v1_nb-luu-tru-ba_571534.txt

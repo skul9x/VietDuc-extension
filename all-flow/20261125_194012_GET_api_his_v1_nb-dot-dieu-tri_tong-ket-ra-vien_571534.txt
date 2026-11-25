@@ -1,0 +1,246 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/nb-dot-dieu-tri/tong-ket-ra-vien/571534
+TIME: 11/25/2026, 7:40:12 PM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/nb-dot-dieu-tri/tong-ket-ra-vien/571534' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6MTA2NTcsImNsaWVudF9pZCI6Imlzb2ZoIiwidXNlcl9uYW1lIjoiQk0wOTAiLCJmdWxsX25hbWUiOiJMw6ogVsSDbiBCw6xuaCIsImF1dGhvcml0aWVzIjpbIlJPTEVfQkFDX1NJX05PSV9UUlUiLCJBdXRoZW50aWNhdGVkIiwiVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9VbmF1dGhlbnRpY2F0ZWQiLCJST0xFX0F1dGhlbnRpY2F0ZWQiLCJST0xFX0Fub255bW91cyIsIlJPTEVfS0hBTV9CRU5IIiwiQW5vbnltb3VzIiwiUk9MRV9QVFRUIl0sImlnbm9yZUlwIjpmYWxzZSwianRpIjoiZWFmNTY5YjMtNWUzYy00YjViLTllMDQtYzA5NjU0ZGY4M2NmIiwidmFuQmFuZ0lkIjoxLCJjb1NvS2NiSWQiOjEsInRob2lHaWFuWGFjVGh1YyI6MTc5NTU5NzkxNywiZHNWYWlUcm9JZCI6WzMyMSwyNjAsMjgzXSwiZGV2aWNlSWQiOiI5MDEzMTQ2ZC0yMGRmLWE2NDEtNmQxZi00YTBkZTdiZGFjN2EiLCJkc1RvYU5oYUlkIjpbMTAzLDEwNCwxMDUsMTA2LDEwNywxMDgsMTA5LDExMCwxMTEsMTEyLDExMywxMTQsMTE1LDExNiwxMTcsMTE4LDExOSwxMjBdLCJuaGFuVmllbklkIjoxMTE1MiwibWFEb25WaUtjYiI6IjAxOTAxIiwiY2h1Y1Z1SWQiOjcsImRzQ29Tb0tjYklkIjpbMV0sInlldUNhdURvaU1hdEtoYXUiOmZhbHNlLCJkc0tob2FQaHVUcmFjaElkIjpbMTgwLDE4OCwxOTEsMTk1LDE5MiwxOTMsMTk0LDE5NiwxOTcsMTk4LDE5OSwyMDAsMjAxLDIwMiwyMDMsMjA0LDIwNSwyMDYsMjA3LDIwOCwyMDksMjEwLDIxMywxNTIsMjE5LDE2NiwxNzAsMTcxLDE3MiwxNzMsMTc0LDE3NSwxNzYsMTc3LDE3OCwxNzksMTgxLDE4MiwxODMsMTg0LDE4NSwxODcsMjUyLDE4OSwxOTBdLCJkc1Bob25nUGh1VHJhY2hJZCI6WzI1NjEsMjI0NiwyNDM5LDI0NDAsMjcwNiwyMzkwLDIzOTEsMjUyNCwyNTI1LDIxNDIsMjUzMCwyNDY2LDI0NjcsMjIxMiwyMDg0LDI0NzEsMjAyOSwyMzUyLDI0MTYsMjM1MywyNTU3LDI0OTMsMjU1OCwyNDk0LDIxMTEsMjExNCwyMDY4LDMwMDIsMjA0NCwyMjA1LDIwMTYsMjA0OSwyMDE3LDIwNTAsMjAxOCwyMDE5LDIxMjksMjE5MywyMTMwLDIwOTksMjEzMSwyMDM1LDIxMDAsMjE2NSwyMDcyLDIwNzMsMjA1MSwyMTQ3LDIwNTIsMjAyMCwyMTQ4LDIwMjEsMjA1MywyMDIyLDIxNjMsMjEzMiwyMTAxLDIxMzMsMjEwMiwyMTM0LDIxMDMsMjEwNCwyMTA1LDIwNzQsMjEwNiwyMDc1LDIwNzZdLCJpYXQiOjE3OTU2MDkzNDYsImV4cCI6MTc5NTYxMTE0Nn0.JHw9NoVQC8HMC9hPqZU6lx-1OjK7jFlD4BBq8shlBj2TgfL8KSlhRip85gAjtRc1Tbtrmp5HukRhS8zEfCdMzFxW9NZB2sJfzWrp7fhCIa-4Y7PN32kRpIiDYw3SbQK0O9tgvqAqEEUYOHPYpAlyQaIBOaK_U05bJwTAS_EORj0qXpxlRSTfD8jaqrpVP4fF7PuJrXlBPmGjlHdMYAlouJ-m5nurpe4fgYsBb5JOECJeGobALKtCFH1r5xC7G7kkAj9iMf8B5RSQftDMFBo_700i9kQXCkftNi8vPYbwGssQ8OmMXj6SiHdQpGdF4zKsQ7_cR_UW23N9dh0D4kxpOA' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:a462eba2-acd2-6e6c-6955-9a8c039b337e' \
+  -H \
+  'uri: http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": {
+    "bacSiDieuTri": {
+      "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+      "chucVuId": 7,
+      "chungChi": "000006/BN-GPHN",
+      "dsKhoaQuanLyId": [
+        180
+      ],
+      "dsTenKhoaQuanLy": [
+        "TRUNG TÂM PHẪU THUẬT CỘT SỐNG"
+      ],
+      "id": 4626,
+      "ma": "VD20083",
+      "maChucVu": "QTK",
+      "maVanBang": "BS",
+      "soBaoHiemXaHoi": "2720619796",
+      "soCanCuoc": "027094001644",
+      "taiKhoan": "VD20083",
+      "ten": "Nguyễn Văn Vượng",
+      "ten2": "Vượng",
+      "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+      "tenVanBang": "Bác sĩ"
+    },
+    "bacSiDieuTri2Id": 4615,
+    "bacSiDieuTriId": 4626,
+    "benhDacHieu": null,
+    "bsChiDinhNhapVienId": 4626,
+    "capBaoMat": null,
+    "cayMau": null,
+    "cdChinh": "M43.17-Bệnh lý trượt đốt sống do gãy eo, vùng thắt lưng - cùng",
+    "cdChinhMoTa": "M43.17-Bệnh lý trượt đốt sống do gãy eo, vùng thắt lưng - cùng",
+    "cdChinhMoTaPhauThuat": null,
+    "cdChinhMoTaToDieuTri": null,
+    "cdKemTheo": null,
+    "cdKemTheoMoTa": null,
+    "cdKemTheoMoTaPhauThuat": null,
+    "cdKemTheoMoTaToDieuTri": null,
+    "cdKemTheoMoTaVaoVien": null,
+    "cdKemTheoSauPhauThuat": null,
+    "cdKemTheoSauPt": null,
+    "cdKemTheoTongHop": "R00.0-Nhịp tim nhanh, không xác định",
+    "cdNoiGioiThieu": "TV Đ Đ",
+    "cdPhanBiet": null,
+    "cdPhanBietMoTa": null,
+    "cdSauPt": null,
+    "cdSoBo": "Bệnh lý trượt đốt sống do gãy eo, vùng thắt lưng - cùng,Khám sàng lọc chuyên khoa rối loạn tim mạch",
+    "cdVaoVien": "M43.17-Bệnh lý trượt đốt sống do gãy eo, vùng thắt lưng - cùng",
+    "cdVaoVienKemTheo": null,
+    "cheDoTiepTheo": null,
+    "corticoid": null,
+    "daXuTri": null,
+    "danToc": {
+      "active": true,
+      "id": 1,
+      "ma": "01",
+      "ten": "Kinh"
+    },
+    "danTocId": 1,
+    "ddc": null,
+    "denNgay": null,
+    "denThoiGianNghiHuongBhxh": null,
+    "denThoiGianNghiNgoaiTru": null,
+    "diaDiemTuVong": null,
+    "dienBienBenh": "BN TỈNH\nHUYẾT ĐỘNG ỔN \nTIM ĐỀU, PHỔI RÕ\nBỤNG MỀM\nĐỠ ĐAU THẮT LƯNG LAN CHÂN",
+    "dienTichDa": null,
+    "dieuDuongPhuTrachId": null,
+    "dinhChiThaiNghen": null,
+    "dsCdChinh": [
+      {
+        "active": true,
+        "benhAnDaiHan": false,
+        "chieuCao": false,
+        "doiTuongKhongBhyt": false,
+        "guiVitimes": false,
+        "id": 13403,
+        "ma": "M43.17",
+        "maChuongBenh": "M00-M99",
+        "ten": "Bệnh lý trượt đốt sống do gãy eo, vùng thắt lưng - cùng",
+        "tienSuDiUng": false
+      }
+    ],
+    "dsCdChinhId": [
+      13403
+    ],
+    "dsCdKemTheoTongHop": [
+      {
+        "active": true,
+        "benhAnDaiHan": false,
+        "chieuCao": false,
+        "doiTuongKhongBhyt": false,
+        "guiVitimes": false,
+        "id": 11365,
+        "ma": "R00.0",
+        "maChuongBenh": "R00-R99",
+        "ten": "Nhịp tim nhanh, không xác định",
+        "tienSuDiUng": false
+      }
+    ],
+    "dsCdKemTheoTongHopId": [
+      11365
+    ],
+    "dsCdNoiGioiThieuId": null,
+    "dsCdVaoVien": [
+      {
+        "active": true,
+        "benhAnDaiHan": false,
+        "chieuCao": false,
+        "doiTuongKhongBhyt": false,
+        "guiVitimes": false,
+        "id": 13403,
+        "ma": "M43.17",
+        "maChuongBenh": "M00-M99",
+        "ten": "Bệnh lý trượt đốt sống do gãy eo, vùng thắt lưng - cùng",
+        "tienSuDiUng": false
+      }
+    ],
+    "dsCdVaoVienId": [
+      13403
+    ],
+    "dsPhongHenKham": [],
+    "dsPhongHenKhamId": null,
+    "dsPtTtGiayRaVien": [],
+    "dsThongTinCon": null,
+    "dvKhamChiDinhNhapVienId": 19165387,
+    "ghiChu": null,
+    "ghiChuTuVong": null,
+    "hBeAg": null,
+    "hBsAg": null,
+    "hcv": null,
+    "hiv": null,
+    "hoTen": "NGUYỄN NGỌC THANH",
+    "hoTen2": null,
+    "huongDieuTri": null,
+    "id": 571534,
+    "ketQuaCls": null,
+    "ketQuaDieuTri": null,
+    "khoaNhapVienId": 180,
+    "loaiLichHenKham": null,
+    "loaiLuuTru": null,
+    "loiDanBacSi": null,
+    "loiDanDonThuoc": null,
+    "lyDoDenKham": "Đau lưng",
+    "lyDoTuVong": null,
+    "maCdChinh": "M43.17",
+    "maCdKemTheo": null,
+    "maCdKemTheoSauPt": null,
+    "maCdKemTheoTongHop": "R00.0",
+    "maCdPhanBiet": null,
+    "maCdSauPt": null,
+    "maCdVaoVien": "M43.17",
+    "maTheBhyt": "CB2383822182127",
+    "mgSO4": null,
+    "moTa": "M43.17 - Bệnh lý trượt đốt sống do gãy eo, vùng thắt lưng - cùng",
+    "moTaChiTiet": "M43.17 - Bệnh lý trượt đốt sống do gãy eo, vùng thắt lưng - cùng",
+    "moTaKemTheo": null,
+    "moTaVaoVien": "M43.17 - Bệnh lý trượt đốt sống do gãy eo, vùng thắt lưng - cùng",
+    "moiQuanHe2Id": null,
+    "moiQuanHeId": null,
+    "nguyenNhanDinhChiThai": null,
+    "phanLoaiRobson": null,
+    "phongChiDinhNhapVienId": 2111,
+    "phuongPhapDieuTri": null,
+    "plasticBag": null,
+    "quaTrinhBenhLy": null,
+    "soBaoHiemXaHoi": "038060011632",
+    "soBaoHiemXaHoi1": null,
+    "soBaoHiemXaHoi2": null,
+    "soBaoHiemXaHoiCha": null,
+    "soBaoHiemXaHoiMe": null,
+    "soConSinhLanNay": null,
+    "soHenKham": null,
+    "soNgayChoDon": null,
+    "soRaVien": null,
+    "tenCdChinh": "Bệnh lý trượt đốt sống do gãy eo, vùng thắt lưng - cùng",
+    "tenCdKemTheo": null,
+    "tenCdKemTheoSauPt": null,
+    "tenCdKemTheoTongHop": "Nhịp tim nhanh, không xác định",
+    "tenCdPhanBiet": null,
+    "tenCdSauPt": null,
+    "tenCdVaoVien": "Bệnh lý trượt đốt sống do gãy eo, vùng thắt lưng - cùng",
+    "tenCha": null,
+    "tenMe": null,
+    "theBenhLao": null,
+    "thoiGianChiDinhNhapVien": "2026-11-16T09:46:56+07:00",
+    "thoiGianChungTu": null,
+    "thoiGianDinhChiThai": null,
+    "thoiGianHenKham": null,
+    "thoiGianKetThucBenhAn": null,
+    "thoiGianRaVien": null,
+    "thoiGianTuVong": null,
+    "thuTruong": null,
+    "thuTruongDonVi": null,
+    "thuTruongId": null,
+    "tinhTrang": "BN TỈNH\nHUYẾT ĐỘNG ỔN \nTIM ĐỀU, PHỔI RÕ\nBỤNG MỀM\nĐỠ ĐAU THẮT LƯNG LAN CHÂN",
+    "tomTatCls": null,
+    "tongKetRaVien": null,
+    "treEmKhongThe": null,
+    "truongKhoa": null,
+    "truongKhoaId": null,
+    "tuNgay": null,
+    "tuThoiGianNghiHuongBhxh": null,
+    "tuThoiGianNghiNgoaiTru": null,
+    "tuoiThai": null,
+    "viemLoetTiDe": null,
+    "viemPhoiDoUDong": null,
+    "vienChuyenDen": null,
+    "vienChuyenDenId": null
+  },
+  "message": null,
+  "trace": "VD-HIS-APP-01-201:2329-6b06d72c96c5e4ed8dfaa880f2489d6b-2026-11-25 19:40:12"
+}

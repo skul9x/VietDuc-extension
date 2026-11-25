@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "HIS Surgery & Diagnosis Quick-View",
+  "version": "0.1.0",
+  "description": "Xem nhanh và copy Chẩn đoán, Tên phẫu thuật mới nhất của bệnh nhân trên hệ thống HIS.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "webRequest",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "http://10.212.1.100:2320/*",
+    "http://10.212.1.100:2301/*"
+  ],
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://10.212.1.100:2320/*"
+      ],
+      "js": [
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/content/*.js",
+        "src/shared/*.js"
+      ],
+      "matches": [
+        "http://10.212.1.100:2320/*"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "public/icons/icon16.png",
+    "48": "public/icons/icon48.png",
+    "128": "public/icons/icon128.png"
+  },
+  "action": {
+    "default_title": "HIS Phẫu thuật & Chẩn đoán",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "public/icons/icon16.png",
+      "48": "public/icons/icon48.png",
+      "128": "public/icons/icon128.png"
+    }
+  }
+}

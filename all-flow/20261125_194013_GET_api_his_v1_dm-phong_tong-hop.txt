@@ -1,0 +1,1514 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/dm-phong/tong-hop?page=0&sort=active%2Cdesc&size=500&active=true&dsLoaiPhong=30&dsCoSoKcbId=1
+TIME: 11/25/2026, 7:40:13 PM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/dm-phong/tong-hop?page=0&sort=active%2Cdesc&size=500&active=true&dsLoaiPhong=30&dsCoSoKcbId=1' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6MTA2NTcsImNsaWVudF9pZCI6Imlzb2ZoIiwidXNlcl9uYW1lIjoiQk0wOTAiLCJmdWxsX25hbWUiOiJMw6ogVsSDbiBCw6xuaCIsImF1dGhvcml0aWVzIjpbIlJPTEVfQkFDX1NJX05PSV9UUlUiLCJBdXRoZW50aWNhdGVkIiwiVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9VbmF1dGhlbnRpY2F0ZWQiLCJST0xFX0F1dGhlbnRpY2F0ZWQiLCJST0xFX0Fub255bW91cyIsIlJPTEVfS0hBTV9CRU5IIiwiQW5vbnltb3VzIiwiUk9MRV9QVFRUIl0sImlnbm9yZUlwIjpmYWxzZSwianRpIjoiZWFmNTY5YjMtNWUzYy00YjViLTllMDQtYzA5NjU0ZGY4M2NmIiwidmFuQmFuZ0lkIjoxLCJjb1NvS2NiSWQiOjEsInRob2lHaWFuWGFjVGh1YyI6MTc5NTU5NzkxNywiZHNWYWlUcm9JZCI6WzMyMSwyNjAsMjgzXSwiZGV2aWNlSWQiOiI5MDEzMTQ2ZC0yMGRmLWE2NDEtNmQxZi00YTBkZTdiZGFjN2EiLCJkc1RvYU5oYUlkIjpbMTAzLDEwNCwxMDUsMTA2LDEwNywxMDgsMTA5LDExMCwxMTEsMTEyLDExMywxMTQsMTE1LDExNiwxMTcsMTE4LDExOSwxMjBdLCJuaGFuVmllbklkIjoxMTE1MiwibWFEb25WaUtjYiI6IjAxOTAxIiwiY2h1Y1Z1SWQiOjcsImRzQ29Tb0tjYklkIjpbMV0sInlldUNhdURvaU1hdEtoYXUiOmZhbHNlLCJkc0tob2FQaHVUcmFjaElkIjpbMTgwLDE4OCwxOTEsMTk1LDE5MiwxOTMsMTk0LDE5NiwxOTcsMTk4LDE5OSwyMDAsMjAxLDIwMiwyMDMsMjA0LDIwNSwyMDYsMjA3LDIwOCwyMDksMjEwLDIxMywxNTIsMjE5LDE2NiwxNzAsMTcxLDE3MiwxNzMsMTc0LDE3NSwxNzYsMTc3LDE3OCwxNzksMTgxLDE4MiwxODMsMTg0LDE4NSwxODcsMjUyLDE4OSwxOTBdLCJkc1Bob25nUGh1VHJhY2hJZCI6WzI1NjEsMjI0NiwyNDM5LDI0NDAsMjcwNiwyMzkwLDIzOTEsMjUyNCwyNTI1LDIxNDIsMjUzMCwyNDY2LDI0NjcsMjIxMiwyMDg0LDI0NzEsMjAyOSwyMzUyLDI0MTYsMjM1MywyNTU3LDI0OTMsMjU1OCwyNDk0LDIxMTEsMjExNCwyMDY4LDMwMDIsMjA0NCwyMjA1LDIwMTYsMjA0OSwyMDE3LDIwNTAsMjAxOCwyMDE5LDIxMjksMjE5MywyMTMwLDIwOTksMjEzMSwyMDM1LDIxMDAsMjE2NSwyMDcyLDIwNzMsMjA1MSwyMTQ3LDIwNTIsMjAyMCwyMTQ4LDIwMjEsMjA1MywyMDIyLDIxNjMsMjEzMiwyMTAxLDIxMzMsMjEwMiwyMTM0LDIxMDMsMjEwNCwyMTA1LDIwNzQsMjEwNiwyMDc1LDIwNzZdLCJpYXQiOjE3OTU2MDkzNDYsImV4cCI6MTc5NTYxMTE0Nn0.JHw9NoVQC8HMC9hPqZU6lx-1OjK7jFlD4BBq8shlBj2TgfL8KSlhRip85gAjtRc1Tbtrmp5HukRhS8zEfCdMzFxW9NZB2sJfzWrp7fhCIa-4Y7PN32kRpIiDYw3SbQK0O9tgvqAqEEUYOHPYpAlyQaIBOaK_U05bJwTAS_EORj0qXpxlRSTfD8jaqrpVP4fF7PuJrXlBPmGjlHdMYAlouJ-m5nurpe4fgYsBb5JOECJeGobALKtCFH1r5xC7G7kkAj9iMf8B5RSQftDMFBo_700i9kQXCkftNi8vPYbwGssQ8OmMXj6SiHdQpGdF4zKsQ7_cR_UW23N9dh0D4kxpOA' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:a462eba2-acd2-6e6c-6955-9a8c039b337e' \
+  -H \
+  'uri: http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": [
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "- Phòng 219 (Tầng 2 - Nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2013,
+      "khoa": "KHOA PHẪU THUẬT GAN MẬT",
+      "khoaId": 175,
+      "ma": "B15.LS04.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Gan mật - P219",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 232 (Tầng 2-Nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2062,
+      "khoa": "KHOA PHẪU THUẬT HÀM MẶT - TẠO HÌNH - THẨM MỸ",
+      "khoaId": 181,
+      "ma": "B016.LS28.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Hàm mặt - Tạo hình - Thẩm mỹ - P232",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 233 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2079,
+      "khoa": "KHOA NỘI - HỒI SỨC THẦN KINH",
+      "khoaId": 202,
+      "ma": "B033.LS20.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám nội Thần kinh - P233",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 409 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2096,
+      "khoa": "KHOA PHẪU THUẬT TIẾT NIỆU",
+      "khoaId": 174,
+      "ma": "B14.LS07.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Ngoại Tiết niệu - P409",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 235 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        50,
+        60
+      ],
+      "id": 2126,
+      "khoa": "KHOA KHÁM BỆNH",
+      "khoaId": 187,
+      "ma": "B08.LS02.8",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Tổng hợp - P235",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Nhà B",
+      "dsTinhChatKhoa": [
+        80,
+        60,
+        90
+      ],
+      "id": 2902,
+      "khoa": "PHÒNG KẾ HOẠCH TỔNG HỢP",
+      "khoaId": 157,
+      "ma": "A03.TD",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng tiếp dân",
+      "toaNha": "Tòa nhà A2",
+      "toaNhaId": 117
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 235 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        50,
+        60
+      ],
+      "id": 2045,
+      "khoa": "KHOA KHÁM BỆNH",
+      "khoaId": 187,
+      "ma": "B08.LS02.7",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK khám Vãng lai - P235",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 418 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2139,
+      "khoa": "KHOA NGOẠI TIM MẠCH - LỒNG NGỰC",
+      "khoaId": 204,
+      "ma": "B041.LS21.3",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Ngoại tim mạch và lồng ngực - P418",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Nhà H",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        85,
+        40,
+        60
+      ],
+      "id": 2044,
+      "khoa": "KHOA CẤP CỨU",
+      "khoaId": 188,
+      "ma": "B08.LS02.2",
+      "phanLoaiNbCapCuu": true,
+      "phongQuanLy": {},
+      "ten": "Phòng khám cấp cứu",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 229 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2109,
+      "khoa": "KHOA PHẪU THUẬT THẦN KINH II",
+      "khoaId": 201,
+      "ma": "B032.LS19.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám ngoại thần kinh 2 - P229",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 225 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2071,
+      "khoa": "KHOA UNG BƯỚU VÀ XẠ TRỊ",
+      "khoaId": 207,
+      "ma": "B17.LS10.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Ung Bướu - P225",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "chuyenKhoaId": 153,
+      "diaDiem": "Phòng số 405 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        85,
+        60
+      ],
+      "id": 2061,
+      "khoa": "KHOA PHẪU THUẬT CHẤN THƯƠNG CHUNG",
+      "khoaId": 179,
+      "ma": "B014.LS26.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Chấn thương chung - P405",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "nhà D",
+      "dsTinhChatKhoa": [
+        110,
+        210,
+        95,
+        100,
+        190,
+        130,
+        10,
+        170,
+        70,
+        50,
+        90,
+        140,
+        150,
+        30,
+        200,
+        40,
+        85,
+        60,
+        160,
+        180,
+        80,
+        120,
+        20,
+        182
+      ],
+      "id": 2186,
+      "khoa": "TRUNG TÂM TRUYỀN MÁU",
+      "khoaId": 217,
+      "ma": "C05.CLS11.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Trung tâm truyền máu",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Tầng 1 Nhà B5",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2145,
+      "khoa": "KHOA PHẪU THUẬT NHIỄM KHUẨN",
+      "khoaId": 173,
+      "ma": "B13.LS06.3",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Nhiễm khuẩn",
+      "toaNha": "Tòa nhà B5",
+      "toaNhaId": 107
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 403 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2083,
+      "khoa": "KHOA PHẪU THUẬT CHI DƯỚI",
+      "khoaId": 178,
+      "ma": "B013.LS25.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Phẫu thuật Chi dưới - P403",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Nhà B8",
+      "dsTinhChatKhoa": [
+        80,
+        60,
+        10
+      ],
+      "id": 2064,
+      "khoa": "KHOA GIẢI PHẪU BỆNH",
+      "khoaId": 215,
+      "ma": "C08.CLS03.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Khoa giải phẫu bệnh",
+      "toaNha": "Tòa nhà B8",
+      "toaNhaId": 110
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Nhà H",
+      "dsTinhChatKhoa": [
+        80,
+        50,
+        60
+      ],
+      "id": 3052,
+      "khoa": "KHOA KHÁM BỆNH",
+      "khoaId": 187,
+      "ma": "B081.YTCQ",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám y tế cơ quan",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Nhà H",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        85,
+        40,
+        60
+      ],
+      "id": 3002,
+      "khoa": "KHOA CẤP CỨU",
+      "khoaId": 188,
+      "ma": "B082.1",
+      "phanLoaiNbCapCuu": true,
+      "phongQuanLy": {},
+      "ten": "Hồi sức cấp cứu",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Tầng 3 Nhà D",
+      "dsTinhChatKhoa": [
+        80,
+        10,
+        70,
+        50,
+        60
+      ],
+      "id": 2802,
+      "khoa": "TRUNG TÂM GHÉP TẠNG",
+      "khoaId": 210,
+      "ma": "B07.NT",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Trung tâm ghép tạng (ĐT ngoại trú)",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Nhà H",
+      "dsTinhChatKhoa": [
+        80,
+        110,
+        70,
+        60
+      ],
+      "id": 2113,
+      "khoa": "KHOA KHÁM XƯƠNG VÀ ĐIỀU TRỊ NGOẠI TRÚ",
+      "khoaId": 182,
+      "ma": "B011.LS29.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng tiểu phẫu khám xương",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 317 - Nhà H",
+      "dsTinhChatKhoa": [
+        80,
+        60,
+        10
+      ],
+      "id": 2752,
+      "khoa": "NGÂN HÀNG MÔ",
+      "khoaId": 218,
+      "ma": "C06",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Ngân hàng mô",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Tầng 3 nhà H",
+      "dsTinhChatKhoa": [
+        80,
+        60
+      ],
+      "id": 2652,
+      "khoa": "TRUNG TÂM TẾ BÀO GỐC - NGÂN HÀNG MÔ VÀ Y HỌC TÁI TẠO",
+      "khoaId": 211,
+      "ma": "C09.LS31.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám chuyên khoa Tế bào gốc",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 214 Tầng 2 Nhà H",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        85,
+        60
+      ],
+      "id": 2151,
+      "khoa": "KHOA THẬN - LỌC MÁU",
+      "khoaId": 176,
+      "ma": "B16.LS09.07",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Thận - Ghép tạng ( ĐT Ngoại trú )",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "P303 Tầng 3 Nhà D",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        85,
+        60
+      ],
+      "id": 2128,
+      "khoa": "KHOA THẬN - LỌC MÁU",
+      "khoaId": 176,
+      "ma": "B16.LS09.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Lọc máu",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Thu viện phí",
+      "dsTinhChatKhoa": [
+        85,
+        80,
+        60
+      ],
+      "id": 3402,
+      "khoa": "PHÒNG TÀI CHÍNH KẾ TOÁN",
+      "khoaId": 158,
+      "ma": "A04.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng thu viện phí vãng lai"
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng DV ngoài điều trị",
+      "dsTinhChatKhoa": [
+        80,
+        60,
+        90
+      ],
+      "id": 2852,
+      "khoa": "PHÒNG KẾ HOẠCH TỔNG HỢP",
+      "khoaId": 157,
+      "ma": "NDT",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng DV ngoài điều trị",
+      "toaNha": "Tòa nhà A2",
+      "toaNhaId": 117
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "(Số 8 Phủ Doãn)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2088,
+      "khoa": "KHOA ĐIỀU TRỊ THEO YÊU CẦU",
+      "khoaId": 185,
+      "ma": "B09.LS01.3",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám số 8 (1C)",
+      "toaNha": "Tòa nhà B9",
+      "toaNhaId": 111
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 239 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        50,
+        60
+      ],
+      "id": 2046,
+      "khoa": "KHOA KHÁM BỆNH",
+      "khoaId": 187,
+      "ma": "B08.LS02.9",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC tai - mũi -họng -đầu cổ - P239",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 101 nhà D",
+      "dsTinhChatKhoa": [
+        80,
+        50,
+        60
+      ],
+      "id": 2196,
+      "khoa": "KHOA KHÁM BỆNH",
+      "khoaId": 187,
+      "ma": "B08.LS02.23",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Tổng hợp số 2 - P101",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 223 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2097,
+      "khoa": "TRUNG TÂM PHẪU THUẬT TIÊU HÓA VÀ BỆNH LÝ SÀN CHẬU",
+      "khoaId": 171,
+      "ma": "B11.LS08.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám ngoại Tiêu hoá - P223",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 337 - [Tầng 3 nhà D]",
+      "dsTinhChatKhoa": [
+        80,
+        10,
+        70,
+        50,
+        60
+      ],
+      "id": 2056,
+      "khoa": "TRUNG TÂM GHÉP TẠNG",
+      "khoaId": 210,
+      "ma": "B07.LS16.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK các bệnh về gan-tụy - P337",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 226 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2200,
+      "khoa": "KHOA NỘI, CAN THIỆP TIM MẠCH - HÔ HẤP",
+      "khoaId": 205,
+      "ma": "B041.LS22.7",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Nội tim mạch - lồng ngực - P226",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 101 nhà D",
+      "dsTinhChatKhoa": [
+        80,
+        50,
+        60
+      ],
+      "id": 2197,
+      "khoa": "KHOA KHÁM BỆNH",
+      "khoaId": 187,
+      "ma": "B08.LS02.24",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Tổng hợp số 2 - P101",
+      "tenGoiSo": "Phòng khám 101",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 221 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2047,
+      "khoa": "KHOA PHẪU THUẬT CẤP CỨU BỤNG",
+      "khoaId": 172,
+      "ma": "B12.LS03.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám ngoại cấp cứu bụng - P221",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 239 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        50,
+        60
+      ],
+      "id": 2166,
+      "khoa": "KHOA KHÁM BỆNH",
+      "khoaId": 187,
+      "ma": "B08.LS02.13",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK tai - mũi -họng -đầu cổ - P239",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 420 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2070,
+      "khoa": "TRUNG TÂM PHẪU THUẬT TIÊU HÓA VÀ BỆNH LÝ SÀN CHẬU",
+      "khoaId": 171,
+      "ma": "B11.LS08.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Ngoại Tiêu hoá - P420",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "PK số 3- (TẦNG 1 NHÀ B9)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2084,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.3",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK YÊU CẦU NGOẠI CỘT SỐNG 2",
+      "toaNha": "Tòa nhà B9",
+      "toaNhaId": 111
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 430 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2024,
+      "khoa": "KHOA NỘI - HỒI SỨC THẦN KINH",
+      "khoaId": 202,
+      "ma": "B033.LS20.3",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Nội Thần kinh - P430",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 417 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2094,
+      "khoa": "KHOA PHẪU THUẬT GAN MẬT",
+      "khoaId": 175,
+      "ma": "B15.LS04.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Ngoại Gan mật - P417",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 415 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2015,
+      "khoa": "KHOA UNG BƯỚU VÀ XẠ TRỊ",
+      "khoaId": 207,
+      "ma": "B17.LS10.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Ngoại Ung bướu - P415",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 227 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2028,
+      "khoa": "KHOA PHẪU THUẬT CHI DƯỚI",
+      "khoaId": 178,
+      "ma": "B013.LS25.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám phẫu thuật Chi dưới - P227",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 217 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2054,
+      "khoa": "TRUNG TÂM PHẪU THUẬT TIÊU HÓA VÀ BỆNH LÝ SÀN CHẬU",
+      "khoaId": 171,
+      "ma": "B05.LS15.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám ngoại Đại trực tràng - TSM - P217",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 220 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        110,
+        70,
+        60
+      ],
+      "id": 2031,
+      "khoa": "KHOA KHÁM XƯƠNG VÀ ĐIỀU TRỊ NGOẠI TRÚ",
+      "khoaId": 182,
+      "ma": "B011.LS29.3",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK Xương - P220",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Tầng 2 nhà B4",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2081,
+      "khoa": "KHOA NỘI, CAN THIỆP TIM MẠCH - HÔ HẤP",
+      "khoaId": 205,
+      "ma": "B042.LS22.4",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK can thiệp mạch 1B",
+      "toaNha": "Tòa nhà B4",
+      "toaNhaId": 106
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 201 - Tầng 2 nhà B4",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2026,
+      "khoa": "KHOA HỒI SỨC TÍCH CỰC TIM MẠCH - LỒNG NGỰC",
+      "khoaId": 206,
+      "ma": "B041.LS21.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK sau ghép Tim - Phổi",
+      "toaNha": "Tòa nhà B4",
+      "toaNhaId": 106
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 212 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2095,
+      "khoa": "KHOA PHẪU THUẬT NHI - TRẺ SƠ SINH",
+      "khoaId": 170,
+      "ma": "B10.LS05.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Ngoại Nhi và Trẻ sơ sinh - P212",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 401 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2110,
+      "khoa": "KHOA PHẪU THUẬT CHI TRÊN VÀ Y HỌC THỂ THAO",
+      "khoaId": 177,
+      "ma": "B012.LS24.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Chi trên và Y học thể thao - P401",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 412 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2077,
+      "khoa": "TRUNG TÂM PHẪU THUẬT TIÊU HÓA VÀ BỆNH LÝ SÀN CHẬU",
+      "khoaId": 171,
+      "ma": "B05.LS15.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Đại trực tràng -Tầng sinh môn P412",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 421 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        50,
+        60
+      ],
+      "id": 2086,
+      "khoa": "KHOA PHỤC HỒI CHỨC NĂNG",
+      "khoaId": 183,
+      "ma": "B017.LS30.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK phục hồi chức năng - 421",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 231 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2138,
+      "khoa": "KHOA PHẪU THUẬT THẦN KINH I",
+      "khoaId": 200,
+      "ma": "B031.LS18.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám ngoại thần kinh 1 - P231",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 214 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        85,
+        60
+      ],
+      "id": 2098,
+      "khoa": "KHOA THẬN - LỌC MÁU",
+      "khoaId": 176,
+      "ma": "B16.LS09.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Thận ghép tạng - P214",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "PK SỐ 1 (TẦNG 1 NHÀ B9)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2142,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.4",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK YÊU CẦU NGOẠI CỘT SỐNG 1",
+      "toaNha": "Tòa nhà B9",
+      "toaNhaId": 111
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 215 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2069,
+      "khoa": "KHOA PHẪU THUẬT TIẾT NIỆU",
+      "khoaId": 174,
+      "ma": "B14.LS07.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Ngoại Tiết niệu - P215",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "(Số 8 Phủ Doãn)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2121,
+      "khoa": "KHOA ĐIỀU TRỊ THEO YÊU CẦU",
+      "khoaId": 185,
+      "ma": "B09.LS01.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám số 7 (1C)",
+      "toaNha": "Tòa nhà B9",
+      "toaNhaId": 111
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 335 [Tầng 3 nhà D]",
+      "dsTinhChatKhoa": [
+        80,
+        10,
+        70,
+        50,
+        60
+      ],
+      "id": 2136,
+      "khoa": "TRUNG TÂM GHÉP TẠNG",
+      "khoaId": 210,
+      "ma": "B07.LS16.3",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám trung tâm Ghép tạng - P335",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 202 (Tầng 2 - Nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        85,
+        60
+      ],
+      "id": 2137,
+      "khoa": "TRUNG TÂM NAM HỌC - Y HỌC GIỚI TÍNH",
+      "khoaId": 209,
+      "ma": "B06.LS17.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Nam học - 202",
+      "tenGoiSo": "Phòng Khám 202",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Tầng 3 nhà D",
+      "dsTinhChatKhoa": [
+        60,
+        20
+      ],
+      "id": 3252,
+      "khoa": "KHOA NỘI SOI",
+      "khoaId": 184,
+      "ma": "C07.CLS06.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Nội soi Tiêu hóa",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 419 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2014,
+      "khoa": "KHOA PHẪU THUẬT NHI - TRẺ SƠ SINH",
+      "khoaId": 170,
+      "ma": "B10.LS05.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Nhi và Trẻ sơ sinh - P419",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 213 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        50,
+        60
+      ],
+      "id": 2190,
+      "khoa": "KHOA KHÁM BỆNH",
+      "khoaId": 187,
+      "ma": "B08.LS02.21",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Nội cơ xương khớp P213",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "PK SỐ 6 (TẦNG 1 NHÀ B9)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2111,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PHÒNG KHÁM CỘT SỐNG",
+      "toaNha": "Tòa nhà B9",
+      "toaNhaId": 111
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 604 (Tầng 6 - nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2085,
+      "khoa": "KHOA PHẪU THUẬT HÀM MẶT - TẠO HÌNH - THẨM MỸ",
+      "khoaId": 181,
+      "ma": "B016.LS28.1.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK Tạo hình - Thẩm mỹ",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "chuyenKhoaId": 153,
+      "diaDiem": "Phòng số 237 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        85,
+        60
+      ],
+      "id": 2141,
+      "khoa": "KHOA PHẪU THUẬT CHẤN THƯƠNG CHUNG",
+      "khoaId": 179,
+      "ma": "B014.LS26.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Chấn thương chung - P237",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "(Tầng 1 Nhà B5)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2127,
+      "khoa": "KHOA PHẪU THUẬT NHIỄM KHUẨN",
+      "khoaId": 173,
+      "ma": "B13.LS06.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Nhiễm khuẩn",
+      "toaNha": "Tòa nhà B5",
+      "toaNhaId": 107
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 421 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        50,
+        60
+      ],
+      "id": 2169,
+      "khoa": "KHOA PHỤC HỒI CHỨC NĂNG",
+      "khoaId": 183,
+      "ma": "B017.LS30.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC phục hồi chức năng - P421",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 214- Tầng 2 - Nhà H",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        85,
+        60
+      ],
+      "id": 2149,
+      "khoa": "KHOA THẬN - LỌC MÁU",
+      "khoaId": 176,
+      "ma": "B16.LS09.3",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Thận ghép tạng - 214",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 413 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2112,
+      "khoa": "KHOA PHẪU THUẬT HÀM MẶT - TẠO HÌNH - THẨM MỸ",
+      "khoaId": 181,
+      "ma": "B016.LS28.3",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Hàm mặt-Tạo hình-Thẩm mỹ - P413",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 426 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        85,
+        60
+      ],
+      "id": 2078,
+      "khoa": "TRUNG TÂM NAM HỌC - Y HỌC GIỚI TÍNH",
+      "khoaId": 209,
+      "ma": "B06.LS17.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Nam học - P426",
+      "tenGoiSo": "Phòng Khám 426",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 423 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2093,
+      "khoa": "KHOA PHẪU THUẬT CẤP CỨU BỤNG",
+      "khoaId": 172,
+      "ma": "B12.LS03.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Ngoại Cấp cứu Bụng - P423",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 228 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2058,
+      "khoa": "KHOA NGOẠI TIM MẠCH - LỒNG NGỰC",
+      "khoaId": 204,
+      "ma": "B041.LS21.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám Ngoại tim mạch - Lồng ngực - P228",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng sô 230 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2060,
+      "khoa": "KHOA PHẪU THUẬT CHI TRÊN VÀ Y HỌC THỂ THAO",
+      "khoaId": 177,
+      "ma": "B012.LS24.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám phẫu thuật chi trên và YHTT - P230",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 218 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        60
+      ],
+      "id": 2144,
+      "khoa": "KHOA DINH DƯỠNG",
+      "khoaId": 222,
+      "ma": "B18.CLS01.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Phòng khám dinh dưỡng P218",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 235 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        50,
+        60
+      ],
+      "id": 2182,
+      "khoa": "KHOA KHÁM BỆNH",
+      "khoaId": 187,
+      "ma": "B08.LS02.12",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK tổng hợp - P235",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 337 [Tầng 3 nhà D]",
+      "dsTinhChatKhoa": [
+        80,
+        10,
+        70,
+        50,
+        60
+      ],
+      "id": 2150,
+      "khoa": "TRUNG TÂM GHÉP TẠNG",
+      "khoaId": 210,
+      "ma": "B07.LS16.6",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Ghép tạng - P337",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 411 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        110,
+        70,
+        60
+      ],
+      "id": 2168,
+      "khoa": "KHOA KHÁM XƯƠNG VÀ ĐIỀU TRỊ NGOẠI TRÚ",
+      "khoaId": 182,
+      "ma": "B011.LS29.4",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC khám xương - P411",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 214- Tầng 2 - Nhà H",
+      "dsTinhChatKhoa": [
+        80,
+        70,
+        85,
+        60
+      ],
+      "id": 2146,
+      "khoa": "KHOA THẬN - LỌC MÁU",
+      "khoaId": 176,
+      "ma": "B16.LS09.5",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Lọc Máu - P214",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 427 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2152,
+      "khoa": "KHOA PHẪU THUẬT THẦN KINH I",
+      "khoaId": 200,
+      "ma": "B031.LS18.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Ngoại Thần kinh 1 - P427",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 424 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2153,
+      "khoa": "KHOA PHẪU THUẬT THẦN KINH II",
+      "khoaId": 201,
+      "ma": "B032.LS19.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Ngoại Thần kinh 2 - P424",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 422 (Tầng 4 nhà H)",
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "id": 2156,
+      "khoa": "KHOA NỘI, CAN THIỆP TIM MẠCH - HÔ HẤP",
+      "khoaId": 205,
+      "ma": "B041.LS22.8",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Nội tim mạch và lồng ngực - P422",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng số 216 (Tầng 2 nhà H)",
+      "dsTinhChatKhoa": [
+        80,
+        50,
+        60
+      ],
+      "id": 2195,
+      "khoa": "KHOA KHÁM BỆNH",
+      "khoaId": 187,
+      "ma": "B08.LS02.22",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PKYC Nội cơ xương khớp P216",
+      "toaNha": "Tòa nhà H",
+      "toaNhaId": 114
+    }
+  ],
+  "message": null,
+  "numberOfElements": 79,
+  "pageNumber": 0,
+  "pageSize": 500,
+  "totalElements": 79,
+  "totalPages": 1,
+  "trace": "VD-HIS-APP-01-201:2329-6b06d72c1356b63266cf3c71b7b96c2d-2026-11-25 19:40:12"
+}

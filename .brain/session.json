@@ -1,0 +1,125 @@
+{
+  "updated_at": "2026-11-25T20:17:00+07:00",
+  "working_on": {
+    "feature": "HIS Surgery & Diagnosis Quick-View Extension",
+    "task": "Phase 04: Edge-Case Hardening, Status Popup & E2E Fixture Verification",
+    "status": "completed",
+    "files": [
+      "extension/manifest.json",
+      "extension/public/icons/icon16.png",
+      "extension/public/icons/icon48.png",
+      "extension/public/icons/icon128.png",
+      "extension/src/popup/popup.html",
+      "extension/src/popup/popup.css",
+      "extension/src/popup/popup.js",
+      "extension/src/background/his-api-service.js",
+      "extension/src/content/floating-widget.js",
+      "extension/src/content/content-main.js",
+      "extension/test/phase-04-e2e-integration.test.mjs",
+      "plans/261125-1946-his-surgery-extension/phase-04-error-handling-packaging-and-e2e-verification.md"
+    ],
+    "blockers": [],
+    "notes": "All 4 tests in phase-04-e2e-integration.test.mjs passed via node --test."
+  },
+  "pending_tasks": [],
+  "recent_changes": [
+    {
+      "timestamp": "2026-11-25T20:17:00+07:00",
+      "type": "feature",
+      "description": "Completed Phase 04: Generated 16/48/128 PNG icons, built MV3 CSP-compliant popup (popup.html/css/js), registered activeTab/icons/action in manifest.json, hardened NO_TOKEN/UNAUTHORIZED F5 guidance and Retry/loading click guards in floating-widget.js & his-api-service.js, and verified 4/4 tests passing in phase-04-e2e-integration.test.mjs using real all-flow phieu-in capture.",
+      "files": [
+        "extension/manifest.json",
+        "extension/public/icons/icon16.png",
+        "extension/public/icons/icon48.png",
+        "extension/public/icons/icon128.png",
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/src/background/his-api-service.js",
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/content-main.js",
+        "extension/test/phase-04-e2e-integration.test.mjs",
+        "plans/261125-1946-his-surgery-extension/phase-04-error-handling-packaging-and-e2e-verification.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-25T20:12:00+07:00",
+      "type": "feature",
+      "description": "Completed Phase 03: Implemented HTTP-safe clipboard.js (execCommand fallback), spa-router.js (window.navigation + popstate + MutationObserver), floating-widget.js (Shadow DOM with all: initial, textContent-only rendering, copy feedback, close/refresh), content-main.js (stale-response guard), content.js ES module loader, scoped web_accessible_resources in manifest.json, and phase-03-content-ui.test.mjs (5/5 passing).",
+      "files": [
+        "extension/manifest.json",
+        "extension/src/content/clipboard.js",
+        "extension/src/content/spa-router.js",
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/content-main.js",
+        "extension/src/content/content.js",
+        "extension/test/phase-03-content-ui.test.mjs",
+        "plans/261125-1946-his-surgery-extension/phase-03-floating-ui-and-spa-navigation.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-25T20:09:00+07:00",
+      "type": "feature",
+      "description": "Completed Phase 02: Implemented his-api-service.js (Bearer capture, 2-step phieu-in -> XML fetch with AbortController timeout, 401/403 token cleanup, ten2 fallback, and sender-validated message handler), service-worker.js (top-level webRequest + runtime.onMessage listeners), and phase-02-background-service.test.mjs (8/8 passing).",
+      "files": [
+        "extension/src/background/his-api-service.js",
+        "extension/src/background/service-worker.js",
+        "extension/test/phase-02-background-service.test.mjs",
+        "plans/261125-1946-his-surgery-extension/phase-02-background-auth-and-api-service.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-25T20:05:00+07:00",
+      "type": "feature",
+      "description": "Completed Phase 01: MV3 manifest, package.json, shared constants, URL parser, phieu-in selector, XML <duLieuKy> parser, and Node test setup/suite.",
+      "files": [
+        "extension/package.json",
+        "extension/manifest.json",
+        "extension/src/shared/constants.js",
+        "extension/src/shared/url-parser.js",
+        "extension/src/shared/his-parser.js",
+        "extension/test/setup.mjs",
+        "extension/test/phase-01-parsers.test.mjs",
+        "plans/261125-1946-his-surgery-extension/phase-01-extension-bootstrap-and-parsers.md"
+      ]
+    }
+  ],
+  "errors_encountered": [
+    {
+      "error": "HTTP 400 on GET /api/his/v1/nb-dot-dieu-tri/phieu-in/{id}",
+      "solution": "Appended required query parameters ?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=200 via PHIEU_IN_QUERY in constants.js and his-api-service.js.",
+      "resolved": true,
+      "file": "extension/src/background/his-api-service.js"
+    }
+  ],
+  "decisions_made": [
+    {
+      "decision": "Use activeTab instead of broad tabs permission in manifest.json",
+      "reason": "Grants temporary URL access when the user clicks the extension popup without triggering broad browsing-history permission warnings."
+    },
+    {
+      "decision": "Use thin content.js loader with dynamic import(chrome.runtime.getURL('src/content/content-main.js')) and scoped web_accessible_resources",
+      "reason": "MV3 static content scripts default to classic scripts; dynamic import preserves zero-build ES modules testable in Node.js while restricting resource access to HIS_WEB_ORIGIN."
+    },
+    {
+      "decision": "Track fetchSequence and activePatientId in content-main.js",
+      "reason": "Discards stale in-flight GET_LATEST_SURGERY responses if the user switches patients in the SPA before the request resolves."
+    },
+    {
+      "decision": "Include 'extraHeaders' in chrome.webRequest.onSendHeaders listener spec",
+      "reason": "Chrome MV3 conceals sensitive headers like Authorization unless extraHeaders is explicitly requested."
+    },
+    {
+      "decision": "Encode xmlPath per path segment after stripping leading slashes",
+      "reason": "Preserves directory slashes while safely encoding spaces or special characters in filenames."
+    },
+    {
+      "decision": "Use single-pass XML entity unescaping only when <duLieuKy> is not CDATA-wrapped",
+      "reason": "Entities inside CDATA are literal in XML; single-pass lookup prevents double-unescaping such as &amp;lt; -> <."
+    },
+    {
+      "decision": "Check parsed.origin === HIS_WEB_ORIGIN in extractPatientIdFromUrl",
+      "reason": "Ensures non-HIS URLs with matching pathnames return null."
+    }
+  ]
+}

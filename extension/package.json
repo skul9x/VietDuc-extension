@@ -1,0 +1,13 @@
+{
+  "name": "his-surgery-quick-view",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome Extension MV3 for quick-viewing and copying latest surgery diagnosis and procedure on HIS.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test --import ./test/setup.mjs test/*.test.mjs"
+  }
+}
