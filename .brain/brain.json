@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "v2_completed"
+    "status": "v4_phase_04_completed"
   },
   "tech_stack": {
     "extension": {
@@ -39,6 +39,41 @@
       "method": "GET",
       "path": "http://10.212.1.100:2301/api/his/v1/dm-nhan-vien/tong-hop?active=true",
       "explained": "Fetch active HIS staff catalog (id, ma, ten, tenChucVu, label '{ma} - {ten}') via GET_STAFF_DIRECTORY for v2 Settings doctor picker (e.g., VD01207 - Vũ Văn Cường)."
+    },
+    {
+      "method": "GET/PUT",
+      "path": "http://10.212.1.100:2301/api/his/v1/nb-benh-an-to-bia/{id}",
+      "explained": "Fetch and update Surgical Cover Sheet (P478 / EMR_BA001.1 / baoCaoId 1002); conditional fill of cdTruocPhauThuatId/cdSauPhauThuatId when empty."
+    },
+    {
+      "method": "POST",
+      "path": "http://10.212.1.100:2301/api/his/v1/nv-lich-su-ky/trinh-ky",
+      "explained": "Assign Level-1 signer (chuKySo=1, viTri=1, nguoiKyId=jwt.nhanVienId) for P478 with 1-level flattened duLieu and uniqKey, or assign KCV (2202) signer for P054 with { baoCaoDaInId, trinhKyVaiTroId: null, nguoiKyId }; handles empty 200 OK body."
+    },
+    {
+      "method": "GET",
+      "path": "http://10.212.1.100:2301/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=2202",
+      "explained": "Pre-flight KCV (2202) signing privilege catalog check for configured doctorCode before any referral mutation."
+    },
+    {
+      "method": "GET",
+      "path": "http://10.212.1.100:2301/api/his/v1/nb-dot-dieu-tri/noi-tru/{nbDotDieuTriId}",
+      "explained": "Fetch inpatient record for patient address (diaChi), admission timestamp, ICD codes, and occupation metadata."
+    },
+    {
+      "method": "GET",
+      "path": "http://10.212.1.100:2301/api/his/v1/nb-dot-dieu-tri/tong-ket-ra-vien/{nbDotDieuTriId}",
+      "explained": "Fetch saved discharge summary for vienChuyenDenId, dsCdChinhId/dsCdKemTheoId, and thoiGianRaVien."
+    },
+    {
+      "method": "GET/POST",
+      "path": "http://10.212.1.100:2301/api/his/v1/nb-chuyen-vien",
+      "explained": "Query existing referral slips (?nbDotDieuTriId={id}) for duplicate prevention and create a new referral slip (POST) when none exists."
+    },
+    {
+      "method": "GET",
+      "path": "http://10.212.1.100:2301/api/his/v1/nb-chuyen-vien/phieu-chuyen-vien/{chuyenVienId}",
+      "explained": "Render printable P054 referral slip (baoCaoDaInId and PDF path) when P054 is not yet signed."
     }
   ],
   "business_rules": [
@@ -47,7 +82,9 @@
     "Strip only leading [code] prefix via /^\\[[^\\]]+\\]\\s*/ in tenDichVu while preserving internal brackets/parentheses like (TLIF).",
     "v2 Discharge Auto-Fill: User manually opens 'Thông tin ra viện' modal and clicks 'Điền thông tin ra viện' after previewing surgery info; extension never auto-clicks 'Lưu'.",
     "v2 Discharge Auto-Fill: If chanDoan is missing/null (unsigned XML), abort all 13 field writes with a clear error message.",
-    "v2 Discharge Auto-Fill: Support 'Lưng' (default) and 'Cổ' clinical course templates, keeping Quá trình bệnh lý and Hướng điều trị bold, and using 1 unified doctor setting (default VD01207 - Vũ Văn Cường) for both Tên trưởng khoa* and Thủ trưởng đơn vị*."
+    "v2 Discharge Auto-Fill: Support 'Lưng' (default) and 'Cổ' clinical course templates, keeping Quá trình bệnh lý and Hướng điều trị bold, and using 1 unified doctor setting (default VD01207 - Vũ Văn Cường) for both Tên trưởng khoa* and Thủ trưởng đơn vị*.",
+    "v3 Cover Sheet Signing: Target strictly P478 / EMR_BA001.1 / baoCaoId 1002 (never P035 / EMR_BA254 / 331), assign Level-1 signer (chuKySo: 1, viTri: 1) from logged-in HIS JWT nhanVienId, enforce 2-layer idempotency (phieu-in + nb-benh-an-to-bia.lichSuKy), and only fill empty cdTruocPhauThuatId/cdSauPhauThuatId from fallback ICD chain.",
+    "v4 Referral Flow: Support 'chuyen_tuyen' discharge mode in buildDischargePayload (updating loiDanBacSi, bold huongDieuTri, and tinhTrangRaVien='Chuyển tuyến/Chuyển cơ sở KBCB theo yêu cầu chuyên môn' while keeping follow-up fields and omitting Viện chuyển đến) and standalone P054 / EMR_BA072 / baoCaoId 7 referral creation + KCV (2202) trinh-ky payload assembly with all-or-nothing P114 chanDoan and vienChuyenDenId guards."
   ],
   "features": [
     "Extension MV3 bootstrap & pure URL/HIS/XML parsers (Phase 01 - Completed)",
@@ -57,7 +94,15 @@
     "v2 Discharge Auto-Fill Phase 01: Domain Templates, Settings Schema & Staff Lookup API (Completed)",
     "v2 Discharge Auto-Fill Phase 02: HIS Modal DOM Locator & Autofill Engine (Completed)",
     "v2 Discharge Auto-Fill Phase 03: Unified Floating Widget & Popup UX, Settings Panel & Conflict Confirmation Modal (Completed)",
-    "v2 Discharge Auto-Fill Phase 04: Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit (Completed)"
+    "v2 Discharge Auto-Fill Phase 04: Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit (Completed)",
+    "v3 Cover Sheet Signing Phase 01: Shared Constants, UTF-8 Base64URL JWT Signer Decoder & Cover Sheet Domain Logic (Completed)",
+    "v3 Cover Sheet Signing Phase 02: Background Cover Sheet Signing Service & Auth Status Enrichment (Completed)",
+    "v3 Cover Sheet Signing Phase 03: Unified 1-Click Cover Sheet Signing UI across Floating Widget & Toolbar Popup (Completed)",
+    "v3 Cover Sheet Signing Phase 04: Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit (Completed)",
+    "v4 Referral Flow Phase 01: Shared Referral Constants, Discharge Mode Templates & Referral Domain Logic (Completed)",
+    "v4 Referral Flow Phase 02: Background Referral Orchestration & Signing Service (Completed)",
+    "v4 Referral Flow Phase 03: Unified Referral UI, Selectable Patient Address & Discharge Mode Toggle (Completed)",
+    "v4 Referral Flow Phase 04: Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit (Completed)"
   ],
   "knowledge_items": {
     "patterns": [
@@ -72,7 +117,19 @@
       "Use chrome.storage.local + chrome.storage.onChanged (filtering areaName === 'local') as the single source of truth for v2 settings across Popup, Content Script, and Service Worker, guarding against invalidated extension context (chrome.runtime?.id).",
       "Escape HTML special characters in dynamic chanDoan inside <b>...</b> templates in src/shared/discharge-domain.js and enforce an all-or-nothing MISSING_DIAGNOSIS guard when chanDoan is null or blank.",
       "Synchronize HIS React controls sequentially: native prototype value setter + InputEvent/change for <textarea>/<input>, Range.deleteContents() pre-clear + ClipboardEvent('paste')/execCommand/Range + InputEvent + blurElement for idempotent bold contenteditable fields, and mousedown/ArrowDown + search input filtering + .rc-virtual-list .ant-select-item-option selection (ignoring hidden [role='listbox'] a11y nodes) for AntD v4 Selects.",
-      "Mount the Shadow DOM conflict confirmation modal (#his-discharge-conflict-root at z-index 2147483647, role='dialog', aria-modal='true', Escape-to-cancel) independently on document.body so it remains visible above HIS overlays even when initiated from the Toolbar Popup."
+      "Mount the Shadow DOM conflict confirmation modal (#his-discharge-conflict-root at z-index 2147483647, role='dialog', aria-modal='true', Escape-to-cancel) independently on document.body so it remains visible above HIS overlays even when initiated from the Toolbar Popup.",
+      "Decode HIS JWT Bearer tokens in pure JS (src/shared/jwt-decoder.js) using Base64URL normalization + atob + Uint8Array + TextDecoder('utf-8', { fatal: true }) without deprecated escape() or client-side signature verification; return non-throwing { ok, signer } / { ok: false, code } envelopes.",
+      "Flatten savedCoverSheetData 1-level plain-object entries (${parentKey}_${childKey}) in src/shared/cover-sheet-domain.js for POST /nv-lich-su-ky/trinh-ky while keeping arrays intact, defaulting cdTuVong: {} and duLieu1: { thanhTien: null }, and injecting uniqKey.",
+      "Read await res.text() before conditional JSON.parse in cover-sheet-service.js requestHisApi so empty 200 OK responses (POST /nv-lich-su-ky/trinh-ky) succeed without JSON syntax errors, and inspect json.code !== 0 for HIS business/permission errors (SIGNING_PERMISSION_DENIED).",
+      "Deduplicate concurrent cover-sheet signing calls per patientId via an injectable inFlightMap cleaned in finally, while keeping MV3 Service Worker state ephemeral and enriching GET_AUTH_STATUS with decoded signer summary or null.",
+      "Mount persistent .cover-sheet-section as a sibling immediately after .card-body in floating-widget.js so clearBody() for P114 preview loading/errors preserves cover-sheet state, and render .fab-cover-btn beside .fab-btn inside .fab-bar without auto-fetching on mount or fabBtn.click().",
+      "Guard cover-sheet UI actions in content-main.js and popup.js with monotonic coverSheetSequence / coverSheetActionSeq counters, null-guard all popup cover-sheet DOM nodes for minimal 5-element test stubs, ignore unmocked { ok: false } on initial GET_COVER_SHEET_STATUS while flipping markAuthDisconnected() on NO_TOKEN/UNAUTHORIZED, and open editor URLs with win.open(url, '_blank', 'noopener,noreferrer') or chrome.tabs.create({ url }).",
+      "Treat expired JWTs in GET_AUTH_STATUS (auth.signer?.isExpired) as disconnected in popup.js so non-patient pages also surface the F5 reconnect state immediately, while passing explicit nowMs in E2E tests that replay historical JWT fixtures.",
+      "Normalize HIS referral timestamps in src/shared/referral-domain.js using Asia/Bangkok Intl.DateTimeFormat (hourCycle: 'h23', normalizing '24' -> '00') while parsing offsetless HIS strings directly as +07:00 calendar components so Date.parse local/UTC asymmetry never shifts dates across host timezones.",
+      "Strictly select P054 / EMR_BA072 / baoCaoId 7 in selectReferralForm (excluding P597 / EMR_BA310 and P607 / EMR_BA346), match KCV (2202) signers by exact case-insensitive employee code in resolveReferralSignerFromCatalog, and reuse isPlainObject/cloneJsonSafe from cover-sheet-domain.js.",
+      "Reuse requestHisApi (parameterized with defaultPermissionMessage for KCV vs QK003) and readValidatedSigner from cover-sheet-service.js inside referral-service.js, prioritizing UNAUTHORIZED/NO_TOKEN/INVALID_TOKEN across parallel GETs, validating KCV (2202) before any write, blocking duplicate POST /nb-chuyen-vien and skipping phieu-chuyen-vien/{id} when already signed, and isolating referralInFlightMap from coverSheetInFlightMap in his-api-service.js.",
+      "Keep .patient-address-section (user-select: text, .patient-address-value, .address-copy-btn) and .referral-section outside .card-body (Widget) and outside #result-section (Popup) so .field-value and .copy-btn counts remain strictly 2; hydrate address from live HIS DOM via extractPatientAddressFromDocument without background messages on mount/fabBtn.click(), forward dischargeMode cleanly without altering DISCHARGE_SETTINGS, and guard referral actions with referralSequence/referralActionSeq.",
+      "Replay Flows/Chuyen-tuyen/ and Flows/Gan-ky-Chuyen-tuyen-2/ captures read-only in extension/test/referral-phase-04-e2e-verification.test.mjs using synthetic future-exp JWT + deterministic CAPTURE_NOW_MS (1795713000_000), verifying chuyen_tuyen 13-field autofill (without touching Viện chuyển đến), POST /nb-chuyen-vien & POST /trinh-ky parity, unsigned/signed idempotency, +07:00 nowMs fallback, pre-mutation guards, concurrent lock deduplication, SPA abort, and MV3 manifest/CSP/WAR coverage."
     ],
     "gotchas": [
       "MV3 Service Workers lack DOMParser; XML <duLieuKy> extraction must use pure JS string/regex parsing.",
@@ -81,7 +138,9 @@
       "In 'Thông tin ra viện' (antd v4.24.14 + styled-components v5.3.11), there are 0 <form>/.ant-form-item/<label> elements; 5 text fields are custom React contenteditable='true' divs (not Quill/TinyMCE), only 'Chẩn đoán ra viện (mô tả chi tiết)' is a plain <textarea>, and 'Lời dặn bác sĩ' is an AntD AutoComplete wrapping a <textarea> with duplicate id on both wrapper div and textarea.",
       "All 6 AntD Selects (including 'Loại hẹn khám', which is a standard single Select, not AutoComplete) render portals in document.body using rc-virtual-list (~10 mounted DOM options) plus hidden a11y nodes inside [role='listbox']; filter via search input and click .rc-virtual-list .ant-select-item-option sequentially.",
       "'Tên trưởng khoa*' lists both VD01207 - Vũ Văn Cường and VD01772 - Vũ Văn Cường (B), whereas 'Thủ trưởng đơn vị*' omits VD01772.",
-      "Live HIS 'Thông tin ra viện' modal omits .ant-modal-title and renders <b>Thông tin ra viện</b> + patient info inside .ant-modal-header .title; also never dispatch bubbling Escape KeyboardEvent inside AntD Modal (e.g., on Lời dặn bác sĩ AutoComplete or Select dropdowns) because Escape bubbles to AntD Modal and closes the modal mid-fill—use blurElement + mousedown on .ant-modal-body instead."
+      "Live HIS 'Thông tin ra viện' modal omits .ant-modal-title and renders <b>Thông tin ra viện</b> + patient info inside .ant-modal-header .title; also never dispatch bubbling Escape KeyboardEvent inside AntD Modal (e.g., on Lời dặn bác sĩ AutoComplete or Select dropdowns) because Escape bubbles to AntD Modal and closes the modal mid-fill—use blurElement + mousedown on .ant-modal-body instead.",
+      "POST /api/his/v1/nv-lich-su-ky/trinh-ky returns HTTP 200 OK with 0-byte empty body, and HIS business/permission errors (such as missing QK003 signing rights) can return HTTP 200 with code !== 0; always read text before parsing JSON and check json.code !== 0.",
+      "Replay tests using captured real JWTs from Flows/ fail once wall-clock Date.now() passes the token's 30-minute exp because popup.js triggers GET_COVER_SHEET_STATUS on open and readValidatedSigner evicts expired JWTs; use synthetic future-exp JWTs or pass deterministic nowMs matching the capture window."
     ],
     "conventions": [
       "Zero external npm runtime dependencies; strict ES Modules ('type': 'module').",

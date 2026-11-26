@@ -1,19 +1,28 @@
 {
-  "updated_at": "2026-11-26T20:00:51+07:00",
+  "updated_at": "2026-11-27T01:25:00+07:00",
   "working_on": {
-    "feature": "Discharge Auto-Fill, Settings & UX Upgrade (v2.0)",
-    "task": "Live-HIS bugfixes verified (modal header detection + preventing Escape from closing AntD Modal mid-fill); 52/52 tests passing",
-    "status": "live_bugfixes_verified",
+    "feature": "Referral Flow, Patient Address Display & Transfer Slip Signing (v4.0)",
+    "task": "Completed Phase 04 (Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit); 4/4 tests passing in referral-phase-04-e2e-verification.test.mjs",
+    "status": "phase_04_completed",
     "files": [
-      "extension/src/content/discharge-modal-locator.js",
-      "extension/src/content/discharge-autofill-engine.js",
-      "extension/test/discharge-phase-02-dom-autofill-engine.test.mjs",
-      "docs/CHECKLIST-discharge-manual-verification.md"
+      "extension/test/referral-phase-04-e2e-verification.test.mjs",
+      "docs/CHECKLIST-referral-manual-verification.md",
+      "plans/261127-0055-referral-flow-and-signing/phase-04-e2e-referral-verification-and-hardening.md"
     ],
     "blockers": [],
-    "notes": "All 52/52 tests pass via npm --prefix extension test. Ready for user's live-HIS confirmation after reloading unpacked extension."
+    "notes": "Phase 04 verified (4/4 passing via node --test --import ./extension/test/setup.mjs extension/test/referral-phase-04-e2e-verification.test.mjs). All v4.0 Referral Flow phases 01-04 completed. Ready for manual live-HIS verification on Chrome Load unpacked."
   },
   "pending_tasks": [
+    {
+      "task": "Run manual live-HIS referral flow, address copy & P054 KCV (2202) signing checklist (docs/CHECKLIST-referral-manual-verification.md) on Chrome Load unpacked",
+      "priority": "high",
+      "notes": "Confirm selectable patient address, chuyen_tuyen 13-field autofill (manual Viện chuyển đến + Lưu), 25xxx/2026/GCT creation & P054 KCV 2202 signing, and repeat-click idempotency."
+    },
+    {
+      "task": "Run manual live-HIS cover sheet signing & XML parity checklist (docs/CHECKLIST-cover-sheet-signing-verification.md) on Chrome Load unpacked",
+      "priority": "medium",
+      "notes": "Confirm live P478 1-click signing, EMR_BA001.1.xml <duLieuKy> parity, and Editor preview via Mở Tờ bìa BA."
+    },
     {
       "task": "Run manual live-HIS browser verification checklist (docs/CHECKLIST-discharge-manual-verification.md) on Chrome Load unpacked",
       "priority": "medium",
@@ -21,6 +30,105 @@
     }
   ],
   "recent_changes": [
+    {
+      "timestamp": "2026-11-27T01:25:00+07:00",
+      "type": "feature",
+      "description": "Completed v4.0 Referral Flow Phase 04: created extension/test/referral-phase-04-e2e-verification.test.mjs (replaying Flows/Chuyen-tuyen/ and Flows/Gan-ky-Chuyen-tuyen-2/ read-only across Discharge chuyen_tuyen DOM autofill, Widget & Popup patient address copy, 1-click POST /nb-chuyen-vien & POST /trinh-ky KCV 2202 parity, unsigned/signed idempotency, +07:00 fallback nowMs, missing hospital/diagnosis/KCV guards, concurrent lock deduplication, expired JWT eviction, SPA abort, and MV3 manifest/CSP/WAR audit), created docs/CHECKLIST-referral-manual-verification.md, marked phase-04 completed, and verified 4/4 tests passing.",
+      "files": [
+        "extension/test/referral-phase-04-e2e-verification.test.mjs",
+        "docs/CHECKLIST-referral-manual-verification.md",
+        "plans/261127-0055-referral-flow-and-signing/phase-04-e2e-referral-verification-and-hardening.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-27T01:19:00+07:00",
+      "type": "feature",
+      "description": "Completed v4.0 Referral Flow Phase 03: forwarded dischargeMode (plus fallbackValues option matching) in extension/src/content/discharge-autofill-engine.js; added selectable .patient-address-section (user-select: text), [Ra viện | Chuyển tuyến] toggle, .fab-referral-btn, .referral-section, and extractPatientAddressFromDocument in extension/src/content/floating-widget.js; wired DOM address hydration, dischargeMode forwarding, and runReferralAction with referralSequence SPA guards in extension/src/content/content-main.js; added strict-CSP #patient-address-section, #mode-ravien-btn/#mode-chuyentuyen-btn, and #referral-section in extension/src/popup/popup.{html,css,js}; and verified 4/4 tests passing in extension/test/referral-phase-03-ui-and-popup.test.mjs.",
+      "files": [
+        "extension/src/content/discharge-autofill-engine.js",
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/content-main.js",
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/test/referral-phase-03-ui-and-popup.test.mjs",
+        "plans/261127-0055-referral-flow-and-signing/phase-03-unified-referral-ui-address-and-mode-toggle.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-27T01:09:49+07:00",
+      "type": "feature",
+      "description": "Completed v4.0 Referral Flow Phase 02: added optional defaultPermissionMessage to requestHisApi in extension/src/background/cover-sheet-service.js; created extension/src/background/referral-service.js (getReferralStatus and createAndSignReferral with KCV 2202 pre-flight validation, existing GCT duplicate prevention, P114 chanDoan fallback fetch, POST /nb-chuyen-vien, GET /phieu-chuyen-vien/{id}, POST /trinh-ky, best-effort P054 post-check, and per-patient inFlightMap deduplication); wired GET_REFERRAL_STATUS and CREATE_AND_SIGN_REFERRAL in extension/src/background/his-api-service.js with dedicated referralInFlightMap; and verified 5/5 tests passing in extension/test/referral-phase-02-background-service.test.mjs.",
+      "files": [
+        "extension/src/background/cover-sheet-service.js",
+        "extension/src/background/referral-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/referral-phase-02-background-service.test.mjs",
+        "plans/261127-0055-referral-flow-and-signing/phase-02-background-referral-and-signing-service.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-27T01:04:38+07:00",
+      "type": "feature",
+      "description": "Completed v4.0 Referral Flow Phase 01: extended extension/src/shared/constants.js with DISCHARGE_MODES, P054/EMR_BA072/7/KCV/2202/43 constants, REFERRAL_DEFAULTS, and GET_REFERRAL_STATUS/CREATE_AND_SIGN_REFERRAL message types; extended extension/src/shared/discharge-domain.js with normalizeDischargeMode, referral advice/status constants, and chuyen_tuyen mode in buildDischargePayload while keeping ra_vien and DEFAULT_DISCHARGE_SETTINGS 100% intact; created extension/src/shared/referral-domain.js (Asia/Bangkok Intl.DateTimeFormat h23 formatters, resolveHisTimestampParts, strict P054 selectReferralForm, extractReferralSignStatus, exact-code KCV 2202 resolveReferralSignerFromCatalog, extractPatientAddress, buildCreateReferralPayload, buildReferralTrinhKyPayload); and verified 12/12 tests passing in extension/test/referral-phase-01-domain.test.mjs.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/discharge-domain.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/test/referral-phase-01-domain.test.mjs",
+        "plans/261127-0055-referral-flow-and-signing/phase-01-referral-constants-discharge-mode-and-domain.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-26T23:06:25+07:00",
+      "type": "feature",
+      "description": "Completed v3.0 Cover Sheet Signing Phase 04: created extension/test/cover-sheet-phase-04-e2e-verification.test.mjs (real-fixture replay from Flows/Gan-ki-to-bia-BA/ and Flows/Click to bia benh an/, exact non-null PUT & flattened POST trinh-ky parity, P478 vs P035 disambiguation, concurrent lock deduplication, pre-filled/missing ICD safety, expired JWT eviction, HIS QK003 error surfacing, SPA navigation abort, and MV3 manifest/CSP/web_accessible_resources audit), hardened expired JWT handling in popup.js, aligned phase-02-background-service.test.mjs (signer: null) and discharge-phase-04-e2e-verification.test.mjs (deterministic nowMs), created docs/CHECKLIST-cover-sheet-signing-verification.md, and verified 4/4 tests passing.",
+      "files": [
+        "extension/test/cover-sheet-phase-04-e2e-verification.test.mjs",
+        "docs/CHECKLIST-cover-sheet-signing-verification.md",
+        "extension/src/popup/popup.js",
+        "extension/test/phase-02-background-service.test.mjs",
+        "extension/test/discharge-phase-04-e2e-verification.test.mjs",
+        "plans/261126-2232-cover-sheet-signing/phase-04-e2e-cover-sheet-verification-and-hardening.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-26T23:00:30+07:00",
+      "type": "feature",
+      "description": "Completed v3.0 Cover Sheet Signing Phase 03: added .fab-bar/.fab-cover-btn and persistent .cover-sheet-section sibling after .card-body in floating-widget.js (1-click sign, status check, editor link, openCardForCoverSheet idle hint preserving P114 fetch, textContent XSS safety), wired coverSheetSequence and SPA patient-switch guards in content-main.js without auto-fetching on mount or fabBtn.click(), added strict-CSP #cover-sheet-section to popup.html/popup.css and null-guarded cover-sheet hydration/signing/editor-open logic in popup.js, and verified 4/4 tests passing in extension/test/cover-sheet-phase-03-ui-and-popup.test.mjs.",
+      "files": [
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/content-main.js",
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/test/cover-sheet-phase-03-ui-and-popup.test.mjs",
+        "plans/261126-2232-cover-sheet-signing/phase-03-floating-widget-and-popup-cover-sheet-ui.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-26T22:54:03+07:00",
+      "type": "feature",
+      "description": "Completed v3.0 Cover Sheet Signing Phase 02: created extension/src/background/cover-sheet-service.js (requestHisApi with AbortController timeout, 401/403 token eviction, safe empty-200 OK text-before-JSON parsing, HIS code!==0 / SIGNING_PERMISSION_DENIED mapping; readValidatedSigner; getCoverSheetStatus; sequential 5-step assignCoverSheetSigner with 2-layer idempotency and per-patient inFlightMap deduplication), wired GET_COVER_SHEET_STATUS, ASSIGN_COVER_SHEET_SIGNER, and enriched GET_AUTH_STATUS signer summary in extension/src/background/his-api-service.js, and verified 5/5 tests passing in extension/test/cover-sheet-phase-02-background-service.test.mjs.",
+      "files": [
+        "extension/src/background/cover-sheet-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/cover-sheet-phase-02-background-service.test.mjs",
+        "plans/261126-2232-cover-sheet-signing/phase-02-background-cover-sheet-signing-service.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-26T22:48:58+07:00",
+      "type": "feature",
+      "description": "Completed v3.0 Cover Sheet Signing Phase 01: extended extension/src/shared/constants.js with cover-sheet constants and GET_COVER_SHEET_STATUS/ASSIGN_COVER_SHEET_SIGNER message types, created extension/src/shared/jwt-decoder.js (Base64URL + TextDecoder UTF-8 JWT signer decoder), created extension/src/shared/cover-sheet-domain.js (P478/EMR_BA001.1/1002 selector, 2-layer sign status extraction, editor URL builder, conditional ICD fill, PUT payload builder, 1-level duLieu flattener & trinh-ky payload builder), and verified 12/12 tests passing in extension/test/cover-sheet-phase-01-domain.test.mjs.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/jwt-decoder.js",
+        "extension/src/shared/cover-sheet-domain.js",
+        "extension/test/cover-sheet-phase-01-domain.test.mjs",
+        "plans/261126-2232-cover-sheet-signing/phase-01-jwt-and-cover-sheet-domain.md"
+      ]
+    },
     {
       "timestamp": "2026-11-26T19:58:30+07:00",
       "type": "bugfix",
@@ -108,6 +216,12 @@
       "solution": "Removed bubbling Escape KeyboardEvent in writeTextareaField (Lời dặn bác sĩ) and closeSelectDropdown in discharge-autofill-engine.js, replacing with blurElement + modal-body mousedown so AntD Modal's Escape handler is never triggered.",
       "resolved": true,
       "file": "extension/src/content/discharge-autofill-engine.js"
+    },
+    {
+      "error": "Legacy assertion in phase-02-background-service.test.mjs missing signer: null on GET_AUTH_STATUS, and discharge-phase-04-e2e-verification.test.mjs failed once captured 17:28 fixture JWT passed its 30-min exp during initPopupApp GET_COVER_SHEET_STATUS",
+      "solution": "Updated phase-02-background-service.test.mjs expected object to include signer: null, passed deterministic nowMs: 1795689000_000 in discharge-phase-04-e2e-verification.test.mjs test 1, and hardened popup.js to treat auth.signer?.isExpired as disconnected immediately.",
+      "resolved": true,
+      "file": "extension/test/discharge-phase-04-e2e-verification.test.mjs"
     }
   ],
   "decisions_made": [
@@ -142,6 +256,50 @@
     {
       "decision": "Pre-clear contenteditable child elements via Range.deleteContents() and deduplicate multi-select tags in OVERWRITE_ALL mode",
       "reason": "Prevents nested <b><b>...</b></b> or <span style='font-weight: bolder;'><b>...</b></span> corruption and duplicate room tags across consecutive repeat fills."
+    },
+    {
+      "decision": "Decode JWT claims with Base64URL + atob + Uint8Array + TextDecoder('utf-8', { fatal: true }) without signature verification in src/shared/jwt-decoder.js",
+      "reason": "Compatible across Chrome MV3 Service Workers, content scripts, and Node.js >= 20, handles Vietnamese UTF-8 names cleanly, and rejects malformed bytes/segments with structured non-throwing errors."
+    },
+    {
+      "decision": "Coerce newly filled cdTruocPhauThuatId/cdSauPhauThuatId to strings in buildCoverSheetPutPayload while preserving pre-existing values, and flatten 1-level plain objects into duLieu in buildTrinhKyPayload",
+      "reason": "Matches exact captured HIS Editor PUT and POST trinh-ky payloads in Flows/Gan-ki-to-bia-BA/."
+    },
+    {
+      "decision": "Read raw response text before conditional JSON.parse in cover-sheet-service.js requestHisApi and yield a microtask before entering try/finally inside assignCoverSheetSigner's inFlightMap lock",
+      "reason": "Accepts 0-byte 200 OK responses from POST /nv-lich-su-ky/trinh-ky safely, surfaces HIS code!==0 permission errors, and ensures lockMap.set executes before finally cleanup."
+    },
+    {
+      "decision": "Project GET_AUTH_STATUS signer to { nhanVienId, userName, fullName, displayLabel, isExpired } | null in his-api-service.js",
+      "reason": "Satisfies Phase 02 auth status enrichment contract cleanly while keeping opaque test tokens non-throwing (signer: null)."
+    },
+    {
+      "decision": "Mount .cover-sheet-section outside .card-body in floating-widget.js and guard initial popup GET_COVER_SHEET_STATUS with (coverSheetSignBtn || coverSheetBadgeEl) and explicit NO_TOKEN/UNAUTHORIZED auth disconnect check",
+      "reason": "Preserves cover-sheet UI across P114 clearBody() cycles, prevents breaking 5-element minimal popup stubs in phase-04 tests, and tolerates unmocked { ok: false } responses in discharge-phase-03 tests."
+    },
+    {
+      "decision": "Treat auth.signer?.isExpired as disconnected in popup.js and use synthetic future-exp JWTs / deterministic nowMs in E2E replay tests",
+      "reason": "Prevents expired tokens from showing 'Đã kết nối HIS' on non-patient pages and keeps historical fixture replays deterministic regardless of wall-clock time."
+    },
+    {
+      "decision": "Parse offsetless HIS date/datetime strings directly as UTC+7 calendar components in referral-domain.js and only use Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Bangkok', hourCycle: 'h23' }) on instants/other offsets",
+      "reason": "Avoids Date.parse local-vs-UTC asymmetry across host OS timezones and guarantees 00:xx:xx midnight output without '24' hour artifacts."
+    },
+    {
+      "decision": "Only attach fallbackValues on fields that define it (tinhTrangRaVien in chuyen_tuyen mode) and reuse isPlainObject/cloneJsonSafe from cover-sheet-domain.js",
+      "reason": "Keeps ra_vien 13-field output 100% identical to v2.0 while sharing pure helper logic across shared domain modules."
+    },
+    {
+      "decision": "Parameterize requestHisApi with defaultPermissionMessage, isolate referralInFlightMap from coverSheetInFlightMap in his-api-service.js, and prioritize auth errors in parallel referral context fetches",
+      "reason": "Reuses HTTP timeout/401/empty-200/business-error handling cleanly without QK003 message leakage, prevents cover-sheet and referral locks for the same patientId from colliding, and prevents 500s from masking 401 token eviction."
+    },
+    {
+      "decision": "Implement extractPatientAddressFromDocument as a pure recursive visible-node walker in floating-widget.js and mount .patient-address-section / .referral-section outside .card-body (and outside #result-section in popup.html)",
+      "reason": "Compatible with both real Chrome DOM and minimal Node test stubs without querySelectorAll/TreeWalker assumptions, avoids background API calls on mount or P114 FAB clicks, and preserves strict 2 .field-value / 2 .copy-btn counts."
+    },
+    {
+      "decision": "Support field.fallbackValues in matchSelectOption (discharge-autofill-engine.js) and share binary toggle + reconnect guidance helpers across Widget and Popup",
+      "reason": "Honors chuyen_tuyen fallback status labels cleanly without affecting ra_vien matches and avoids duplicating ARIA toggle and NO_TOKEN/UNAUTHORIZED UI formatting."
     }
   ]
 }

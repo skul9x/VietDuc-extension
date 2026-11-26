@@ -403,6 +403,23 @@ function matchSelectOption(options, field) {
     return ciExact;
   }
 
+  // 4. Optional fallback labels (e.g. shortened referral status option if HIS truncates label).
+  if (Array.isArray(field.fallbackValues)) {
+    for (const rawFallback of field.fallbackValues) {
+      const fallback = normalizeDomText(rawFallback);
+      if (!fallback) {
+        continue;
+      }
+      const fallbackLower = fallback.toLowerCase();
+      const matchedFallback =
+        options.find((opt) => getOptionLabel(opt) === fallback) ??
+        options.find((opt) => getOptionLabel(opt).toLowerCase() === fallbackLower);
+      if (matchedFallback) {
+        return matchedFallback;
+      }
+    }
+  }
+
   return null;
 }
 
@@ -767,6 +784,7 @@ async function writeMultiSelectField(selectEl, field, mode, deps) {
  *   surgeryData: { chanDoan?: string | null, tenDichVu?: string | null } | null | undefined,
  *   settings?: { templateCase?: string, doctorCode?: string, doctorName?: string },
  *   templateCase?: "lung" | "co",
+ *   dischargeMode?: "ra_vien" | "chuyen_tuyen",
  *   mode?: "fill_empty_only" | "overwrite_all",
  *   inspection?: object,
  *   doc?: Document,
@@ -782,6 +800,7 @@ export async function autofillDischargeModal(options = {}) {
     surgeryData,
     settings,
     templateCase,
+    dischargeMode,
     mode = AUTOFILL_MODES.OVERWRITE_ALL,
     inspection: precomputedInspection,
     doc = globalThis.document,
@@ -795,6 +814,7 @@ export async function autofillDischargeModal(options = {}) {
   const payload = buildDischargePayload(surgeryData, {
     settings,
     templateCase: templateCase ?? settings?.templateCase,
+    dischargeMode,
   });
   if (!payload.ok) {
     return {
@@ -975,6 +995,7 @@ export async function autofillDischargeModal(options = {}) {
   return {
     ok: true,
     mode,
+    dischargeMode: payload.dischargeMode,
     templateCase: payload.templateCase,
     filledCount,
     skippedCount,

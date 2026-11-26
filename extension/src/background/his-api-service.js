@@ -12,6 +12,9 @@ import {
   parseSurgeryXmlPayload,
   selectLatestSurgeryReport,
 } from "../shared/his-parser.js";
+import { decodeJwtSigner } from "../shared/jwt-decoder.js";
+import { assignCoverSheetSigner, getCoverSheetStatus } from "./cover-sheet-service.js";
+import { createAndSignReferral, getReferralStatus } from "./referral-service.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -334,6 +337,19 @@ function isAuthorizedSender(sender, runtimeId) {
   return false;
 }
 
+function respondWithPromise(promise, sendResponse, fallbackMessage = "Unexpected service worker error.") {
+  promise
+    .then((result) => sendResponse(result))
+    .catch((error) =>
+      sendResponse({
+        ok: false,
+        code: "INTERNAL_ERROR",
+        message: error?.message || fallbackMessage,
+      })
+    );
+  return true;
+}
+
 /**
  * Creates a `chrome.runtime.onMessage` listener with dependency injection support.
  *
@@ -342,6 +358,8 @@ function isAuthorizedSender(sender, runtimeId) {
  */
 export function createMessageHandler(deps = {}) {
   const { storage = chrome?.storage?.session, runtimeId = chrome?.runtime?.id } = deps;
+  const coverSheetInFlightMap = deps.coverSheetInFlightMap ?? deps.inFlightMap ?? new Map();
+  const referralInFlightMap = deps.referralInFlightMap ?? new Map();
 
   return (message, sender, sendResponse) => {
     if (!message || typeof message.type !== "string") {
@@ -383,16 +401,76 @@ export function createMessageHandler(deps = {}) {
       return true;
     }
 
+    if (message.type === MESSAGE_TYPES.GET_COVER_SHEET_STATUS) {
+      return respondWithPromise(
+        getCoverSheetStatus(message.nbDotDieuTriId, { ...deps, storage }),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER) {
+      return respondWithPromise(
+        assignCoverSheetSigner(message.nbDotDieuTriId, {
+          ...deps,
+          storage,
+          inFlightMap: coverSheetInFlightMap,
+        }),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.GET_REFERRAL_STATUS) {
+      return respondWithPromise(
+        getReferralStatus(message.nbDotDieuTriId, { ...deps, storage }),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL) {
+      return respondWithPromise(
+        createAndSignReferral(
+          message.nbDotDieuTriId,
+          {
+            templateCase: message.templateCase,
+            surgeryData: message.surgeryData,
+            settings: message.settings,
+          },
+          {
+            ...deps,
+            storage,
+            inFlightMap: referralInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
     if (message.type === MESSAGE_TYPES.GET_AUTH_STATUS) {
       storage
         .get([STORAGE_KEYS.BEARER_TOKEN, STORAGE_KEYS.TOKEN_CAPTURED_AT])
-        .then((stored) =>
+        .then((stored) => {
+          const rawToken = stored?.[STORAGE_KEYS.BEARER_TOKEN];
+          const hasToken = Boolean(rawToken);
+          let signer = null;
+          if (hasToken) {
+            const decoded = decodeJwtSigner(rawToken, { nowMs: deps.nowMs });
+            if (decoded.ok) {
+              signer = {
+                nhanVienId: decoded.signer.nhanVienId,
+                userName: decoded.signer.userName,
+                fullName: decoded.signer.fullName,
+                displayLabel: decoded.signer.displayLabel,
+                isExpired: decoded.signer.isExpired,
+              };
+            }
+          }
           sendResponse({
             ok: true,
-            hasToken: Boolean(stored?.[STORAGE_KEYS.BEARER_TOKEN]),
+            hasToken,
             tokenCapturedAt: stored?.[STORAGE_KEYS.TOKEN_CAPTURED_AT] ?? null,
-          })
-        )
+            signer,
+          });
+        })
         .catch((error) =>
           sendResponse({
             ok: false,

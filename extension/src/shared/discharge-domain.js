@@ -1,10 +1,16 @@
-import { DEFAULT_DISCHARGE_SETTINGS, TEMPLATE_CASES } from "./constants.js";
+import { DEFAULT_DISCHARGE_SETTINGS, DISCHARGE_MODES, TEMPLATE_CASES } from "./constants.js";
 import { cleanServiceName } from "./his-parser.js";
 
 export const DISCHARGE_ADVICE_TEXT =
   "ra viện, khám lại trong 4 tuần kể từ ngày ra viện theo lịch khám của phẫu thuật viên hoặc ngay khi có bất thường, nghỉ theo chế độ bhxh 30 ngày tính từ ngày ra viện";
+export const REFERRAL_ADVICE_TEXT =
+  "Kính chuyển bệnh viện theo dõi điều trị tiếp. Khám lại sau 4 tuần hoặc khi có bất thường.";
 export const PATIENT_CONDITION_TEXT = "Ổn định";
 export const DISCHARGE_STATUS_TEXT = "Ra viện";
+export const REFERRAL_DISCHARGE_STATUS_TEXT =
+  "Chuyển tuyến/Chuyển cơ sở KBCB theo yêu cầu chuyên môn";
+export const REFERRAL_DISCHARGE_STATUS_SEARCH_TEXT = "Chuyển tuyến";
+export const REFERRAL_DISCHARGE_STATUS_FALLBACKS = Object.freeze(["Chuyển tuyến"]);
 export const TREATMENT_RESULT_TEXT = "Đỡ";
 export const FOLLOWUP_ROOM_TEXT = "B015.LS27.1 - PHÒNG KHÁM CỘT SỐNG";
 export const FOLLOWUP_ROOM_SEARCH_TEXT = "PHÒNG KHÁM CỘT SỐNG";
@@ -199,6 +205,29 @@ export function normalizeTemplateCase(rawTemplateCase) {
   return DEFAULT_DISCHARGE_SETTINGS.templateCase;
 }
 
+const REFERRAL_MODE_ALIASES = new Set([
+  DISCHARGE_MODES.CHUYEN_TUYEN,
+  "chuyển tuyến",
+  "chuyen-tuyen",
+  "referral",
+]);
+
+/**
+ * Normalizes discharge mode selection to `"ra_vien"` (default) or `"chuyen_tuyen"`.
+ *
+ * @param {unknown} rawMode
+ * @returns {"ra_vien" | "chuyen_tuyen"}
+ */
+export function normalizeDischargeMode(rawMode) {
+  if (typeof rawMode !== "string") {
+    return DISCHARGE_MODES.RA_VIEN;
+  }
+  const normalized = rawMode.trim().toLowerCase();
+  return REFERRAL_MODE_ALIASES.has(normalized)
+    ? DISCHARGE_MODES.CHUYEN_TUYEN
+    : DISCHARGE_MODES.RA_VIEN;
+}
+
 /**
  * Formats the doctor display label (`"{code} - {name}"` when both exist).
  *
@@ -268,11 +297,12 @@ function resolveDoctorConfig(options) {
  * returns a structured validation error with an empty `fields` array.
  *
  * @param {{ chanDoan?: string | null, tenDichVu?: string | null } | null | undefined} surgeryData
- * @param {{ templateCase?: string, doctorCode?: string, doctorName?: string, settings?: object }} [options]
+ * @param {{ dischargeMode?: string, templateCase?: string, doctorCode?: string, doctorName?: string, settings?: object }} [options]
  * @returns {{
  *   ok: boolean,
  *   code?: string,
  *   message?: string,
+ *   dischargeMode?: "ra_vien" | "chuyen_tuyen",
  *   templateCase?: "lung" | "co",
  *   normalizedDiagnosis?: string,
  *   doctor?: { code: string, name: string, display: string },
@@ -291,6 +321,8 @@ export function buildDischargePayload(surgeryData, options = {}) {
     };
   }
 
+  const dischargeMode = normalizeDischargeMode(options?.dischargeMode);
+  const isReferralMode = dischargeMode === DISCHARGE_MODES.CHUYEN_TUYEN;
   const templateCase = normalizeTemplateCase(
     options?.templateCase ?? options?.settings?.templateCase
   );
@@ -299,6 +331,17 @@ export function buildDischargePayload(surgeryData, options = {}) {
     typeof surgeryData?.tenDichVu === "string" ? surgeryData.tenDichVu : ""
   );
   const clinicalCourseText = buildClinicalCourseText(normalizedDiagnosis, templateCase);
+  const adviceText = isReferralMode ? REFERRAL_ADVICE_TEXT : DISCHARGE_ADVICE_TEXT;
+  const dischargeStatusEntry = isReferralMode
+    ? {
+        value: REFERRAL_DISCHARGE_STATUS_TEXT,
+        searchQuery: REFERRAL_DISCHARGE_STATUS_SEARCH_TEXT,
+        fallbackValues: REFERRAL_DISCHARGE_STATUS_FALLBACKS,
+      }
+    : {
+        value: DISCHARGE_STATUS_TEXT,
+        searchQuery: DISCHARGE_STATUS_TEXT,
+      };
 
   const valueByKey = {
     [DISCHARGE_FIELD_KEYS.CHANDOAN_RA_VIEN_MO_TA]: {
@@ -315,19 +358,16 @@ export function buildDischargePayload(surgeryData, options = {}) {
       value: normalizedDiagnosis,
     },
     [DISCHARGE_FIELD_KEYS.LOI_DAN_BAC_SI]: {
-      value: DISCHARGE_ADVICE_TEXT,
+      value: adviceText,
     },
     [DISCHARGE_FIELD_KEYS.TINH_TRANG_NGUOI_BENH]: {
       value: PATIENT_CONDITION_TEXT,
     },
     [DISCHARGE_FIELD_KEYS.HUONG_DIEU_TRI]: {
-      value: DISCHARGE_ADVICE_TEXT,
-      html: wrapBoldHtml(DISCHARGE_ADVICE_TEXT),
+      value: adviceText,
+      html: wrapBoldHtml(adviceText),
     },
-    [DISCHARGE_FIELD_KEYS.TINH_TRANG_RA_VIEN]: {
-      value: DISCHARGE_STATUS_TEXT,
-      searchQuery: DISCHARGE_STATUS_TEXT,
-    },
+    [DISCHARGE_FIELD_KEYS.TINH_TRANG_RA_VIEN]: dischargeStatusEntry,
     [DISCHARGE_FIELD_KEYS.KET_QUA_DIEU_TRI]: {
       value: TREATMENT_RESULT_TEXT,
       searchQuery: TREATMENT_RESULT_TEXT,
@@ -360,11 +400,13 @@ export function buildDischargePayload(surgeryData, options = {}) {
       html: spec.isBold ? entry.html : null,
       searchQuery: entry.searchQuery ?? null,
       matchCode: entry.matchCode ?? null,
+      ...(entry.fallbackValues ? { fallbackValues: entry.fallbackValues } : {}),
     };
   });
 
   return {
     ok: true,
+    dischargeMode,
     templateCase,
     normalizedDiagnosis,
     doctor,

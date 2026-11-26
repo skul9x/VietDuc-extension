@@ -74,7 +74,10 @@ body {
 }
 
 .status-section,
+.patient-address-section,
 .discharge-section,
+.cover-sheet-section,
+.referral-section,
 .setting-group {
   display: flex;
   flex-direction: column;
@@ -87,10 +90,66 @@ body {
 
 .status-row,
 .discharge-row,
+.cover-sheet-header,
+.referral-header,
 .setting-label-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.patient-address-value {
+  font-size: 12px;
+  color: #0f172a;
+  word-break: break-word;
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+.address-copy-btn {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.address-copy-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.address-copy-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.referral-info {
+  font-size: 12px;
+  color: #334155;
+  word-break: break-word;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cover-sheet-signer {
+  font-size: 12px;
+  color: #334155;
+  word-break: break-word;
+}
+
+.cover-sheet-actions {
+  display: flex;
   gap: 8px;
 }
 
@@ -169,6 +228,27 @@ body {
 
 .btn-success:hover:not(:disabled) {
   background: #047857;
+}
+
+.btn-cover {
+  border: none;
+  background: #4f46e5;
+  color: #ffffff;
+}
+
+.btn-cover:hover:not(:disabled) {
+  background: #4338ca;
+}
+
+.btn-referral {
+  border: none;
+  background: #0f766e;
+  color: #ffffff;
+  width: 100%;
+}
+
+.btn-referral:hover:not(:disabled) {
+  background: #115e59;
 }
 
 .btn-secondary {

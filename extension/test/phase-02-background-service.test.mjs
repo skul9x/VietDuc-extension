@@ -284,6 +284,7 @@ test("createMessageHandler returns true for async actions, validates sender, and
     ok: true,
     hasToken: true,
     tokenCapturedAt: 123456789,
+    signer: null,
   });
 
   // 3. GET_LATEST_SURGERY from HIS_WEB_ORIGIN returns true and resolves async

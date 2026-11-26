@@ -17,3 +17,20 @@
 [2026-11-26T19:37:00+07:00] COMPLETED v2.0 Phase 04 (End-to-End Discharge Verification & Edge-Case Hardening). Hardened contenteditable bold HTML idempotency and multi-select tag deduplication in discharge-autofill-engine.js, improved NO_TOKEN/UNAUTHORIZED auth recovery in popup.js, updated stale manifest permission assertion in phase-01-parsers.test.mjs, created docs/CHECKLIST-discharge-manual-verification.md, marked phase-04 completed, and verified 4/4 tests passing in extension/test/discharge-phase-04-e2e-verification.test.mjs.
 
 [2026-11-26T20:00:51+07:00] FIXED live-HIS modal detection & mid-fill modal close bugs (patient 580706): updated extractDischargeModalTitle in discharge-modal-locator.js for .ant-modal-header without .ant-modal-title, removed bubbling Escape KeyboardEvent from writeTextareaField & closeSelectDropdown in discharge-autofill-engine.js, added regression test in discharge-phase-02-dom-autofill-engine.test.mjs, and verified 52/52 tests passing via `npm --prefix extension test`.
+
+[2026-11-26T22:49:25+07:00] COMPLETED v3.0 Cover Sheet Signing Phase 01 (JWT Signer Decoder & Cover Sheet Domain Logic). Extended extension/src/shared/constants.js, created extension/src/shared/{jwt-decoder.js,cover-sheet-domain.js}, marked phase-01 completed, and verified 12/12 tests passing in extension/test/cover-sheet-phase-01-domain.test.mjs.
+
+[2026-11-26T22:55:00+07:00] COMPLETED v3.0 Cover Sheet Signing Phase 02 (Background Cover Sheet Signing Service & Auth Status Enrichment). Created extension/src/background/cover-sheet-service.js, updated extension/src/background/his-api-service.js, marked phase-02 completed, and verified 5/5 tests passing in extension/test/cover-sheet-phase-02-background-service.test.mjs.
+
+[2026-11-26T23:00:30+07:00] COMPLETED v3.0 Cover Sheet Signing Phase 03 (Unified 1-Click Cover Sheet Signing UI). Updated extension/src/content/{floating-widget.js,content-main.js}, extension/src/popup/{popup.html,popup.css,popup.js}, marked phase-03 completed, and verified 4/4 tests passing in extension/test/cover-sheet-phase-03-ui-and-popup.test.mjs.
+
+[2026-11-26T23:06:25+07:00] COMPLETED v3.0 Cover Sheet Signing Phase 04 (Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit). Created extension/test/cover-sheet-phase-04-e2e-verification.test.mjs and docs/CHECKLIST-cover-sheet-signing-verification.md, hardened expired-JWT handling in extension/src/popup/popup.js, aligned phase-02-background-service.test.mjs and discharge-phase-04-e2e-verification.test.mjs, marked phase-04 completed, and verified 4/4 tests passing in extension/test/cover-sheet-phase-04-e2e-verification.test.mjs.
+
+
+[2026-11-27T01:04:38+07:00] COMPLETED v4.0 Referral Flow Phase 01 (Shared Referral Constants, Discharge Mode Templates & Referral Domain Logic). Extended extension/src/shared/{constants.js,discharge-domain.js}, created extension/src/shared/referral-domain.js, marked phase-01 completed, and verified 12/12 tests passing in extension/test/referral-phase-01-domain.test.mjs.
+
+
+[2026-11-27T01:09:49+07:00] COMPLETED v4.0 Referral Flow Phase 02 (Background Referral Orchestration & Signing Service). Added defaultPermissionMessage parameter to requestHisApi in extension/src/background/cover-sheet-service.js, created extension/src/background/referral-service.js (getReferralStatus & createAndSignReferral), wired GET_REFERRAL_STATUS & CREATE_AND_SIGN_REFERRAL with isolated referralInFlightMap in extension/src/background/his-api-service.js, marked phase-02 completed, and verified 5/5 tests passing in extension/test/referral-phase-02-background-service.test.mjs.
+
+
+[2026-11-27T01:25:00+07:00] COMPLETED v4.0 Referral Flow Phase 04 (Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit). Created extension/test/referral-phase-04-e2e-verification.test.mjs and docs/CHECKLIST-referral-manual-verification.md, marked phase-04 completed, and verified 4/4 tests passing via `node --test --import ./extension/test/setup.mjs extension/test/referral-phase-04-e2e-verification.test.mjs`.

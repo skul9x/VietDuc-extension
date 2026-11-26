@@ -2,13 +2,16 @@ import { copyTextToClipboard } from "../content/clipboard.js";
 import { formatCombinedSurgeryText } from "../content/floating-widget.js";
 import {
   DEFAULT_DISCHARGE_SETTINGS,
+  DISCHARGE_MODES,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   TEMPLATE_CASES,
 } from "../shared/constants.js";
+import { buildCoverSheetEditorUrl } from "../shared/cover-sheet-domain.js";
 import {
   formatDoctorDisplay,
   normalizeDiagnosis,
+  normalizeDischargeMode,
   normalizeTemplateCase,
 } from "../shared/discharge-domain.js";
 import {
@@ -40,16 +43,42 @@ function clearElement(el) {
   }
 }
 
+function setBinaryToggleState(primaryBtn, secondaryBtn, isPrimaryActive) {
+  if (primaryBtn) {
+    primaryBtn.setAttribute?.("aria-pressed", isPrimaryActive ? "true" : "false");
+    primaryBtn.className = isPrimaryActive ? "toggle-btn toggle-btn-active" : "toggle-btn";
+  }
+  if (secondaryBtn) {
+    secondaryBtn.setAttribute?.("aria-pressed", isPrimaryActive ? "false" : "true");
+    secondaryBtn.className = isPrimaryActive ? "toggle-btn" : "toggle-btn toggle-btn-active";
+  }
+}
+
 function setToggleGroupState(lungBtn, coBtn, selectedCase) {
-  const isLung = normalizeTemplateCase(selectedCase) === TEMPLATE_CASES.LUNG;
-  if (lungBtn) {
-    lungBtn.setAttribute?.("aria-pressed", isLung ? "true" : "false");
-    lungBtn.className = isLung ? "toggle-btn toggle-btn-active" : "toggle-btn";
+  setBinaryToggleState(
+    lungBtn,
+    coBtn,
+    normalizeTemplateCase(selectedCase) === TEMPLATE_CASES.LUNG
+  );
+}
+
+function setModeToggleState(raVienBtn, chuyenTuyenBtn, selectedMode) {
+  setBinaryToggleState(
+    raVienBtn,
+    chuyenTuyenBtn,
+    normalizeDischargeMode(selectedMode) === DISCHARGE_MODES.RA_VIEN
+  );
+}
+
+function appendReconnectGuidance(message, code) {
+  let errMessage = message || "Đã xảy ra lỗi khi kết nối HIS.";
+  if (
+    (code === "NO_TOKEN" || code === "UNAUTHORIZED") &&
+    !errMessage.includes("Vui lòng F5 tải lại trang HIS")
+  ) {
+    errMessage = `${errMessage} Vui lòng F5 tải lại trang HIS để lấy phiên đăng nhập mới.`;
   }
-  if (coBtn) {
-    coBtn.setAttribute?.("aria-pressed", isLung ? "false" : "true");
-    coBtn.className = isLung ? "toggle-btn" : "toggle-btn toggle-btn-active";
-  }
+  return errMessage;
 }
 
 async function sendMessageToTab(tabs, runtime, tabId, message) {
@@ -141,8 +170,24 @@ export async function initPopupApp({
 
   const caseLungBtn = doc.getElementById("case-lung-btn");
   const caseCoBtn = doc.getElementById("case-co-btn");
+  const modeRaVienBtn = doc.getElementById("mode-ravien-btn");
+  const modeChuyenTuyenBtn = doc.getElementById("mode-chuyentuyen-btn");
   const autofillBtn = doc.getElementById("autofill-btn");
   const autofillStatusEl = doc.getElementById("autofill-status");
+
+  const patientAddressValueEl = doc.getElementById("patient-address-value");
+  const copyAddressBtn = doc.getElementById("copy-address-btn");
+
+  const coverSheetBadgeEl = doc.getElementById("cover-sheet-badge");
+  const coverSheetSignerEl = doc.getElementById("cover-sheet-signer");
+  const coverSheetSignBtn = doc.getElementById("cover-sheet-sign-btn");
+  const coverSheetOpenBtn = doc.getElementById("cover-sheet-open-btn");
+  const coverSheetStatusEl = doc.getElementById("cover-sheet-status");
+
+  const referralBadgeEl = doc.getElementById("referral-badge");
+  const referralInfoEl = doc.getElementById("referral-info");
+  const referralSignBtn = doc.getElementById("referral-sign-btn");
+  const referralStatusEl = doc.getElementById("referral-status");
 
   const settingCaseLungBtn = doc.getElementById("setting-case-lung");
   const settingCaseCoBtn = doc.getElementById("setting-case-co");
@@ -160,29 +205,194 @@ export async function initPopupApp({
   let activeTabId = null;
   let isLoading = false;
   let isAutofilling = false;
+  let isCoverSheetBusy = false;
+  let coverSheetChecked = false;
+  let coverSheetSigned = false;
+  let coverSheetSignerName = null;
+  let currentSigner = null;
+  let coverSheetEditorUrl = null;
+  let coverSheetActionSeq = 0;
+  let patientAddress = null;
+  let isReferralBusy = false;
+  let referralChecked = false;
+  let referralHasExisting = false;
+  let referralSigned = false;
+  let referralSoPhieu = null;
+  let referralHospitalName = null;
+  let referralSignerName = null;
+  let referralActionSeq = 0;
   let hasAuthToken = false;
   let currentSurgeryData = null;
   let lastFetchError = null;
   let savedSettings = { ...DEFAULT_DISCHARGE_SETTINGS };
   let activeTemplateCase = savedSettings.templateCase;
+  let activeDischargeMode = DISCHARGE_MODES.RA_VIEN;
   let staffCatalog = [];
   let saveTimer = null;
 
+  function syncCoverSheetUI() {
+    if (coverSheetBadgeEl) {
+      if (coverSheetSigned) {
+        coverSheetBadgeEl.textContent = "Đã gán ký";
+        coverSheetBadgeEl.className = "badge badge-ok";
+      } else if (coverSheetChecked) {
+        coverSheetBadgeEl.textContent = "Chưa gán ký";
+        coverSheetBadgeEl.className = "badge badge-warn";
+      } else {
+        coverSheetBadgeEl.textContent = "Chưa kiểm tra";
+        coverSheetBadgeEl.className = "badge badge-muted";
+      }
+    }
+
+    if (coverSheetSignerEl) {
+      const displaySigner =
+        coverSheetSigned && coverSheetSignerName
+          ? coverSheetSignerName
+          : currentSigner?.displayLabel || "Chưa xác định";
+      coverSheetSignerEl.textContent = `Người ký: ${displaySigner}`;
+    }
+
+    const hasPatient = Boolean(activePatientId);
+    if (coverSheetSignBtn) {
+      coverSheetSignBtn.disabled = !hasPatient || isCoverSheetBusy || coverSheetSigned;
+      if (isCoverSheetBusy) {
+        coverSheetSignBtn.textContent = "Đang gán ký...";
+      } else if (coverSheetSigned) {
+        coverSheetSignBtn.textContent = "Đã gán ký";
+      } else {
+        coverSheetSignBtn.textContent = "Gán ký Tờ bìa BA";
+      }
+    }
+
+    if (coverSheetOpenBtn) {
+      coverSheetOpenBtn.disabled = !hasPatient;
+    }
+  }
+
+  function applyCoverSheetPayload(payload, { checked = true } = {}) {
+    if (!payload || typeof payload !== "object") {
+      return;
+    }
+    coverSheetChecked = checked;
+    coverSheetSigned = Boolean(payload.signed);
+    coverSheetSignerName = payload.signerName ?? null;
+    if (payload.currentSigner) {
+      currentSigner = payload.currentSigner;
+    }
+    if (payload.editorUrl) {
+      coverSheetEditorUrl = payload.editorUrl;
+    }
+    syncCoverSheetUI();
+  }
+
+  function syncPatientAddressUI() {
+    const hasAddress = Boolean(patientAddress);
+    if (patientAddressValueEl) {
+      patientAddressValueEl.textContent = hasAddress ? patientAddress : "Chưa tải địa chỉ";
+      patientAddressValueEl.className = hasAddress
+        ? "patient-address-value"
+        : "patient-address-value field-muted";
+    }
+    if (copyAddressBtn) {
+      copyAddressBtn.disabled = !hasAddress || !activePatientId;
+    }
+  }
+
+  function syncReferralUI() {
+    if (referralBadgeEl) {
+      if (referralSigned) {
+        referralBadgeEl.textContent = "Đã gán ký";
+        referralBadgeEl.className = "badge badge-ok";
+      } else if (referralChecked && referralHasExisting) {
+        referralBadgeEl.textContent = "Đã tạo - Chưa ký";
+        referralBadgeEl.className = "badge badge-warn";
+      } else if (referralChecked) {
+        referralBadgeEl.textContent = "Chưa tạo";
+        referralBadgeEl.className = "badge badge-muted";
+      } else {
+        referralBadgeEl.textContent = "Chưa kiểm tra";
+        referralBadgeEl.className = "badge badge-muted";
+      }
+    }
+
+    if (referralInfoEl) {
+      clearElement(referralInfoEl);
+      const hasDetails = Boolean(
+        referralHasExisting || referralSoPhieu || referralHospitalName || referralSignerName
+      );
+      if (hasDetails) {
+        referralInfoEl.appendChild(
+          createEl(doc, "div", null, `Số phiếu: ${referralSoPhieu || "Chưa có"}`)
+        );
+        referralInfoEl.appendChild(
+          createEl(doc, "div", null, `Viện chuyển đến: ${referralHospitalName || "Chưa có"}`)
+        );
+        referralInfoEl.appendChild(
+          createEl(
+            doc,
+            "div",
+            null,
+            `Người ký KCV: ${referralSignerName || "Theo cài đặt (KCV 2202)"}`
+          )
+        );
+      } else {
+        referralInfoEl.textContent = "Chưa có thông tin giấy chuyển tuyến";
+      }
+    }
+
+    const hasPatient = Boolean(activePatientId);
+    if (referralSignBtn) {
+      referralSignBtn.disabled = !hasPatient || isReferralBusy || referralSigned;
+      if (isReferralBusy) {
+        referralSignBtn.textContent = "Đang tạo & ký...";
+      } else if (referralSigned) {
+        referralSignBtn.textContent = "Đã gán ký";
+      } else {
+        referralSignBtn.textContent = "Tạo & Ký Giấy chuyển tuyến";
+      }
+    }
+  }
+
+  function applyReferralPayload(payload, { checked = true } = {}) {
+    if (!payload || typeof payload !== "object") {
+      return;
+    }
+    if (typeof payload.patientAddress === "string" && payload.patientAddress.trim() !== "") {
+      patientAddress = payload.patientAddress.replace(/[\s\u00a0]+/g, " ").trim();
+      syncPatientAddressUI();
+    }
+    referralChecked = checked;
+    referralHasExisting = Boolean(payload.hasExistingReferral || payload.signed);
+    referralSigned = Boolean(payload.signed);
+    referralSoPhieu = payload.soPhieu ?? null;
+    referralHospitalName = payload.hospitalName ?? null;
+    referralSignerName =
+      payload.signerName ??
+      payload.assignedSigner?.ten ??
+      payload.assignedSigner?.display ??
+      null;
+    syncReferralUI();
+  }
+
   function markAuthDisconnected() {
     hasAuthToken = false;
+    currentSigner = null;
     if (authStatusEl) {
       authStatusEl.textContent = "Chưa có token — hãy F5 trang HIS";
       authStatusEl.className = "badge badge-warn";
     }
+    syncCoverSheetUI();
+    syncReferralUI();
+    syncPatientAddressUI();
   }
 
-  function renderAutofillStatus(type, message, details = []) {
-    if (!autofillStatusEl) {
+  function renderStatusBox(targetEl, type, message, details = []) {
+    if (!targetEl) {
       return;
     }
     if (!message) {
-      autofillStatusEl.hidden = true;
-      clearElement(autofillStatusEl);
+      targetEl.hidden = true;
+      clearElement(targetEl);
       return;
     }
     const typeClassMap = {
@@ -191,8 +401,8 @@ export async function initPopupApp({
       warning: "status-warning",
       error: "status-error",
     };
-    autofillStatusEl.hidden = false;
-    clearElement(autofillStatusEl);
+    targetEl.hidden = false;
+    clearElement(targetEl);
     const box = createEl(doc, "div", `status-box ${typeClassMap[type] ?? "status-info"}`);
     box.appendChild(createEl(doc, "div", null, String(message)));
     if (Array.isArray(details) && details.length > 0) {
@@ -202,7 +412,19 @@ export async function initPopupApp({
       }
       box.appendChild(ul);
     }
-    autofillStatusEl.appendChild(box);
+    targetEl.appendChild(box);
+  }
+
+  function renderAutofillStatus(type, message, details = []) {
+    renderStatusBox(autofillStatusEl, type, message, details);
+  }
+
+  function renderCoverSheetStatus(type, message) {
+    renderStatusBox(coverSheetStatusEl, type, message);
+  }
+
+  function renderReferralStatus(type, message) {
+    renderStatusBox(referralStatusEl, type, message);
   }
 
   function renderSettingsSaveFeedback(ok, message) {
@@ -509,6 +731,23 @@ export async function initPopupApp({
     setToggleGroupState(caseLungBtn, caseCoBtn, activeTemplateCase);
   });
 
+  modeRaVienBtn?.addEventListener("click", () => {
+    activeDischargeMode = DISCHARGE_MODES.RA_VIEN;
+    setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
+  });
+
+  modeChuyenTuyenBtn?.addEventListener("click", () => {
+    activeDischargeMode = DISCHARGE_MODES.CHUYEN_TUYEN;
+    setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
+  });
+
+  copyAddressBtn?.addEventListener("click", () => {
+    if (!patientAddress || !activePatientId) {
+      return;
+    }
+    copyTextToClipboard(patientAddress, { doc, nav, win });
+  });
+
   autofillBtn?.addEventListener("click", async () => {
     if (!activePatientId || isAutofilling) {
       return;
@@ -546,6 +785,7 @@ export async function initPopupApp({
         type: MESSAGE_TYPES.AUTOFILL_DISCHARGE,
         nbDotDieuTriId: activePatientId,
         templateCase: activeTemplateCase,
+        dischargeMode: activeDischargeMode,
         surgeryData: data,
         source: "popup",
       });
@@ -567,6 +807,142 @@ export async function initPopupApp({
     } finally {
       isAutofilling = false;
       autofillBtn.disabled = !activePatientId;
+    }
+  });
+
+  coverSheetOpenBtn?.addEventListener("click", () => {
+    if (!activePatientId || !tabs?.create) {
+      return;
+    }
+    const targetUrl = coverSheetEditorUrl || buildCoverSheetEditorUrl(activePatientId);
+    Promise.resolve(tabs.create({ url: targetUrl })).catch(() => {});
+  });
+
+  coverSheetSignBtn?.addEventListener("click", async () => {
+    if (!activePatientId || isCoverSheetBusy || coverSheetSigned || !runtime?.sendMessage) {
+      return;
+    }
+
+    const reqSeq = ++coverSheetActionSeq;
+    isCoverSheetBusy = true;
+    syncCoverSheetUI();
+    renderCoverSheetStatus("info", "Đang gán ký Tờ bìa bệnh án...");
+
+    try {
+      const response = await runtime.sendMessage({
+        type: MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER,
+        nbDotDieuTriId: activePatientId,
+      });
+
+      if (reqSeq !== coverSheetActionSeq) {
+        return;
+      }
+
+      if (response?.ok) {
+        const data = response.data ?? {};
+        applyCoverSheetPayload({ ...data, signed: true }, { checked: true });
+        if (response.status === "already_signed") {
+          renderCoverSheetStatus(
+            "info",
+            response.message || "Tờ bìa bệnh án đã được gán ký trước đó."
+          );
+        } else {
+          renderCoverSheetStatus(
+            "success",
+            response.message || "Đã gán ký Tờ bìa bệnh án thành công."
+          );
+        }
+        return;
+      }
+
+      if (response?.code === "NO_TOKEN" || response?.code === "UNAUTHORIZED") {
+        markAuthDisconnected();
+      }
+      const errMessage = appendReconnectGuidance(
+        response?.message || "Không thể gán ký Tờ bìa bệnh án.",
+        response?.code
+      );
+      renderCoverSheetStatus("error", errMessage);
+    } catch (error) {
+      if (reqSeq !== coverSheetActionSeq) {
+        return;
+      }
+      const errMessage = /Extension context invalidated/i.test(error?.message || "")
+        ? "Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS."
+        : error?.message || "Lỗi giao tiếp với Service Worker.";
+      renderCoverSheetStatus("error", errMessage);
+    } finally {
+      if (reqSeq === coverSheetActionSeq) {
+        isCoverSheetBusy = false;
+        syncCoverSheetUI();
+      }
+    }
+  });
+
+  referralSignBtn?.addEventListener("click", async () => {
+    if (!activePatientId || isReferralBusy || referralSigned || !runtime?.sendMessage) {
+      return;
+    }
+
+    const reqSeq = ++referralActionSeq;
+    isReferralBusy = true;
+    syncReferralUI();
+    renderReferralStatus("info", "Đang tạo & gán ký Giấy chuyển tuyến...");
+
+    try {
+      const response = await runtime.sendMessage({
+        type: MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
+        nbDotDieuTriId: activePatientId,
+        templateCase: activeTemplateCase,
+        ...(currentSurgeryData ? { surgeryData: currentSurgeryData } : {}),
+      });
+
+      if (reqSeq !== referralActionSeq) {
+        return;
+      }
+
+      if (response?.ok) {
+        const data = response.data ?? {};
+        applyReferralPayload({ ...data, hasExistingReferral: true, signed: true }, { checked: true });
+        if (response.status === "already_signed") {
+          renderReferralStatus(
+            "info",
+            response.message || "Giấy chuyển tuyến đã được gán ký trước đó."
+          );
+        } else {
+          renderReferralStatus(
+            "success",
+            response.message || "Đã tạo & gán ký Giấy chuyển tuyến thành công."
+          );
+        }
+        return;
+      }
+
+      if (typeof response?.patientAddress === "string" && response.patientAddress.trim() !== "") {
+        patientAddress = response.patientAddress.replace(/[\s\u00a0]+/g, " ").trim();
+        syncPatientAddressUI();
+      }
+      if (response?.code === "NO_TOKEN" || response?.code === "UNAUTHORIZED") {
+        markAuthDisconnected();
+      }
+      const errMessage = appendReconnectGuidance(
+        response?.message || "Không thể tạo & gán ký Giấy chuyển tuyến.",
+        response?.code
+      );
+      renderReferralStatus("error", errMessage);
+    } catch (error) {
+      if (reqSeq !== referralActionSeq) {
+        return;
+      }
+      const errMessage = /Extension context invalidated/i.test(error?.message || "")
+        ? "Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS."
+        : error?.message || "Lỗi giao tiếp với Service Worker.";
+      renderReferralStatus("error", errMessage);
+    } finally {
+      if (reqSeq === referralActionSeq) {
+        isReferralBusy = false;
+        syncReferralUI();
+      }
     }
   });
 
@@ -636,21 +1012,25 @@ export async function initPopupApp({
   try {
     if (runtime?.sendMessage) {
       const auth = await runtime.sendMessage({ type: MESSAGE_TYPES.GET_AUTH_STATUS });
-      if (auth?.ok && auth.hasToken) {
+      if (auth?.ok && auth.hasToken && !auth.signer?.isExpired) {
         hasAuthToken = true;
+        currentSigner = auth.signer ?? null;
         authStatusEl.textContent = "Đã kết nối HIS";
         authStatusEl.className = "badge badge-ok";
       } else {
         hasAuthToken = false;
+        currentSigner = null;
         authStatusEl.textContent = "Chưa có token — hãy F5 trang HIS";
         authStatusEl.className = "badge badge-warn";
       }
     }
   } catch {
     hasAuthToken = false;
+    currentSigner = null;
     authStatusEl.textContent = "Không thể kiểm tra trạng thái";
     authStatusEl.className = "badge badge-warn";
   }
+  syncCoverSheetUI();
 
   if (hasAuthToken && (doctorSelect || staffStatusEl)) {
     await loadStaffDirectory();
@@ -683,6 +1063,93 @@ export async function initPopupApp({
     fetchBtn.disabled = true;
     if (autofillBtn) {
       autofillBtn.disabled = true;
+    }
+  }
+  syncCoverSheetUI();
+  syncPatientAddressUI();
+  syncReferralUI();
+  setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
+
+  // Check initial cover sheet signing status cleanly without blocking UI wiring.
+  if (
+    activePatientId &&
+    hasAuthToken &&
+    runtime?.sendMessage &&
+    (coverSheetSignBtn || coverSheetBadgeEl)
+  ) {
+    const reqSeq = ++coverSheetActionSeq;
+    try {
+      const statusRes = await runtime.sendMessage({
+        type: MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
+        nbDotDieuTriId: activePatientId,
+      });
+      if (reqSeq !== coverSheetActionSeq) {
+        return;
+      }
+      if (statusRes?.ok && statusRes.data) {
+        applyCoverSheetPayload(statusRes.data, { checked: true });
+        if (statusRes.data.signed) {
+          renderCoverSheetStatus(
+            "success",
+            statusRes.data.signerName
+              ? `Tờ bìa bệnh án đã được gán ký (${statusRes.data.signerName}).`
+              : "Tờ bìa bệnh án đã được gán ký."
+          );
+        }
+      } else if (statusRes?.code === "NO_TOKEN" || statusRes?.code === "UNAUTHORIZED") {
+        markAuthDisconnected();
+        renderCoverSheetStatus(
+          "error",
+          statusRes.message || "Phiên đăng nhập đã hết hạn. Vui lòng F5 tải lại trang HIS."
+        );
+      }
+    } catch {
+      // Ignore transient initial status failures; user can still click 1-click sign directly.
+    }
+  }
+
+  // Check initial referral status & hydrate patient address (diaChi).
+  if (
+    activePatientId &&
+    hasAuthToken &&
+    runtime?.sendMessage &&
+    (referralSignBtn || referralBadgeEl || patientAddressValueEl)
+  ) {
+    const reqSeq = ++referralActionSeq;
+    try {
+      const refStatusRes = await runtime.sendMessage({
+        type: MESSAGE_TYPES.GET_REFERRAL_STATUS,
+        nbDotDieuTriId: activePatientId,
+      });
+      if (reqSeq !== referralActionSeq) {
+        return;
+      }
+      if (refStatusRes?.ok && refStatusRes.data) {
+        applyReferralPayload(refStatusRes.data, { checked: true });
+        if (refStatusRes.data.signed) {
+          renderReferralStatus(
+            "success",
+            refStatusRes.data.soPhieu
+              ? `Giấy chuyển tuyến (${refStatusRes.data.soPhieu}) đã được gán ký.`
+              : "Giấy chuyển tuyến đã được gán ký."
+          );
+        } else if (refStatusRes.data.hasExistingReferral) {
+          renderReferralStatus(
+            "warning",
+            refStatusRes.data.soPhieu
+              ? `Đã có Giấy chuyển tuyến (${refStatusRes.data.soPhieu}) — chưa gán ký.`
+              : "Đã có Giấy chuyển tuyến nhưng chưa gán ký."
+          );
+        }
+      } else if (refStatusRes?.code === "NO_TOKEN" || refStatusRes?.code === "UNAUTHORIZED") {
+        markAuthDisconnected();
+        renderReferralStatus(
+          "error",
+          refStatusRes.message || "Phiên đăng nhập đã hết hạn. Vui lòng F5 tải lại trang HIS."
+        );
+      }
+    } catch {
+      // Ignore transient initial status failures; user can still click 1-click referral button directly.
     }
   }
 }

@@ -1277,6 +1277,7 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
       fetchImpl,
       storage: storages.session,
       runtimeId: "ext-phase04-id",
+      nowMs: 1795689000_000,
     });
 
     // 2. Mount faithful HIS modal DOM (empty fields, collapsed "Thông tin khác", hidden decoy)

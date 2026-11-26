@@ -34,6 +34,18 @@
           </div>
         </section>
 
+        <section id="patient-address-section" class="patient-address-section">
+          <div class="field-header">
+            <span class="status-label">Địa chỉ bệnh nhân</span>
+            <button id="copy-address-btn" type="button" class="address-copy-btn" disabled>
+              Copy
+            </button>
+          </div>
+          <div id="patient-address-value" class="patient-address-value field-muted">
+            Chưa tải địa chỉ
+          </div>
+        </section>
+
         <section class="actions-section">
           <button id="fetch-btn" type="button" class="btn btn-primary" disabled>
             Lấy thông tin PT
@@ -44,6 +56,31 @@
         </section>
 
         <section id="discharge-section" class="discharge-section">
+          <div class="discharge-row">
+            <span class="status-label">Chế độ:</span>
+            <div
+              class="template-toggle discharge-mode-toggle"
+              role="group"
+              aria-label="Chọn chế độ ra viện hoặc chuyển tuyến"
+            >
+              <button
+                id="mode-ravien-btn"
+                type="button"
+                class="toggle-btn toggle-btn-active"
+                aria-pressed="true"
+              >
+                Ra viện
+              </button>
+              <button
+                id="mode-chuyentuyen-btn"
+                type="button"
+                class="toggle-btn"
+                aria-pressed="false"
+              >
+                Chuyển tuyến
+              </button>
+            </div>
+          </div>
           <div class="discharge-row">
             <span class="status-label">Mẫu diễn biến:</span>
             <div class="template-toggle" role="group" aria-label="Chọn mẫu diễn biến lâm sàng">
@@ -69,6 +106,35 @@
             Điền thông tin ra viện
           </button>
           <div id="autofill-status" class="status-slot" hidden></div>
+        </section>
+
+        <section id="cover-sheet-section" class="cover-sheet-section">
+          <div class="cover-sheet-header">
+            <span class="status-label">Tờ bìa bệnh án (P478)</span>
+            <span id="cover-sheet-badge" class="badge badge-muted">Chưa kiểm tra</span>
+          </div>
+          <div id="cover-sheet-signer" class="cover-sheet-signer">Người ký: Chưa xác định</div>
+          <div class="cover-sheet-actions">
+            <button id="cover-sheet-sign-btn" type="button" class="btn btn-cover" disabled>
+              Gán ký Tờ bìa BA
+            </button>
+            <button id="cover-sheet-open-btn" type="button" class="btn btn-secondary" disabled>
+              Mở Tờ bìa BA
+            </button>
+          </div>
+          <div id="cover-sheet-status" class="status-slot" hidden aria-live="polite"></div>
+        </section>
+
+        <section id="referral-section" class="referral-section">
+          <div class="referral-header">
+            <span class="status-label">Giấy chuyển tuyến (P054)</span>
+            <span id="referral-badge" class="badge badge-muted">Chưa kiểm tra</span>
+          </div>
+          <div id="referral-info" class="referral-info">Chưa có thông tin giấy chuyển tuyến</div>
+          <button id="referral-sign-btn" type="button" class="btn btn-referral" disabled>
+            Tạo &amp; Ký Giấy chuyển tuyến
+          </button>
+          <div id="referral-status" class="status-slot" hidden aria-live="polite"></div>
         </section>
 
         <section id="result-section" class="result-section" hidden></section>

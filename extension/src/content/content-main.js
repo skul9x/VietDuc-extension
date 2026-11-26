@@ -1,5 +1,13 @@
-import { DEFAULT_DISCHARGE_SETTINGS, MESSAGE_TYPES } from "../shared/constants.js";
-import { buildDischargePayload, normalizeTemplateCase } from "../shared/discharge-domain.js";
+import {
+  DEFAULT_DISCHARGE_SETTINGS,
+  DISCHARGE_MODES,
+  MESSAGE_TYPES,
+} from "../shared/constants.js";
+import {
+  buildDischargePayload,
+  normalizeDischargeMode,
+  normalizeTemplateCase,
+} from "../shared/discharge-domain.js";
 import {
   isExtensionContextValid,
   loadDischargeSettings,
@@ -9,7 +17,7 @@ import { copyTextToClipboard } from "./clipboard.js";
 import { AUTOFILL_MODES, autofillDischargeModal } from "./discharge-autofill-engine.js";
 import { CONFLICT_CHOICES, showDischargeConflictModal } from "./discharge-conflict-modal.js";
 import { inspectDischargeModalOccupancy } from "./discharge-modal-locator.js";
-import { createFloatingWidget } from "./floating-widget.js";
+import { createFloatingWidget, extractPatientAddressFromDocument } from "./floating-widget.js";
 import { observeSpaRouteChanges } from "./spa-router.js";
 
 const CONTEXT_INVALIDATED_MESSAGE =
@@ -81,10 +89,23 @@ export function initContentApp({
   let activePatientId = null;
   let fetchSequence = 0;
   let fillSequence = 0;
+  let coverSheetSequence = 0;
+  let referralSequence = 0;
   let activeSurgeryData = null;
   let savedSettings = { ...DEFAULT_DISCHARGE_SETTINGS };
   let activeAbortController = null;
   let activeConflictModal = null;
+
+  function appendReconnectGuidance(message, code) {
+    let errorMessage = message || "Đã xảy ra lỗi khi kết nối HIS.";
+    if (
+      (code === "NO_TOKEN" || code === "UNAUTHORIZED") &&
+      !errorMessage.includes("Vui lòng F5 tải lại trang HIS")
+    ) {
+      errorMessage = `${errorMessage} Vui lòng F5 tải lại trang HIS để lấy phiên đăng nhập mới.`;
+    }
+    return errorMessage;
+  }
 
   function abortInFlightOperations() {
     if (activeAbortController) {
@@ -135,8 +156,10 @@ export function initContentApp({
   const widget = createFloatingWidget({
     doc,
     initialTemplateCase: savedSettings.templateCase,
+    initialDischargeMode: DISCHARGE_MODES.RA_VIEN,
     onCopy: (text) => copyTextToClipboard(text, { doc, nav, win }),
     onFetch: (patientId) => {
+      hydrateDomPatientAddress();
       const requestSeq = ++fetchSequence;
       sendRuntimeMessage({
         type: MESSAGE_TYPES.GET_LATEST_SURGERY,
@@ -157,20 +180,266 @@ export function initContentApp({
         }
       });
     },
-    onAutofill: ({ patientId, surgeryData, templateCase }) => {
+    onAutofill: ({ patientId, surgeryData, templateCase, dischargeMode }) => {
       runAutofillFlow({
         patientId,
         surgeryData,
         templateCase,
+        dischargeMode,
         fromPopup: false,
       });
     },
+    onSignCoverSheet: (patientId) => {
+      hydrateDomPatientAddress();
+      runCoverSheetAction(
+        patientId,
+        MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER,
+        "Đang gán ký Tờ bìa bệnh án..."
+      );
+    },
+    onCheckCoverSheetStatus: (patientId) => {
+      hydrateDomPatientAddress();
+      runCoverSheetAction(
+        patientId,
+        MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
+        "Đang kiểm tra trạng thái Tờ bìa bệnh án..."
+      );
+    },
+    onOpenCoverSheet: (url) => {
+      if (url) {
+        win?.open?.(url, "_blank", "noopener,noreferrer");
+      }
+    },
+    onCreateAndSignReferral: (patientId) => {
+      hydrateDomPatientAddress();
+      runReferralAction(
+        patientId,
+        MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
+        "Đang tạo & gán ký Giấy chuyển tuyến..."
+      );
+    },
+    onCheckReferralStatus: (patientId) => {
+      hydrateDomPatientAddress();
+      runReferralAction(
+        patientId,
+        MESSAGE_TYPES.GET_REFERRAL_STATUS,
+        "Đang kiểm tra trạng thái Giấy chuyển tuyến..."
+      );
+    },
   });
+
+  function hydrateDomPatientAddress() {
+    if (widget.getPatientAddress()) {
+      return;
+    }
+    const domAddress = extractPatientAddressFromDocument(doc);
+    if (domAddress) {
+      widget.setPatientAddress(domAddress);
+    }
+  }
+
+  async function runCoverSheetAction(patientId, messageType, busyStatusMessage) {
+    if (!patientId || patientId !== activePatientId) {
+      return;
+    }
+    if (isRuntimeInvalidated(runtime)) {
+      widget.setCoverSheetState({
+        statusType: "error",
+        statusMessage: CONTEXT_INVALIDATED_MESSAGE,
+      });
+      return;
+    }
+
+    const reqSeq = ++coverSheetSequence;
+    widget.setCoverSheetBusy(true);
+    widget.setCoverSheetState({
+      statusType: "info",
+      statusMessage: busyStatusMessage,
+    });
+
+    try {
+      const response = await sendRuntimeMessage({
+        type: messageType,
+        nbDotDieuTriId: patientId,
+      });
+
+      if (reqSeq !== coverSheetSequence || activePatientId !== patientId) {
+        return;
+      }
+
+      if (response?.ok) {
+        const data = response.data ?? {};
+        if (messageType === MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER) {
+          const isAlreadySigned = response.status === "already_signed";
+          const fallbackMsg = isAlreadySigned
+            ? data.signerName
+              ? `Tờ bìa bệnh án đã được gán ký trước đó (${data.signerName}).`
+              : "Tờ bìa bệnh án đã được gán ký trước đó."
+            : "Đã gán ký Tờ bìa bệnh án thành công.";
+          widget.setCoverSheetState({
+            checked: true,
+            signed: true,
+            signerName: data.signerName ?? null,
+            currentSigner: data.currentSigner ?? null,
+            editorUrl: data.editorUrl ?? null,
+            statusType: isAlreadySigned ? "info" : "success",
+            statusMessage: response.message || fallbackMsg,
+          });
+          return;
+        }
+
+        const isSigned = Boolean(data.signed);
+        widget.setCoverSheetState({
+          checked: true,
+          signed: isSigned,
+          signerName: data.signerName ?? null,
+          currentSigner: data.currentSigner ?? null,
+          editorUrl: data.editorUrl ?? null,
+          statusType: isSigned ? "success" : "info",
+          statusMessage: isSigned
+            ? data.signerName
+              ? `Tờ bìa bệnh án đã được gán ký (${data.signerName}).`
+              : "Tờ bìa bệnh án đã được gán ký."
+            : "Tờ bìa bệnh án (P478) chưa được gán ký.",
+        });
+        return;
+      }
+
+      const errorMessage = appendReconnectGuidance(
+        response?.message || "Không thể xử lý Tờ bìa bệnh án.",
+        response?.code
+      );
+      widget.setCoverSheetState({
+        statusType: "error",
+        statusMessage: errorMessage,
+      });
+    } finally {
+      if (reqSeq === coverSheetSequence && activePatientId === patientId) {
+        widget.setCoverSheetBusy(false);
+      }
+    }
+  }
+
+  async function runReferralAction(patientId, messageType, busyStatusMessage) {
+    if (!patientId || patientId !== activePatientId) {
+      return;
+    }
+    if (isRuntimeInvalidated(runtime)) {
+      widget.setReferralState({
+        statusType: "error",
+        statusMessage: CONTEXT_INVALIDATED_MESSAGE,
+      });
+      return;
+    }
+
+    const reqSeq = ++referralSequence;
+    widget.setReferralBusy(true);
+    widget.setReferralState({
+      statusType: "info",
+      statusMessage: busyStatusMessage,
+    });
+
+    try {
+      const payload =
+        messageType === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL
+          ? {
+              type: messageType,
+              nbDotDieuTriId: patientId,
+              templateCase: widget.getTemplateCase(),
+              ...(activeSurgeryData ? { surgeryData: activeSurgeryData } : {}),
+            }
+          : {
+              type: messageType,
+              nbDotDieuTriId: patientId,
+            };
+
+      const response = await sendRuntimeMessage(payload);
+
+      if (reqSeq !== referralSequence || activePatientId !== patientId) {
+        return;
+      }
+
+      if (response?.ok) {
+        const data = response.data ?? {};
+        if (data.patientAddress) {
+          widget.setPatientAddress(data.patientAddress);
+        }
+
+        const resolvedSigner =
+          data.signerName ??
+          data.assignedSigner?.ten ??
+          data.assignedSigner?.display ??
+          null;
+
+        if (messageType === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL) {
+          const isAlreadySigned = response.status === "already_signed";
+          const isSignedExisting = response.status === "signed_existing";
+          const slipSuffix = data.soPhieu ? ` (${data.soPhieu})` : "";
+          const fallbackMsg = isAlreadySigned
+            ? `Giấy chuyển tuyến${slipSuffix} đã được gán ký trước đó.`
+            : isSignedExisting
+              ? `Đã gán ký Giấy chuyển tuyến có sẵn${slipSuffix} thành công.`
+              : `Đã tạo & gán ký Giấy chuyển tuyến${slipSuffix} thành công.`;
+
+          widget.setReferralState({
+            checked: true,
+            hasExistingReferral: true,
+            signed: true,
+            soPhieu: data.soPhieu ?? null,
+            hospitalName: data.hospitalName ?? null,
+            signerName: resolvedSigner,
+            statusType: isAlreadySigned ? "info" : "success",
+            statusMessage: response.message || fallbackMsg,
+          });
+          return;
+        }
+
+        const hasExisting = Boolean(data.hasExistingReferral);
+        const isSigned = Boolean(data.signed);
+        const slipSuffix = data.soPhieu ? ` (${data.soPhieu})` : "";
+        const statusType = isSigned ? "success" : hasExisting ? "warning" : "info";
+        const statusMessage = isSigned
+          ? `Giấy chuyển tuyến${slipSuffix} đã được gán ký${resolvedSigner ? ` (${resolvedSigner})` : ""}.`
+          : hasExisting
+            ? `Đã có Giấy chuyển tuyến${slipSuffix} — chưa gán ký.`
+            : "Chưa có Giấy chuyển tuyến (P054).";
+
+        widget.setReferralState({
+          checked: true,
+          hasExistingReferral: hasExisting,
+          signed: isSigned,
+          soPhieu: data.soPhieu ?? null,
+          hospitalName: data.hospitalName ?? null,
+          signerName: resolvedSigner,
+          statusType,
+          statusMessage,
+        });
+        return;
+      }
+
+      if (response?.patientAddress) {
+        widget.setPatientAddress(response.patientAddress);
+      }
+      const errorMessage = appendReconnectGuidance(
+        response?.message || "Không thể xử lý Giấy chuyển tuyến.",
+        response?.code
+      );
+      widget.setReferralState({
+        statusType: "error",
+        statusMessage: errorMessage,
+      });
+    } finally {
+      if (reqSeq === referralSequence && activePatientId === patientId) {
+        widget.setReferralBusy(false);
+      }
+    }
+  }
 
   async function executeAutofillWithMode({
     patientId,
     surgeryData,
     templateCase,
+    dischargeMode,
     mode,
     inspection,
     requestFillSeq,
@@ -199,6 +468,7 @@ export function initContentApp({
         surgeryData,
         settings: savedSettings,
         templateCase,
+        dischargeMode,
         mode,
         inspection,
         doc,
@@ -246,6 +516,7 @@ export function initContentApp({
     patientId,
     surgeryData,
     templateCase,
+    dischargeMode,
     fromPopup = false,
   } = {}) {
     if (isRuntimeInvalidated(runtime)) {
@@ -272,8 +543,12 @@ export function initContentApp({
     activeAbortController = abortController;
 
     const resolvedCase = normalizeTemplateCase(templateCase ?? widget.getTemplateCase());
+    const resolvedDischargeMode = normalizeDischargeMode(dischargeMode ?? widget.getDischargeMode());
     if (templateCase) {
       widget.setTemplateCase(resolvedCase);
+    }
+    if (dischargeMode) {
+      widget.setDischargeMode(resolvedDischargeMode);
     }
 
     let effectiveSurgeryData = surgeryData ?? activeSurgeryData;
@@ -302,11 +577,13 @@ export function initContentApp({
       activeSurgeryData = effectiveSurgeryData;
       widget.setResult(effectiveSurgeryData);
       widget.setTemplateCase(resolvedCase);
+      widget.setDischargeMode(resolvedDischargeMode);
     }
 
     const payloadCheck = buildDischargePayload(effectiveSurgeryData, {
       settings: savedSettings,
       templateCase: resolvedCase,
+      dischargeMode: resolvedDischargeMode,
     });
     if (!payloadCheck.ok) {
       widget.setAutofillStatus({
@@ -388,6 +665,7 @@ export function initContentApp({
           patientId: targetPatientId,
           surgeryData: effectiveSurgeryData,
           templateCase: resolvedCase,
+          dischargeMode: resolvedDischargeMode,
           mode,
           inspection,
           requestFillSeq,
@@ -413,6 +691,7 @@ export function initContentApp({
       patientId: targetPatientId,
       surgeryData: effectiveSurgeryData,
       templateCase: resolvedCase,
+      dischargeMode: resolvedDischargeMode,
       mode: AUTOFILL_MODES.OVERWRITE_ALL,
       inspection,
       requestFillSeq,
@@ -449,6 +728,7 @@ export function initContentApp({
         patientId: message.nbDotDieuTriId ?? activePatientId,
         surgeryData: message.surgeryData ?? null,
         templateCase: message.templateCase,
+        dischargeMode: message.dischargeMode,
         fromPopup: true,
       })
         .then((result) => sendResponse(result))
@@ -473,12 +753,15 @@ export function initContentApp({
       if (patientId !== activePatientId) {
         fetchSequence += 1;
         fillSequence += 1;
+        coverSheetSequence += 1;
+        referralSequence += 1;
         activeSurgeryData = null;
         abortInFlightOperations();
       }
       activePatientId = patientId;
       if (patientId) {
         widget.setPatientId(patientId);
+        hydrateDomPatientAddress();
       } else {
         widget.hide();
       }

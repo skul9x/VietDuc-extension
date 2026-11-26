@@ -1,0 +1,24 @@
+# Implementation Plan: Referral Flow, Patient Address Display & Transfer Slip Signing (v4.0)
+
+**Created:** 2026-11-27  
+**Source Brief:** [docs/BRIEF-referral-flow.md](../../docs/BRIEF-referral-flow.md)  
+**Target Environment:** Chrome Extension Manifest V3 (`http://10.212.1.100:2320/*` SPA & `http://10.212.1.100:2301/api/*`)  
+**Captured Reference Flows:** `Flows/Chuyen-tuyen/` and `Flows/Gan-ky-Chuyen-tuyen-2/`
+
+## Architectural Principles
+
+1. **Pure Zero-Dependency ES Modules & Parameter DI:** Keep referral payload construction, date/timezone formatting (`Asia/Bangkok` `+07:00` via `Intl.DateTimeFormat` with `hourCycle: "h23"`), `P054`/`EMR_BA072` selection, and `KCV` (`2202`) signer verification pure under `extension/src/shared/` (`constants.js`, `discharge-domain.js`, `referral-domain.js`), and inject dependencies (`fetchImpl`, `storage`, `settingsStorage`, `timeoutMs`, `nowMs`, `inFlightMap`) into `extension/src/background/referral-service.js` so every phase runs natively on `node --test`.
+2. **Two Independent Clinician-Triggered Flows with Strict Human-in-the-Loop Gate:**
+   - **Discharge Autofill Mode Toggle (`[Ra viện | Chuyển tuyến]`):** Extends the existing `Thông tin ra viện` 13-field autofill engine cleanly (`dischargeMode: "ra_vien" | "chuyen_tuyen"`), writing `"Chuyển tuyến/Chuyển cơ sở KBCB theo yêu cầu chuyên môn"` and `"Kính chuyển bệnh viện theo dõi điều trị tiếp. Khám lại sau 4 tuần hoặc khi có bất thường."` while keeping follow-up fields (`B015.LS27.1 - PHÒNG KHÁM CỘT SỐNG`, `Hẹn tái khám`), leaving `Viện chuyển đến` strictly for manual clinician selection, and never auto-clicking `Lưu`.
+   - **1-Click `Tạo & Ký Giấy chuyển tuyến`:** Orchestrated directly in the MV3 Background Service Worker (`GET /dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=2202` → `GET /nb-chuyen-vien` + `GET phieu-in` → `POST /nb-chuyen-vien` if missing → `GET /nb-chuyen-vien/phieu-chuyen-vien/{id}` → `POST /nv-lich-su-ky/trinh-ky` → post-check `GET phieu-in`).
+3. **Resilient Stateless Service Worker & Anti-Duplicate Idempotency:** Reuse `requestHisApi` (`AbortController` timeout, `401/403` token cleanup, text-before-JSON parsing, HIS `code !== 0` checking) and `readValidatedSigner` from `cover-sheet-service.js`, enforce per-patient `inFlightMap` locking, block duplicate `POST /nb-chuyen-vien` creation when a `GCT` referral already exists (continuing only to sign if `P054` is still unsigned), verify `doctorCode` holds `KCV (2202)` privilege before any write, fall back to current `+07:00` time if `thoiGianRaVien` is not saved yet, and block cleanly if `chanDoan` (P114 XML) or `vienChuyenDenId` is missing.
+4. **Selectable Patient Address & Zero-Regression UI Isolation:** Display patient `diaChi` with `user-select: text` (for drag-select + right-click search) and a copy button outside `.card-body` (Floating Widget) and outside `#result-section` (Popup) without adding extra `.field-value` or `.copy-btn` elements, without altering `DISCHARGE_SETTINGS` storage shape, and without firing background messages on `initContentApp()` mount or `fabBtn.click()`.
+
+## Phases
+
+| Phase | File | Focus | Comprehensive Test File |
+| :--- | :--- | :--- | :--- |
+| 01 | [phase-01-referral-constants-discharge-mode-and-domain.md](./phase-01-referral-constants-discharge-mode-and-domain.md) | Shared constants (`DISCHARGE_MODES`, `P054`/`EMR_BA072`/`KCV`), `buildDischargePayload` `"chuyen_tuyen"` mode, pure `referral-domain.js` (`Asia/Bangkok` `+07:00` formatter, `P054` selector, `KCV 2202` lookup, `POST /nb-chuyen-vien` & `trinh-ky` builders) | `extension/test/referral-phase-01-domain.test.mjs` |
+| 02 | [phase-02-background-referral-and-signing-service.md](./phase-02-background-referral-and-signing-service.md) | MV3 Background Service Worker orchestration (`referral-service.js`), `getReferralStatus`, `createAndSignReferral` with `KCV` pre-flight check, existing-`GCT` duplicate guard, `inFlightMap` lock, `GET_REFERRAL_STATUS` & `CREATE_AND_SIGN_REFERRAL` routing | `extension/test/referral-phase-02-background-service.test.mjs` |
+| 03 | [phase-03-unified-referral-ui-address-and-mode-toggle.md](./phase-03-unified-referral-ui-address-and-mode-toggle.md) | Engine `dischargeMode` forwarding, selectable patient address + `[Ra viện \| Chuyển tuyến]` toggle + 1-click Referral UI in Floating Widget and Toolbar Popup with strict v1/v2/v3 test backward compatibility | `extension/test/referral-phase-03-ui-and-popup.test.mjs` |
+| 04 | [phase-04-e2e-referral-verification-and-hardening.md](./phase-04-e2e-referral-verification-and-hardening.md) | Full real-fixture E2E replay (`Flows/Chuyen-tuyen/` + `Flows/Gan-ky-Chuyen-tuyen-2/`), edge-case hardening, MV3 manifest/CSP/WAR audit, live-HIS manual verification checklist | `extension/test/referral-phase-04-e2e-verification.test.mjs` |
