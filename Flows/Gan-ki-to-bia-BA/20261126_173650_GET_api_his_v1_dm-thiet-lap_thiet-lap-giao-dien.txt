@@ -1,0 +1,2094 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/dm-thiet-lap/thiet-lap-giao-dien
+TIME: 17:36:50 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/dm-thiet-lap/thiet-lap-giao-dien' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6MTA2NTcsImNsaWVudF9pZCI6Imlzb2ZoIiwidXNlcl9uYW1lIjoiQk0wOTAiLCJmdWxsX25hbWUiOiJMw6ogVsSDbiBCw6xuaCIsImF1dGhvcml0aWVzIjpbIlJPTEVfQkFDX1NJX05PSV9UUlUiLCJBdXRoZW50aWNhdGVkIiwiVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9VbmF1dGhlbnRpY2F0ZWQiLCJST0xFX0F1dGhlbnRpY2F0ZWQiLCJST0xFX0Fub255bW91cyIsIlJPTEVfS0hBTV9CRU5IIiwiQW5vbnltb3VzIiwiUk9MRV9QVFRUIl0sImlnbm9yZUlwIjpmYWxzZSwianRpIjoiZThlMDBmZjItY2M1Ny00N2ZjLWFiMDItOWU3MWQyNGViMTFiIiwidmFuQmFuZ0lkIjoxLCJjb1NvS2NiSWQiOjEsInRob2lHaWFuWGFjVGh1YyI6MTc5NTU5ODQwNywiZHNWYWlUcm9JZCI6WzMyMSwyNjAsMjgzXSwiZGV2aWNlSWQiOiI2YWIyZGUzYy0wNjE4LWY4YmMtYTBkZi03OWM2MDE5Nzk4ZjEiLCJkc1RvYU5oYUlkIjpbMTAzLDEwNCwxMDUsMTA2LDEwNywxMDgsMTA5LDExMCwxMTEsMTEyLDExMywxMTQsMTE1LDExNiwxMTcsMTE4LDExOSwxMjBdLCJuaGFuVmllbklkIjoxMTE1MiwibWFEb25WaUtjYiI6IjAxOTAxIiwiY2h1Y1Z1SWQiOjcsImRzQ29Tb0tjYklkIjpbMV0sInlldUNhdURvaU1hdEtoYXUiOmZhbHNlLCJkc0tob2FQaHVUcmFjaElkIjpbMTgwLDE4OCwxOTEsMTk1LDE5MiwxOTMsMTk0LDE5NiwxOTcsMTk4LDE5OSwyMDAsMjAxLDIwMiwyMDMsMjA0LDIwNSwyMDYsMjA3LDIwOCwyMDksMjEwLDIxMywxNTIsMjE5LDE2NiwxNzAsMTcxLDE3MiwxNzMsMTc0LDE3NSwxNzYsMTc3LDE3OCwxNzksMTgxLDE4MiwxODMsMTg0LDE4NSwxODcsMjUyLDE4OSwxOTBdLCJkc1Bob25nUGh1VHJhY2hJZCI6WzI1NjEsMjI0NiwyNDM5LDI0NDAsMjcwNiwyMzkwLDIzOTEsMjUyNCwyNTI1LDIxNDIsMjUzMCwyNDY2LDI0NjcsMjIxMiwyMDg0LDI0NzEsMjAyOSwyMzUyLDI0MTYsMjM1MywyNTU3LDI0OTMsMjU1OCwyNDk0LDIxMTEsMjExNCwyMDY4LDMwMDIsMjA0NCwyMjA1LDIwMTYsMjA0OSwyMDE3LDIwNTAsMjAxOCwyMDE5LDIxMjksMjE5MywyMTMwLDIwOTksMjEzMSwyMDM1LDIxMDAsMjE2NSwyMDcyLDIwNzMsMjA1MSwyMTQ3LDIwNTIsMjAyMCwyMTQ4LDIwMjEsMjA1MywyMDIyLDIxNjMsMjEzMiwyMTAxLDIxMzMsMjEwMiwyMTM0LDIxMDMsMjEwNCwyMTA1LDIwNzQsMjEwNiwyMDc1LDIwNzZdLCJpYXQiOjE3OTU2ODg1OTAsImV4cCI6MTc5NTY5MDM5MH0.Rii7rejq1XUtfdtBdwc7AZLHUves7V4_IJOKjexCdLvMTKx0INyedaA-UfyzEN-iOuVl393PGvTJR9mNFmHXwo0eRjdHSLNiCoXmYGjA8pXTuKj_Q6aggS8l5hjRO2_Ri9z0RkqeecDtOfibABr7CDh97eFQ6Xmoid3UJv9yd03QhDFcq1hAfHTpEgyjCU4zcvsBU6OHy-y6AOJGmrHk4Dle7ozVcz93jczJ-sv53ljyEUQ0npf8-b0hMLAKT6jSv6nc5lrSBY0sDiLgGN45ACC2P3g50EG71vjwmAfikmNf27RNalbrZKF3tTFStujxUtVCFUhergMLHq-mq-3MHA' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:43b2f589-85de-58f9-72cc-bfc19ec67bc3' \
+  -H \
+  'uri: http://10.212.1.100:2320/editor/bao-cao/EMR_BA001.1/582732?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P478&nbDotDieuTriId=582732&baoCaoId=1002&khongIn=false'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": {
+    "phauThuat": {
+      "thongTinPTTT": {
+        "version": "1.0.0",
+        "containers": [
+          {
+            "id": "container-1",
+            "label": "Thông tin dịch vụ",
+            "type": "row",
+            "active": true,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "field-maDichVu-1",
+                "componentKey": "maDichVu",
+                "span": 3,
+                "offset": 0,
+                "active": true,
+                "visibilityCondition": {
+                  "type": "AND",
+                  "conditions": []
+                }
+              },
+              {
+                "id": "field-tenDichVu-1",
+                "componentKey": "tenDichVu",
+                "span": 9,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-ptTtCungKipId-1",
+                "componentKey": "ptTtCungKipId",
+                "span": 3,
+                "offset": 0,
+                "active": true,
+                "visibilityCondition": {
+                  "type": "AND",
+                  "conditions": [
+                    {
+                      "field": "phauThuat",
+                      "operator": "equals",
+                      "value": "true"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "field-buongPtTtId-1",
+                "componentKey": "buongPtTtId",
+                "span": 3,
+                "offset": 0,
+                "active": true,
+                "visibilityCondition": {
+                  "type": "AND",
+                  "conditions": [
+                    {
+                      "field": "phauThuat",
+                      "operator": "equals",
+                      "value": "true"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "field-loaiThoiGian-1",
+                "componentKey": "loaiThoiGian",
+                "span": 3,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-trangThai-1",
+                "componentKey": "trangThai",
+                "span": 3,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "ghiChu2-container-1-1",
+                "componentKey": "ghiChu2",
+                "span": 12,
+                "width": 24,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "phongThucHienId-container-1-1",
+                "componentKey": "phongThucHienId",
+                "span": 12,
+                "width": 24,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "maMayId-container-1-1",
+                "componentKey": "maMayId",
+                "span": 24,
+                "width": 24,
+                "offset": 0,
+                "active": true
+              }
+            ]
+          },
+          {
+            "id": "container-2",
+            "label": "Gói mổ",
+            "type": "row",
+            "active": true,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "field-maGoiPtTt-1",
+                "componentKey": "maGoiPtTt",
+                "span": 3,
+                "offset": 0,
+                "active": true,
+                "visibilityCondition": {
+                  "type": "AND",
+                  "conditions": [
+                    {
+                      "field": "phauThuat",
+                      "operator": "equals",
+                      "value": "true"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "field-tenGoiPtTt-1",
+                "componentKey": "tenGoiPtTt",
+                "span": 17,
+                "offset": 0,
+                "active": true,
+                "visibilityCondition": {
+                  "type": "AND",
+                  "conditions": [
+                    {
+                      "field": "phauThuat",
+                      "operator": "equals",
+                      "value": "true"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "field-thanhTienGoiPtTt-1",
+                "componentKey": "thanhTienGoiPtTt",
+                "span": 4,
+                "offset": 0,
+                "active": true,
+                "visibilityCondition": {
+                  "type": "AND",
+                  "conditions": [
+                    {
+                      "field": "phauThuat",
+                      "operator": "equals",
+                      "value": "true"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "container-3",
+            "label": "Tỷ lệ thanh toán",
+            "type": "row",
+            "active": true,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "field-tyLeTtDv-1",
+                "componentKey": "tyLeTtDv",
+                "span": 2,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-giaKhongBaoHiem-1",
+                "componentKey": "giaKhongBaoHiem",
+                "span": 3,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-thanhTien-1",
+                "componentKey": "thanhTien",
+                "span": 3,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-khoaChiDinhId-1",
+                "componentKey": "khoaChiDinhId",
+                "span": 5,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-bacSiChiDinhId-1",
+                "componentKey": "bacSiChiDinhId",
+                "span": 5,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-loaiPtTt-1",
+                "componentKey": "loaiPtTt",
+                "span": 3,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-loaiMo-1",
+                "componentKey": "loaiMo",
+                "span": 3,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-khongThucHien-1",
+                "componentKey": "khongThucHien",
+                "span": 3,
+                "offset": 0,
+                "active": true,
+                "visibilityCondition": {
+                  "type": "AND",
+                  "conditions": [
+                    {
+                      "field": "khongThucHien",
+                      "operator": "equals",
+                      "value": "true"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "container-4",
+            "label": "Thời gian tiếp nhận",
+            "type": "row",
+            "active": true,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "field-thoiGianTiepNhan-1",
+                "componentKey": "thoiGianTiepNhan",
+                "span": 4,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-thoiGianCoKetQua-1",
+                "componentKey": "thoiGianCoKetQua",
+                "span": 4,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-phanLoai-1",
+                "componentKey": "phanLoai",
+                "span": 4,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-phuongPhapVoCamId-1",
+                "componentKey": "phuongPhapVoCamId",
+                "span": 6,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-mauKetQua-1",
+                "componentKey": "mauKetQua",
+                "span": 6,
+                "offset": 0,
+                "active": true
+              }
+            ]
+          },
+          {
+            "id": "container-5",
+            "label": "Chẩn đoán trước PTTT",
+            "type": "row",
+            "active": true,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "container-chanDoanTruoc-1",
+                "label": "Chẩn đoán trước PTTT - Trái",
+                "type": "col",
+                "active": true,
+                "gutter": [
+                  12,
+                  12
+                ],
+                "align": "start",
+                "justify": "start",
+                "wrap": true,
+                "span": 12,
+                "offset": 0,
+                "fields": [
+                  {
+                    "id": "field-dsCdChinhId-1",
+                    "componentKey": "dsCdChinhId",
+                    "span": 24,
+                    "width": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-dsCdKemTheoId-1",
+                    "componentKey": "dsCdKemTheoId",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-moTa-1",
+                    "componentKey": "moTa",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-phuongPhap-1",
+                    "componentKey": "phuongPhap",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-benhPhamGiaiPhauBenh-1",
+                    "componentKey": "benhPhamGiaiPhauBenh",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  }
+                ]
+              },
+              {
+                "id": "container-chanDoanTruoc-2",
+                "label": "Chẩn đoán trước PTTT - Phải",
+                "type": "col",
+                "active": true,
+                "gutter": [
+                  12,
+                  12
+                ],
+                "align": "start",
+                "justify": "start",
+                "wrap": true,
+                "span": 12,
+                "offset": 0,
+                "fields": [
+                  {
+                    "id": "field-thoiGianBatDauVoCam-1",
+                    "componentKey": "thoiGianBatDauVoCam",
+                    "span": 12,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-thoiGianKetThucVoCam-1",
+                    "componentKey": "thoiGianKetThucVoCam",
+                    "span": 12,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-chanDoan-1",
+                    "componentKey": "chanDoan",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "container-6",
+            "label": "Chẩn đoán sau PTTT",
+            "type": "row",
+            "active": true,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "field-dsCdSauPtId-1",
+                "componentKey": "dsCdSauPtId",
+                "span": 12,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-dsMaPtTtId-1",
+                "componentKey": "dsMaPtTtId",
+                "span": 12,
+                "offset": 0,
+                "active": true
+              }
+            ]
+          },
+          {
+            "id": "container-7",
+            "label": "Phương pháp PTTT",
+            "type": "row",
+            "active": true,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "field-phuongPhap-2",
+                "componentKey": "phuongPhap",
+                "span": 12,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-ketLuan-1",
+                "componentKey": "ketLuan",
+                "span": 12,
+                "offset": 0,
+                "active": true
+              }
+            ]
+          },
+          {
+            "id": "container-8",
+            "label": "Ảnh lược đồ và Cách thức PTTT",
+            "type": "row",
+            "active": true,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "field-dsLuocDo-1",
+                "componentKey": "dsLuocDo",
+                "span": 10,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-cachThuc-1",
+                "componentKey": "cachThuc",
+                "span": 14,
+                "offset": 0,
+                "active": true
+              }
+            ]
+          },
+          {
+            "id": "container-9",
+            "label": "Sử dụng dụng cụ đặc biệt",
+            "type": "row",
+            "active": true,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "field-suDungDungCuDacBiet-1",
+                "componentKey": "suDungDungCuDacBiet",
+                "span": 6,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-kiemSoatNhiemKhuan-1",
+                "componentKey": "kiemSoatNhiemKhuan",
+                "span": 6,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-dsNhomPhauThuat-1",
+                "componentKey": "dsNhomPhauThuat",
+                "span": 6,
+                "offset": 0,
+                "active": true
+              }
+            ]
+          },
+          {
+            "id": "container-10",
+            "label": "Dụng cụ đặc biệt",
+            "type": "row",
+            "active": true,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "field-dungCuDacBiet-1",
+                "componentKey": "dungCuDacBiet",
+                "span": 12,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-khoaChuyenDenId-1",
+                "componentKey": "khoaChuyenDenId",
+                "span": 6,
+                "offset": 0,
+                "active": true
+              }
+            ]
+          },
+          {
+            "id": "container-11",
+            "label": "Phương pháp PTTT mắt",
+            "type": "row",
+            "active": false,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "field-phuongPhapPtTtMatTrai-1",
+                "componentKey": "phuongPhapPtTtMatTrai",
+                "span": 6,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-phuongPhapPtTtMatPhai-1",
+                "componentKey": "phuongPhapPtTtMatPhai",
+                "span": 6,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-ghiChu-1",
+                "componentKey": "ghiChu",
+                "span": 6,
+                "offset": 0,
+                "active": true
+              }
+            ]
+          }
+        ]
+      },
+      "thongTinNguoiThucHien": [
+        "chonPhauThuatVienChinh",
+        "chonThuThuatVienChinh",
+        "chonPhauThuatVien01",
+        "chonThuThuatVienPhu01",
+        "chonPhauThuatVien02",
+        "chonThuThuatVienPhu02",
+        "chonPhauThuatVien03",
+        "chonThuThuatVienPhu03",
+        "chonGayMe01",
+        "chonGayMe02",
+        "chonPhuGayMe01",
+        "chonPhuGayMe02",
+        "chonYTaDungCu01",
+        "chonYTaDungCu02",
+        "chonYTaDungCu03",
+        "chonYTaDungCu04",
+        "chonYTaDungCu05",
+        "chonChayMayChinh",
+        "chonPhuChayMay",
+        "chonYTaGiupViec",
+        "chonBacSiDaiDien",
+        "chonThanhVienKhac",
+        "nhapKhac",
+        "chonBacSiNgoaiVien",
+        "chonBacSiGayMeNgoaiVien"
+      ],
+      "chamCongHangLoat": [
+        "chonPhauThuatVienChinh",
+        "chonPhauThuatVien01",
+        "chonPhauThuatVien02",
+        "chonPhauThuatVien03",
+        "chonGayMe01",
+        "chonGayMe02",
+        "chonPhuGayMe01",
+        "chonPhuGayMe02",
+        "chonYTaDungCu01",
+        "chonYTaDungCu02",
+        "chonYTaDungCu03",
+        "chonYTaDungCu04",
+        "chonYTaDungCu05",
+        "chonChayMayChinh",
+        "chonPhuChayMay",
+        "chonYTaGiupViec",
+        "chonBacSiDaiDien",
+        "chonBacSiNgoaiVien",
+        "chonBacSiGayMeNgoaiVien",
+        "chonThanhVienKhac",
+        "nhapKhac"
+      ]
+    },
+    "tiepDon": {
+      "thongTinChung": {
+        "layout1": [
+          "quetMaDinhDanh",
+          "chonDoiTuong",
+          "nhapLyDoDenKham",
+          "chonLoaiDoiTuong",
+          "phanLoaiDoiTuong",
+          "chonDoiTuongKcb"
+        ],
+        "layout2": [
+          "checkBoxUuTien",
+          "checkBoxKhamSucKhoe",
+          "checkBoxTheTam",
+          "checkBoxCapCuu",
+          "taiNanThuongTich"
+        ],
+        "layout3": [
+          "nhapMaNguoiBenh",
+          "nhapMaHoSo",
+          "ngayDangKy"
+        ]
+      },
+      "thongTinCaNhan": [
+        "nhapSoDienThoai",
+        "nhapHoVaTen",
+        "nhapNamSinh",
+        "nhapGioSinh",
+        "nhapTuoi",
+        "nhapGioiTinh",
+        "nhapNgheNghiep",
+        "nhapDanToc",
+        "nhapSoNha",
+        "nhapDiaChi",
+        "nhapSoNhaTamTru",
+        "nhapDiaChiTamTru",
+        "nhapLoaiGiayToTuyThan",
+        "nhapGiayToTuyThan",
+        "nhapNgayCapGiayToTuyThan",
+        "nhapNoiCapGiayToTuyThan",
+        "nhapQuocTich",
+        "nhapMaSoDVQHNS"
+      ],
+      "thongTinCaNhanBoSung": [
+        "nhapEmail",
+        "nhapMaSoBHXH",
+        "nhapTenCongTy",
+        "nhapDiaChiCongTy",
+        "nhapSoTaiKhoanCongTy",
+        "nhapMaSoThueCongTy",
+        "nhapMoTaiNganHang",
+        "daXacThucThongTin",
+        "chupAnhCCCDMatTruoc",
+        "chupAnhCCCDMatSau"
+      ],
+      "thongTinBaoHiem": [
+        "nhapSoTheBaoHiem",
+        "nhapMucHuong",
+        "checkBoxThongTuyen",
+        "nhapBaoHiemTuNgay",
+        "nhapBaoHiemDenNgay",
+        "nhapBaoHiemApDungTuNgay",
+        "nhapBaoHiemApDungDenNgay",
+        "nhapNoiDangKyBaoHiem",
+        "nhapNoiGioiThieu",
+        "nhapSoPhieuChuyenVien",
+        "nhapNgayChuyenVien",
+        "nhapHieuLucGiayChuyen",
+        "checkBoxSuDungCaNam",
+        "nhapChanDoanICDNoiGioiThieu",
+        "nhapChanDoanNoiGioiThieu",
+        "checkBoxHoNgheo",
+        "checkBoxHenKhamLai",
+        "nhapSoHoNgheo",
+        "nhapThoiGianApDungHoNgheo",
+        "nhapThoiGianDu5Nam",
+        "nhapTienLuyKeBNCCT",
+        "nhapTuNgayMienCungChiTra",
+        "nhapDenNgayMienCungChiTra",
+        "nhapDiaChiTheBHYT",
+        "nhapKhuVuc",
+        "checkBoxBenhDacHieu"
+      ],
+      "thongTinBoSung": [
+        "nhapTenNguoiBaoLanh",
+        "nhapMoiQuanHeNguoiBenh",
+        "nhapSoDienThoaiNguoiBaoLanh",
+        "nhapGiayToTuyThanNguoiBaoLanh",
+        "nhapBaoHiemXaHoiNguoiBaoLanh",
+        "nhapGhiChu",
+        "nhapNguonNguoiBenh",
+        "nhapNgayDangKy",
+        "congTyBaoHiemBaoLanh",
+        "nhapNguoiGioiThieu",
+        "nhapBenhAnDaiHan",
+        "phanLoaiNguoiBenh",
+        "nhapTenNguoiBaoLanh2",
+        "nhapMoiQuanHeNguoiBenh2",
+        "nhapSoDienThoaiNguoiBaoLanh2",
+        "nhapGiayToTuyThanNguoiBaoLanh2",
+        "nhapBaoHiemXaHoiNguoiBaoLanh2",
+        "thongTinLienKetHoSo",
+        "nhapNganHang",
+        "nhapSoTk",
+        "nhapTenTk"
+      ],
+      "vungThongTin": [
+        "thongTinChung",
+        "thongTinCaNhan",
+        "thongTinBaoHiem",
+        "thongTinBoSung",
+        "thongTinSinhHieu"
+      ]
+    },
+    "khamBenh": {
+      "thongTinSinhHieu": [
+        "Mach",
+        "NhietDo",
+        "HuyetAp",
+        "NhipTho",
+        "ChieuCao",
+        "CanNang",
+        "Spo2",
+        "NhomMau",
+        "Bmi"
+      ],
+      "vungThongTin": [
+        "hanhChinh",
+        "sinhHieu",
+        "hoiBenh",
+        "khamXet",
+        "khamOm",
+        "khamSucKhoe",
+        "tomTatKqCls",
+        "chanDoan"
+      ],
+      "thongTinChanDoan": [
+        "ChanDoanSoBo",
+        "ChanDoanBenh",
+        "ChanDoanKemTheo",
+        "MoTaChiTiet",
+        "PhanLoaiNBCapCuu"
+      ],
+      "popupChiDinhThuocKhamBenh": [
+        "ten",
+        "soLan1Ngay",
+        "soLuong1Lan",
+        "soLuongSoCap",
+        "thoiDiem",
+        "cachDung",
+        "duongDung",
+        "soNgay",
+        "mucDichId",
+        "tuTra",
+        "khongTinhTien",
+        "ghiChu"
+      ],
+      "popupChiDinhDvktKhamBenh": [
+        "ma",
+        "ten",
+        "loaiPtTt",
+        "ghiChu",
+        "soLuong",
+        "phongThucHien",
+        "donGia",
+        "loaiHinhThanhToan",
+        "tuTra",
+        "capCuu"
+      ],
+      "thongTinHoiBenh": [
+        {
+          "id": "LyDoDenKham",
+          "type": "single"
+        },
+        {
+          "id": "QuaTrinhBenhLy",
+          "type": "single"
+        },
+        {
+          "id": "TienSuBenh",
+          "type": "parent",
+          "children": [
+            "tienSuBanThan",
+            "tienSuGiaDinh",
+            "diUngThuoc",
+            "diUngKhac"
+          ]
+        }
+      ],
+      "thongTinHanhChinh": [
+        "HoVaTen",
+        "NgaySinh",
+        "GioiTinh",
+        "SoDienThoai",
+        "DanToc",
+        "DiaChi",
+        "NoiLamViec",
+        "DoiTuong",
+        "NguoiBaoLanh",
+        "LoaiDoiTuong",
+        "ThoiGianDenKhamBenh",
+        "CdCuaNoiGioiThieu",
+        "LyDoDenKham",
+        "NbKhamSucKhoe",
+        "Khoa",
+        "CapCuu",
+        "DoiTuongKcb",
+        "PhanLoaiNb",
+        "PhanLoaiDoiTuong"
+      ],
+      "thongTinKhamXet": [
+        {
+          "id": "ToanThan",
+          "type": "single"
+        },
+        {
+          "id": "CacBoPhan",
+          "type": "parent",
+          "children": []
+        },
+        {
+          "id": "LuuY",
+          "type": "single"
+        },
+        {
+          "id": "DienBien",
+          "type": "single"
+        },
+        {
+          "id": "GiaiDoanBenh",
+          "type": "single"
+        }
+      ],
+      "thongTinKham": [
+        {
+          "id": "hoHap",
+          "index": 1,
+          "span": 24
+        },
+        {
+          "id": "tuanHoan",
+          "index": 2,
+          "span": 12
+        },
+        {
+          "id": "taiMuiHong",
+          "index": 3,
+          "span": 12
+        },
+        {
+          "id": "coXuongKhop",
+          "index": 4,
+          "span": 12
+        },
+        {
+          "id": "rangHamMat",
+          "index": 5,
+          "span": 12
+        },
+        {
+          "id": "thanTietNieu",
+          "index": 6,
+          "span": 12
+        },
+        {
+          "id": "mat",
+          "index": 7,
+          "span": 12
+        },
+        {
+          "id": "tieuHoa",
+          "index": 8,
+          "span": 12
+        },
+        {
+          "id": "dinhDuong",
+          "index": 9,
+          "span": 12
+        },
+        {
+          "id": "thanKinh",
+          "index": 10,
+          "span": 12
+        },
+        {
+          "id": "khac",
+          "index": 11,
+          "span": 12
+        }
+      ],
+      "ketLuanKhamCoBan": {
+        "version": "1.0.0",
+        "containers": [
+          {
+            "id": "container-ket-luan-ksk",
+            "label": "Kết luận khám cơ bản",
+            "type": "row",
+            "active": true,
+            "gutter": [
+              12,
+              12
+            ],
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "fields": [
+              {
+                "id": "phanLoai2-container-ket-luan-ksk-1",
+                "componentKey": "phanLoai2",
+                "span": 24,
+                "width": 24,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-benhKhac-1",
+                "componentKey": "benhKhac",
+                "span": 24,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-bacSiKetLuanId-1",
+                "componentKey": "bacSiKetLuanId",
+                "span": 24,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-phanLoaiNgheNghiep-1",
+                "componentKey": "phanLoaiNgheNghiep",
+                "span": 24,
+                "offset": 0,
+                "active": true
+              },
+              {
+                "id": "field-nhungDieuCanGiaiQuyet-1",
+                "componentKey": "nhungDieuCanGiaiQuyet",
+                "span": 24,
+                "offset": 0,
+                "active": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "noiTru": {
+      "popupChiDinhThuocNoiTru": [
+        "dungKem",
+        "ten",
+        "soLan1Ngay",
+        "soLuong1Lan",
+        "mucDichId",
+        "tocDoTruyen",
+        "slSang",
+        "slChieu",
+        "slToi",
+        "slDem",
+        "thoiDiem",
+        "soLuongHuy",
+        "soLuong",
+        "soLuongSoCap",
+        "cachDung",
+        "soNgay",
+        "duongDung",
+        "tuTra",
+        "khongTinhTien",
+        "ghiChu",
+        "lyDoHuy"
+      ],
+      "toDieuTri": {
+        "version": "1.0.0",
+        "containers": [
+          {
+            "id": "row-to-dieu-tri-root",
+            "type": "row",
+            "label": "Khung chính tờ điều trị",
+            "gutter": [
+              12,
+              4
+            ],
+            "active": true,
+            "fields": [
+              {
+                "id": "col-header-left",
+                "type": "col",
+                "span": 12,
+                "offset": 0,
+                "active": true,
+                "gap": 4,
+                "fields": [
+                  {
+                    "id": "row-header-left-inner",
+                    "type": "row",
+                    "active": true,
+                    "fields": [
+                      {
+                        "id": "field-titleToDieuTri",
+                        "componentKey": "titleToDieuTri",
+                        "span": 7,
+                        "offset": 0,
+                        "active": true
+                      },
+                      {
+                        "id": "field-mauBenhAn",
+                        "componentKey": "mauBenhAn",
+                        "span": 11,
+                        "offset": 0,
+                        "active": true
+                      },
+                      {
+                        "id": "field-thoiGianYLenh",
+                        "componentKey": "thoiGianYLenh",
+                        "span": 4,
+                        "offset": 0,
+                        "active": true,
+                        "alwaysRequired": true
+                      },
+                      {
+                        "id": "field-trangThai",
+                        "componentKey": "trangThai",
+                        "span": 2,
+                        "offset": 0,
+                        "active": false,
+                        "visibilityCondition": {
+                          "type": "code",
+                          "code": "const AN_KHI_TAO_MOI = false; return !(AN_KHI_TAO_MOI && context.isThemMoi);"
+                        }
+                      }
+                    ],
+                    "label": "Hàng header trái",
+                    "gutter": [
+                      0,
+                      0
+                    ],
+                    "fitContent": true
+                  }
+                ],
+                "label": "Header trái",
+                "paddingRight": 8
+              },
+              {
+                "id": "col-header-right",
+                "type": "col",
+                "span": 12,
+                "offset": 0,
+                "active": true,
+                "gap": 4,
+                "fields": [
+                  {
+                    "id": "row-header-right-inner",
+                    "type": "row",
+                    "active": true,
+                    "fields": [
+                      {
+                        "id": "field-thoiGianThucHienYLenh",
+                        "componentKey": "thoiGianThucHienYLenh",
+                        "span": 10,
+                        "offset": 0,
+                        "active": true,
+                        "alwaysRequired": true
+                      },
+                      {
+                        "id": "field-khoaLienKetId",
+                        "componentKey": "khoaLienKetId",
+                        "span": 10,
+                        "offset": 0,
+                        "active": true
+                      }
+                    ],
+                    "label": "Hàng header phải",
+                    "gutter": [
+                      0,
+                      0
+                    ],
+                    "fitContent": true,
+                    "paddingRight": 28
+                  }
+                ],
+                "label": "Header phải",
+                "paddingRight": 8
+              },
+              {
+                "id": "col-khoi-protocol",
+                "type": "col",
+                "span": 24,
+                "offset": 0,
+                "active": true,
+                "gap": 4,
+                "fields": [
+                  {
+                    "id": "field-khoiMauBenhAn",
+                    "componentKey": "khoiMauBenhAn",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  }
+                ],
+                "label": "Khối protocol bệnh án",
+                "paddingTop": 6
+              },
+              {
+                "id": "col-left",
+                "type": "col",
+                "span": 12,
+                "offset": 0,
+                "active": true,
+                "gap": 4,
+                "fields": [
+                  {
+                    "id": "field-luaChonMat",
+                    "componentKey": "luaChonMat",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false
+                  },
+                  {
+                    "id": "field-dsCdChinhId",
+                    "componentKey": "dsCdChinhId",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true,
+                    "alwaysRequired": true
+                  },
+                  {
+                    "id": "field-dsCdKemTheoId",
+                    "componentKey": "dsCdKemTheoId",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-dsCdPhanBietId",
+                    "componentKey": "dsCdPhanBietId",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-moTa",
+                    "componentKey": "moTa",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-moTaChiTiet",
+                    "componentKey": "moTaChiTiet",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false
+                  },
+                  {
+                    "id": "field-dienBienBenh",
+                    "componentKey": "dienBienBenh",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true,
+                    "requiredCondition": {
+                      "field": "isNhapDienBienThuong",
+                      "operator": "equals",
+                      "value": true
+                    }
+                  }
+                ],
+                "label": "Cột trái"
+              },
+              {
+                "id": "col-right",
+                "type": "col",
+                "span": 12,
+                "offset": 0,
+                "active": true,
+                "gap": 4,
+                "fields": [
+                  {
+                    "id": "field-dsCdYhctChinhId",
+                    "componentKey": "dsCdYhctChinhId",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true,
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return !!context.isYhctKhoa;"
+                    }
+                  },
+                  {
+                    "id": "field-dsCdYhctKemTheoId",
+                    "componentKey": "dsCdYhctKemTheoId",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true,
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return !!context.isYhctKhoa;"
+                    }
+                  },
+                  {
+                    "id": "field-cachSac",
+                    "componentKey": "cachSac",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false,
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return !!context.isYhctKhoa;"
+                    }
+                  },
+                  {
+                    "id": "field-cachUong",
+                    "componentKey": "cachUong",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false,
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return !!context.isYhctKhoa;"
+                    }
+                  },
+                  {
+                    "id": "field-boSung",
+                    "componentKey": "boSung",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-ghiChu",
+                    "componentKey": "ghiChu",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-bacSiDieuTriId",
+                    "componentKey": "bacSiDieuTriId",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true,
+                    "alwaysRequired": true
+                  },
+                  {
+                    "id": "field-bacSiTrucId",
+                    "componentKey": "bacSiTrucId",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-khoaKhamChuyenKhoaId",
+                    "componentKey": "khoaKhamChuyenKhoaId",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true,
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return context.loai * 1 === 15;"
+                    }
+                  },
+                  {
+                    "id": "field-thiLuc",
+                    "componentKey": "thiLuc",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false
+                  },
+                  {
+                    "id": "field-cheDoAn",
+                    "componentKey": "cheDoAn",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-dsCheDoAnId",
+                    "componentKey": "dsCheDoAnId",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false
+                  },
+                  {
+                    "id": "field-phanLoaiNbCapCuu",
+                    "componentKey": "phanLoaiNbCapCuu",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false,
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return !!(Number(context.isThemMoi ? context.loaiToDieuTri : context.loai) === 10);"
+                    },
+                    "alwaysRequired": true
+                  },
+                  {
+                    "id": "field-trangThaiNbCapCuu",
+                    "componentKey": "trangThaiNbCapCuu",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false,
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return !!(Number(context.isThemMoi ? context.loaiToDieuTri : context.loai) === 10);"
+                    },
+                    "alwaysRequired": true
+                  },
+                  {
+                    "id": "field-giaiDoanBenh",
+                    "componentKey": "giaiDoanBenh",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-tienLuong",
+                    "componentKey": "tienLuong",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false
+                  },
+                  {
+                    "id": "field-huongXuTri1",
+                    "componentKey": "huongXuTri1",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false
+                  },
+                  {
+                    "id": "field-cheDoChamSocId",
+                    "componentKey": "cheDoChamSocId",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "col-nhom-theo-doi",
+                    "type": "col",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true,
+                    "gap": 8,
+                    "fields": [
+                      {
+                        "id": "field-cheDoTheoDoi",
+                        "componentKey": "cheDoTheoDoi",
+                        "span": 24,
+                        "offset": 0,
+                        "active": true
+                      },
+                      {
+                        "id": "field-theoDoiDacBiet",
+                        "componentKey": "theoDoiDacBiet",
+                        "span": 24,
+                        "offset": 0,
+                        "active": false
+                      }
+                    ],
+                    "label": "Nhóm chế độ theo dõi"
+                  },
+                  {
+                    "id": "field-bienChungPttt",
+                    "componentKey": "bienChungPttt",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false,
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return !context.isPopupTuVanThuoc;"
+                    }
+                  },
+                  {
+                    "id": "field-tenKhoaChiDinh",
+                    "componentKey": "tenKhoaChiDinh",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true
+                  },
+                  {
+                    "id": "field-noiDungMoiKhamChuyenKhoa",
+                    "componentKey": "noiDungMoiKhamChuyenKhoa",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false,
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return context.loai * 1 === 10;"
+                    },
+                    "disabled": true
+                  },
+                  {
+                    "id": "field-khamChuyenKhoa",
+                    "componentKey": "khamChuyenKhoa",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true,
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return context.loai * 1 === 15;"
+                    }
+                  },
+                  {
+                    "id": "field-loaiCheDoAn",
+                    "componentKey": "loaiCheDoAn",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false
+                  },
+                  {
+                    "id": "field-lyDoTuTuc",
+                    "componentKey": "lyDoTuTuc",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false,
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return context.loaiCheDoAn * 1 === 40;"
+                    },
+                    "alwaysRequired": true
+                  },
+                  {
+                    "id": "col-nhom-sinh-hieu",
+                    "type": "col",
+                    "span": 24,
+                    "offset": 0,
+                    "active": false,
+                    "gap": 4,
+                    "fields": [
+                      {
+                        "id": "col-tieu-de-sinh-hieu",
+                        "type": "col",
+                        "span": 24,
+                        "offset": 0,
+                        "active": true,
+                        "gap": 4,
+                        "fields": [
+                          {
+                            "id": "field-titleSinhHieu",
+                            "componentKey": "titleSinhHieu",
+                            "span": 24,
+                            "offset": 0,
+                            "active": true
+                          }
+                        ],
+                        "label": "Tiêu đề sinh hiệu",
+                        "paddingTop": 6,
+                        "paddingBottom": 6
+                      },
+                      {
+                        "id": "field-mach",
+                        "componentKey": "mach",
+                        "span": 24,
+                        "offset": 0,
+                        "active": true
+                      },
+                      {
+                        "id": "field-nhietDo",
+                        "componentKey": "nhietDo",
+                        "span": 24,
+                        "offset": 0,
+                        "active": true
+                      },
+                      {
+                        "id": "field-huyetAp",
+                        "componentKey": "huyetAp",
+                        "span": 24,
+                        "offset": 0,
+                        "active": true
+                      },
+                      {
+                        "id": "field-nhipTho",
+                        "componentKey": "nhipTho",
+                        "span": 24,
+                        "offset": 0,
+                        "active": true
+                      },
+                      {
+                        "id": "field-canNang",
+                        "componentKey": "canNang",
+                        "span": 24,
+                        "offset": 0,
+                        "active": true
+                      }
+                    ],
+                    "label": "Nhóm sinh hiệu",
+                    "disabledCondition": {
+                      "type": "code",
+                      "code": "return true;"
+                    }
+                  },
+                  {
+                    "id": "col-nhom-di-buong",
+                    "type": "col",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true,
+                    "gap": 4,
+                    "fields": [
+                      {
+                        "id": "col-tieu-de-di-buong",
+                        "type": "col",
+                        "span": 24,
+                        "offset": 0,
+                        "active": false,
+                        "gap": 4,
+                        "fields": [
+                          {
+                            "id": "field-titleDiBuong",
+                            "componentKey": "titleDiBuong",
+                            "span": 24,
+                            "offset": 0,
+                            "active": false
+                          }
+                        ],
+                        "label": "Tiêu đề đi buồng",
+                        "paddingTop": 6,
+                        "paddingBottom": 6
+                      },
+                      {
+                        "id": "field-thoiGianDiBuong",
+                        "componentKey": "thoiGianDiBuong",
+                        "span": 24,
+                        "offset": 0,
+                        "active": false,
+                        "alwaysRequired": true,
+                        "visibilityCondition": {
+                          "type": "AND",
+                          "conditions": []
+                        }
+                      },
+                      {
+                        "id": "field-huongXuTri",
+                        "componentKey": "huongXuTri",
+                        "span": 24,
+                        "offset": 0,
+                        "active": false
+                      },
+                      {
+                        "id": "field-phauThuat",
+                        "componentKey": "phauThuat",
+                        "span": 24,
+                        "offset": 0,
+                        "active": false
+                      },
+                      {
+                        "id": "field-yKienTruongKhoa",
+                        "componentKey": "yKienTruongKhoa",
+                        "span": 24,
+                        "offset": 0,
+                        "active": false
+                      }
+                    ],
+                    "label": "Nhóm đi buồng",
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return !!(!context.isKhamChuyenKhoa && !context.isPopupTuVanThuoc);"
+                    }
+                  },
+                  {
+                    "id": "col-nhom-tom-tat",
+                    "type": "col",
+                    "span": 24,
+                    "offset": 0,
+                    "active": true,
+                    "gap": 4,
+                    "fields": [
+                      {
+                        "id": "col-tieu-de-tom-tat",
+                        "type": "col",
+                        "span": 24,
+                        "offset": 0,
+                        "active": true,
+                        "gap": 4,
+                        "fields": [
+                          {
+                            "id": "field-titleTomTat",
+                            "componentKey": "titleTomTat",
+                            "span": 24,
+                            "offset": 0,
+                            "active": true
+                          }
+                        ],
+                        "label": "Tiêu đề tóm tắt hồ sơ",
+                        "paddingTop": 6,
+                        "paddingBottom": 6
+                      },
+                      {
+                        "id": "field-tomTatBatThuong",
+                        "componentKey": "tomTatBatThuong",
+                        "span": 24,
+                        "offset": 0,
+                        "active": true,
+                        "disabled": true
+                      }
+                    ],
+                    "label": "Nhóm tóm tắt hồ sơ",
+                    "visibilityCondition": {
+                      "type": "code",
+                      "code": "return !context.isPopupTuVanThuoc;"
+                    }
+                  }
+                ],
+                "label": "Cột phải"
+              },
+              {
+                "id": "field-cacTrieuChung",
+                "componentKey": "cacTrieuChung",
+                "span": 24,
+                "offset": 0,
+                "active": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "cdha": null,
+    "dashboard": null,
+    "thuNgan": {
+      "thongTinNb": {
+        "layout1": [
+          "NgaySinh",
+          "ThoiGianVaoVien",
+          "DiaChi",
+          "SoBaoHiemYTe",
+          "TenKhoaNb",
+          "GiaTriThe",
+          "TrangThai",
+          "DoiTuong",
+          "LoaiDoiTuong",
+          "TrangThaiKham",
+          "ThoiGianRaVien",
+          "KetQuaDieuTri",
+          "HuongDieuTri",
+          "ChanDoanBenh",
+          "PhanLoaiNBCapCuu",
+          "DoiTuongKcb",
+          "NoiGioiThieu",
+          "NganHang",
+          "SoTK",
+          "TenTK"
+        ],
+        "layoutAvatar": [
+          "TenNb",
+          "MaBenhAn",
+          "MaHoSo",
+          "MaNb"
+        ]
+      }
+    },
+    "toDieuTri": {
+      "sapXepTruongChiDinhDvktToDieuTriNoiTru": [
+        "ma",
+        "ten",
+        "loaiPtTt",
+        "ghiChu",
+        "tuTra",
+        "soLuong",
+        "phongThucHien",
+        "donGia",
+        "giaBhyt",
+        "capCuu",
+        "loaiHinhThanhToan",
+        "phongLayMau",
+        "benhPham",
+        "nguonKhacId",
+        "phanTangNguyCoId"
+      ],
+      "thietLapHienThiPopupChiDinhDvktToDieuTriNoiTru": [
+        {
+          "tenHienThi": "Mã dịch vụ",
+          "tenTraVe": "ma"
+        },
+        {
+          "tenHienThi": "Tên dịch vụ",
+          "tenTraVe": "ten"
+        },
+        {
+          "tenHienThi": "Giá BHYT",
+          "tenTraVe": "giaBhyt"
+        },
+        {
+          "tenHienThi": "Tự trả",
+          "tenTraVe": "tuTra"
+        },
+        {
+          "tenHienThi": "Số lượng",
+          "tenTraVe": "soLuong"
+        },
+        {
+          "tenHienThi": "Loại hình thanh toán",
+          "tenTraVe": "loaiHinhThanhToan"
+        },
+        {
+          "tenHienThi": "Đơn giá",
+          "tenTraVe": "donGia"
+        },
+        {
+          "tenHienThi": "Phòng thực hiện",
+          "tenTraVe": "phongThucHien"
+        },
+        {
+          "tenHienThi": "Nơi lấy mẫu",
+          "tenTraVe": "phongLayMau"
+        },
+        {
+          "tenHienThi": "Cấp cứu",
+          "tenTraVe": "capCuu"
+        },
+        {
+          "tenHienThi": "Ưu tiên",
+          "tenTraVe": "uuTien"
+        },
+        {
+          "tenHienThi": "Ghi chú",
+          "tenTraVe": "ghiChu"
+        },
+        {
+          "tenHienThi": "Bệnh phẩm",
+          "tenTraVe": "benhPham"
+        },
+        {
+          "tenHienThi": "PTVC/ TTVC/ Người TH",
+          "viTriChamCongId": "30-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 1,
+          "tenTraVe": "nguoiThucHienId",
+          "viTriChamCong": 30
+        },
+        {
+          "tenHienThi": "Nguồn khác",
+          "tenTraVe": "nguonKhacId"
+        },
+        {
+          "tenHienThi": "Phân loại PTTT",
+          "tenTraVe": "phanLoaiPtTt"
+        },
+        {
+          "tenHienThi": "Lý do chỉ định dịch vụ",
+          "tenTraVe": "lyDoChiDinhId"
+        },
+        {
+          "tenHienThi": "Bộ phận",
+          "tenTraVe": "viTriThucHien"
+        },
+        {
+          "tenHienThi": "Phương pháp vô cảm",
+          "tenTraVe": "phuongPhapVoCam"
+        },
+        {
+          "tenHienThi": "Loại PTTT",
+          "tenTraVe": "loaiPtTt"
+        },
+        {
+          "tenHienThi": "Phương pháp phẫu thuật",
+          "tenTraVe": "phuongPhap"
+        },
+        {
+          "tenHienThi": "Bác sĩ ngoại viện",
+          "tenTraVe": "bsNgoaiVienId"
+        },
+        {
+          "tenHienThi": "Bác sĩ gây mê ngoại viện",
+          "tenTraVe": "bsGayMeNgoaiVienId"
+        },
+        {
+          "tenHienThi": "PTV 01/ TTV 01",
+          "viTriChamCongId": "35-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 2,
+          "tenTraVe": "ptv1Id",
+          "viTriChamCong": 35
+        },
+        {
+          "tenHienThi": "PTV 02/ TTV 02",
+          "viTriChamCongId": "36-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 3,
+          "tenTraVe": "ptv2Id",
+          "viTriChamCong": 36
+        },
+        {
+          "tenHienThi": "PTV 03/ TTV 03",
+          "viTriChamCongId": "37-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 4,
+          "tenTraVe": "ptv3Id",
+          "viTriChamCong": 37
+        },
+        {
+          "tenHienThi": "Gây mê 01",
+          "viTriChamCongId": "40-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 5,
+          "tenTraVe": "gayMe1Id",
+          "viTriChamCong": 40
+        },
+        {
+          "tenHienThi": "Gây mê 02",
+          "viTriChamCongId": "41-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 6,
+          "tenTraVe": "gayMe2Id",
+          "viTriChamCong": 41
+        },
+        {
+          "tenHienThi": "Phụ gây mê 01",
+          "viTriChamCongId": "50-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 7,
+          "tenTraVe": "phuGayMe1Id",
+          "viTriChamCong": 50
+        },
+        {
+          "tenHienThi": "Phụ gây mê 02",
+          "viTriChamCongId": "51-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 8,
+          "tenTraVe": "phuGayMe2Id",
+          "viTriChamCong": 51
+        },
+        {
+          "tenHienThi": "Chạy máy chính",
+          "viTriChamCongId": "60-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 15,
+          "tenTraVe": "chayMayChinhId",
+          "viTriChamCong": 60
+        },
+        {
+          "tenHienThi": "Phụ chạy máy",
+          "viTriChamCongId": "61-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 16,
+          "tenTraVe": "chayMayPhuId",
+          "viTriChamCong": 61
+        },
+        {
+          "tenHienThi": "Y tá giúp việc",
+          "viTriChamCongId": "70-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 14,
+          "tenTraVe": "yTaGiupViecId",
+          "viTriChamCong": 70
+        },
+        {
+          "tenHienThi": "Y tá dụng cụ 01",
+          "viTriChamCongId": "72-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 9,
+          "tenTraVe": "yTaDungCu1Id",
+          "viTriChamCong": 72
+        },
+        {
+          "tenHienThi": "Y tá dụng cụ 02",
+          "viTriChamCongId": "73-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 10,
+          "tenTraVe": "yTaDungCu2Id",
+          "viTriChamCong": 73
+        },
+        {
+          "tenHienThi": "Y tá dụng cụ 03",
+          "viTriChamCongId": "74-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 11,
+          "tenTraVe": "yTaDungCu3Id",
+          "viTriChamCong": 74
+        },
+        {
+          "tenHienThi": "Y tá dụng cụ 04",
+          "viTriChamCongId": "75-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 12,
+          "tenTraVe": "yTaDungCu4Id",
+          "viTriChamCong": 75
+        },
+        {
+          "tenHienThi": "Y tá dụng cụ 05",
+          "viTriChamCongId": "76-viTriChamCongPttt",
+          "thuTuTrenBaoCao": 13,
+          "tenTraVe": "yTaDungCu5Id",
+          "viTriChamCong": 76
+        },
+        {
+          "tenHienThi": "Người TH phụ 1",
+          "tenTraVe": "phuPtv1Id"
+        },
+        {
+          "tenHienThi": "Người TH phụ 2",
+          "tenTraVe": "phuPtv2Id"
+        },
+        {
+          "tenHienThi": "Người TH phụ 3",
+          "tenTraVe": "phuPtv3Id"
+        },
+        {
+          "tenHienThi": "Người tiếp nhận",
+          "tenTraVe": "nguoiTiepNhanId"
+        },
+        {
+          "tenHienThi": "Điều dưỡng",
+          "tenTraVe": "dieuDuongId"
+        },
+        {
+          "tenHienThi": "Thành viên khác",
+          "tenTraVe": "thanhVienKhacId"
+        },
+        {
+          "tenHienThi": "Người TH chính 2",
+          "tenTraVe": "nguoiThucHien2Id"
+        },
+        {
+          "tenHienThi": "Phân tầng nguy cơ",
+          "tenTraVe": "phanTangNguyCoId"
+        }
+      ]
+    },
+    "nhaThuoc": {
+      "chiTietDonThuoc": {
+        "layout1": [
+          "thongTinKhachHang",
+          "maHoSo",
+          "hoVaTen",
+          "diaChi",
+          "bsChiDinh",
+          "SDT",
+          "maNB",
+          "donBsNgoaiVienChiDinh",
+          "trangThaiDuyetDls",
+          "tenCongTy",
+          "maSoThueCongTy",
+          "diaChiCongTy",
+          "soTaiKhoanCongTy",
+          "loaiGiayTo",
+          "maSo",
+          "moTa",
+          "loaiDoiTuong"
+        ],
+        "layout2": [],
+        "layout3": []
+      }
+    },
+    "editor": null,
+    "hoSoBenhAn": null,
+    "luuTruBenhAn": null,
+    "phieuSangLocDd": {},
+    "dmThuoc": null,
+    "dmVatTu": null,
+    "themes": {
+      "profiles": [
+        {
+          "id": "default",
+          "name": "Mặc định",
+          "description": "Giao diện mặc định của hệ thống",
+          "isDefault": true,
+          "isSystem": true,
+          "modules": [
+            "all"
+          ],
+          "createdAt": "2025-08-23T03:17:38.833Z",
+          "updatedAt": "2025-08-23T03:17:38.833Z"
+        }
+      ],
+      "activeProfiles": [
+        {
+          "id": "default",
+          "name": "Mặc định",
+          "description": "Giao diện mặc định của hệ thống",
+          "isDefault": true,
+          "isSystem": true,
+          "modules": [
+            "all"
+          ],
+          "createdAt": "2025-08-23T03:17:38.833Z",
+          "updatedAt": "2025-08-23T03:17:38.833Z"
+        }
+      ],
+      "profileSettings": [
+        {
+          "id": "default",
+          "createdAt": "2025-08-23T03:19:14.709Z",
+          "updatedAt": "2025-08-23T03:22:33.667Z"
+        }
+      ],
+      "updatedAt": "2025-08-23T03:22:38.780Z"
+    },
+    "baoCao": {
+      "tc01": [
+        "loaiThoiGian",
+        "tuNgay",
+        "denNgay",
+        "dsCoSoKcbId",
+        "doiTuong",
+        "dsDoiTuongKcb",
+        "dsThuNganId",
+        "dsLoaiPhieuThu",
+        "phatHanhHoaDon",
+        "dsNhaThuNganId",
+        "dsQuayId",
+        "dsCaLamViecId",
+        "loaiMau",
+        "dsPhuongThucTtId",
+        "dsNhomLoaiDoiTuongId",
+        "dsTrangThaiThanhToan",
+        "dsPhanLoaiNbId",
+        "hienThiThuChi",
+        "hienThiPhieuThu0Dong"
+      ]
+    },
+    "chuyenKhoaMat": null,
+    "doThiLuc": null,
+    "sinhHieu": null,
+    "quyetDinhThau": null,
+    "dmMaMay": null,
+    "giayDayCong": null,
+    "hoiChan": null,
+    "khoMau": null
+  },
+  "message": null,
+  "trace": "VD-HIS-APP-01-201:2329-6b080bfd26ca076231f7f65590b0599a-2026-11-26 17:37:49"
+}

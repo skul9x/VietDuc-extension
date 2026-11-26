@@ -1,0 +1,339 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/nb-dot-dieu-tri/tong-ket-ra-vien/582732
+TIME: 17:33:15 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/nb-dot-dieu-tri/tong-ket-ra-vien/582732' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6MTA2NTcsImNsaWVudF9pZCI6Imlzb2ZoIiwidXNlcl9uYW1lIjoiQk0wOTAiLCJmdWxsX25hbWUiOiJMw6ogVsSDbiBCw6xuaCIsImF1dGhvcml0aWVzIjpbIlJPTEVfQkFDX1NJX05PSV9UUlUiLCJBdXRoZW50aWNhdGVkIiwiVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9VbmF1dGhlbnRpY2F0ZWQiLCJST0xFX0F1dGhlbnRpY2F0ZWQiLCJST0xFX0Fub255bW91cyIsIlJPTEVfS0hBTV9CRU5IIiwiQW5vbnltb3VzIiwiUk9MRV9QVFRUIl0sImlnbm9yZUlwIjpmYWxzZSwianRpIjoiZThlMDBmZjItY2M1Ny00N2ZjLWFiMDItOWU3MWQyNGViMTFiIiwidmFuQmFuZ0lkIjoxLCJjb1NvS2NiSWQiOjEsInRob2lHaWFuWGFjVGh1YyI6MTc5NTU5ODQwNywiZHNWYWlUcm9JZCI6WzMyMSwyNjAsMjgzXSwiZGV2aWNlSWQiOiI2YWIyZGUzYy0wNjE4LWY4YmMtYTBkZi03OWM2MDE5Nzk4ZjEiLCJkc1RvYU5oYUlkIjpbMTAzLDEwNCwxMDUsMTA2LDEwNywxMDgsMTA5LDExMCwxMTEsMTEyLDExMywxMTQsMTE1LDExNiwxMTcsMTE4LDExOSwxMjBdLCJuaGFuVmllbklkIjoxMTE1MiwibWFEb25WaUtjYiI6IjAxOTAxIiwiY2h1Y1Z1SWQiOjcsImRzQ29Tb0tjYklkIjpbMV0sInlldUNhdURvaU1hdEtoYXUiOmZhbHNlLCJkc0tob2FQaHVUcmFjaElkIjpbMTgwLDE4OCwxOTEsMTk1LDE5MiwxOTMsMTk0LDE5NiwxOTcsMTk4LDE5OSwyMDAsMjAxLDIwMiwyMDMsMjA0LDIwNSwyMDYsMjA3LDIwOCwyMDksMjEwLDIxMywxNTIsMjE5LDE2NiwxNzAsMTcxLDE3MiwxNzMsMTc0LDE3NSwxNzYsMTc3LDE3OCwxNzksMTgxLDE4MiwxODMsMTg0LDE4NSwxODcsMjUyLDE4OSwxOTBdLCJkc1Bob25nUGh1VHJhY2hJZCI6WzI1NjEsMjI0NiwyNDM5LDI0NDAsMjcwNiwyMzkwLDIzOTEsMjUyNCwyNTI1LDIxNDIsMjUzMCwyNDY2LDI0NjcsMjIxMiwyMDg0LDI0NzEsMjAyOSwyMzUyLDI0MTYsMjM1MywyNTU3LDI0OTMsMjU1OCwyNDk0LDIxMTEsMjExNCwyMDY4LDMwMDIsMjA0NCwyMjA1LDIwMTYsMjA0OSwyMDE3LDIwNTAsMjAxOCwyMDE5LDIxMjksMjE5MywyMTMwLDIwOTksMjEzMSwyMDM1LDIxMDAsMjE2NSwyMDcyLDIwNzMsMjA1MSwyMTQ3LDIwNTIsMjAyMCwyMTQ4LDIwMjEsMjA1MywyMDIyLDIxNjMsMjEzMiwyMTAxLDIxMzMsMjEwMiwyMTM0LDIxMDMsMjEwNCwyMTA1LDIwNzQsMjEwNiwyMDc1LDIwNzZdLCJpYXQiOjE3OTU2ODg1OTAsImV4cCI6MTc5NTY5MDM5MH0.Rii7rejq1XUtfdtBdwc7AZLHUves7V4_IJOKjexCdLvMTKx0INyedaA-UfyzEN-iOuVl393PGvTJR9mNFmHXwo0eRjdHSLNiCoXmYGjA8pXTuKj_Q6aggS8l5hjRO2_Ri9z0RkqeecDtOfibABr7CDh97eFQ6Xmoid3UJv9yd03QhDFcq1hAfHTpEgyjCU4zcvsBU6OHy-y6AOJGmrHk4Dle7ozVcz93jczJ-sv53ljyEUQ0npf8-b0hMLAKT6jSv6nc5lrSBY0sDiLgGN45ACC2P3g50EG71vjwmAfikmNf27RNalbrZKF3tTFStujxUtVCFUhergMLHq-mq-3MHA' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:43b2f589-85de-58f9-72cc-bfc19ec67bc3' \
+  -H \
+  'uri: http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": {
+    "bacSiDieuTri": {
+      "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+      "chucVuId": 7,
+      "chungChi": "038806/BYT-CCHN",
+      "dsKhoaQuanLyId": [
+        180
+      ],
+      "dsTenKhoaQuanLy": [
+        "TRUNG TÂM PHẪU THUẬT CỘT SỐNG"
+      ],
+      "id": 4613,
+      "ma": "VD02285",
+      "maChucVu": "QTK",
+      "maVanBang": "BS",
+      "ngaySinh": "1990-09-22",
+      "soBaoHiemXaHoi": "4421096926",
+      "soCanCuoc": "044090000422",
+      "taiKhoan": "VD02285",
+      "ten": "Nguyễn Tuấn Anh",
+      "ten2": "Anh",
+      "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+      "tenVanBang": "Bác sĩ"
+    },
+    "bacSiDieuTri2Id": 4613,
+    "bacSiDieuTriId": 4613,
+    "benhDacHieu": null,
+    "bsChiDinhNhapVienId": 4711,
+    "capBaoMat": null,
+    "cayMau": null,
+    "cdChinh": "S06.00-Chấn động não, không có vết thương nội sọ hở",
+    "cdChinhMoTa": "S06.00-Chấn động não, không có vết thương nội sọ hở",
+    "cdChinhMoTaPhauThuat": null,
+    "cdChinhMoTaToDieuTri": null,
+    "cdKemTheo": "V13.9-Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+    "cdKemTheoMoTa": "V13.9-Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+    "cdKemTheoMoTaPhauThuat": null,
+    "cdKemTheoMoTaToDieuTri": null,
+    "cdKemTheoMoTaVaoVien": "V13.9-Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+    "cdKemTheoSauPhauThuat": null,
+    "cdKemTheoSauPt": null,
+    "cdNoiGioiThieu": null,
+    "cdPhanBiet": null,
+    "cdPhanBietMoTa": null,
+    "cdSauPt": null,
+    "cdSoBo": null,
+    "cdVaoVien": "S06.00-Chấn động não, không có vết thương nội sọ hở",
+    "cdVaoVienKemTheo": "V13.9-Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+    "cheDoTiepTheo": "<span style=\"font-weight: bolder; font-family: Roboto; font-size: 14px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal;\">ra viện, khám lại trong 4 tuần kể từ ngày ra viện theo lịch khám của phẫu thuật viên hoặc ngay khi có bất thường, nghỉ theo chế độ bhxh 30 ngày tính từ ngày ra viện&nbsp; &nbsp;</span>",
+    "corticoid": null,
+    "daXuTri": null,
+    "danToc": {
+      "active": true,
+      "id": 1,
+      "ma": "01",
+      "ten": "Kinh"
+    },
+    "danTocId": 1,
+    "ddc": null,
+    "denNgay": null,
+    "denThoiGianNghiHuongBhxh": null,
+    "denThoiGianNghiNgoaiTru": null,
+    "diaDiemTuVong": null,
+    "dienBienBenh": "Bệnh nhân sau mổ BXM ổn định",
+    "dienTichDa": null,
+    "dieuDuongPhuTrachId": null,
+    "dinhChiThaiNghen": 0,
+    "dsCdChinh": [
+      {
+        "active": true,
+        "benhAnDaiHan": false,
+        "chieuCao": false,
+        "doiTuongKhongBhyt": false,
+        "guiVitimes": false,
+        "id": 15353,
+        "ma": "S06.00",
+        "maChuongBenh": "S00-T98",
+        "ten": "Chấn động não, không có vết thương nội sọ hở",
+        "tienSuDiUng": false
+      }
+    ],
+    "dsCdChinhId": [
+      15353
+    ],
+    "dsCdKemTheo": [
+      {
+        "active": true,
+        "benhAnDaiHan": false,
+        "chieuCao": false,
+        "doiTuongKhongBhyt": false,
+        "dsNguyenTacApDungIcd": [
+          {
+            "nguyenTac": 1,
+            "mucDo": 2
+          }
+        ],
+        "guiVitimes": false,
+        "id": 15442,
+        "ma": "V13.9",
+        "maChuongBenh": "V01-Y98",
+        "ten": "Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+        "tienSuDiUng": false
+      }
+    ],
+    "dsCdKemTheoId": [
+      15442
+    ],
+    "dsCdNoiGioiThieuId": null,
+    "dsCdVaoVien": [
+      {
+        "active": true,
+        "benhAnDaiHan": false,
+        "chieuCao": false,
+        "doiTuongKhongBhyt": false,
+        "guiVitimes": false,
+        "id": 15353,
+        "ma": "S06.00",
+        "maChuongBenh": "S00-T98",
+        "ten": "Chấn động não, không có vết thương nội sọ hở",
+        "tienSuDiUng": false
+      }
+    ],
+    "dsCdVaoVienId": [
+      15353
+    ],
+    "dsCdVaoVienKemTheo": [
+      {
+        "active": true,
+        "benhAnDaiHan": false,
+        "chieuCao": false,
+        "doiTuongKhongBhyt": false,
+        "dsNguyenTacApDungIcd": [
+          {
+            "nguyenTac": 1,
+            "mucDo": 2
+          }
+        ],
+        "guiVitimes": false,
+        "id": 15442,
+        "ma": "V13.9",
+        "maChuongBenh": "V01-Y98",
+        "ten": "Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+        "tienSuDiUng": false
+      }
+    ],
+    "dsCdVaoVienKemTheoId": [
+      15442
+    ],
+    "dsPhongHenKham": [
+      {
+        "diaDiem": "PK SỐ 6 (TẦNG 1 NHÀ B9)",
+        "dsTinhChatKhoa": [
+          60,
+          80,
+          70
+        ],
+        "id": 2111,
+        "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+        "khoaId": 180,
+        "ma": "B015.LS27.1",
+        "phanLoaiNbCapCuu": false,
+        "phongQuanLy": {},
+        "ten": "PHÒNG KHÁM CỘT SỐNG",
+        "toaNha": "Tòa nhà B9",
+        "toaNhaId": 111
+      }
+    ],
+    "dsPhongHenKhamId": [
+      2111
+    ],
+    "dsPtTtGiayRaVien": [],
+    "dsThongTinCon": null,
+    "dvKhamChiDinhNhapVienId": 19783431,
+    "ghiChu": null,
+    "ghiChuTuVong": null,
+    "hBeAg": null,
+    "hBsAg": null,
+    "hcv": null,
+    "hiv": null,
+    "hoTen": "LƯU NGỌC NHÂN",
+    "hoTen2": null,
+    "huongDieuTri": 15,
+    "id": 582732,
+    "ketQuaCls": "Xẹp đốt sống T11, T7, T8/ loãng xương",
+    "ketQuaDieuTri": 2,
+    "khoaNhapVienId": 188,
+    "loaiLichHenKham": null,
+    "loaiLuuTru": null,
+    "loiDanBacSi": "ra viện, khám lại trong 4 tuần kể từ ngày ra viện theo lịch khám của phẫu thuật viên hoặc ngay khi có bất thường, nghỉ theo chế độ bhxh 30 ngày tính từ ngày ra viện",
+    "loiDanDonThuoc": null,
+    "lyDoDenKham": "tngt",
+    "lyDoTuVong": null,
+    "maCdChinh": "S06.00",
+    "maCdKemTheo": "V13.9",
+    "maCdKemTheoSauPt": null,
+    "maCdPhanBiet": null,
+    "maCdSauPt": null,
+    "maCdVaoVien": "S06.00",
+    "maCdVaoVienKemTheo": "V13.9",
+    "maTheBhyt": "GD4333321542956",
+    "mgSO4": null,
+    "moTa": "Xẹp đốt sống T11, T7, T8/ loãng xương",
+    "moTaChiTiet": "S06.00 - Chấn động não, không có vết thương nội sọ hở/ V13.9 - Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+    "moTaKemTheo": null,
+    "moTaVaoVien": null,
+    "moiQuanHe2Id": null,
+    "moiQuanHeId": 5,
+    "nguyenNhanDinhChiThai": null,
+    "phanLoaiRobson": null,
+    "phongChiDinhNhapVienId": 2044,
+    "phuongPhapDieuTri": "Tạo hình thân đốt sống bằng bơm cement sinh học qua cuống",
+    "plasticBag": null,
+    "quaTrinhBenhLy": "<span style=\"font-weight: bolder;\">bệnh nhân vào viện vì đau cột sống thắt lưng nhiều được chẩn đoán: </span><b>Xẹp đốt sống T11, T7, T8/ loãng xương,&nbsp;</b><span style=\"font-weight: bolder;\">đã phẫu thuật. sau mổ bệnh nhân tỉnh, huyết động ổn, tim đều, phổi rõ, bụng mềm, vết mổ khô, đỡ đau lưng</span>",
+    "soBaoHiemXaHoi": "033162001365",
+    "soBaoHiemXaHoi1": null,
+    "soBaoHiemXaHoi2": null,
+    "soBaoHiemXaHoiCha": null,
+    "soBaoHiemXaHoiMe": null,
+    "soConSinhLanNay": null,
+    "soHenKham": null,
+    "soNgayChoDon": null,
+    "soRaVien": null,
+    "tenCdChinh": "Chấn động não, không có vết thương nội sọ hở",
+    "tenCdKemTheo": "Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+    "tenCdKemTheoSauPt": null,
+    "tenCdPhanBiet": null,
+    "tenCdSauPt": null,
+    "tenCdVaoVien": "Chấn động não, không có vết thương nội sọ hở",
+    "tenCdVaoVienKemTheo": "Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+    "tenCha": null,
+    "tenMe": null,
+    "theBenhLao": null,
+    "thoiGianChiDinhNhapVien": "2026-11-21T10:53:05+07:00",
+    "thoiGianChungTu": null,
+    "thoiGianDinhChiThai": null,
+    "thoiGianHenKham": null,
+    "thoiGianKetThucBenhAn": null,
+    "thoiGianRaVien": null,
+    "thoiGianTuVong": null,
+    "thuTruong": {
+      "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+      "chucVuId": 9,
+      "chungChi": "0009244/BYT-CCHN",
+      "dsKhoaQuanLyId": [
+        180
+      ],
+      "dsTenKhoaQuanLy": [
+        "TRUNG TÂM PHẪU THUẬT CỘT SỐNG"
+      ],
+      "id": 4584,
+      "ma": "VD01207",
+      "maChucVu": "PTK",
+      "maVanBang": "BS",
+      "ngaySinh": "1984-08-12",
+      "soBaoHiemXaHoi": "0110072379",
+      "soCanCuoc": "038084014167",
+      "taiKhoan": "VD01207",
+      "ten": "Vũ Văn Cường",
+      "ten2": "Cường",
+      "tenChucVu": "Phó trưởng khoa",
+      "tenVanBang": "Bác sĩ"
+    },
+    "thuTruongDonVi": null,
+    "thuTruongId": 4584,
+    "tinhTrang": "Ổn định",
+    "tomTatCls": null,
+    "tongKetRaVien": true,
+    "treEmKhongThe": 0,
+    "truongKhoa": {
+      "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+      "chucVuId": 9,
+      "chungChi": "0009244/BYT-CCHN",
+      "dsKhoaQuanLyId": [
+        180
+      ],
+      "dsTenKhoaQuanLy": [
+        "TRUNG TÂM PHẪU THUẬT CỘT SỐNG"
+      ],
+      "id": 4584,
+      "ma": "VD01207",
+      "maChucVu": "PTK",
+      "maVanBang": "BS",
+      "ngaySinh": "1984-08-12",
+      "soBaoHiemXaHoi": "0110072379",
+      "soCanCuoc": "038084014167",
+      "taiKhoan": "VD01207",
+      "ten": "Vũ Văn Cường",
+      "ten2": "Cường",
+      "tenChucVu": "Phó trưởng khoa",
+      "tenVanBang": "Bác sĩ"
+    },
+    "truongKhoaId": 4584,
+    "tuNgay": null,
+    "tuThoiGianNghiHuongBhxh": null,
+    "tuThoiGianNghiNgoaiTru": null,
+    "tuoiThai": null,
+    "viemLoetTiDe": null,
+    "viemPhoiDoUDong": null,
+    "vienChuyenDen": null,
+    "vienChuyenDenId": null
+  },
+  "message": null,
+  "trace": "VD-HIS-APP-03-203:2329-6b080b260e73e2458b316c3be6a37a47-2026-11-26 17:34:14"
+}

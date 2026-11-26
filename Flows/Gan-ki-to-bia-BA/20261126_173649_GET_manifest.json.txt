@@ -1,0 +1,38 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2320/manifest.json
+TIME: 17:36:49 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2320/manifest.json' \
+  -H \
+  'Accept: */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7,zh-CN;q=0.6,zh;q=0.5,fr-FR;q=0.4,fr;q=0.3' \
+  -H \
+  'Referer: http://10.212.1.100:2320/editor/bao-cao/EMR_BA001.1/582732?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P478&nbDotDieuTriId=582732&baoCaoId=1002&khongIn=false' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "short_name": "HIS SAKURA",
+  "name": "HIS SAKURA",
+  "icons": [],
+  "start_url": "/",
+  "display_override": [
+    "window-control-overlay",
+    "minimal-ui"
+  ],
+  "display": "fullscreen",
+  "theme_color": "#000000",
+  "background_color": "#ffffff"
+}

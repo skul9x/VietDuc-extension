@@ -1,86 +1,86 @@
 {
-  "updated_at": "2026-11-25T20:17:00+07:00",
+  "updated_at": "2026-11-26T20:00:51+07:00",
   "working_on": {
-    "feature": "HIS Surgery & Diagnosis Quick-View Extension",
-    "task": "Phase 04: Edge-Case Hardening, Status Popup & E2E Fixture Verification",
-    "status": "completed",
+    "feature": "Discharge Auto-Fill, Settings & UX Upgrade (v2.0)",
+    "task": "Live-HIS bugfixes verified (modal header detection + preventing Escape from closing AntD Modal mid-fill); 52/52 tests passing",
+    "status": "live_bugfixes_verified",
     "files": [
-      "extension/manifest.json",
-      "extension/public/icons/icon16.png",
-      "extension/public/icons/icon48.png",
-      "extension/public/icons/icon128.png",
-      "extension/src/popup/popup.html",
-      "extension/src/popup/popup.css",
-      "extension/src/popup/popup.js",
-      "extension/src/background/his-api-service.js",
-      "extension/src/content/floating-widget.js",
-      "extension/src/content/content-main.js",
-      "extension/test/phase-04-e2e-integration.test.mjs",
-      "plans/261125-1946-his-surgery-extension/phase-04-error-handling-packaging-and-e2e-verification.md"
+      "extension/src/content/discharge-modal-locator.js",
+      "extension/src/content/discharge-autofill-engine.js",
+      "extension/test/discharge-phase-02-dom-autofill-engine.test.mjs",
+      "docs/CHECKLIST-discharge-manual-verification.md"
     ],
     "blockers": [],
-    "notes": "All 4 tests in phase-04-e2e-integration.test.mjs passed via node --test."
+    "notes": "All 52/52 tests pass via npm --prefix extension test. Ready for user's live-HIS confirmation after reloading unpacked extension."
   },
-  "pending_tasks": [],
+  "pending_tasks": [
+    {
+      "task": "Run manual live-HIS browser verification checklist (docs/CHECKLIST-discharge-manual-verification.md) on Chrome Load unpacked",
+      "priority": "medium",
+      "notes": "Confirm React state retains bold HTML, Phòng hẹn khám [2111], and VD01207 through real user Lưu / PUT /tong-ket-ra-vien/{id}."
+    }
+  ],
   "recent_changes": [
     {
-      "timestamp": "2026-11-25T20:17:00+07:00",
-      "type": "feature",
-      "description": "Completed Phase 04: Generated 16/48/128 PNG icons, built MV3 CSP-compliant popup (popup.html/css/js), registered activeTab/icons/action in manifest.json, hardened NO_TOKEN/UNAUTHORIZED F5 guidance and Retry/loading click guards in floating-widget.js & his-api-service.js, and verified 4/4 tests passing in phase-04-e2e-integration.test.mjs using real all-flow phieu-in capture.",
+      "timestamp": "2026-11-26T19:58:30+07:00",
+      "type": "bugfix",
+      "description": "Fixed two live-HIS bugs discovered on patient 580706: (1) updated findDischargeModal in discharge-modal-locator.js via extractDischargeModalTitle to detect .ant-modal-header without .ant-modal-title when patient info is appended; (2) removed bubbling Escape KeyboardEvent in writeTextareaField & closeSelectDropdown in discharge-autofill-engine.js so AntD Modal does not close mid-fill. Verified 52/52 tests passing.",
       "files": [
-        "extension/manifest.json",
-        "extension/public/icons/icon16.png",
-        "extension/public/icons/icon48.png",
-        "extension/public/icons/icon128.png",
+        "extension/src/content/discharge-modal-locator.js",
+        "extension/src/content/discharge-autofill-engine.js",
+        "extension/test/discharge-phase-02-dom-autofill-engine.test.mjs"
+      ]
+    },
+    {
+      "timestamp": "2026-11-26T19:37:00+07:00",
+      "type": "feature",
+      "description": "Completed v2.0 Phase 04: hardened contenteditable idempotent bold HTML clearing & multi-select duplicate tag cleanup in discharge-autofill-engine.js, improved NO_TOKEN/UNAUTHORIZED auth badge & error surface recovery in popup.js, updated stale manifest permission assertion in phase-01-parsers.test.mjs, created docs/CHECKLIST-discharge-manual-verification.md, and verified 4/4 tests in discharge-phase-04-e2e-verification.test.mjs against real Flows/Thong-tin-ra-vien (582732) captures.",
+      "files": [
+        "extension/src/content/discharge-autofill-engine.js",
+        "extension/src/popup/popup.js",
+        "extension/test/phase-01-parsers.test.mjs",
+        "extension/test/discharge-phase-04-e2e-verification.test.mjs",
+        "docs/CHECKLIST-discharge-manual-verification.md",
+        "plans/261126-1856-discharge-autofill-and-ux/phase-04-e2e-discharge-verification-and-hardening.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-26T19:31:00+07:00",
+      "type": "feature",
+      "description": "Completed v2.0 Phase 03: added MESSAGE_TYPES.AUTOFILL_DISCHARGE, created isolated Shadow DOM conflict confirmation modal (discharge-conflict-modal.js at z-index 2147483647 with Escape cancel and .textContent XSS safety), upgraded floating-widget.js & content-main.js with [Lưng | Cổ] toggle, 'Điền thông tin ra viện', live storage.onChanged sync, SPA abort/reset, and invalidated-context F5 guidance, and upgraded popup.{html,css,js} with [Lưng | Cổ], 'Điền thông tin ra viện' activeTab messaging, and Settings panel (default case + HIS staff directory picker + manual fallback); verified 5/5 tests in discharge-phase-03-ui-ux-and-settings.test.mjs.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/content/discharge-conflict-modal.js",
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/content-main.js",
         "extension/src/popup/popup.html",
         "extension/src/popup/popup.css",
         "extension/src/popup/popup.js",
-        "extension/src/background/his-api-service.js",
-        "extension/src/content/floating-widget.js",
-        "extension/src/content/content-main.js",
-        "extension/test/phase-04-e2e-integration.test.mjs",
-        "plans/261125-1946-his-surgery-extension/phase-04-error-handling-packaging-and-e2e-verification.md"
+        "extension/test/discharge-phase-03-ui-ux-and-settings.test.mjs"
       ]
     },
     {
-      "timestamp": "2026-11-25T20:12:00+07:00",
+      "timestamp": "2026-11-26T19:25:00+07:00",
       "type": "feature",
-      "description": "Completed Phase 03: Implemented HTTP-safe clipboard.js (execCommand fallback), spa-router.js (window.navigation + popstate + MutationObserver), floating-widget.js (Shadow DOM with all: initial, textContent-only rendering, copy feedback, close/refresh), content-main.js (stale-response guard), content.js ES module loader, scoped web_accessible_resources in manifest.json, and phase-03-content-ui.test.mjs (5/5 passing).",
+      "description": "Completed v2.0 Phase 02: implemented discharge-modal-locator.js (active modal discrimination, Vietnamese label-based 13-field locator, duplicate-id textarea resolution, collapsed 'Thông tin khác' auto-expansion, occupancy inspection) and discharge-autofill-engine.js (sequential React textarea, bold contenteditable paste/HTML sync, AntD v4 rc-virtual-list Select portal automation, VD01207 vs VD01772 exact code matching, multi-tag Phòng hẹn khám clearing, AbortSignal support); verified 5/5 tests in discharge-phase-02-dom-autofill-engine.test.mjs.",
       "files": [
-        "extension/manifest.json",
-        "extension/src/content/clipboard.js",
-        "extension/src/content/spa-router.js",
-        "extension/src/content/floating-widget.js",
-        "extension/src/content/content-main.js",
-        "extension/src/content/content.js",
-        "extension/test/phase-03-content-ui.test.mjs",
-        "plans/261125-1946-his-surgery-extension/phase-03-floating-ui-and-spa-navigation.md"
+        "extension/src/content/discharge-modal-locator.js",
+        "extension/src/content/discharge-autofill-engine.js",
+        "extension/test/discharge-phase-02-dom-autofill-engine.test.mjs"
       ]
     },
     {
-      "timestamp": "2026-11-25T20:09:00+07:00",
+      "timestamp": "2026-11-26T19:19:00+07:00",
       "type": "feature",
-      "description": "Completed Phase 02: Implemented his-api-service.js (Bearer capture, 2-step phieu-in -> XML fetch with AbortController timeout, 401/403 token cleanup, ten2 fallback, and sender-validated message handler), service-worker.js (top-level webRequest + runtime.onMessage listeners), and phase-02-background-service.test.mjs (8/8 passing).",
+      "description": "Completed v2.0 Phase 01: implemented discharge-domain.js (13-field spec, Lưng/Cổ templates, HTML escaping, strict chanDoan guard), discharge-settings.js (chrome.storage.local sanitization, onChanged observer, invalidated-context guard), normalizeStaffDirectory, and GET_STAFF_DIRECTORY background endpoint; verified 9/9 tests in discharge-phase-01-domain-and-settings.test.mjs.",
       "files": [
-        "extension/src/background/his-api-service.js",
-        "extension/src/background/service-worker.js",
-        "extension/test/phase-02-background-service.test.mjs",
-        "plans/261125-1946-his-surgery-extension/phase-02-background-auth-and-api-service.md"
-      ]
-    },
-    {
-      "timestamp": "2026-11-25T20:05:00+07:00",
-      "type": "feature",
-      "description": "Completed Phase 01: MV3 manifest, package.json, shared constants, URL parser, phieu-in selector, XML <duLieuKy> parser, and Node test setup/suite.",
-      "files": [
-        "extension/package.json",
-        "extension/manifest.json",
         "extension/src/shared/constants.js",
-        "extension/src/shared/url-parser.js",
         "extension/src/shared/his-parser.js",
+        "extension/src/shared/discharge-domain.js",
+        "extension/src/shared/discharge-settings.js",
+        "extension/src/background/his-api-service.js",
         "extension/test/setup.mjs",
-        "extension/test/phase-01-parsers.test.mjs",
-        "plans/261125-1946-his-surgery-extension/phase-01-extension-bootstrap-and-parsers.md"
+        "extension/test/discharge-phase-01-domain-and-settings.test.mjs"
       ]
     }
   ],
@@ -90,36 +90,58 @@
       "solution": "Appended required query parameters ?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=200 via PHIEU_IN_QUERY in constants.js and his-api-service.js.",
       "resolved": true,
       "file": "extension/src/background/his-api-service.js"
+    },
+    {
+      "error": "Stale permission assertion in test/phase-01-parsers.test.mjs missing activeTab added in Phase 04",
+      "solution": "Updated expected manifest.permissions array in test/phase-01-parsers.test.mjs to include activeTab alongside storage, webRequest, and clipboardWrite.",
+      "resolved": true,
+      "file": "extension/test/phase-01-parsers.test.mjs"
+    },
+    {
+      "error": "findDischargeModal returned null on live HIS 'Thông tin ra viện' modal (patient 580706)",
+      "solution": "HIS renders .ant-modal-header without .ant-modal-title, containing 'Thông tin ra viện' + patient info ('Đỗ Thị Hiền - Nữ - 74 tuổi'). Updated extractDischargeModalTitle in discharge-modal-locator.js to match .ant-modal-title or .ant-modal-header prefix / child title elements.",
+      "resolved": true,
+      "file": "extension/src/content/discharge-modal-locator.js"
+    },
+    {
+      "error": "Autofill closed the 'Thông tin ra viện' modal mid-fill ('Cửa sổ Thông tin ra viện đã bị đóng trong quá trình điền.')",
+      "solution": "Removed bubbling Escape KeyboardEvent in writeTextareaField (Lời dặn bác sĩ) and closeSelectDropdown in discharge-autofill-engine.js, replacing with blurElement + modal-body mousedown so AntD Modal's Escape handler is never triggered.",
+      "resolved": true,
+      "file": "extension/src/content/discharge-autofill-engine.js"
     }
   ],
   "decisions_made": [
     {
-      "decision": "Use activeTab instead of broad tabs permission in manifest.json",
-      "reason": "Grants temporary URL access when the user clicks the extension popup without triggering broad browsing-history permission warnings."
+      "decision": "Use DOM Auto-fill on user-opened 'Thông tin ra viện' modal without auto-clicking 'Lưu'",
+      "reason": "Lets clinicians review and adjust fields on-screen before saving, avoiding accidental server overwrites."
     },
     {
-      "decision": "Use thin content.js loader with dynamic import(chrome.runtime.getURL('src/content/content-main.js')) and scoped web_accessible_resources",
-      "reason": "MV3 static content scripts default to classic scripts; dynamic import preserves zero-build ES modules testable in Node.js while restricting resource access to HIS_WEB_ORIGIN."
+      "decision": "Two-step UI flow: 'Lấy thông tin PT' previews data; 'Điền thông tin ra viện' triggers occupancy check and DOM fill",
+      "reason": "Prevents non-empty field conflict popups from triggering when the user only wants to view/copy surgery info."
     },
     {
-      "decision": "Track fetchSequence and activePatientId in content-main.js",
-      "reason": "Discards stale in-flight GET_LATEST_SURGERY responses if the user switches patients in the SPA before the request resolves."
+      "decision": "Block all 13 field writes with a clear error when chanDoan is null/missing",
+      "reason": "Prevents partially filled discharge records when surgery XML is unsigned."
     },
     {
-      "decision": "Include 'extraHeaders' in chrome.webRequest.onSendHeaders listener spec",
-      "reason": "Chrome MV3 conceals sensitive headers like Authorization unless extraHeaders is explicitly requested."
+      "decision": "Support 'Lưng' (default) and 'Cổ' templates with bold HTML in Quá trình bệnh lý and Hướng điều trị",
+      "reason": "Matches clinical workflow for lumbar vs cervical spine surgery patients and preserves bold formatting in HIS contenteditable fields."
     },
     {
-      "decision": "Encode xmlPath per path segment after stripping leading slashes",
-      "reason": "Preserves directory slashes while safely encoding spaces or special characters in filenames."
+      "decision": "Use 1 unified doctor setting (default VD01207 - Vũ Văn Cường) for both Tên trưởng khoa* and Thủ trưởng đơn vị*",
+      "reason": "Simplifies configuration while matching exact employee code to avoid VD01772 - Vũ Văn Cường (B) collision."
     },
     {
-      "decision": "Use single-pass XML entity unescaping only when <duLieuKy> is not CDATA-wrapped",
-      "reason": "Entities inside CDATA are literal in XML; single-pass lookup prevents double-unescaping such as &amp;lt; -> <."
+      "decision": "Render conflict confirmation modal ('Chỉ điền vào ô đang trống' / 'Ghi đè tất cả' / 'Hủy') in standalone Shadow DOM host (#his-discharge-conflict-root) at z-index 2147483647",
+      "reason": "Keeps prompt centered and visible above HIS overlays whether initiated from Toolbar Popup (returning awaiting_confirmation immediately so popup blur doesn't interrupt) or Floating Widget, while keeping #his-surgery-helper-root styles backwards-compatible."
     },
     {
-      "decision": "Check parsed.origin === HIS_WEB_ORIGIN in extractPatientIdFromUrl",
-      "reason": "Ensures non-HIS URLs with matching pathnames return null."
+      "decision": "Use chrome.storage.local + storage.onChanged for v2 settings",
+      "reason": "Hospital workstations may not use Chrome Sync; local storage avoids sync quotas and syncs cleanly across extension contexts."
+    },
+    {
+      "decision": "Pre-clear contenteditable child elements via Range.deleteContents() and deduplicate multi-select tags in OVERWRITE_ALL mode",
+      "reason": "Prevents nested <b><b>...</b></b> or <span style='font-weight: bolder;'><b>...</b></span> corruption and duplicate room tags across consecutive repeat fills."
     }
   ]
 }

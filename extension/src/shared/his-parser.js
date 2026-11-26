@@ -147,3 +147,48 @@ export function parseSurgeryXmlPayload(xmlText) {
     cdSauPt,
   };
 }
+
+/**
+ * Normalizes HIS staff directory payload (`GET /api/his/v1/dm-nhan-vien/tong-hop`)
+ * into deduplicated records with exact employee codes and display labels (`"{ma} - {ten}"`).
+ *
+ * @param {object | Array<object>} staffPayload
+ * @returns {Array<{ id: number | string | null, ma: string, ten: string, tenChucVu: string | null, label: string }>}
+ */
+export function normalizeStaffDirectory(staffPayload) {
+  const rows = Array.isArray(staffPayload?.data)
+    ? staffPayload.data
+    : Array.isArray(staffPayload)
+      ? staffPayload
+      : [];
+
+  const seenCodes = new Set();
+  const normalized = [];
+
+  for (const row of rows) {
+    if (!row || typeof row !== "object") {
+      continue;
+    }
+    const ma = typeof row.ma === "string" ? row.ma.trim() : "";
+    const ten = typeof row.ten === "string" ? row.ten.trim() : "";
+    if (!ma || !ten || seenCodes.has(ma)) {
+      continue;
+    }
+    seenCodes.add(ma);
+
+    const tenChucVu =
+      typeof row.tenChucVu === "string" && row.tenChucVu.trim() !== ""
+        ? row.tenChucVu.trim()
+        : null;
+
+    normalized.push({
+      id: row.id ?? null,
+      ma,
+      ten,
+      tenChucVu,
+      label: `${ma} - ${ten}`,
+    });
+  }
+
+  return normalized;
+}

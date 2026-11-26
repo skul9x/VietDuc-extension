@@ -1,0 +1,83 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2320/module_env/locales/vietduc/vi/translation.json
+TIME: 17:36:49 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2320/module_env/locales/vietduc/vi/translation.json' \
+  -H \
+  'Accept: */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7,zh-CN;q=0.6,zh;q=0.5,fr-FR;q=0.4,fr;q=0.3' \
+  -H \
+  'Referer: http://10.212.1.100:2320/editor/bao-cao/EMR_BA001.1/582732?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P478&nbDotDieuTriId=582732&baoCaoId=1002&khongIn=false' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "baoCao": {
+    "denNgayKham": "Đến ngày khám",
+    "tuNgayKham": "Từ ngày khám",
+    "sapXepTheoNgayYLenh": "Sắp xếp theo ngày y lệnh"
+  },
+  "common": {
+    "ngayKham": "Ngày khám"
+  },
+  "danhMuc": {
+    "nhapGiaGoc": "Nhập giá yêu cầu"
+  },
+  "hoaHong": {},
+  "khamBenh": {
+    "ketLuanKham": {
+      "henKham": {
+        "ngayKhamBenh": "Ngày khám bệnh"
+      }
+    },
+    "khamSan": {
+      "ngayKhamLanTruoc": "Ngày khám"
+    }
+  },
+  "khamSucKhoe": {
+    "dsNb": {
+      "tuThoiGianKham": "Ngày khám từ",
+      "denThoiGianKham": "Ngày khám đến"
+    },
+    "loaiNgayKham": "Loại ngày khám",
+    "chonLoaiNgayKham": "Chọn loại ngày khám",
+    "lenLich": {
+      "tuThoiGianKham": "Ngày khám từ ngày",
+      "ngayKham": "Ngày khám"
+    }
+  },
+  "quanLyNoiTru": {
+    "vuiLongNhapNgayKham": "Vui lòng nhập ngày khám",
+    "loiDichVuKhongDuocCoNgayThucHienKhacYlenh": "Lỗi: Dịch vụ không được có ngày thực hiện khác ngày y lệnh",
+    "ngayKhamPhaiNhoHonNgayYLenh": "Ngày khám phải nhỏ hơn hoặc bằng ngày y lệnh",
+    "benhVayNen": {
+      "ngayKham": "Ngày khám"
+    },
+    "toDieuTri": {
+      "vuiLongChonDenNgayYLenh": "Vui lòng chọn đến ngày y lệnh",
+      "vuiLongChonTuNgayYLenh": "Vui lòng chọn từ ngày y lệnh",
+      "tuNgayYLenh": "Từ ngày y lệnh",
+      "denNgayYLenh": "Đến ngày y lệnh",
+      "vuiLongChonNgayYLenh": "Vui lòng chọn ngày y lệnh",
+      "chonNgayYLenh": "Chọn ngày y lệnh",
+      "ngayKhamChuyenKhoa": "Ngày khám chuyên khoa",
+      "ngayYLenh": "Ngày y lệnh",
+      "ngayKham": "Ngày khám"
+    }
+  },
+  "tenTruong": {
+    "giaGoc": "Giá yêu cầu"
+  }
+}

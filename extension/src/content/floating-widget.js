@@ -1,3 +1,6 @@
+import { TEMPLATE_CASES } from "../shared/constants.js";
+import { normalizeDiagnosis, normalizeTemplateCase } from "../shared/discharge-domain.js";
+
 const WIDGET_ROOT_ID = "his-surgery-helper-root";
 const COPY_FEEDBACK_MS = 1500;
 
@@ -29,7 +32,7 @@ const WIDGET_STYLES = `
   }
 
   .card {
-    width: 360px;
+    width: 376px;
     max-width: calc(100vw - 48px);
     background: #ffffff;
     border: 1px solid #cbd5e1;
@@ -98,15 +101,35 @@ const WIDGET_STYLES = `
     font-size: 13px;
   }
 
-  .status-loading {
+  .status-loading,
+  .status-info {
     background: #f0f9ff;
     color: #0369a1;
+    border: 1px solid #bae6fd;
+  }
+
+  .status-success {
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+  }
+
+  .status-warning {
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fde68a;
   }
 
   .status-error {
     background: #fef2f2;
     color: #b91c1c;
     border: 1px solid #fecaca;
+  }
+
+  .status-details {
+    margin: 6px 0 0;
+    padding-left: 16px;
+    font-size: 12px;
   }
 
   .field-group {
@@ -159,7 +182,7 @@ const WIDGET_STYLES = `
     flex-shrink: 0;
   }
 
-  .copy-btn:hover {
+  .copy-btn:hover:not(:disabled) {
     background: #f1f5f9;
   }
 
@@ -183,6 +206,92 @@ const WIDGET_STYLES = `
 
   .copy-all-btn:hover {
     background: #0369a1;
+  }
+
+  .discharge-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .discharge-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .discharge-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .template-toggle {
+    display: inline-flex;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f8fafc;
+  }
+
+  .toggle-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #475569;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .toggle-btn:hover:not(:disabled) {
+    background: #e2e8f0;
+  }
+
+  .toggle-btn[aria-pressed="true"],
+  .toggle-btn-active {
+    background: #0284c7;
+    color: #ffffff;
+  }
+
+  .toggle-btn[aria-pressed="true"]:hover:not(:disabled),
+  .toggle-btn-active:hover:not(:disabled) {
+    background: #0369a1;
+  }
+
+  .toggle-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .autofill-btn {
+    appearance: none;
+    width: 100%;
+    border: none;
+    background: #059669;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .autofill-btn:hover:not(:disabled) {
+    background: #047857;
+  }
+
+  .autofill-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .autofill-status-slot:empty {
+    display: none;
   }
 
   .retry-btn {
@@ -230,6 +339,12 @@ function createEl(doc, tag, className, text) {
   return el;
 }
 
+function clearElement(el) {
+  while (el.firstChild) {
+    el.removeChild(el.firstChild);
+  }
+}
+
 /**
  * Formats the combined multi-line clipboard payload for diagnosis and surgery name.
  *
@@ -247,14 +362,20 @@ export function formatCombinedSurgeryText(data) {
  *
  * @param {{
  *   doc?: Document,
+ *   initialTemplateCase?: "lung" | "co",
  *   onFetch?: (patientId: string) => void,
- *   onCopy?: (text: string) => Promise<boolean> | boolean
+ *   onCopy?: (text: string) => Promise<boolean> | boolean,
+ *   onAutofill?: (info: { patientId: string | null, surgeryData: object | null, templateCase: "lung" | "co" }) => void,
+ *   onTemplateChange?: (templateCase: "lung" | "co") => void
  * }} [options]
  */
 export function createFloatingWidget({
   doc = globalThis.document,
+  initialTemplateCase = TEMPLATE_CASES.LUNG,
   onFetch = () => {},
   onCopy = () => false,
+  onAutofill = () => {},
+  onTemplateChange = () => {},
 } = {}) {
   const existing = doc.getElementById?.(WIDGET_ROOT_ID);
   if (existing) {
@@ -311,6 +432,13 @@ export function createFloatingWidget({
   let currentPatientId = null;
   let currentState = "idle"; // "idle" | "loading" | "success" | "error"
   let currentData = null;
+  let defaultTemplateCase = normalizeTemplateCase(initialTemplateCase);
+  let activeTemplateCase = defaultTemplateCase;
+  let isAutofillBusy = false;
+  let lungToggleBtn = null;
+  let coToggleBtn = null;
+  let autofillBtn = null;
+  let autofillStatusSlot = null;
   const feedbackTimers = new Set();
 
   function clearFeedbackTimers() {
@@ -322,9 +450,63 @@ export function createFloatingWidget({
 
   function clearBody() {
     clearFeedbackTimers();
-    while (cardBody.firstChild) {
-      cardBody.removeChild(cardBody.firstChild);
+    lungToggleBtn = null;
+    coToggleBtn = null;
+    autofillBtn = null;
+    autofillStatusSlot = null;
+    clearElement(cardBody);
+  }
+
+  function syncToggleButtons() {
+    if (!lungToggleBtn || !coToggleBtn) {
+      return;
     }
+    const isLung = activeTemplateCase === TEMPLATE_CASES.LUNG;
+    lungToggleBtn.setAttribute?.("aria-pressed", isLung ? "true" : "false");
+    coToggleBtn.setAttribute?.("aria-pressed", isLung ? "false" : "true");
+    lungToggleBtn.className = isLung ? "toggle-btn toggle-btn-active" : "toggle-btn";
+    coToggleBtn.className = isLung ? "toggle-btn" : "toggle-btn toggle-btn-active";
+    lungToggleBtn.disabled = isAutofillBusy;
+    coToggleBtn.disabled = isAutofillBusy;
+  }
+
+  function syncAutofillButtonState() {
+    if (!autofillBtn) {
+      return;
+    }
+    const hasDiagnosis = Boolean(normalizeDiagnosis(currentData?.chanDoan));
+    autofillBtn.disabled = !hasDiagnosis || isAutofillBusy;
+    autofillBtn.textContent = isAutofillBusy ? "Đang điền..." : "Điền thông tin ra viện";
+  }
+
+  function renderStatusInto(slot, status) {
+    if (!slot) {
+      return;
+    }
+    clearElement(slot);
+    if (!status || !status.message) {
+      return;
+    }
+
+    const typeClassMap = {
+      info: "status-info",
+      success: "status-success",
+      warning: "status-warning",
+      error: "status-error",
+    };
+    const toneClass = typeClassMap[status.type] ?? "status-info";
+    const box = createEl(doc, "div", `status-box ${toneClass}`);
+    box.appendChild(createEl(doc, "div", null, String(status.message)));
+
+    if (Array.isArray(status.details) && status.details.length > 0) {
+      const ul = createEl(doc, "ul", "status-details");
+      for (const detail of status.details) {
+        ul.appendChild(createEl(doc, "li", null, String(detail)));
+      }
+      box.appendChild(ul);
+    }
+
+    slot.appendChild(box);
   }
 
   function attachCopyFeedback(button, getText) {
@@ -391,6 +573,8 @@ export function createFloatingWidget({
       currentPatientId = normalized;
       currentState = "idle";
       currentData = null;
+      isAutofillBusy = false;
+      activeTemplateCase = defaultTemplateCase;
       refreshBtn.disabled = false;
       card.hidden = true;
       clearBody();
@@ -402,6 +586,8 @@ export function createFloatingWidget({
     currentPatientId = null;
     currentState = "idle";
     currentData = null;
+    isAutofillBusy = false;
+    activeTemplateCase = defaultTemplateCase;
     refreshBtn.disabled = false;
     host.hidden = true;
     card.hidden = true;
@@ -410,6 +596,7 @@ export function createFloatingWidget({
 
   function setLoading() {
     currentState = "loading";
+    isAutofillBusy = false;
     refreshBtn.disabled = true;
     card.hidden = false;
     clearBody();
@@ -425,11 +612,12 @@ export function createFloatingWidget({
   function setResult(data) {
     currentState = "success";
     currentData = data ?? {};
+    isAutofillBusy = false;
     refreshBtn.disabled = false;
     card.hidden = false;
     clearBody();
 
-    const hasDiagnosis = Boolean(currentData.chanDoan);
+    const hasDiagnosis = Boolean(normalizeDiagnosis(currentData.chanDoan));
     const diagnosisGroup = createEl(doc, "div", "field-group");
     const diagnosisHeader = createEl(doc, "div", "field-header");
     diagnosisHeader.appendChild(createEl(doc, "span", "field-label", "Chẩn đoán sau phẫu thuật"));
@@ -477,11 +665,78 @@ export function createFloatingWidget({
     copyAllBtn.type = "button";
     attachCopyFeedback(copyAllBtn, () => formatCombinedSurgeryText(currentData));
     cardBody.appendChild(copyAllBtn);
+
+    // Discharge auto-fill controls (Phase 03)
+    const dischargeControls = createEl(doc, "div", "discharge-controls");
+    const templateRow = createEl(doc, "div", "discharge-row");
+    templateRow.appendChild(createEl(doc, "span", "discharge-label", "Mẫu diễn biến:"));
+
+    const toggleGroup = createEl(doc, "div", "template-toggle");
+    toggleGroup.setAttribute?.("role", "group");
+    toggleGroup.setAttribute?.("aria-label", "Chọn mẫu diễn biến lâm sàng");
+
+    lungToggleBtn = createEl(doc, "button", "toggle-btn", "Lưng");
+    lungToggleBtn.type = "button";
+    lungToggleBtn.setAttribute?.("data-case", TEMPLATE_CASES.LUNG);
+    lungToggleBtn.addEventListener("click", () => {
+      if (isAutofillBusy) {
+        return;
+      }
+      setTemplateCase(TEMPLATE_CASES.LUNG);
+      onTemplateChange(TEMPLATE_CASES.LUNG);
+    });
+
+    coToggleBtn = createEl(doc, "button", "toggle-btn", "Cổ");
+    coToggleBtn.type = "button";
+    coToggleBtn.setAttribute?.("data-case", TEMPLATE_CASES.CO);
+    coToggleBtn.addEventListener("click", () => {
+      if (isAutofillBusy) {
+        return;
+      }
+      setTemplateCase(TEMPLATE_CASES.CO);
+      onTemplateChange(TEMPLATE_CASES.CO);
+    });
+
+    toggleGroup.appendChild(lungToggleBtn);
+    toggleGroup.appendChild(coToggleBtn);
+    templateRow.appendChild(toggleGroup);
+    dischargeControls.appendChild(templateRow);
+
+    autofillBtn = createEl(doc, "button", "autofill-btn", "Điền thông tin ra viện");
+    autofillBtn.type = "button";
+    autofillBtn.addEventListener("click", () => {
+      if (isAutofillBusy || autofillBtn.disabled) {
+        return;
+      }
+      onAutofill({
+        patientId: currentPatientId,
+        surgeryData: currentData,
+        templateCase: activeTemplateCase,
+      });
+    });
+    dischargeControls.appendChild(autofillBtn);
+
+    autofillStatusSlot = createEl(doc, "div", "autofill-status-slot");
+    dischargeControls.appendChild(autofillStatusSlot);
+
+    cardBody.appendChild(dischargeControls);
+
+    syncToggleButtons();
+    syncAutofillButtonState();
+
+    if (!hasDiagnosis) {
+      renderStatusInto(autofillStatusSlot, {
+        type: "warning",
+        message:
+          "Thiếu Chẩn đoán sau phẫu thuật (phiếu phẫu thuật chưa có XML chữ ký). Không thể điền thông tin ra viện.",
+      });
+    }
   }
 
   function setError(message, code) {
     currentState = "error";
     currentData = null;
+    isAutofillBusy = false;
     refreshBtn.disabled = false;
     card.hidden = false;
     clearBody();
@@ -498,18 +753,56 @@ export function createFloatingWidget({
     const errorText = createEl(doc, "div", null, displayMessage);
     errorBox.appendChild(errorText);
 
-    const retryBtn = createEl(doc, "button", "retry-btn", "Thử lại");
-    retryBtn.type = "button";
-    retryBtn.addEventListener("click", () => {
-      if (currentState === "loading") {
-        return;
-      }
-      retryBtn.disabled = true;
-      triggerFetch();
-    });
-    errorBox.appendChild(retryBtn);
+    if (code !== "CONTEXT_INVALIDATED") {
+      const retryBtn = createEl(doc, "button", "retry-btn", "Thử lại");
+      retryBtn.type = "button";
+      retryBtn.addEventListener("click", () => {
+        if (currentState === "loading") {
+          return;
+        }
+        retryBtn.disabled = true;
+        triggerFetch();
+      });
+      errorBox.appendChild(retryBtn);
+    }
 
     cardBody.appendChild(errorBox);
+  }
+
+  function setTemplateCase(nextCase) {
+    activeTemplateCase = normalizeTemplateCase(nextCase);
+    syncToggleButtons();
+  }
+
+  function setDefaultTemplateCase(nextDefaultCase) {
+    defaultTemplateCase = normalizeTemplateCase(nextDefaultCase);
+    activeTemplateCase = defaultTemplateCase;
+    syncToggleButtons();
+  }
+
+  function getTemplateCase() {
+    return activeTemplateCase;
+  }
+
+  function setAutofillBusy(busy) {
+    isAutofillBusy = Boolean(busy);
+    syncToggleButtons();
+    syncAutofillButtonState();
+  }
+
+  function setAutofillStatus(status) {
+    if (autofillStatusSlot) {
+      renderStatusInto(autofillStatusSlot, status);
+      return;
+    }
+    if (status && status.message && currentPatientId) {
+      card.hidden = false;
+      clearBody();
+      const slot = createEl(doc, "div", "autofill-status-slot");
+      cardBody.appendChild(slot);
+      autofillStatusSlot = slot;
+      renderStatusInto(slot, status);
+    }
   }
 
   function destroy() {
@@ -525,6 +818,11 @@ export function createFloatingWidget({
     setLoading,
     setResult,
     setError,
+    setTemplateCase,
+    setDefaultTemplateCase,
+    getTemplateCase,
+    setAutofillBusy,
+    setAutofillStatus,
     destroy,
   };
 }

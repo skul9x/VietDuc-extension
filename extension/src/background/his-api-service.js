@@ -1,6 +1,14 @@
-import { HIS_API_ORIGIN, HIS_WEB_ORIGIN, PHIEU_IN_QUERY, STORAGE_KEYS } from "../shared/constants.js";
+import {
+  HIS_API_ORIGIN,
+  HIS_WEB_ORIGIN,
+  MESSAGE_TYPES,
+  PHIEU_IN_QUERY,
+  STAFF_DIRECTORY_QUERY,
+  STORAGE_KEYS,
+} from "../shared/constants.js";
 import {
   cleanServiceName,
+  normalizeStaffDirectory,
   parseSurgeryXmlPayload,
   selectLatestSurgeryReport,
 } from "../shared/his-parser.js";
@@ -90,6 +98,38 @@ function unauthorizedResult() {
   };
 }
 
+function noTokenResult() {
+  return {
+    ok: false,
+    code: "NO_TOKEN",
+    message: "Chưa lấy được phiên đăng nhập. Vui lòng F5 tải lại trang HIS để lấy phiên đăng nhập mới.",
+  };
+}
+
+async function readBearerToken(storage) {
+  if (!storage || typeof storage.get !== "function") {
+    return null;
+  }
+  const stored = await storage.get(STORAGE_KEYS.BEARER_TOKEN);
+  const bearerToken = stored?.[STORAGE_KEYS.BEARER_TOKEN];
+  return typeof bearerToken === "string" && bearerToken.trim() !== "" ? bearerToken : null;
+}
+
+function mapFetchException(error) {
+  if (error?.name === "AbortError") {
+    return {
+      ok: false,
+      code: "TIMEOUT",
+      message: "Quá thời gian chờ phản hồi từ máy chủ HIS.",
+    };
+  }
+  return {
+    ok: false,
+    code: "FETCH_ERROR",
+    message: error?.message || "Không thể kết nối tới máy chủ HIS.",
+  };
+}
+
 /**
  * Fetches the latest surgical report (P114) for a patient treatment ID using the stored Bearer token.
  *
@@ -113,14 +153,9 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
     };
   }
 
-  const stored = await storage.get(STORAGE_KEYS.BEARER_TOKEN);
-  const bearerToken = stored?.[STORAGE_KEYS.BEARER_TOKEN];
-  if (typeof bearerToken !== "string" || bearerToken.trim() === "") {
-    return {
-      ok: false,
-      code: "NO_TOKEN",
-      message: "Chưa lấy được phiên đăng nhập. Vui lòng F5 tải lại trang HIS để lấy phiên đăng nhập mới.",
-    };
+  const bearerToken = await readBearerToken(storage);
+  if (!bearerToken) {
+    return noTokenResult();
   }
 
   try {
@@ -215,18 +250,69 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
       message: "Bệnh nhân chưa có Phiếu phẫu thuật (P114).",
     };
   } catch (error) {
-    if (error?.name === "AbortError") {
+    return mapFetchException(error);
+  }
+}
+
+/**
+ * Fetches the active HIS staff directory (`GET /api/his/v1/dm-nhan-vien/tong-hop`)
+ * using the stored Bearer token and normalizes records for the Settings doctor picker.
+ *
+ * @param {{ fetchImpl?: typeof fetch, storage?: chrome.storage.StorageArea, timeoutMs?: number, query?: string }} [deps]
+ * @returns {Promise<object>}
+ */
+export async function fetchStaffDirectory(deps = {}) {
+  const {
+    fetchImpl = globalThis.fetch,
+    storage = chrome?.storage?.session,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    query = STAFF_DIRECTORY_QUERY,
+  } = deps;
+
+  const bearerToken = await readBearerToken(storage);
+  if (!bearerToken) {
+    return noTokenResult();
+  }
+
+  try {
+    const querySuffix = typeof query === "string" && query.trim() !== "" ? `?${query.trim()}` : "";
+    const staffUrl = `${HIS_API_ORIGIN}/api/his/v1/dm-nhan-vien/tong-hop${querySuffix}`;
+    const res = await fetchWithTimeout(
+      fetchImpl,
+      staffUrl,
+      bearerToken,
+      "application/json, text/plain, */*",
+      timeoutMs
+    );
+
+    if (res.status === 401 || res.status === 403) {
+      await clearSessionToken(storage);
+      return unauthorizedResult();
+    }
+
+    if (!res.ok) {
       return {
         ok: false,
-        code: "TIMEOUT",
-        message: "Quá thời gian chờ phản hồi từ máy chủ HIS.",
+        code: "API_ERROR",
+        message: `Lỗi tải danh sách nhân viên (HTTP ${res.status}).`,
       };
     }
+
+    const staffJson = await res.json();
+    if (!staffJson || !Array.isArray(staffJson.data)) {
+      return {
+        ok: false,
+        code: "API_ERROR",
+        message: "Dữ liệu danh sách nhân viên không hợp lệ.",
+      };
+    }
+
     return {
-      ok: false,
-      code: "FETCH_ERROR",
-      message: error?.message || "Không thể kết nối tới máy chủ HIS.",
+      ok: true,
+      data: normalizeStaffDirectory(staffJson),
     };
+  } catch (error) {
+    return mapFetchException(error);
   }
 }
 
@@ -271,7 +357,7 @@ export function createMessageHandler(deps = {}) {
       return false;
     }
 
-    if (message.type === "GET_LATEST_SURGERY") {
+    if (message.type === MESSAGE_TYPES.GET_LATEST_SURGERY) {
       fetchLatestSurgery(message.nbDotDieuTriId, { ...deps, storage })
         .then((result) => sendResponse(result))
         .catch((error) =>
@@ -284,7 +370,20 @@ export function createMessageHandler(deps = {}) {
       return true;
     }
 
-    if (message.type === "GET_AUTH_STATUS") {
+    if (message.type === MESSAGE_TYPES.GET_STAFF_DIRECTORY) {
+      fetchStaffDirectory({ ...deps, storage, query: message.query })
+        .then((result) => sendResponse(result))
+        .catch((error) =>
+          sendResponse({
+            ok: false,
+            code: "INTERNAL_ERROR",
+            message: error?.message || "Unexpected service worker error.",
+          })
+        );
+      return true;
+    }
+
+    if (message.type === MESSAGE_TYPES.GET_AUTH_STATUS) {
       storage
         .get([STORAGE_KEYS.BEARER_TOKEN, STORAGE_KEYS.TOKEN_CAPTURED_AT])
         .then((stored) =>

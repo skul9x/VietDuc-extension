@@ -29,7 +29,13 @@ describe("Phase 01: Manifest V3 & Test Environment Bootstrap", () => {
     assert.equal(manifest.manifest_version, 3);
     assert.equal(manifest.background?.type, "module");
     assert.equal(manifest.background?.service_worker, "src/background/service-worker.js");
-    assert.deepEqual(manifest.permissions, ["storage", "webRequest", "clipboardWrite"]);
+    assert.deepEqual(manifest.permissions, [
+      "activeTab",
+      "storage",
+      "webRequest",
+      "clipboardWrite",
+    ]);
+    assert.ok(!manifest.permissions.includes("tabs"));
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,

@@ -2,7 +2,7 @@
  * Global `chrome.*` API stub for running unit/integration tests in Node.js (`node --test`).
  */
 
-function createMemoryStorageArea() {
+function createMemoryStorageArea(areaName, onChangedEvent) {
   const store = new Map();
 
   return {
@@ -26,18 +26,38 @@ function createMemoryStorageArea() {
       return result;
     },
     async set(items) {
+      const changes = {};
       for (const [key, value] of Object.entries(items ?? {})) {
+        const oldValue = store.has(key) ? store.get(key) : undefined;
         store.set(key, value);
+        changes[key] = { oldValue, newValue: value };
+      }
+      if (onChangedEvent && Object.keys(changes).length > 0) {
+        onChangedEvent.dispatch(changes, areaName);
       }
     },
     async remove(keys) {
       const keyList = Array.isArray(keys) ? keys : [keys];
+      const changes = {};
       for (const key of keyList) {
-        store.delete(key);
+        if (store.has(key)) {
+          changes[key] = { oldValue: store.get(key), newValue: undefined };
+          store.delete(key);
+        }
+      }
+      if (onChangedEvent && Object.keys(changes).length > 0) {
+        onChangedEvent.dispatch(changes, areaName);
       }
     },
     async clear() {
+      const changes = {};
+      for (const [key, oldValue] of store.entries()) {
+        changes[key] = { oldValue, newValue: undefined };
+      }
       store.clear();
+      if (onChangedEvent && Object.keys(changes).length > 0) {
+        onChangedEvent.dispatch(changes, areaName);
+      }
     },
   };
 }
@@ -54,15 +74,22 @@ function createEventStub() {
     hasListener(fn) {
       return listeners.has(fn);
     },
+    dispatch(...args) {
+      for (const fn of listeners) {
+        fn(...args);
+      }
+    },
     _listeners: listeners,
   };
 }
 
 if (!globalThis.chrome) {
+  const storageOnChanged = createEventStub();
   globalThis.chrome = {
     storage: {
-      session: createMemoryStorageArea(),
-      local: createMemoryStorageArea(),
+      session: createMemoryStorageArea("session", storageOnChanged),
+      local: createMemoryStorageArea("local", storageOnChanged),
+      onChanged: storageOnChanged,
     },
     runtime: {
       id: "test-extension-id",

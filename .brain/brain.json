@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "completed"
+    "status": "v2_completed"
   },
   "tech_stack": {
     "extension": {
@@ -20,7 +20,7 @@
     }
   },
   "database_schema": {
-    "summary": "No database; uses chrome.storage.session for ephemeral Bearer token storage",
+    "summary": "No database; uses chrome.storage.session for ephemeral Bearer token and chrome.storage.local for persistent v2 user settings",
     "tables": [],
     "relationships": []
   },
@@ -34,18 +34,30 @@
       "method": "GET",
       "path": "http://10.212.1.100:2301/api/his/v1/files/{xmlPath}",
       "explained": "Fetch signed/unsigned surgery XML and extract JSON from <duLieuKy> tag."
+    },
+    {
+      "method": "GET",
+      "path": "http://10.212.1.100:2301/api/his/v1/dm-nhan-vien/tong-hop?active=true",
+      "explained": "Fetch active HIS staff catalog (id, ma, ten, tenChucVu, label '{ma} - {ten}') via GET_STAFF_DIRECTORY for v2 Settings doctor picker (e.g., VD01207 - Vũ Văn Cường)."
     }
   ],
   "business_rules": [
     "Extract numeric nbDotDieuTriId only from HIS_WEB_ORIGIN (/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{id}).",
     "Resolve XML path in priority order: dsDuongDan[0] -> dsChuKy[0].fileSauKy -> dsChuKy[0].fileTruocKy, with ten2 as fallback.",
-    "Strip only leading [code] prefix via /^\\[[^\\]]+\\]\\s*/ in tenDichVu while preserving internal brackets/parentheses like (TLIF)."
+    "Strip only leading [code] prefix via /^\\[[^\\]]+\\]\\s*/ in tenDichVu while preserving internal brackets/parentheses like (TLIF).",
+    "v2 Discharge Auto-Fill: User manually opens 'Thông tin ra viện' modal and clicks 'Điền thông tin ra viện' after previewing surgery info; extension never auto-clicks 'Lưu'.",
+    "v2 Discharge Auto-Fill: If chanDoan is missing/null (unsigned XML), abort all 13 field writes with a clear error message.",
+    "v2 Discharge Auto-Fill: Support 'Lưng' (default) and 'Cổ' clinical course templates, keeping Quá trình bệnh lý and Hướng điều trị bold, and using 1 unified doctor setting (default VD01207 - Vũ Văn Cường) for both Tên trưởng khoa* and Thủ trưởng đơn vị*."
   ],
   "features": [
     "Extension MV3 bootstrap & pure URL/HIS/XML parsers (Phase 01 - Completed)",
     "Background Service Worker auth capture & CORS-free API service (Phase 02 - Completed)",
     "Floating button & Shadow DOM card + SPA navigation (Phase 03 - Completed)",
-    "Error handling, status popup, PNG icons & E2E verification (Phase 04 - Completed)"
+    "Error handling, status popup, PNG icons & E2E verification (Phase 04 - Completed)",
+    "v2 Discharge Auto-Fill Phase 01: Domain Templates, Settings Schema & Staff Lookup API (Completed)",
+    "v2 Discharge Auto-Fill Phase 02: HIS Modal DOM Locator & Autofill Engine (Completed)",
+    "v2 Discharge Auto-Fill Phase 03: Unified Floating Widget & Popup UX, Settings Panel & Conflict Confirmation Modal (Completed)",
+    "v2 Discharge Auto-Fill Phase 04: Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit (Completed)"
   ],
   "knowledge_items": {
     "patterns": [
@@ -54,16 +66,26 @@
       "Keep MV3 background business logic in his-api-service.js with dependency injection ({ fetchImpl, storage, timeoutMs, runtimeId }) so Node tests run without Chrome.",
       "Register chrome.webRequest.onSendHeaders (with extraHeaders) and chrome.runtime.onMessage (returning true for async sendResponse) synchronously at top level of service-worker.js.",
       "Load ES module content scripts via thin loader content.js -> import(chrome.runtime.getURL('src/content/content-main.js')) with web_accessible_resources scoped strictly to HIS_WEB_ORIGIN.",
-      "Isolate content UI inside open Shadow DOM (#his-surgery-helper-root) with :host { all: initial !important; } and render all dynamic API text via .textContent (never innerHTML).",
-      "Use MV3 activeTab permission instead of broad tabs permission for popup active-tab URL inspection; keep popup.js as an external ES module with zero inline scripts."
+      "Isolate content UI inside open Shadow DOM (#his-surgery-helper-root and #his-discharge-conflict-root) with :host { all: initial !important; } and render all dynamic API/DOM text via .textContent (never innerHTML).",
+      "Use MV3 activeTab permission instead of broad tabs permission for popup active-tab URL inspection and chrome.tabs.sendMessage (catching runtime.lastError and Promise rejections gracefully); keep popup.js as an external ES module with zero inline scripts.",
+      "Locate HIS 'Thông tin ra viện' modal controls strictly by visible Vietnamese label text + AntD v4 structure (.ant-modal-wrap, .ant-select, [contenteditable='true'], textarea.ant-input); match modal header via .ant-modal-title or .ant-modal-header prefix/child title ('Thông tin ra viện') since live HIS omits .ant-modal-title and appends patient info in .ant-modal-header.",
+      "Use chrome.storage.local + chrome.storage.onChanged (filtering areaName === 'local') as the single source of truth for v2 settings across Popup, Content Script, and Service Worker, guarding against invalidated extension context (chrome.runtime?.id).",
+      "Escape HTML special characters in dynamic chanDoan inside <b>...</b> templates in src/shared/discharge-domain.js and enforce an all-or-nothing MISSING_DIAGNOSIS guard when chanDoan is null or blank.",
+      "Synchronize HIS React controls sequentially: native prototype value setter + InputEvent/change for <textarea>/<input>, Range.deleteContents() pre-clear + ClipboardEvent('paste')/execCommand/Range + InputEvent + blurElement for idempotent bold contenteditable fields, and mousedown/ArrowDown + search input filtering + .rc-virtual-list .ant-select-item-option selection (ignoring hidden [role='listbox'] a11y nodes) for AntD v4 Selects.",
+      "Mount the Shadow DOM conflict confirmation modal (#his-discharge-conflict-root at z-index 2147483647, role='dialog', aria-modal='true', Escape-to-cancel) independently on document.body so it remains visible above HIS overlays even when initiated from the Toolbar Popup."
     ],
     "gotchas": [
       "MV3 Service Workers lack DOMParser; XML <duLieuKy> extraction must use pure JS string/regex parsing.",
-      "HIS runs on HTTP (http://10.212.1.100:2320), so clipboard writes in Phase 03 need textarea + execCommand('copy') fallback."
+      "HIS runs on HTTP (http://10.212.1.100:2320), so clipboard writes need textarea + execCommand('copy') fallback.",
+      "Bottom bar 'Kết thúc điều trị' opens a different 12-field modal; 'Thông tin ra viện' (width 85%) opens from the edit pencil SVG in 'Thông tin chung' and multiple .ant-modal-wrap nodes stay mounted with display:none.",
+      "In 'Thông tin ra viện' (antd v4.24.14 + styled-components v5.3.11), there are 0 <form>/.ant-form-item/<label> elements; 5 text fields are custom React contenteditable='true' divs (not Quill/TinyMCE), only 'Chẩn đoán ra viện (mô tả chi tiết)' is a plain <textarea>, and 'Lời dặn bác sĩ' is an AntD AutoComplete wrapping a <textarea> with duplicate id on both wrapper div and textarea.",
+      "All 6 AntD Selects (including 'Loại hẹn khám', which is a standard single Select, not AutoComplete) render portals in document.body using rc-virtual-list (~10 mounted DOM options) plus hidden a11y nodes inside [role='listbox']; filter via search input and click .rc-virtual-list .ant-select-item-option sequentially.",
+      "'Tên trưởng khoa*' lists both VD01207 - Vũ Văn Cường and VD01772 - Vũ Văn Cường (B), whereas 'Thủ trưởng đơn vị*' omits VD01772.",
+      "Live HIS 'Thông tin ra viện' modal omits .ant-modal-title and renders <b>Thông tin ra viện</b> + patient info inside .ant-modal-header .title; also never dispatch bubbling Escape KeyboardEvent inside AntD Modal (e.g., on Lời dặn bác sĩ AutoComplete or Select dropdowns) because Escape bubbles to AntD Modal and closes the modal mid-fill—use blurElement + mousedown on .ant-modal-body instead."
     ],
     "conventions": [
       "Zero external npm runtime dependencies; strict ES Modules ('type': 'module').",
-      "Least-privilege manifest permissions (storage, webRequest, clipboardWrite) and scoped host_permissions."
+      "Least-privilege manifest permissions (activeTab, storage, webRequest, clipboardWrite) and scoped host_permissions."
     ]
   }
 }

@@ -1,0 +1,42 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/utils/health
+TIME: 17:36:43 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/utils/health' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:43b2f589-85de-58f9-72cc-bfc19ec67bc3' \
+  -H \
+  'uri: http://10.212.1.100:2320/editor/bao-cao/EMR_BA001.1/582732?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P478&nbDotDieuTriId=582732&baoCaoId=1002&khongIn=false'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": {
+    "appTime": "2026-11-26T17:37:43+07:00",
+    "db1Time": "2026-11-26T17:37:43+07:00",
+    "db2Time": "2026-11-26T17:37:43+07:00",
+    "db2Lag": 0
+  },
+  "message": null,
+  "trace": "VD-HIS-APP-01-201:2329-6b080bf76a266e5f8fbb4a32fd161068-2026-11-26 17:37:43"
+}

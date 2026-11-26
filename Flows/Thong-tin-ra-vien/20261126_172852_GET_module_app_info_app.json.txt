@@ -1,0 +1,39 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2320/module_app_info/app.json?v=1795688961465
+TIME: 17:28:52 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2320/module_app_info/app.json?v=1795688961465' \
+  -H \
+  'Accept: */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7,zh-CN;q=0.6,zh;q=0.5,fr-FR;q=0.4,fr;q=0.3' \
+  -H \
+  'Cache-Control: max-age=0' \
+  -H \
+  'Referer: http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "tags": [
+    "HIS_SAKURA26_11.7.7"
+  ],
+  "commit": {
+    "shortHash": "b1ac157d094",
+    "hash": "b1ac157d094b9cacfea6cd10be9e837e5fde7d4e",
+    "date": "2026-11-25T11:42:36+07:00",
+    "message": "[SAKURA-124260] [QLYC-10759][BVT0654][FE] Bỏ giới hạn số lần khi Lần/ngày để trống ở cấp phát và thực hiện thuốc\n\n(cherry picked from commit bed5615f340ee5ce020bcb00b4d46e61bf1fe2ae)"
+  },
+  "buildDate": "11/25/2026, 12:07:39 PM"
+}

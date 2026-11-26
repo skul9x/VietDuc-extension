@@ -1,0 +1,4898 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/nb-dot-dieu-tri/phieu-in/582732?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201
+TIME: 17:36:50 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/nb-dot-dieu-tri/phieu-in/582732?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6MTA2NTcsImNsaWVudF9pZCI6Imlzb2ZoIiwidXNlcl9uYW1lIjoiQk0wOTAiLCJmdWxsX25hbWUiOiJMw6ogVsSDbiBCw6xuaCIsImF1dGhvcml0aWVzIjpbIlJPTEVfQkFDX1NJX05PSV9UUlUiLCJBdXRoZW50aWNhdGVkIiwiVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9VbmF1dGhlbnRpY2F0ZWQiLCJST0xFX0F1dGhlbnRpY2F0ZWQiLCJST0xFX0Fub255bW91cyIsIlJPTEVfS0hBTV9CRU5IIiwiQW5vbnltb3VzIiwiUk9MRV9QVFRUIl0sImlnbm9yZUlwIjpmYWxzZSwianRpIjoiZThlMDBmZjItY2M1Ny00N2ZjLWFiMDItOWU3MWQyNGViMTFiIiwidmFuQmFuZ0lkIjoxLCJjb1NvS2NiSWQiOjEsInRob2lHaWFuWGFjVGh1YyI6MTc5NTU5ODQwNywiZHNWYWlUcm9JZCI6WzMyMSwyNjAsMjgzXSwiZGV2aWNlSWQiOiI2YWIyZGUzYy0wNjE4LWY4YmMtYTBkZi03OWM2MDE5Nzk4ZjEiLCJkc1RvYU5oYUlkIjpbMTAzLDEwNCwxMDUsMTA2LDEwNywxMDgsMTA5LDExMCwxMTEsMTEyLDExMywxMTQsMTE1LDExNiwxMTcsMTE4LDExOSwxMjBdLCJuaGFuVmllbklkIjoxMTE1MiwibWFEb25WaUtjYiI6IjAxOTAxIiwiY2h1Y1Z1SWQiOjcsImRzQ29Tb0tjYklkIjpbMV0sInlldUNhdURvaU1hdEtoYXUiOmZhbHNlLCJkc0tob2FQaHVUcmFjaElkIjpbMTgwLDE4OCwxOTEsMTk1LDE5MiwxOTMsMTk0LDE5NiwxOTcsMTk4LDE5OSwyMDAsMjAxLDIwMiwyMDMsMjA0LDIwNSwyMDYsMjA3LDIwOCwyMDksMjEwLDIxMywxNTIsMjE5LDE2NiwxNzAsMTcxLDE3MiwxNzMsMTc0LDE3NSwxNzYsMTc3LDE3OCwxNzksMTgxLDE4MiwxODMsMTg0LDE4NSwxODcsMjUyLDE4OSwxOTBdLCJkc1Bob25nUGh1VHJhY2hJZCI6WzI1NjEsMjI0NiwyNDM5LDI0NDAsMjcwNiwyMzkwLDIzOTEsMjUyNCwyNTI1LDIxNDIsMjUzMCwyNDY2LDI0NjcsMjIxMiwyMDg0LDI0NzEsMjAyOSwyMzUyLDI0MTYsMjM1MywyNTU3LDI0OTMsMjU1OCwyNDk0LDIxMTEsMjExNCwyMDY4LDMwMDIsMjA0NCwyMjA1LDIwMTYsMjA0OSwyMDE3LDIwNTAsMjAxOCwyMDE5LDIxMjksMjE5MywyMTMwLDIwOTksMjEzMSwyMDM1LDIxMDAsMjE2NSwyMDcyLDIwNzMsMjA1MSwyMTQ3LDIwNTIsMjAyMCwyMTQ4LDIwMjEsMjA1MywyMDIyLDIxNjMsMjEzMiwyMTAxLDIxMzMsMjEwMiwyMTM0LDIxMDMsMjEwNCwyMTA1LDIwNzQsMjEwNiwyMDc1LDIwNzZdLCJpYXQiOjE3OTU2ODg1OTAsImV4cCI6MTc5NTY5MDM5MH0.Rii7rejq1XUtfdtBdwc7AZLHUves7V4_IJOKjexCdLvMTKx0INyedaA-UfyzEN-iOuVl393PGvTJR9mNFmHXwo0eRjdHSLNiCoXmYGjA8pXTuKj_Q6aggS8l5hjRO2_Ri9z0RkqeecDtOfibABr7CDh97eFQ6Xmoid3UJv9yd03QhDFcq1hAfHTpEgyjCU4zcvsBU6OHy-y6AOJGmrHk4Dle7ozVcz93jczJ-sv53ljyEUQ0npf8-b0hMLAKT6jSv6nc5lrSBY0sDiLgGN45ACC2P3g50EG71vjwmAfikmNf27RNalbrZKF3tTFStujxUtVCFUhergMLHq-mq-3MHA' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:43b2f589-85de-58f9-72cc-bfc19ec67bc3' \
+  -H \
+  'uri: http://10.212.1.100:2320/editor/bao-cao/EMR_BA001.1/582732?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P478&nbDotDieuTriId=582732&baoCaoId=1002&khongIn=false'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 316,
+      "active": true,
+      "ma": "P035",
+      "ten": "Bìa quyển Hồ sơ bệnh án",
+      "stt": 1,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 331,
+      "maBaoCao": "EMR_BA254",
+      "tenBaoCao": "Hồ sơ bệnh án",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-to-bia",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 331,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA254",
+          "maPhieu": "P035",
+          "soPhieu": "582732",
+          "tenBaoCao": "Hồ sơ bệnh án",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1424,
+      "active": true,
+      "ma": "P478",
+      "ten": "Tờ bìa bệnh án Ngoại khoa [HC]",
+      "stt": 2822,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1002,
+      "maBaoCao": "EMR_BA001.1",
+      "tenBaoCao": "Tờ bìa bệnh án (Ngoại khoa, Phụ khoa, Bỏng, RHM, TMH, Mắt)",
+      "dsLoaiBenhAnId": [
+        16,
+        21,
+        5,
+        22,
+        25,
+        12,
+        13,
+        14,
+        15
+      ],
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dieuKienKy1": [
+        20
+      ],
+      "dieuKienKy2": [
+        20
+      ],
+      "khongIn": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-to-bia",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1002,
+          "boSung": {
+            "nguoiTaoId": 11152,
+            "thoiGianTao": "2026-11-26T17:35:39+07:00"
+          },
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": null,
+              "chuKySo": 1,
+              "dsTenChanKy": null,
+              "fileSauKy": null,
+              "fileTruocKy": "ky/2026-11-26/truoc-ky/076ea215-eb9a-4431-808f-05b31d184f57/EMR_BA001.1.xml",
+              "id": 3232886,
+              "loaiKy": 0,
+              "nguoiKyId": 11152,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Lê Văn Bình",
+              "thoiGianKy": null,
+              "trangThai": 10,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.V.Bình"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-26/truoc-ky/076ea215-eb9a-4431-808f-05b31d184f57/EMR_BA001.1.xml"
+          ],
+          "lichSuKyId": 3232886,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA001.1",
+          "maPhieu": "P478",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Tờ bìa bệnh án (Ngoại khoa, Phụ khoa, Bỏng, RHM, TMH, Mắt)",
+          "trangThai": 10
+        }
+      ]
+    },
+    {
+      "id": 324,
+      "active": true,
+      "ma": "P117",
+      "ten": "Mục A - Bệnh án chung",
+      "stt": 2870,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 460,
+      "maBaoCao": "EMR_BA002.1",
+      "tenBaoCao": "Mục A - Bệnh án Nội khoa",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "dsTenChanKy1": [
+        "BÁC SĨ LÀM BỆNH ÁN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 460,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ LÀM BỆNH ÁN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA002.1",
+          "maPhieu": "P117",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Mục A - Bệnh án Nội khoa",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 325,
+      "active": true,
+      "ma": "P123",
+      "ten": "Mục A - Bệnh án Ngoại khoa [HC]",
+      "stt": 2880,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 463,
+      "maBaoCao": "EMR_BA012",
+      "tenBaoCao": "Mục A - Bệnh án Ngoại khoa",
+      "dsLoaiBenhAnId": [
+        12
+      ],
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "khongIn": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 463,
+          "boSung": {
+            "nguoiTaoId": 11102,
+            "thoiGianTao": "2026-11-21T15:14:24+07:00"
+          },
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-08-17/anh-ky/9a99d20a-c2d6-418a-a1ad-6687fd0996d6/untitled.png",
+              "chuKySo": 1,
+              "dsTenChanKy": null,
+              "fileSauKy": "ky/2026-11-21/da-ky/debe919d-0992-448f-8643-cc4eb7f21986/EMR_BA012.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/1970384c-afb9-4b82-9aea-0352af9f5099/EMR_BA012.xml",
+              "id": 3109697,
+              "loaiKy": 0,
+              "nguoiKyId": 11102,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Bùi Nguyên Long",
+              "thoiGianKy": "2026-11-21T16:28:22+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "B.N.Long"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/debe919d-0992-448f-8643-cc4eb7f21986/EMR_BA012.xml"
+          ],
+          "lichSuKyId": 3109697,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA012",
+          "maPhieu": "P123",
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Mục A - Bệnh án Ngoại khoa",
+          "trangThai": 60
+        }
+      ]
+    },
+    {
+      "id": 334,
+      "active": true,
+      "ma": "P066",
+      "ten": "Phiếu chỉ định dịch vụ ngoài điều trị",
+      "stt": 2970,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 16,
+      "maBaoCao": "phieu_ngoai_dieu_tri",
+      "tenBaoCao": "Phiếu chỉ định dịch vụ ngoài điều trị",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "khoGiay": 20,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 16,
+          "chuKySo": 1,
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_ngoai_dieu_tri",
+          "maPhieu": "P066",
+          "quyenKyTiepTheoId": 52,
+          "soCapKy": 1,
+          "soPhieu": "19822979",
+          "ten1": "Nguyễn Hằng Ly",
+          "ten2": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+          "tenBaoCao": "Phiếu chỉ định dịch vụ ngoài điều trị",
+          "thoiGianThucHien": "2026-11-22T17:19:14+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 16,
+          "chuKySo": 1,
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_ngoai_dieu_tri",
+          "maPhieu": "P066",
+          "quyenKyTiepTheoId": 52,
+          "soCapKy": 1,
+          "soPhieu": "19922695",
+          "ten1": "Lê Thị Minh Thu",
+          "ten2": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+          "tenBaoCao": "Phiếu chỉ định dịch vụ ngoài điều trị",
+          "thoiGianThucHien": "2026-11-24T08:18:27+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 16,
+          "chuKySo": 1,
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_ngoai_dieu_tri",
+          "maPhieu": "P066",
+          "quyenKyTiepTheoId": 52,
+          "soCapKy": 1,
+          "soPhieu": "19845213",
+          "ten1": "Nguyễn Ngọc Linh",
+          "ten2": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+          "tenBaoCao": "Phiếu chỉ định dịch vụ ngoài điều trị",
+          "thoiGianThucHien": "2026-11-23T08:03:07+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 16,
+          "chuKySo": 1,
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_ngoai_dieu_tri",
+          "maPhieu": "P066",
+          "quyenKyTiepTheoId": 52,
+          "soCapKy": 1,
+          "soPhieu": "19953685",
+          "ten1": "Nguyễn Thị Hồng Lê",
+          "ten2": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+          "tenBaoCao": "Phiếu chỉ định dịch vụ ngoài điều trị",
+          "thoiGianThucHien": "2026-11-25T07:24:23+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 16,
+          "chuKySo": 1,
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_ngoai_dieu_tri",
+          "maPhieu": "P066",
+          "quyenKyTiepTheoId": 52,
+          "soCapKy": 1,
+          "soPhieu": "20050955",
+          "ten1": "Trần Thị An",
+          "ten2": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+          "tenBaoCao": "Phiếu chỉ định dịch vụ ngoài điều trị",
+          "thoiGianThucHien": "2026-11-26T08:48:45+07:00",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 335,
+      "active": true,
+      "ma": "P050",
+      "ten": "Kết quả xét nghiệm PDF",
+      "stt": 2980,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 13,
+      "maBaoCao": "phieu_ket_qua_xn",
+      "tenBaoCao": "Phiếu kết quả xét nghiệm",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": false,
+      "khoGiay": 10,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 13,
+          "chuKySo": 1,
+          "dsDuongDan": [
+            "nb-ho-so/2026-11-26/lis/b9a6ca41-cf67-4c16-84ee-1574389bf23e/202611260640_251126-10293997_3faf91e3-63c6-4051-abe0-f93d33f2c901_170ff197_signed.pdf"
+          ],
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_ket_qua_xn",
+          "maPhieu": "P050",
+          "soPhieu": "7836924",
+          "tenBaoCao": "Phiếu kết quả xét nghiệm",
+          "thoiGianThucHien": "2026-11-26T06:40:09.09+07:00",
+          "trangThai": 50
+        },
+        {
+          "baoCaoId": 13,
+          "chuKySo": 1,
+          "dsDuongDan": [
+            "nb-ho-so/2026-11-21/lis/b1aeff22-eaf4-4729-87ab-8c71fcfbe170/202611211715_211126-10290404_f3adc9bf-e4f7-461f-9567-c0fdf9d398e8_6d84ac16_signed.pdf"
+          ],
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_ket_qua_xn",
+          "maPhieu": "P050",
+          "soPhieu": "7816104",
+          "tenBaoCao": "Phiếu kết quả xét nghiệm",
+          "thoiGianThucHien": "2026-11-21T17:15:13.13+07:00",
+          "trangThai": 50
+        },
+        {
+          "baoCaoId": 13,
+          "chuKySo": 1,
+          "dsDuongDan": [
+            "nb-ho-so/2026-11-21/lis/22b0da43-d16d-42e4-8dad-55901f3b6bf3/202611211558_211126-10290404_75c3069d-1aec-4649-b114-7f8606516b8e_807a11e2_signed.pdf"
+          ],
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_ket_qua_xn",
+          "maPhieu": "P050",
+          "soPhieu": "7816104",
+          "tenBaoCao": "Phiếu kết quả xét nghiệm",
+          "thoiGianThucHien": "2026-11-21T15:58:31.31+07:00",
+          "trangThai": 50
+        },
+        {
+          "baoCaoId": 13,
+          "chuKySo": 1,
+          "dsDuongDan": [
+            "nb-ho-so/2026-11-21/lis/38cd39a2-83a6-4a80-a196-7287fecd7930/202611211207_211126-10290346_003404dc-510e-4156-82ac-316a48934f4d_1bd818ef_signed.pdf"
+          ],
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_ket_qua_xn",
+          "maPhieu": "P050",
+          "soPhieu": "7815720",
+          "tenBaoCao": "Phiếu kết quả xét nghiệm",
+          "thoiGianThucHien": "2026-11-21T12:07:53.53+07:00",
+          "trangThai": 50
+        },
+        {
+          "baoCaoId": 13,
+          "chuKySo": 1,
+          "dsDuongDan": [
+            "nb-ho-so/2026-11-21/lis/5d9ca6b0-3e8d-4d8d-b9e4-d73eac8cc544/202611211617_211126-10290404_bd633749-3b58-4dbb-bb89-82e1c6152bb0_a06beca5_signed.pdf"
+          ],
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_ket_qua_xn",
+          "maPhieu": "P050",
+          "soPhieu": "7816105",
+          "tenBaoCao": "Phiếu kết quả xét nghiệm",
+          "thoiGianThucHien": "2026-11-21T16:17:02.02+07:00",
+          "trangThai": 50
+        }
+      ]
+    },
+    {
+      "id": 967,
+      "active": true,
+      "ma": "P586",
+      "ten": "Phiếu nhận định, phân loại Người bệnh tại Khoa Cấp cứu",
+      "stt": 2985,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1116,
+      "maBaoCao": "EMR_BA341",
+      "tenBaoCao": "Phiếu nhận định - phân loại người bệnh tại khoa cấp cứu",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 3,
+      "dsTenChanKy1": [
+        "NGƯỜI THỰC HIỆN 1"
+      ],
+      "dsTenChanKy2": [
+        "NGƯỜI THỰC HIỆN 2"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-nhan-dinh-phan-loai",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1116,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2024-11-25/anh-ky/56291a01-5451-46ca-91b6-ddd949e4812e/VD02948.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "NGƯỜI THỰC HIỆN 1"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/44b6f837-270a-45b0-9a96-04cc76fd1195/EMR_BA341.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/9e3f075e-50de-493a-a615-fd8f309899fd/EMR_BA341.xml",
+              "id": 3105824,
+              "loaiKy": 0,
+              "nguoiKyId": 8158,
+              "quyenKyId": 102,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": "Lê Thanh Hiếu",
+              "thoiGianKy": "2026-11-21T11:23:25+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.T.Hiếu"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/44b6f837-270a-45b0-9a96-04cc76fd1195/EMR_BA341.xml"
+          ],
+          "lichSuKyId": 3105824,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA341",
+          "maPhieu": "P586",
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu nhận định - phân loại người bệnh tại khoa cấp cứu",
+          "trangThai": 60
+        }
+      ]
+    },
+    {
+      "id": 956,
+      "active": true,
+      "ma": "P486",
+      "ten": "Phiếu khai thác tiền sử dị ứng",
+      "stt": 2985,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1138,
+      "maBaoCao": "EMR_BA315",
+      "tenBaoCao": "Phiếu khai thác tiền sử dị ứng",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "BÁC SĨ ĐIỀU TRỊ"
+      ],
+      "dsTenChanKy2": [
+        "BÁC SĨ ĐIỀU TRỊ"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-tien-su-di-ung",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1138,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ ĐIỀU TRỊ"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA315",
+          "maPhieu": "P486",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu khai thác tiền sử dị ứng",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1010,
+      "active": true,
+      "ma": "P437",
+      "ten": "Giấy cung cấp thông tin và cam kết chung về nhập viện nội trú",
+      "stt": 3002,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 955,
+      "maBaoCao": "EMR_BA297",
+      "tenBaoCao": "Giấy cung cấp thông tin và cam kết chung về nhập viện nội trú",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "NGƯỜI BỆNH/ THÂN NHÂN"
+      ],
+      "dsTenChanKy2": [
+        "NGƯỜI CUNG CẤP THÔNG TIN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-cam-ket-nhap-vien",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 955,
+          "boSung": {
+            "nguoiTaoId": 4131,
+            "thoiGianTao": "2026-11-21T15:43:18+07:00"
+          },
+          "chuKySo": 2,
+          "dsChuKy": [
+            {
+              "anhKy": "ky/2026-11-21/da-ky/e1891af5-e61d-445d-975c-ff69e9cf4cb3/anh-ky.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "NGƯỜI BỆNH/ THÂN NHÂN"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/e1891af5-e61d-445d-975c-ff69e9cf4cb3/EMR_BA297.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/806b0fa6-d2b9-4f37-a642-304ba3a8e124/EMR_BA297.xml",
+              "id": 3109460,
+              "loaiKy": 2,
+              "nguoiKyId": null,
+              "quyenKyId": 60,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": "con lưu ngọc nhân",
+              "thoiGianKy": "2026-11-21T15:47:38+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "C.L.N.nhân"
+            },
+            {
+              "anhKy": "nv/2024-11-25/anh-ky/56291a01-5451-46ca-91b6-ddd949e4812e/VD01740.png",
+              "chuKySo": 2,
+              "dsTenChanKy": [
+                "NGƯỜI CUNG CẤP THÔNG TIN"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/a4318919-634b-471f-b05f-ee5bb1869f31/EMR_BA297.xml",
+              "fileTruocKy": "ky/2026-11-21/da-ky/e1891af5-e61d-445d-975c-ff69e9cf4cb3/EMR_BA297.xml",
+              "id": 3109460,
+              "loaiKy": 0,
+              "nguoiKyId": 4131,
+              "quyenKyId": 204,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": "Lê Thị Thu Nhàn",
+              "thoiGianKy": "2026-11-21T15:53:07+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.T.T.Nhàn"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/a4318919-634b-471f-b05f-ee5bb1869f31/EMR_BA297.xml"
+          ],
+          "lichSuKyId": 3109460,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA297",
+          "maPhieu": "P437",
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy cung cấp thông tin và cam kết chung về nhập viện nội trú",
+          "trangThai": 60
+        }
+      ]
+    },
+    {
+      "id": 959,
+      "active": true,
+      "ma": "P433",
+      "ten": "Giấy cam kết chấp thuận điều trị bằng hóa trị - xạ trị",
+      "stt": 3022,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1114,
+      "maBaoCao": "EMR_BA302",
+      "tenBaoCao": "Giấy cam kết chấp thuận điều trị bằng hóa trị - xạ trị",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "NGƯỜI BỆNH/ THÂN NHÂN"
+      ],
+      "dsTenChanKy2": [
+        "BÁC SĨ"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-cam-ket-hoa-tri",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1114,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI BỆNH/ THÂN NHÂN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA302",
+          "maPhieu": "P433",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy cam kết chấp thuận điều trị bằng hóa trị - xạ trị",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1428,
+      "active": true,
+      "ma": "PC_NT_CK_SDTHUOCGN",
+      "ten": "Cam kết sử dụng thuốc Gây nghiện (NT - TT26)",
+      "stt": 3024,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1889,
+      "maBaoCao": "PC_NT_CK_SDTHUOCGN",
+      "tenBaoCao": "Cam kết sử dụng thuốc Gây nghiện (NT - TT26)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "dsTenChanKy1": [
+        "NGƯỜI CAM KẾT"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1889,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI CAM KẾT"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "PC_NT_CK_SDTHUOCGN",
+          "maPhieu": "PC_NT_CK_SDTHUOCGN",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Cam kết sử dụng thuốc Gây nghiện (NT - TT26)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1531,
+      "active": true,
+      "ma": "PC_DDN_SDTHUOCGN",
+      "ten": "Đơn đề nghị tiếp tục điều trị giảm đau bằng thuốc Gây nghiện (NT - TT26)",
+      "stt": 3025,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1917,
+      "maBaoCao": "PC_DDN_SDTHUOCGN",
+      "tenBaoCao": "Đơn đề nghị tiếp tục điều trị giảm đau bằng thuốc Gây nghiện (NT - TT26)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "loaiKy2": 2,
+      "dsTenChanKy1": [
+        "NGƯỜI LÀM ĐƠN"
+      ],
+      "dsTenChanKy2": [
+        "TRẠM TRƯỞNG"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1917,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI LÀM ĐƠN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "PC_DDN_SDTHUOCGN",
+          "maPhieu": "PC_DDN_SDTHUOCGN",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Đơn đề nghị tiếp tục điều trị giảm đau bằng thuốc Gây nghiện (NT - TT26)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1574,
+      "active": true,
+      "ma": "PC_NT_BB_NHAN_TGN",
+      "ten": "Biên bản nhận lại thuốc Gây nghiện, Hướng thần (NT - TT26)",
+      "stt": 3026,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1895,
+      "maBaoCao": "PC_NT_BB_NHAN_TGN",
+      "tenBaoCao": "Biên bản nhận lại thuốc Gây nghiện, Hướng thần (NT - TT26)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "loaiKy2": 3,
+      "dsTenChanKy1": [
+        "BÊN GIAO"
+      ],
+      "dsTenChanKy2": [
+        "BÊN NHẬN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1895,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÊN GIAO"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "PC_NT_BB_NHAN_TGN",
+          "maPhieu": "PC_NT_BB_NHAN_TGN",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Biên bản nhận lại thuốc Gây nghiện, Hướng thần (NT - TT26)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1652,
+      "active": true,
+      "ma": "PC_XN_THIEU_TH_TBYT",
+      "ten": "Phiếu Xác nhận tình trạng thiếu thuốc, TBYT (NĐ 188)",
+      "stt": 3027,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 342,
+      "maBaoCao": "PC_XN_THIEU_TH_TBYT",
+      "tenBaoCao": "Phiếu Xác nhận tình trạng thiếu thuốc, TBYT (NĐ 188/2025/NĐ-CP)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "loaiKy2": 3,
+      "loaiKy3": 0,
+      "dsTenChanKy1": [
+        "BÁC SĨ KHÁM/ ĐIỀU TRỊ"
+      ],
+      "dsTenChanKy2": [
+        "LÃNH ĐẠO KHOA DƯỢC/ VT"
+      ],
+      "dsTenChanKy3": [
+        "ĐẠI DIỆN CS KCB"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 342,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ KHÁM/ ĐIỀU TRỊ"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "PC_XN_THIEU_TH_TBYT",
+          "maPhieu": "PC_XN_THIEU_TH_TBYT",
+          "quyenKyTiepTheoId": 2,
+          "soCapKy": 3,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu Xác nhận tình trạng thiếu thuốc, TBYT (NĐ 188/2025/NĐ-CP)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1752,
+      "active": true,
+      "ma": "PC_CHUYEN_CLS",
+      "ten": "Phiếu chuyển Dịch vụ CLS (NĐ 188)",
+      "stt": 3027,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 2152,
+      "maBaoCao": "PC_CHUYEN_CLS",
+      "tenBaoCao": "Phiếu chuyển Dịch vụ CLS (NĐ 188/2025/NĐ-CP)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "loaiKy2": 3,
+      "dsTenChanKy1": [
+        "BÁC SĨ YÊU CẦU"
+      ],
+      "dsTenChanKy2": [
+        "DUYỆT CHUYỂN DỊCH VỤ"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 2152,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ YÊU CẦU"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "PC_CHUYEN_CLS",
+          "maPhieu": "PC_CHUYEN_CLS",
+          "quyenKyTiepTheoId": 52,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu chuyển Dịch vụ CLS (NĐ 188/2025/NĐ-CP)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1555,
+      "active": true,
+      "ma": "PC_GCT_THUONGTICH",
+      "ten": "Giấy chứng nhận thương tích (TT25)",
+      "stt": 3027,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1896,
+      "maBaoCao": "PC_GCT_THUONGTICH",
+      "tenBaoCao": "Giấy chứng nhận thương tích (TT25)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "NGƯỜI HÀNH NGHỀ KHÁM BỆNH, CHỮA BỆNH"
+      ],
+      "dsTenChanKy2": [
+        "ĐẠI DIỆN ĐƠN VỊ"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "khongIn": true,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1896,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI HÀNH NGHỀ KHÁM BỆNH, CHỮA BỆNH"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "PC_GCT_THUONGTICH",
+          "maPhieu": "PC_GCT_THUONGTICH",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy chứng nhận thương tích (TT25)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1535,
+      "active": true,
+      "ma": "P438",
+      "ten": "Giấy đề nghị cung cấp bệnh án tóm tắt",
+      "stt": 3028,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1113,
+      "maBaoCao": "EMR_BA300",
+      "tenBaoCao": "Giấy đề nghị cung cấp bệnh án tóm tắt",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "loaiKy2": 2,
+      "dsTenChanKy1": [
+        "NGƯỜI VIẾT ĐƠN"
+      ],
+      "dsTenChanKy2": [
+        "NGƯỜI NHẬN"
+      ],
+      "loaiIn": 20,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-cung-cap-tom-tat-ba",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1113,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI VIẾT ĐƠN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA300",
+          "maPhieu": "P438",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy đề nghị cung cấp bệnh án tóm tắt",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1545,
+      "active": true,
+      "ma": "PC_XN_KD_SK_CSC",
+      "ten": "Giấy xác nhận người mẹ không đủ sức khỏe để chăm sóc con (TT25)",
+      "stt": 3028,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1920,
+      "maBaoCao": "PC_XN_KD_SK_CSC",
+      "tenBaoCao": "Giấy xác nhận người mẹ không đủ sức khỏe để chăm sóc con (TT25)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 1,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1920,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "PC_XN_KD_SK_CSC",
+          "maPhieu": "PC_XN_KD_SK_CSC",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy xác nhận người mẹ không đủ sức khỏe để chăm sóc con (TT25)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1564,
+      "active": true,
+      "ma": "PC_XN_DTR_VOSINH",
+      "ten": "Giấy xác nhận điều trị vô sinh của lao động nữ (TT25)",
+      "stt": 3028,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1906,
+      "maBaoCao": "PC_XN_DTR_VOSINH",
+      "tenBaoCao": "Giấy xác nhận điều trị vô sinh của lao động nữ (TT25)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "loaiKy2": 3,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1906,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "PC_XN_DTR_VOSINH",
+          "maPhieu": "PC_XN_DTR_VOSINH",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy xác nhận điều trị vô sinh của lao động nữ (TT25)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 340,
+      "active": true,
+      "ma": "PC_CK_TRUYEN_MAU",
+      "ten": "Giấy cam kết truyền máu và chế phẩm máu",
+      "stt": 3030,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 2052,
+      "maBaoCao": "PC_CK_TRUYEN_MAU",
+      "tenBaoCao": "Giấy cam kết truyền máu và chế phẩm máu",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "loaiKy2": 3,
+      "dsTenChanKy1": [
+        "NGƯỜI CAM KẾT"
+      ],
+      "dsTenChanKy2": [
+        "BÁC SĨ ĐIỀU TRỊ"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 2052,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI CAM KẾT"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "PC_CK_TRUYEN_MAU",
+          "maPhieu": "PC_CK_TRUYEN_MAU",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy cam kết truyền máu và chế phẩm máu",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1556,
+      "active": true,
+      "ma": "P153",
+      "ten": "Bản tóm tắt Hồ sơ bệnh án",
+      "stt": 3030,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "dsLoaiPhieuInId": [
+        1
+      ],
+      "baoCaoId": 319,
+      "maBaoCao": "EMR_BA049",
+      "tenBaoCao": "Tóm tắt bệnh án",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "khongIn": true,
+      "apiBaoCao": "api/his/v1/nb-tom-tat-ba",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 319,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA049",
+          "maPhieu": "P153",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Tóm tắt bệnh án",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1105,
+      "active": true,
+      "ma": "P607",
+      "ten": "Phiếu bàn giao người bệnh chuyển khoa (Dành cho Bác sĩ)",
+      "stt": 3036,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 957,
+      "maBaoCao": "EMR_BA346",
+      "tenBaoCao": "Phiếu bàn giao người bệnh chuyển khoa (Dành cho bác sĩ)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "BÁC SĨ KHOA BÀN GIAO"
+      ],
+      "dsTenChanKy2": [
+        "BÁC SĨ KHOA NHẬN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-ban-giao-chuyen-khoa",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 957,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ KHOA BÀN GIAO"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA346",
+          "maPhieu": "P607",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu bàn giao người bệnh chuyển khoa (Dành cho bác sĩ)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 344,
+      "active": true,
+      "ma": "P279",
+      "ten": "PT05 - Phiếu theo dõi GMHS",
+      "stt": 3070,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 340,
+      "maBaoCao": "EMR_BA093",
+      "tenBaoCao": "Bảng theo dõi GMHS",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dieuKienKy1": [
+        20
+      ],
+      "dieuKienKy2": [
+        20
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-theo-doi-gmhs",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 340,
+          "chuKySo": 2,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2024-11-25/anh-ky/56291a01-5451-46ca-91b6-ddd949e4812e/VD00551.png",
+              "chuKySo": 1,
+              "dsTenChanKy": null,
+              "fileSauKy": "ky/2026-11-26/da-ky/f532d1be-b6d7-426b-8f81-feedca751343/EMR_BA093.xml",
+              "fileTruocKy": "ky/2026-11-26/truoc-ky/7ae9d93f-95d7-4265-9f62-0bf16f6c7c9d/EMR_BA093.xml",
+              "id": 3224489,
+              "loaiKy": 0,
+              "nguoiKyId": 3620,
+              "quyenKyId": 102,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": "Vũ Thị Hương",
+              "thoiGianKy": "2026-11-26T13:53:05+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "V.T.Hương"
+            },
+            {
+              "anhKy": null,
+              "chuKySo": 2,
+              "dsTenChanKy": null,
+              "fileSauKy": "ky/2026-11-26/da-ky/6c47a9ac-fe04-457b-b886-f5932c8788dd/EMR_BA093.xml",
+              "fileTruocKy": "ky/2026-11-26/da-ky/f532d1be-b6d7-426b-8f81-feedca751343/EMR_BA093.xml",
+              "id": 3224489,
+              "loaiKy": 0,
+              "nguoiKyId": 11757,
+              "quyenKyId": 205,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Tạ Văn Thành",
+              "thoiGianKy": "2026-11-26T13:58:46+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "T.V.Thành"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-26/da-ky/6c47a9ac-fe04-457b-b886-f5932c8788dd/EMR_BA093.xml"
+          ],
+          "lichSuKyId": 3224489,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA093",
+          "maPhieu": "P279",
+          "soCapKy": 2,
+          "soPhieu": "20077517",
+          "ten1": "08052206.1.T",
+          "ten2": "[VD2.T]Tạo hình thân đốt sống bằng bơm cement sinh học qua cuống",
+          "tenBaoCao": "Bảng theo dõi GMHS",
+          "thoiGianThucHien": "2026-11-26T12:20:26+07:00",
+          "trangThai": 60
+        }
+      ]
+    },
+    {
+      "id": 346,
+      "active": true,
+      "ma": "P024",
+      "ten": "PT11 - Phiếu Thủ thuật",
+      "stt": 3090,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 22,
+      "maBaoCao": "phieu_thu_thuat",
+      "tenBaoCao": "Phiếu thủ thuật",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "dsTenChanKy1": [
+        "THỦ THUẬT VIÊN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 22,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2024-11-25/anh-ky/56291a01-5451-46ca-91b6-ddd949e4812e/VD01740.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "THỦ THUẬT VIÊN"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/09400b09-58ef-4f64-9bb5-eb85cd1d8506/phieu_thu_thuat1.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/35d37049-a73e-4b02-aabf-2812f75f10dd/phieu_thu_thuat1.xml",
+              "id": 3109596,
+              "loaiKy": 0,
+              "nguoiKyId": 4131,
+              "quyenKyId": 54,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": "Lê Thị Thu Nhàn",
+              "thoiGianKy": "2026-11-21T16:09:50+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.T.T.Nhàn"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/09400b09-58ef-4f64-9bb5-eb85cd1d8506/phieu_thu_thuat1.xml"
+          ],
+          "lichSuKyId": 3109596,
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_thu_thuat",
+          "maPhieu": "P024",
+          "soCapKy": 1,
+          "soPhieu": "19791855",
+          "ten1": "09272405",
+          "ten2": "Cố định tạm thời người bệnh gãy xương [Cột sống cổ hoặc cột sống lưng]",
+          "ten3": "Lê Thị Thu Nhàn",
+          "tenBaoCao": "Phiếu thủ thuật",
+          "tenPhanLoaiPtTt": "Loại III",
+          "thoiGianThucHien": "2026-11-21T16:05:15+07:00",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 22,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2024-11-25/anh-ky/56291a01-5451-46ca-91b6-ddd949e4812e/VD02599.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "THỦ THUẬT VIÊN"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/f21426df-9862-433b-98c4-82b44f3a80bc/phieu_thu_thuat1.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/75f05d03-e64d-4d54-b2bf-5f793b36f868/phieu_thu_thuat1.xml",
+              "id": 3105883,
+              "loaiKy": 0,
+              "nguoiKyId": 4153,
+              "quyenKyId": 54,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": "Lương Thị Thu Trang",
+              "thoiGianKy": "2026-11-21T11:34:53+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.T.T.Trang"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/f21426df-9862-433b-98c4-82b44f3a80bc/phieu_thu_thuat1.xml"
+          ],
+          "lichSuKyId": 3105883,
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_thu_thuat",
+          "maPhieu": "P024",
+          "soCapKy": 1,
+          "soPhieu": "19786008",
+          "ten1": "09276148",
+          "ten2": "Garo hoặc băng ép cầm máu",
+          "ten3": "Lương Thị Thu Trang",
+          "tenBaoCao": "Phiếu thủ thuật",
+          "tenPhanLoaiPtTt": "Loại II",
+          "thoiGianThucHien": "2026-11-21T11:00:18+07:00",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 22,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "THỦ THUẬT VIÊN"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/07ac2336-cb07-448c-97c9-b709bcfeb39f/phieu_thu_thuat1.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/c4101f0f-fa58-4673-8b30-4e74cb075123/phieu_thu_thuat1.xml",
+              "id": 3107856,
+              "loaiKy": 0,
+              "nguoiKyId": 4613,
+              "quyenKyId": 54,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Nguyễn Tuấn Anh",
+              "thoiGianKy": "2026-11-21T13:31:13+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "N.T.Anh"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/07ac2336-cb07-448c-97c9-b709bcfeb39f/phieu_thu_thuat1.xml"
+          ],
+          "lichSuKyId": 3107856,
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_thu_thuat",
+          "maPhieu": "P024",
+          "soCapKy": 1,
+          "soPhieu": "19790717",
+          "ten1": "09276160",
+          "ten2": "Khâu vết thương phần mềm dài dưới 10cm [tổn thương sâu chiều dài < l0 cm] [Không BHYT]",
+          "ten3": "Nguyễn Tuấn Anh",
+          "tenBaoCao": "Phiếu thủ thuật",
+          "tenPhanLoaiPtTt": "Loại III",
+          "thoiGianThucHien": "2026-11-21T13:05:26+07:00",
+          "trangThai": 60
+        }
+      ]
+    },
+    {
+      "id": 347,
+      "active": true,
+      "ma": "P114",
+      "ten": "PT12 - Phiếu Phẫu thuật",
+      "stt": 3100,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 17,
+      "maBaoCao": "phieu_phau_thuat",
+      "tenBaoCao": "Phiếu phẫu thuật",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "dsTenChanKy1": [
+        "PHẪU THUẬT VIÊN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 17,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "PHẪU THUẬT VIÊN"
+              ],
+              "fileSauKy": "ky/2026-11-26/da-ky/1a4e110c-e7fd-41a6-a49a-b4f70ceaa14a/phieu_phau_thuat09.04.xml",
+              "fileTruocKy": "ky/2026-11-26/truoc-ky/4a219e34-5705-48b7-80e0-4a280d46ad6a/phieu_phau_thuat09.04.xml",
+              "id": 3224117,
+              "loaiKy": 0,
+              "nguoiKyId": 4613,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Nguyễn Tuấn Anh",
+              "thoiGianKy": "2026-11-26T14:15:29+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "N.T.Anh"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-26/da-ky/1a4e110c-e7fd-41a6-a49a-b4f70ceaa14a/phieu_phau_thuat09.04.xml"
+          ],
+          "lichSuKyId": 3224117,
+          "loaiBieuMau": 10,
+          "maBaoCao": "phieu_phau_thuat",
+          "maPhieu": "P114",
+          "soCapKy": 1,
+          "soPhieu": "20077517",
+          "ten1": "08052206.1.T",
+          "ten2": "[VD2.T]Tạo hình thân đốt sống bằng bơm cement sinh học qua cuống",
+          "tenBaoCao": "Phiếu phẫu thuật",
+          "thoiGianThucHien": "2026-11-26T12:20:26+07:00",
+          "trangThai": 60
+        }
+      ]
+    },
+    {
+      "id": 348,
+      "active": true,
+      "ma": "P065",
+      "ten": "Giấy chứng nhận Thủ thuật",
+      "stt": 3110,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 131,
+      "maBaoCao": "giay_chung_nhan_thu_thuat",
+      "tenBaoCao": "Giấy chứng nhận thủ thuật",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": false,
+      "khoGiay": 20,
+      "huongGiay": 20,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 131,
+          "chuKySo": 1,
+          "loaiBieuMau": 10,
+          "maBaoCao": "giay_chung_nhan_thu_thuat",
+          "maPhieu": "P065",
+          "soPhieu": "19786008",
+          "ten1": "09276148",
+          "ten2": "Garo hoặc băng ép cầm máu",
+          "tenBaoCao": "Giấy chứng nhận thủ thuật",
+          "tenPhanLoaiPtTt": "Loại II",
+          "thoiGianThucHien": "2026-11-21T11:00:18+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 131,
+          "chuKySo": 1,
+          "loaiBieuMau": 10,
+          "maBaoCao": "giay_chung_nhan_thu_thuat",
+          "maPhieu": "P065",
+          "soPhieu": "19790717",
+          "ten1": "09276160",
+          "ten2": "Khâu vết thương phần mềm dài dưới 10cm [tổn thương sâu chiều dài < l0 cm] [Không BHYT]",
+          "tenBaoCao": "Giấy chứng nhận thủ thuật",
+          "tenPhanLoaiPtTt": "Loại III",
+          "thoiGianThucHien": "2026-11-21T13:05:26+07:00",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 518,
+      "active": true,
+      "ma": "P060",
+      "ten": "Giấy chứng nhận Phẫu thuật",
+      "stt": 3120,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 130,
+      "maBaoCao": "giay_chung_nhan_phau_thuat",
+      "tenBaoCao": "Giấy chứng nhận phẫu thuật (HC)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "khoGiay": 20,
+      "huongGiay": 20,
+      "khongIn": true,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 130,
+          "chuKySo": 1,
+          "loaiBieuMau": 10,
+          "maBaoCao": "giay_chung_nhan_phau_thuat",
+          "maPhieu": "P060",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "20077517",
+          "ten1": "08052206.1.T",
+          "ten2": "[VD2.T]Tạo hình thân đốt sống bằng bơm cement sinh học qua cuống",
+          "tenBaoCao": "Giấy chứng nhận phẫu thuật (HC)",
+          "thoiGianThucHien": "2026-11-26T12:20:26+07:00",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 357,
+      "active": true,
+      "ma": "P131",
+      "ten": "Giấy chứng nhận nằm viện (Ra viện)",
+      "stt": 3210,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 348,
+      "maBaoCao": "EMR_BA238",
+      "tenBaoCao": "Giấy chứng nhận nằm viện",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-giay-chung-nhan-nam-vien",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 348,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA238",
+          "maPhieu": "P131",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy chứng nhận nằm viện",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1308,
+      "active": true,
+      "ma": "PC_NT_Medical_Report",
+      "ten": "Medical Report - Kết quả khám (Nội trú - tiếng Anh)",
+      "stt": 3211,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1881,
+      "maBaoCao": "PC_NT_Medical_Report",
+      "tenBaoCao": "Medical Report - Kết quả khám (Nội trú - Tiếng Anh)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1881,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "PC_NT_Medical_Report",
+          "maPhieu": "PC_NT_Medical_Report",
+          "soPhieu": "582732",
+          "tenBaoCao": "Medical Report - Kết quả khám (Nội trú - Tiếng Anh)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 358,
+      "active": true,
+      "ma": "P055",
+      "ten": "Giấy Hẹn khám nội trú [HC]",
+      "stt": 3220,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 53,
+      "maBaoCao": "EMR_BA125",
+      "tenBaoCao": "Giấy hẹn khám lại nội trú (HC)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "Bác sĩ điều trị"
+      ],
+      "dsTenChanKy2": [
+        "Viện trưởng"
+      ],
+      "khoGiay": 20,
+      "huongGiay": 10,
+      "khongIn": true,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 53,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "Bác sĩ điều trị"
+          ],
+          "loaiBieuMau": 10,
+          "maBaoCao": "EMR_BA125",
+          "maPhieu": "P055",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy hẹn khám lại nội trú (HC)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 359,
+      "active": true,
+      "ma": "P284",
+      "ten": "Phiếu thông tin Người bệnh nặng xin về",
+      "stt": 3230,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 489,
+      "maBaoCao": "EMR_BA265",
+      "tenBaoCao": "Phiếu thông tin Người bệnh nặng xin về",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "dsTenChanKy1": [
+        "NGƯỜI LẬP PHIẾU"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-nang-xin-ve",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 489,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI LẬP PHIẾU"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA265",
+          "maPhieu": "P284",
+          "quyenKyTiepTheoId": 59,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu thông tin Người bệnh nặng xin về",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 360,
+      "active": true,
+      "ma": "P095",
+      "ten": "Biên bản về trường hợp Người bệnh tử vong ngoại viện hay Người bệnh vô thừa nhận",
+      "stt": 3240,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 367,
+      "maBaoCao": "EMR_BA213",
+      "tenBaoCao": "Biên bản tử vong ngoại viện",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-bien-ban-tu-vong-ngoai-vien",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 367,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA213",
+          "maPhieu": "P095",
+          "soPhieu": "582732",
+          "tenBaoCao": "Biên bản tử vong ngoại viện",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 361,
+      "active": true,
+      "ma": "P056",
+      "ten": "Biên bản Kiểm thảo tử vong",
+      "stt": 3250,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 365,
+      "maBaoCao": "EMR_BA138",
+      "tenBaoCao": "Biên bản kiểm thảo tử vong",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "loaiKy3": 0,
+      "dsTenChanKy1": [
+        "Thư ký"
+      ],
+      "dsTenChanKy2": [
+        "Chủ trì"
+      ],
+      "dsTenChanKy3": [
+        "CHỦ TỌA"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-bien-ban-kiem-diem-tu-vong",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 365,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "Thư ký"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA138",
+          "maPhieu": "P056",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Biên bản kiểm thảo tử vong",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 362,
+      "active": true,
+      "ma": "P079",
+      "ten": "Trích biên bản Kiểm thảo tử vong",
+      "stt": 3260,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 353,
+      "maBaoCao": "EMR_BA051",
+      "tenBaoCao": "Trích biên bản kiểm thảo tử vong",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "THƯ KÝ"
+      ],
+      "dsTenChanKy2": [
+        "CHỦ TỌA"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "/api/his/v1/nb-bien-ban-kiem-diem-tu-vong",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 353,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "THƯ KÝ"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA051",
+          "maPhieu": "P079",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Trích biên bản kiểm thảo tử vong",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 363,
+      "active": true,
+      "ma": "P209",
+      "ten": "Giấy báo tử",
+      "stt": 3270,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 256,
+      "maBaoCao": "EMR_BA112",
+      "tenBaoCao": "Giấy báo tử",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 2,
+      "loaiKy3": 0,
+      "dsTenChanKy3": [
+        "GIÁM ĐỐC"
+      ],
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 256,
+          "chuKySo": 1,
+          "loaiBieuMau": 10,
+          "maBaoCao": "EMR_BA112",
+          "maPhieu": "P209",
+          "quyenKyTiepTheoId": 114,
+          "soCapKy": 3,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy báo tử",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 364,
+      "active": true,
+      "ma": "P036",
+      "ten": "Giấy ra viện (TT25_2)",
+      "stt": 3280,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 128,
+      "maBaoCao": "EMR_BA070",
+      "tenBaoCao": "Giấy ra viện",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "Bác sĩ"
+      ],
+      "dieuKienKy1": [
+        20
+      ],
+      "dieuKienKy2": [
+        20
+      ],
+      "khoGiay": 10,
+      "huongGiay": 20,
+      "khongIn": true,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 128,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "Bác sĩ"
+          ],
+          "loaiBieuMau": 10,
+          "maBaoCao": "EMR_BA070",
+          "maPhieu": "P036",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy ra viện",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 367,
+      "active": true,
+      "ma": "P116",
+      "ten": "Mục B - Tổng kết Bệnh án [HC]",
+      "stt": 3310,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 493,
+      "maBaoCao": "EMR_BA002.2",
+      "tenBaoCao": "Mục B - Tổng kết Bệnh án (Nội khoa, Nhi Khoa, Truyền nhiễm, Sơ sinh, Da liễu, DD-PHCN, HHTM)",
+      "dsLoaiBenhAnId": [
+        1,
+        2,
+        12
+      ],
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "loaiKy3": 0,
+      "dsTenChanKy1": [
+        "BÁC SĨ ĐIỀU TRỊ"
+      ],
+      "dsTenChanKy2": [
+        "NGƯỜI GIAO HỒ SƠ"
+      ],
+      "dsTenChanKy3": [
+        "NGƯỜI NHẬN HỒ SƠ"
+      ],
+      "dieuKienKy1": [
+        20
+      ],
+      "dieuKienKy2": [
+        20
+      ],
+      "dieuKienKy3": [
+        20
+      ],
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-b",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 493,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ ĐIỀU TRỊ"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA002.2",
+          "maPhieu": "P116",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 3,
+          "soPhieu": "582732",
+          "tenBaoCao": "Mục B - Tổng kết Bệnh án (Nội khoa, Nhi Khoa, Truyền nhiễm, Sơ sinh, Da liễu, DD-PHCN, HHTM)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 369,
+      "active": true,
+      "ma": "P126",
+      "ten": "Mục B - Bệnh án Ngoại khoa, Phụ khoa, Bỏng, RHM, TMH",
+      "stt": 3330,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 349,
+      "maBaoCao": "EMR_BA005.2",
+      "tenBaoCao": "Mục B- Bệnh án Ngoại khoa, Phụ khoa, Bỏng, RHM, TMH",
+      "dsLoaiBenhAnId": [
+        17,
+        18,
+        5,
+        12,
+        13,
+        14,
+        15
+      ],
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "loaiKy3": 0,
+      "dsTenChanKy1": [
+        "Bác sỹ điều trị"
+      ],
+      "dsTenChanKy2": [
+        "Người giao hồ sơ"
+      ],
+      "dsTenChanKy3": [
+        "Người nhận hồ sơ"
+      ],
+      "dieuKienKy1": [
+        10
+      ],
+      "dieuKienKy2": [
+        10
+      ],
+      "dieuKienKy3": [
+        10
+      ],
+      "khongIn": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-b",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 349,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "Bác sỹ điều trị"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA005.2",
+          "maPhieu": "P126",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 3,
+          "soPhieu": "582732",
+          "tenBaoCao": "Mục B- Bệnh án Ngoại khoa, Phụ khoa, Bỏng, RHM, TMH",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1496,
+      "active": true,
+      "ma": "P633",
+      "ten": "Phiếu cung cấp thông tin về người bệnh (khoa Hồi sức tích cực)",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 954,
+      "maBaoCao": "EMR_BA361",
+      "tenBaoCao": "Phiếu cung cấp thông tin về người bệnh (khoa Hồi sức tích cực)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "loaiKy2": 3,
+      "dsTenChanKy1": [
+        "NGƯỜI BỆNH/ THÂN NHÂN"
+      ],
+      "dsTenChanKy2": [
+        "BÁC SĨ ĐIỀU TRỊ"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-cung-cap-thong-tin",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 954,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI BỆNH/ THÂN NHÂN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA361",
+          "maPhieu": "P633",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu cung cấp thông tin về người bệnh (khoa Hồi sức tích cực)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 8153,
+      "active": true,
+      "ma": "P088",
+      "ten": "Tờ điều trị",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 369,
+      "maBaoCao": "EMR_BA077",
+      "tenBaoCao": "Tờ điều trị",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "Bác sĩ điều trị"
+      ],
+      "dsTenChanKy2": [
+        "Trưởng khoa"
+      ],
+      "dieuKienKy2": [
+        20,
+        10
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-to-dieu-tri/to-dieu-tri",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": null,
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-26/da-ky/d41675b5-6a4f-44b6-8292-b2665d9e5944/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-26/truoc-ky/bd04558f-9508-4c6d-b8f9-d653f7932e14/EMR_BA077.xml",
+              "id": 3223156,
+              "loaiKy": 0,
+              "nguoiKyId": 11152,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Lê Văn Bình",
+              "thoiGianKy": "2026-11-26T12:21:58+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.V.Bình"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-26/da-ky/d41675b5-6a4f-44b6-8292-b2665d9e5944/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3223156,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1249738",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-22/da-ky/02d2edf5-507d-4933-9b55-ecd4a74de748/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-22/truoc-ky/2b593a7c-6f04-4686-84c2-e7624588eece/EMR_BA077.xml",
+              "id": 3114787,
+              "loaiKy": 0,
+              "nguoiKyId": 4565,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Bùi Minh Hoàng",
+              "thoiGianKy": "2026-11-22T10:40:16+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "B.M.Hoàng"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-22/da-ky/02d2edf5-507d-4933-9b55-ecd4a74de748/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3114787,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1233885",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-22/da-ky/53cc1fe8-5d47-4581-89e3-4ea3d3e85955/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-22/truoc-ky/332696f8-2328-470f-b0f5-722f05a7d87e/EMR_BA077.xml",
+              "id": 3114807,
+              "loaiKy": 0,
+              "nguoiKyId": 4565,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Bùi Minh Hoàng",
+              "thoiGianKy": "2026-11-22T10:40:16+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "B.M.Hoàng"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-22/da-ky/53cc1fe8-5d47-4581-89e3-4ea3d3e85955/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3114807,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1233884",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": null,
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-25/da-ky/5737117d-063d-49e5-9b2b-7cc9675203d2/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-25/truoc-ky/47a95b02-3595-44e5-93eb-fbc4e058f91b/EMR_BA077.xml",
+              "id": 3190748,
+              "loaiKy": 0,
+              "nguoiKyId": 11152,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Lê Văn Bình",
+              "thoiGianKy": "2026-11-25T14:04:09+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.V.Bình"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-25/da-ky/5737117d-063d-49e5-9b2b-7cc9675203d2/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3190748,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1245307",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": null,
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-25/da-ky/0bcf4866-b84a-489b-9dae-843adcd7f5a1/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-25/truoc-ky/453e6382-4230-4d45-bf56-c7d30fd38eea/EMR_BA077.xml",
+              "id": 3190773,
+              "loaiKy": 0,
+              "nguoiKyId": 11152,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Lê Văn Bình",
+              "thoiGianKy": "2026-11-25T14:04:09+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.V.Bình"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-25/da-ky/0bcf4866-b84a-489b-9dae-843adcd7f5a1/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3190773,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1245310",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-25/da-ky/f35d3508-2b17-41a5-965b-bff247d0c8ee/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-23/truoc-ky/0bd07018-daaa-4b76-a030-a1be4926f1c9/EMR_BA077.xml",
+              "id": 3155592,
+              "loaiKy": 0,
+              "nguoiKyId": 4610,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Nguyễn Duy Linh",
+              "thoiGianKy": "2026-11-25T07:32:29+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "N.D.Linh"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-25/da-ky/f35d3508-2b17-41a5-965b-bff247d0c8ee/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3155592,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1240054",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": null,
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-23/da-ky/dbbaebc1-c934-4ed2-b688-e3d9339e84d5/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-23/truoc-ky/61b17e3c-89e2-4367-8986-c3088b4a2eff/EMR_BA077.xml",
+              "id": 3152283,
+              "loaiKy": 0,
+              "nguoiKyId": 11152,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Lê Văn Bình",
+              "thoiGianKy": "2026-11-23T16:26:54+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.V.Bình"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-23/da-ky/dbbaebc1-c934-4ed2-b688-e3d9339e84d5/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3152283,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1239416",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": null,
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-23/da-ky/ffdd0369-c378-4dde-83f4-8ea03662156b/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-23/truoc-ky/ae8e4599-b834-46e5-a286-8e2f3629e0db/EMR_BA077.xml",
+              "id": 3142013,
+              "loaiKy": 0,
+              "nguoiKyId": 11152,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Lê Văn Bình",
+              "thoiGianKy": "2026-11-23T11:27:30+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.V.Bình"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-23/da-ky/ffdd0369-c378-4dde-83f4-8ea03662156b/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3142013,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1236557",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/fe6fbee5-13fe-4e52-bc04-5dcc8ec75b95/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/44b81746-21e0-4224-a347-4d28eb5d7372/EMR_BA077.xml",
+              "id": 3110124,
+              "loaiKy": 0,
+              "nguoiKyId": 4613,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Nguyễn Tuấn Anh",
+              "thoiGianKy": "2026-11-21T17:09:32+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "N.T.Anh"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/fe6fbee5-13fe-4e52-bc04-5dcc8ec75b95/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3110124,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1232838",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-25/da-ky/709f05f0-4d55-4f5a-85ce-25d50694da7b/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-25/truoc-ky/12ec441f-531b-429e-98ee-90ea59469d57/EMR_BA077.xml",
+              "id": 3202540,
+              "loaiKy": 0,
+              "nguoiKyId": 4615,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Đinh Thế Hưng",
+              "thoiGianKy": "2026-11-25T23:07:23+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "Đ.T.Hưng"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-25/da-ky/709f05f0-4d55-4f5a-85ce-25d50694da7b/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3202540,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1246730",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/566a6066-ad93-408b-80a6-407bd3326367/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/b44f2c3e-3919-48e6-9f49-01ccc054c9b1/EMR_BA077.xml",
+              "id": 3105819,
+              "loaiKy": 0,
+              "nguoiKyId": 4711,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Ngô Hải Sơn",
+              "thoiGianKy": "2026-11-21T10:56:55+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "N.H.Sơn"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/566a6066-ad93-408b-80a6-407bd3326367/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3105819,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1232427",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/32a29a36-8150-47f8-b19d-575d2d257e01/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/c25864ca-2362-406c-889e-18f59e87df65/EMR_BA077.xml",
+              "id": 3107655,
+              "loaiKy": 0,
+              "nguoiKyId": 4613,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Nguyễn Tuấn Anh",
+              "thoiGianKy": "2026-11-21T13:03:00+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "N.T.Anh"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/32a29a36-8150-47f8-b19d-575d2d257e01/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3107655,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1232623",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-08-17/anh-ky/9a99d20a-c2d6-418a-a1ad-6687fd0996d6/untitled.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/8d3e4715-6bf9-4c6f-8ece-ac07a7baed67/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/cf54650a-2a23-4e7d-9679-52fb84635a2f/EMR_BA077.xml",
+              "id": 3109921,
+              "loaiKy": 0,
+              "nguoiKyId": 11102,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Bùi Nguyên Long",
+              "thoiGianKy": "2026-11-21T16:38:59+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "B.N.Long"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/8d3e4715-6bf9-4c6f-8ece-ac07a7baed67/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3109921,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1232663",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/4bd05e37-44ac-4064-b005-c9bf5237f130/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/78b9b0e7-7c2a-490e-bd3c-845d97f1fb3a/EMR_BA077.xml",
+              "id": 3108048,
+              "loaiKy": 0,
+              "nguoiKyId": 4613,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Nguyễn Tuấn Anh",
+              "thoiGianKy": "2026-11-21T13:48:10+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "N.T.Anh"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/4bd05e37-44ac-4064-b005-c9bf5237f130/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3108048,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1232715",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-08-17/anh-ky/9a99d20a-c2d6-418a-a1ad-6687fd0996d6/untitled.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/927da37e-3bda-4f42-bc44-cfcf8e69563f/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/d8ac79b1-066e-4138-8822-35f1a02d3fe2/EMR_BA077.xml",
+              "id": 3109154,
+              "loaiKy": 0,
+              "nguoiKyId": 11102,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Bùi Nguyên Long",
+              "thoiGianKy": "2026-11-21T15:19:15+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "B.N.Long"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/927da37e-3bda-4f42-bc44-cfcf8e69563f/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3109154,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1232854",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-08-17/anh-ky/9a99d20a-c2d6-418a-a1ad-6687fd0996d6/untitled.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/197c8598-5344-4d43-927a-0e535c0244fc/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/6c581e75-5eba-4247-8b0a-32bede2234d8/EMR_BA077.xml",
+              "id": 3109252,
+              "loaiKy": 0,
+              "nguoiKyId": 11102,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Bùi Nguyên Long",
+              "thoiGianKy": "2026-11-21T15:32:24+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "B.N.Long"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/197c8598-5344-4d43-927a-0e535c0244fc/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3109252,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1232778",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 369,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-05-16/anh-ky/d4b84369-3cc2-4f1d-a9cc-a885923e570b/screenshot2026-05-16112946.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ điều trị"
+              ],
+              "fileSauKy": "ky/2026-11-26/da-ky/e20a60c8-a3b5-4e08-8560-53c804656c66/EMR_BA077.xml",
+              "fileTruocKy": "ky/2026-11-26/truoc-ky/03d46cf9-ba88-4b6a-8453-b4a676eabeea/EMR_BA077.xml",
+              "id": 3224178,
+              "loaiKy": 0,
+              "nguoiKyId": 4613,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Nguyễn Tuấn Anh",
+              "thoiGianKy": "2026-11-26T14:15:29+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "N.T.Anh"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-26/da-ky/e20a60c8-a3b5-4e08-8560-53c804656c66/EMR_BA077.xml"
+          ],
+          "lichSuKyId": 3224178,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA077",
+          "maPhieu": "P088",
+          "soCapKy": 1,
+          "soPhieu": "1249923",
+          "tenBaoCao": "Tờ điều trị",
+          "trangThai": 60
+        }
+      ]
+    },
+    {
+      "id": 1156,
+      "active": true,
+      "ma": "P522",
+      "ten": "Đơn xin sử dụng thuốc đồng chi trả, ngoài chi trả BHYT",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1507,
+      "maBaoCao": "EMR_HSDD088",
+      "tenBaoCao": "Giấy cam kết về việc sử dụng các dịch vụ có thể vượt mức hoặc không được BHYT thanh toán",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-giay-chung-nhan-nam-vien",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1507,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD088",
+          "maPhieu": "P522",
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy cam kết về việc sử dụng các dịch vụ có thể vượt mức hoặc không được BHYT thanh toán",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1157,
+      "active": true,
+      "ma": "P519",
+      "ten": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1508,
+      "maBaoCao": "EMR_HSDD089.1",
+      "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19845632",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19791853",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19791927",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19791854",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19793956",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19791855",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19785785",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19786008",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19786007",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19790717",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19845593",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19880050",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "19845422",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1508,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_HSDD089.1",
+          "maPhieu": "P519",
+          "soPhieu": "20077517",
+          "tenBaoCao": "Giấy cam kết sử dụng dịch vụ kĩ thuật/ thuốc tự túc",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1417,
+      "active": true,
+      "ma": "P573",
+      "ten": "Biên bản bàn giao người bệnh tử vong",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1110,
+      "maBaoCao": "EMR_BA331",
+      "tenBaoCao": "Biên bản bàn giao người bệnh tử vong",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "NGƯỜI GIAO"
+      ],
+      "dsTenChanKy2": [
+        "NGƯỜI NHẬN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-ban-giao-tu-vong",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1110,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI GIAO"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA331",
+          "maPhieu": "P573",
+          "quyenKyTiepTheoId": 102,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Biên bản bàn giao người bệnh tử vong",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1471,
+      "active": true,
+      "ma": "P446",
+      "ten": "Giấy đề nghị làm người đại diện cho người bệnh",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1133,
+      "maBaoCao": "EMR_BA299",
+      "tenBaoCao": "Giấy đề nghị làm người đại diện cho người bệnh",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "loaiKy1": 2,
+      "dsTenChanKy1": [
+        "NGƯỜI ĐỀ NGHỊ"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-nguoi-dai-dien",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1133,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI ĐỀ NGHỊ"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA299",
+          "maPhieu": "P446",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy đề nghị làm người đại diện cho người bệnh",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1467,
+      "active": true,
+      "ma": "P770",
+      "ten": "Phiếu phẫu thuật Glôcôm",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1909,
+      "maBaoCao": "EMR_BA036",
+      "tenBaoCao": "Phiếu phẫu thuật Glôcôm",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "dsTenChanKy1": [
+        "PHẪU THUẬT VIÊN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-phieu-pt-glocom",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1909,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA036",
+          "maPhieu": "P770",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu phẫu thuật Glôcôm",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1481,
+      "active": true,
+      "ma": "P779",
+      "ten": "Phiếu phẫu thuật Túi lệ",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1907,
+      "maBaoCao": "EMR_BA038",
+      "tenBaoCao": "Phiếu phẫu thuật túi lệ",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "dsTenChanKy1": [
+        "PHẪU THUẬT VIÊN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-phieu-pt-tui-le",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1907,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA038",
+          "maPhieu": "P779",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu phẫu thuật túi lệ",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 8453,
+      "active": true,
+      "ma": "P2148",
+      "ten": "Phiếu đề nghị điều chỉnh CP KCB (Khoa phòng)",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 12352,
+      "maBaoCao": "EMR_BA1059",
+      "tenBaoCao": "Phiếu đề nghị điều chỉnh chi phí khám chữa bệnh (Khoa phòng)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "loaiKy3": 0,
+      "loaiKy4": 0,
+      "loaiKy5": 0,
+      "loaiKy6": 0,
+      "loaiKy7": 0,
+      "loaiKy8": 0,
+      "dieuKienKy1": [
+        20,
+        10
+      ],
+      "dieuKienKy2": [
+        20,
+        30,
+        10
+      ],
+      "dieuKienKy3": [
+        20,
+        30,
+        10
+      ],
+      "dieuKienKy4": [
+        20,
+        30,
+        10
+      ],
+      "dieuKienKy5": [
+        20,
+        30,
+        10
+      ],
+      "dieuKienKy6": [
+        20,
+        30,
+        10
+      ],
+      "dieuKienKy7": [
+        20,
+        30,
+        10
+      ],
+      "dieuKienKy8": [
+        20,
+        30,
+        10
+      ],
+      "dsDoiTuongKcb": [
+        6,
+        9,
+        7,
+        2,
+        4,
+        10,
+        1,
+        8,
+        5,
+        3
+      ],
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 12352,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA1059",
+          "maPhieu": "P2148",
+          "quyenKyTiepTheoId": 102,
+          "soCapKy": 8,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu đề nghị điều chỉnh chi phí khám chữa bệnh (Khoa phòng)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1368,
+      "active": true,
+      "ma": "P597",
+      "ten": "Giấy cam kết chuyển cơ sở khám bệnh, chữa bệnh",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 959,
+      "maBaoCao": "EMR_BA310",
+      "tenBaoCao": "Giấy cam kết chuyển cơ sở khám bệnh, chữa bệnh",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-chuyen-co-so-kcb",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 959,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA310",
+          "maPhieu": "P597",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy cam kết chuyển cơ sở khám bệnh, chữa bệnh",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1378,
+      "active": true,
+      "ma": "P730",
+      "ten": "Phiếu phẫu thuật lác",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1918,
+      "maBaoCao": "EMR_BA398",
+      "tenBaoCao": "Phiếu phẫu thuật lác",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "dsTenChanKy1": [
+        "PHẪU THUẬT VIÊN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-phieu-pt-lac",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19845632",
+          "ten1": "03014164",
+          "ten2": "Đo mật độ xương bằng phương pháp DEXA [2 vị trí]",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-23T08:36:03+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19791853",
+          "ten1": "02250020",
+          "ten2": "Chụp cắt lớp vi tính cột sống thắt lưng không tiêm thuốc cản quang (từ 1- 32 dãy) [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-21T13:52:32+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19791927",
+          "ten1": "02250230",
+          "ten2": "Chụp X-quang ngực thẳng [số hóa 1 phim] [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-21T14:36:31+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19791854",
+          "ten1": "02250253",
+          "ten2": "Chụp X-quang cột sống thắt lưng thẳng nghiêng [số hóa 2 phim] [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-21T14:36:31+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19793956",
+          "ten1": "03010242",
+          "ten2": "Điện tim thường",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-21T16:12:37+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19791855",
+          "ten1": "09272405",
+          "ten2": "Cố định tạm thời người bệnh gãy xương [Cột sống cổ hoặc cột sống lưng]",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-21T16:05:15+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19785785",
+          "ten1": "02250001",
+          "ten2": "Chụp CLVT sọ não không tiêm thuốc cản quang (từ 1-32 dãy) [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-21T11:16:01+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19786008",
+          "ten1": "09276148",
+          "ten2": "Garo hoặc băng ép cầm máu",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-21T11:00:18+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19786007",
+          "ten1": "02093602",
+          "ten2": "Siêu âm ổ bụng (gan mật, tụy, lách, thận, bàng quang)",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-21T11:26:01+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19790717",
+          "ten1": "09276160",
+          "ten2": "Khâu vết thương phần mềm dài dưới 10cm [tổn thương sâu chiều dài < l0 cm] [Không BHYT]",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-21T13:05:26+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19845593",
+          "ten1": "02113632",
+          "ten2": "Siêu âm doppler tim, van tim",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-23T09:21:26+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19880050",
+          "ten1": "02250204",
+          "ten2": "Chụp cộng hưởng từ cột sống ngực (0.2-1.5T) [không có chất tương phản] [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-23T19:15:31+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19845422",
+          "ten1": "02250213",
+          "ten2": "Chụp cộng hưởng từ cột sống thắt lưng - cùng (0.2-1.5T) [không có chất tương phản] [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-23T19:15:31+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1918,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "PHẪU THUẬT VIÊN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA398",
+          "maPhieu": "P730",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "20077517",
+          "ten1": "08052206.1.T",
+          "ten2": "[VD2.T]Tạo hình thân đốt sống bằng bơm cement sinh học qua cuống",
+          "tenBaoCao": "Phiếu phẫu thuật lác",
+          "thoiGianThucHien": "2026-11-26T12:20:26+07:00",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1375,
+      "active": true,
+      "ma": "P661",
+      "ten": "Mục A- Bệnh án đáy mắt",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1202,
+      "maBaoCao": "EMR_BA369",
+      "tenBaoCao": "Mục A - Bệnh án đáy mắt",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1202,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA369",
+          "maPhieu": "P661",
+          "soPhieu": "582732",
+          "tenBaoCao": "Mục A - Bệnh án đáy mắt",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1377,
+      "active": true,
+      "ma": "P647",
+      "ten": "Mục A - Bệnh án mắt bán phần trước",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1214,
+      "maBaoCao": "EMR_BA026",
+      "tenBaoCao": "Mục A - Bệnh án mắt bán phần trước",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1214,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA026",
+          "maPhieu": "P647",
+          "soPhieu": "582732",
+          "tenBaoCao": "Mục A - Bệnh án mắt bán phần trước",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1390,
+      "active": true,
+      "ma": "P627",
+      "ten": "Mục A - Bệnh án mắt Glocom",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1201,
+      "maBaoCao": "EMR_BA027",
+      "tenBaoCao": "Mục A - Bệnh án Mắt (Glôcôm)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a-glocom",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1201,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA027",
+          "maPhieu": "P627",
+          "soPhieu": "582732",
+          "tenBaoCao": "Mục A - Bệnh án Mắt (Glôcôm)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1404,
+      "active": true,
+      "ma": "P455",
+      "ten": "Giấy cam kết từ chối sử dụng dịch vụ khám bệnh, chữa bệnh.",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 953,
+      "maBaoCao": "EMR_BA303",
+      "tenBaoCao": "Giấy cam kết từ chối sử dụng dịch vụ khám bệnh, chữa bệnh.",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "loaiKy1": 2,
+      "loaiKy2": 1,
+      "dsTenChanKy1": [
+        "NGƯỜI BỆNH/ THÂN NHÂN"
+      ],
+      "dsTenChanKy2": [
+        "BÁC SĨ ĐIỀU TRỊ"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-tu-choi-chua-benh",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 953,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI BỆNH/ THÂN NHÂN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA303",
+          "maPhieu": "P455",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy cam kết từ chối sử dụng dịch vụ khám bệnh, chữa bệnh.",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1407,
+      "active": true,
+      "ma": "P456",
+      "ten": "Giấy cam kết ra viện không theo chỉ định của bác sĩ",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1124,
+      "maBaoCao": "EMR_BA304",
+      "tenBaoCao": "Giấy cam kết ra viện không theo chỉ định của bác sĩ",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "Người bệnh / Người thân"
+      ],
+      "dsTenChanKy2": [
+        "BÁC SĨ"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-cam-ket-tu-y-ra-vien",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1124,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "Người bệnh / Người thân"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA304",
+          "maPhieu": "P456",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Giấy cam kết ra viện không theo chỉ định của bác sĩ",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1436,
+      "active": true,
+      "ma": "P704",
+      "ten": "Mục A. Bệnh án mắt Lác, sụp mi",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1902,
+      "maBaoCao": "EMR_BA023",
+      "tenBaoCao": "Mục A. Bệnh án mắt Lác, sụp mi",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "dsTenChanKy1": [
+        "BÁC SĨ LÀM BỆNH ÁN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1902,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ LÀM BỆNH ÁN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA023",
+          "maPhieu": "P704",
+          "quyenKyTiepTheoId": 53,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Mục A. Bệnh án mắt Lác, sụp mi",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1441,
+      "active": true,
+      "ma": "P759",
+      "ten": "Phiếu phẫu thuật ghép giác mạc",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1910,
+      "maBaoCao": "EMR_BA044",
+      "tenBaoCao": "Phiếu phẫu thuật ghép giác mạc",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-phieu-pt-ghep-giac-mac",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1910,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA044",
+          "maPhieu": "P759",
+          "soPhieu": "19791855",
+          "ten1": "09272405",
+          "ten2": "Cố định tạm thời người bệnh gãy xương [Cột sống cổ hoặc cột sống lưng]",
+          "tenBaoCao": "Phiếu phẫu thuật ghép giác mạc",
+          "thoiGianThucHien": "2026-11-21T16:05:15+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1910,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA044",
+          "maPhieu": "P759",
+          "soPhieu": "19786008",
+          "ten1": "09276148",
+          "ten2": "Garo hoặc băng ép cầm máu",
+          "tenBaoCao": "Phiếu phẫu thuật ghép giác mạc",
+          "thoiGianThucHien": "2026-11-21T11:00:18+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1910,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA044",
+          "maPhieu": "P759",
+          "soPhieu": "20077517",
+          "ten1": "08052206.1.T",
+          "ten2": "[VD2.T]Tạo hình thân đốt sống bằng bơm cement sinh học qua cuống",
+          "tenBaoCao": "Phiếu phẫu thuật ghép giác mạc",
+          "thoiGianThucHien": "2026-11-26T12:20:26+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1910,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA044",
+          "maPhieu": "P759",
+          "soPhieu": "19790717",
+          "ten1": "09276160",
+          "ten2": "Khâu vết thương phần mềm dài dưới 10cm [tổn thương sâu chiều dài < l0 cm] [Không BHYT]",
+          "tenBaoCao": "Phiếu phẫu thuật ghép giác mạc",
+          "thoiGianThucHien": "2026-11-21T13:05:26+07:00",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1412,
+      "active": true,
+      "ma": "P699",
+      "ten": "Phiếu phẫu thuật thể thủy tinh",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1157,
+      "maBaoCao": "EMR_BA045",
+      "tenBaoCao": "Phiếu phẫu thuật thể thủy tinh",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "apiBaoCao": "api/his/v1/nb-phieu-pt-thuy-tinh-the",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1157,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA045",
+          "maPhieu": "P699",
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu phẫu thuật thể thủy tinh",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1409,
+      "active": true,
+      "ma": "P733",
+      "ten": "Phiếu phẫu thuật mộng",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1903,
+      "maBaoCao": "EMR_BA399",
+      "tenBaoCao": "Phiếu phẫu thuật mộng",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-phieu-pt-mong",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19845632",
+          "ten1": "03014164",
+          "ten2": "Đo mật độ xương bằng phương pháp DEXA [2 vị trí]",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-23T08:36:03+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19791853",
+          "ten1": "02250020",
+          "ten2": "Chụp cắt lớp vi tính cột sống thắt lưng không tiêm thuốc cản quang (từ 1- 32 dãy) [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-21T13:52:32+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19791927",
+          "ten1": "02250230",
+          "ten2": "Chụp X-quang ngực thẳng [số hóa 1 phim] [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-21T14:36:31+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19791854",
+          "ten1": "02250253",
+          "ten2": "Chụp X-quang cột sống thắt lưng thẳng nghiêng [số hóa 2 phim] [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-21T14:36:31+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19793956",
+          "ten1": "03010242",
+          "ten2": "Điện tim thường",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-21T16:12:37+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19791855",
+          "ten1": "09272405",
+          "ten2": "Cố định tạm thời người bệnh gãy xương [Cột sống cổ hoặc cột sống lưng]",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-21T16:05:15+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19785785",
+          "ten1": "02250001",
+          "ten2": "Chụp CLVT sọ não không tiêm thuốc cản quang (từ 1-32 dãy) [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-21T11:16:01+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19786008",
+          "ten1": "09276148",
+          "ten2": "Garo hoặc băng ép cầm máu",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-21T11:00:18+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19786007",
+          "ten1": "02093602",
+          "ten2": "Siêu âm ổ bụng (gan mật, tụy, lách, thận, bàng quang)",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-21T11:26:01+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19790717",
+          "ten1": "09276160",
+          "ten2": "Khâu vết thương phần mềm dài dưới 10cm [tổn thương sâu chiều dài < l0 cm] [Không BHYT]",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-21T13:05:26+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19845593",
+          "ten1": "02113632",
+          "ten2": "Siêu âm doppler tim, van tim",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-23T09:21:26+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19880050",
+          "ten1": "02250204",
+          "ten2": "Chụp cộng hưởng từ cột sống ngực (0.2-1.5T) [không có chất tương phản] [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-23T19:15:31+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "19845422",
+          "ten1": "02250213",
+          "ten2": "Chụp cộng hưởng từ cột sống thắt lưng - cùng (0.2-1.5T) [không có chất tương phản] [không in phim]",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-23T19:15:31+07:00",
+          "trangThai": 0
+        },
+        {
+          "baoCaoId": 1903,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA399",
+          "maPhieu": "P733",
+          "quyenKyTiepTheoId": 55,
+          "soCapKy": 1,
+          "soPhieu": "20077517",
+          "ten1": "08052206.1.T",
+          "ten2": "[VD2.T]Tạo hình thân đốt sống bằng bơm cement sinh học qua cuống",
+          "tenBaoCao": "Phiếu phẫu thuật mộng",
+          "thoiGianThucHien": "2026-11-26T12:20:26+07:00",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1521,
+      "active": true,
+      "ma": "P819",
+      "ten": "PT03 - Phiếu khám tiền mê",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1884,
+      "maBaoCao": "EMR_BA252.1",
+      "tenBaoCao": "Phiếu khám tiền mê ( Không theo PTTT )",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "dsTenChanKy1": [
+        "BÁC SĨ KHÁM MÊ"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-phieu-kham-tien-me2",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1884,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ KHÁM MÊ"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA252.1",
+          "maPhieu": "P819",
+          "quyenKyTiepTheoId": 207,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu khám tiền mê ( Không theo PTTT )",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1454,
+      "active": true,
+      "ma": "P297",
+      "ten": "Phiếu chẩn đoán nguyên nhân tử vong",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1079,
+      "maBaoCao": "EMR_BA270",
+      "tenBaoCao": "Phiếu chẩn đoán nguyên nhân tử vong",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "dsTenChanKy1": [
+        "NGƯỜI LẬP PHIẾU"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-phieu-nn-tu-vong",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1079,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "NGƯỜI LẬP PHIẾU"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA270",
+          "maPhieu": "P297",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu chẩn đoán nguyên nhân tử vong",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1494,
+      "active": true,
+      "ma": "P797",
+      "ten": "Phiếu xét nghiệm giải phẫu bệnh khám nghiệm tử thi",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1901,
+      "maBaoCao": "EMR_BA423",
+      "tenBaoCao": "Phiếu xét nghiệm giải phẫu bệnh khám nghiệm tử thi",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "loaiKy2": 3,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-kham-nghiem-tu-thi",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1901,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA423",
+          "maPhieu": "P797",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu xét nghiệm giải phẫu bệnh khám nghiệm tử thi",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 3653,
+      "active": true,
+      "ma": "P620",
+      "ten": "Phiếu theo dõi và điều trị thận nhân tạo (cấp cứu/ chu kỳ)",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1190,
+      "maBaoCao": "EMR_BA356",
+      "tenBaoCao": "Phiếu theo dõi và điều trị thận nhân tạo (cấp cứu/ chu kỳ)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "loaiKy3": 2,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-dieu-tri-than-nhan-tao",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1190,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA356",
+          "maPhieu": "P620",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu theo dõi và điều trị thận nhân tạo (cấp cứu/ chu kỳ)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 3855,
+      "active": true,
+      "ma": "VAO_VIEN_CC",
+      "ten": "Phiếu vào viện",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "dsLoaiPhieuInId": [
+        1,
+        4
+      ],
+      "baoCaoId": 4253,
+      "maBaoCao": "phieu_vao_vien_cc",
+      "tenBaoCao": "Phiếu vào viện (CC)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "dsTenChanKy1": [
+        "Bác sĩ khám bệnh"
+      ],
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 4253,
+          "boSung": {
+            "nguoiTaoId": 11102,
+            "thoiGianTao": "2026-11-21T15:14:54+07:00",
+            "khoaChiDinhId": 188
+          },
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "nv/2026-08-17/anh-ky/9a99d20a-c2d6-418a-a1ad-6687fd0996d6/untitled.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "Bác sĩ khám bệnh"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/e580fa4d-c972-4fd8-917c-a7f1423c0bc3/phieu_vao_vien_cc.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/5cb120d3-425d-4dbb-8ce3-266cac1f63c2/phieu_vao_vien_cc.xml",
+              "id": 3109145,
+              "loaiKy": 0,
+              "nguoiKyId": 11102,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Quyền Trưởng Khoa - Người được ủy quyền",
+              "tenNguoiKy": "Bùi Nguyên Long",
+              "thoiGianKy": "2026-11-21T15:19:15+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "B.N.Long"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/e580fa4d-c972-4fd8-917c-a7f1423c0bc3/phieu_vao_vien_cc.xml"
+          ],
+          "khoaChiDinhId": 188,
+          "lichSuKyId": 3109145,
+          "loaiBieuMau": 50,
+          "maBaoCao": "phieu_vao_vien_cc",
+          "maPhieu": "VAO_VIEN_CC",
+          "soCapKy": 1,
+          "soPhieu": "401676",
+          "ten1": "KHOA CẤP CỨU",
+          "tenBaoCao": "Phiếu vào viện (CC)",
+          "trangThai": 60
+        }
+      ]
+    },
+    {
+      "id": 4202,
+      "active": true,
+      "ma": "dky_xe_moi_hoi_chan",
+      "ten": "Phiếu đăng ký xe ô tô mời hội chẩn",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 4752,
+      "maBaoCao": "dky_xe_moi_hoi_chan",
+      "tenBaoCao": "Phiếu đăng ký xe ô tô mời hội chẩn",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "dsTenChanKy1": [
+        "Lãnh đạo khoa/BS"
+      ],
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 4752,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "Lãnh đạo khoa/BS"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "dky_xe_moi_hoi_chan",
+          "maPhieu": "dky_xe_moi_hoi_chan",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu đăng ký xe ô tô mời hội chẩn",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 3903,
+      "active": true,
+      "ma": "cam_ket_dv_tyc",
+      "ten": "[Yêu cầu] GIẤY CAM KẾT CHẤP NHẬN SỬ DỤNG CHI PHÍ KHÁM BỆNH, CHỮA BỆNH - DVKT",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 4502,
+      "maBaoCao": "cam_ket_dv_tyc",
+      "tenBaoCao": "[Yêu cầu] GIẤY CAM KẾT CHẤP NHẬN SỬ DỤNG CHI PHÍ KHÁM BỆNH, CHỮA BỆNH - DVKT",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "loaiKy2": 2,
+      "dsTenChanKy1": [
+        "NGƯỜI BỆNH"
+      ],
+      "dsTenChanKy2": [
+        "ĐẠI DIỆN NGƯỜI BỆNH"
+      ],
+      "dieuKienKy1": [
+        20
+      ],
+      "dieuKienKy2": [
+        20
+      ],
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 4502,
+          "boSung": {
+            "nguoiTaoId": 4131,
+            "thoiGianTao": "2026-11-21T15:48:06+07:00",
+            "khoaChiDinhId": 188
+          },
+          "chuKySo": 2,
+          "dsChuKy": [
+            {
+              "anhKy": "ky/2026-11-21/da-ky/b8687a69-6e4e-42c7-bc02-8e3f898c92f3/anh-ky.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "NGƯỜI BỆNH"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/b8687a69-6e4e-42c7-bc02-8e3f898c92f3/cam_ket_dv_tyc.xml",
+              "fileTruocKy": "ky/2026-11-21/da-ky/de8c1283-a3ed-4424-a9ea-e380b7463896/cam_ket_dv_tyc.xml",
+              "id": 3109464,
+              "loaiKy": 2,
+              "nguoiKyId": null,
+              "quyenKyId": 60,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": "LƯU THỊ HẬU",
+              "thoiGianKy": "2026-11-21T15:48:45+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.T.HẬU"
+            },
+            {
+              "anhKy": "ky/2026-11-21/da-ky/de8c1283-a3ed-4424-a9ea-e380b7463896/anh-ky.png",
+              "chuKySo": 2,
+              "dsTenChanKy": [
+                "ĐẠI DIỆN NGƯỜI BỆNH"
+              ],
+              "fileSauKy": "ky/2026-11-21/da-ky/de8c1283-a3ed-4424-a9ea-e380b7463896/cam_ket_dv_tyc.xml",
+              "fileTruocKy": "ky/2026-11-21/truoc-ky/f212d78a-ae0c-4469-99f7-df7dbc0fbc64/cam_ket_dv_tyc.xml",
+              "id": 3109464,
+              "loaiKy": 2,
+              "nguoiKyId": null,
+              "quyenKyId": 60,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": "con lưu ngọc nhân",
+              "thoiGianKy": "2026-11-21T15:48:30+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "C.L.N.nhân"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-21/da-ky/b8687a69-6e4e-42c7-bc02-8e3f898c92f3/cam_ket_dv_tyc.xml"
+          ],
+          "khoaChiDinhId": 188,
+          "lichSuKyId": 3109464,
+          "loaiBieuMau": 50,
+          "maBaoCao": "cam_ket_dv_tyc",
+          "maPhieu": "cam_ket_dv_tyc",
+          "soCapKy": 2,
+          "soPhieu": "401632",
+          "ten1": "KHOA CẤP CỨU",
+          "tenBaoCao": "[Yêu cầu] GIẤY CAM KẾT CHẤP NHẬN SỬ DỤNG CHI PHÍ KHÁM BỆNH, CHỮA BỆNH - DVKT",
+          "trangThai": 60
+        },
+        {
+          "baoCaoId": 4502,
+          "boSung": {
+            "nguoiTaoId": 4577,
+            "thoiGianTao": "2026-11-25T18:38:09+07:00",
+            "khoaChiDinhId": 180
+          },
+          "chuKySo": 2,
+          "dsChuKy": [
+            {
+              "anhKy": "ky/2026-11-25/da-ky/aa11a86a-3b46-45ca-b67d-74faecb2b59b/anh-ky.png",
+              "chuKySo": 2,
+              "dsTenChanKy": [
+                "ĐẠI DIỆN NGƯỜI BỆNH"
+              ],
+              "fileSauKy": "ky/2026-11-25/da-ky/aa11a86a-3b46-45ca-b67d-74faecb2b59b/cam_ket_dv_tyc.xml",
+              "fileTruocKy": "ky/2026-11-25/truoc-ky/3e6e708e-89e0-4fa4-a497-208b5622ab00/cam_ket_dv_tyc.xml",
+              "id": 3201370,
+              "loaiKy": 2,
+              "nguoiKyId": null,
+              "quyenKyId": 60,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": "LƯU NGỌC NHÂN",
+              "thoiGianKy": "2026-11-25T18:38:45+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "L.N.NHÂN"
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-25/da-ky/aa11a86a-3b46-45ca-b67d-74faecb2b59b/cam_ket_dv_tyc.xml"
+          ],
+          "dsTenChanKyTiepTheo": [
+            "ĐẠI DIỆN NGƯỜI BỆNH"
+          ],
+          "khoaChiDinhId": 180,
+          "lichSuKyId": 3201370,
+          "loaiBieuMau": 50,
+          "maBaoCao": "cam_ket_dv_tyc",
+          "maPhieu": "cam_ket_dv_tyc",
+          "quyenKyTiepTheoId": 60,
+          "soCapKy": 2,
+          "soPhieu": "410731",
+          "ten1": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+          "tenBaoCao": "[Yêu cầu] GIẤY CAM KẾT CHẤP NHẬN SỬ DỤNG CHI PHÍ KHÁM BỆNH, CHỮA BỆNH - DVKT",
+          "trangThai": 50
+        }
+      ]
+    },
+    {
+      "id": 6302,
+      "active": true,
+      "ma": "cam_ket_dvkt_GMHS",
+      "ten": "[Yêu cầu] GIẤY CAM KẾT CHẤP NHẬN SỬ DỤNG CHI PHÍ KHÁM BỆNH, CHỮA BỆNH - GMHS",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 10352,
+      "maBaoCao": "cam_ket_dvkt_GMHS",
+      "tenBaoCao": "[Yêu cầu] GIẤY CAM KẾT CHẤP NHẬN SỬ DỤNG CHI PHÍ KHÁM BỆNH, CHỮA BỆNH - GMHS",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 2,
+      "dsTenChanKy1": [
+        "Bác sĩ gây mê hồi sức"
+      ],
+      "dsTenChanKy2": [
+        "Người bệnh"
+      ],
+      "dieuKienKy1": [
+        20
+      ],
+      "dieuKienKy2": [
+        20
+      ],
+      "loaiIn": 20,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 10352,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "Bác sĩ gây mê hồi sức"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "cam_ket_dvkt_GMHS",
+          "maPhieu": "cam_ket_dvkt_GMHS",
+          "quyenKyTiepTheoId": 205,
+          "soCapKy": 2,
+          "soPhieu": "582732",
+          "tenBaoCao": "[Yêu cầu] GIẤY CAM KẾT CHẤP NHẬN SỬ DỤNG CHI PHÍ KHÁM BỆNH, CHỮA BỆNH - GMHS",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1323,
+      "active": true,
+      "ma": "P406",
+      "ten": "Phiếu hẹn khám điều trị ngoại trú ( bệnh án ngoại trú)",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1900,
+      "maBaoCao": "EMR_BA294",
+      "tenBaoCao": "Phiếu hẹn khám điều trị ngoại trú",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-hen-kham-dtri-ngoai-tru",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1900,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA294",
+          "maPhieu": "P406",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu hẹn khám điều trị ngoại trú",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 6803,
+      "active": true,
+      "ma": "tong_ket",
+      "ten": "Phiếu tổng kết điều trị [HC]",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 11102,
+      "maBaoCao": "phieu_tong_ket_dieu_tri",
+      "tenBaoCao": "Phiếu tổng kết điều trị",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 11102,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "phieu_tong_ket_dieu_tri",
+          "maPhieu": "tong_ket",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "582732",
+          "tenBaoCao": "Phiếu tổng kết điều trị",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 6353,
+      "active": true,
+      "ma": "cam_ket_PTTT_GMHS",
+      "ten": "GIẤY CAM KẾT CHẤP NHẬN PHẪU THUẬT, THỦ THUẬT VÀ GÂY MÊ HỒI SỨC",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 10402,
+      "maBaoCao": "cam_ket_PTTT_GMHS",
+      "tenBaoCao": "GIẤY CAM KẾT CHẤP NHẬN PHẪU THUẬT, THỦ THUẬT VÀ GÂY MÊ HỒI SỨC",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 2,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "đại diện người bệnh"
+      ],
+      "dsTenChanKy2": [
+        "Bác sỹ"
+      ],
+      "dieuKienKy1": [
+        20
+      ],
+      "dieuKienKy2": [
+        20
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 10402,
+          "boSung": {
+            "nguoiTaoId": 4577,
+            "thoiGianTao": "2026-11-25T18:39:14+07:00",
+            "khoaChiDinhId": 180
+          },
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": "ky/2026-11-25/da-ky/e920c37e-c780-47f1-93aa-da59f252e9f2/anh-ky.png",
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "đại diện người bệnh"
+              ],
+              "fileSauKy": "ky/2026-11-25/da-ky/e920c37e-c780-47f1-93aa-da59f252e9f2/cam_ket_PTTT_GMHS.xml",
+              "fileTruocKy": "ky/2026-11-25/truoc-ky/87afcb15-dec4-4dfa-bb93-6340f7228607/cam_ket_PTTT_GMHS.xml",
+              "id": 3201331,
+              "loaiKy": 2,
+              "nguoiKyId": null,
+              "quyenKyId": 60,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": "CON LƯU NGỌC NHÂN",
+              "thoiGianKy": "2026-11-25T18:39:51+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "C.L.N.NHÂN"
+            },
+            {
+              "anhKy": null,
+              "chuKySo": 2,
+              "dsTenChanKy": [
+                "Bác sỹ"
+              ],
+              "fileSauKy": null,
+              "fileTruocKy": "ky/2026-11-25/da-ky/e920c37e-c780-47f1-93aa-da59f252e9f2/cam_ket_PTTT_GMHS.xml",
+              "id": 3201331,
+              "loaiKy": 0,
+              "nguoiKyId": null,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": null,
+              "thoiGianKy": null,
+              "trangThai": 10,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": null
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-11-25/da-ky/e920c37e-c780-47f1-93aa-da59f252e9f2/cam_ket_PTTT_GMHS.xml"
+          ],
+          "dsTenChanKyTiepTheo": [
+            "Bác sỹ"
+          ],
+          "khoaChiDinhId": 180,
+          "lichSuKyId": 3201331,
+          "loaiBieuMau": 50,
+          "maBaoCao": "cam_ket_PTTT_GMHS",
+          "maPhieu": "cam_ket_PTTT_GMHS",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "410807",
+          "ten1": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+          "tenBaoCao": "GIẤY CAM KẾT CHẤP NHẬN PHẪU THUẬT, THỦ THUẬT VÀ GÂY MÊ HỒI SỨC",
+          "trangThai": 50
+        }
+      ]
+    }
+  ],
+  "message": null,
+  "trace": "VD-HIS-APP-02-202:2329-6b080bfeedcc3194bc40c15af296cd9a-2026-11-26 17:37:50"
+}

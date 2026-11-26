@@ -1,0 +1,111 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/dm-dashboard-bi?page=0&active=true
+TIME: 17:36:43 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/dm-dashboard-bi?page=0&active=true' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6MTA2NTcsImNsaWVudF9pZCI6Imlzb2ZoIiwidXNlcl9uYW1lIjoiQk0wOTAiLCJmdWxsX25hbWUiOiJMw6ogVsSDbiBCw6xuaCIsImF1dGhvcml0aWVzIjpbIlJPTEVfQkFDX1NJX05PSV9UUlUiLCJBdXRoZW50aWNhdGVkIiwiVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9VbmF1dGhlbnRpY2F0ZWQiLCJST0xFX0F1dGhlbnRpY2F0ZWQiLCJST0xFX0Fub255bW91cyIsIlJPTEVfS0hBTV9CRU5IIiwiQW5vbnltb3VzIiwiUk9MRV9QVFRUIl0sImlnbm9yZUlwIjpmYWxzZSwianRpIjoiZThlMDBmZjItY2M1Ny00N2ZjLWFiMDItOWU3MWQyNGViMTFiIiwidmFuQmFuZ0lkIjoxLCJjb1NvS2NiSWQiOjEsInRob2lHaWFuWGFjVGh1YyI6MTc5NTU5ODQwNywiZHNWYWlUcm9JZCI6WzMyMSwyNjAsMjgzXSwiZGV2aWNlSWQiOiI2YWIyZGUzYy0wNjE4LWY4YmMtYTBkZi03OWM2MDE5Nzk4ZjEiLCJkc1RvYU5oYUlkIjpbMTAzLDEwNCwxMDUsMTA2LDEwNywxMDgsMTA5LDExMCwxMTEsMTEyLDExMywxMTQsMTE1LDExNiwxMTcsMTE4LDExOSwxMjBdLCJuaGFuVmllbklkIjoxMTE1MiwibWFEb25WaUtjYiI6IjAxOTAxIiwiY2h1Y1Z1SWQiOjcsImRzQ29Tb0tjYklkIjpbMV0sInlldUNhdURvaU1hdEtoYXUiOmZhbHNlLCJkc0tob2FQaHVUcmFjaElkIjpbMTgwLDE4OCwxOTEsMTk1LDE5MiwxOTMsMTk0LDE5NiwxOTcsMTk4LDE5OSwyMDAsMjAxLDIwMiwyMDMsMjA0LDIwNSwyMDYsMjA3LDIwOCwyMDksMjEwLDIxMywxNTIsMjE5LDE2NiwxNzAsMTcxLDE3MiwxNzMsMTc0LDE3NSwxNzYsMTc3LDE3OCwxNzksMTgxLDE4MiwxODMsMTg0LDE4NSwxODcsMjUyLDE4OSwxOTBdLCJkc1Bob25nUGh1VHJhY2hJZCI6WzI1NjEsMjI0NiwyNDM5LDI0NDAsMjcwNiwyMzkwLDIzOTEsMjUyNCwyNTI1LDIxNDIsMjUzMCwyNDY2LDI0NjcsMjIxMiwyMDg0LDI0NzEsMjAyOSwyMzUyLDI0MTYsMjM1MywyNTU3LDI0OTMsMjU1OCwyNDk0LDIxMTEsMjExNCwyMDY4LDMwMDIsMjA0NCwyMjA1LDIwMTYsMjA0OSwyMDE3LDIwNTAsMjAxOCwyMDE5LDIxMjksMjE5MywyMTMwLDIwOTksMjEzMSwyMDM1LDIxMDAsMjE2NSwyMDcyLDIwNzMsMjA1MSwyMTQ3LDIwNTIsMjAyMCwyMTQ4LDIwMjEsMjA1MywyMDIyLDIxNjMsMjEzMiwyMTAxLDIxMzMsMjEwMiwyMTM0LDIxMDMsMjEwNCwyMTA1LDIwNzQsMjEwNiwyMDc1LDIwNzZdLCJpYXQiOjE3OTU2ODg1OTAsImV4cCI6MTc5NTY5MDM5MH0.Rii7rejq1XUtfdtBdwc7AZLHUves7V4_IJOKjexCdLvMTKx0INyedaA-UfyzEN-iOuVl393PGvTJR9mNFmHXwo0eRjdHSLNiCoXmYGjA8pXTuKj_Q6aggS8l5hjRO2_Ri9z0RkqeecDtOfibABr7CDh97eFQ6Xmoid3UJv9yd03QhDFcq1hAfHTpEgyjCU4zcvsBU6OHy-y6AOJGmrHk4Dle7ozVcz93jczJ-sv53ljyEUQ0npf8-b0hMLAKT6jSv6nc5lrSBY0sDiLgGN45ACC2P3g50EG71vjwmAfikmNf27RNalbrZKF3tTFStujxUtVCFUhergMLHq-mq-3MHA' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:43b2f589-85de-58f9-72cc-bfc19ec67bc3' \
+  -H \
+  'uri: http://10.212.1.100:2320/editor/bao-cao/EMR_BA001.1/582732?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P478&nbDotDieuTriId=582732&baoCaoId=1002&khongIn=false'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": [
+    {
+      "groupId": null,
+      "reportId": null,
+      "active": true,
+      "createdAt": "2025-09-19T09:09:23.95211+07:00",
+      "createdBy": 1156,
+      "icon": "7",
+      "id": 1,
+      "ma": "chi-so-hoat-dong",
+      "moTa": null,
+      "moTrangMoi": null,
+      "module": null,
+      "nhomTinhNang": "DASHBOARD",
+      "powerBi": true,
+      "publicKey": "U2FsdGVkX19pkU0QTk3wU6UpPQLFdWWZQ7u7SFA3ukSzgT6j8CIdwdI90QzEloRNd6A1US8jXt29B1AhQGeQHtaU+R4TQXHw45aOpiCmppaK7SRg+r1S9Ci8NAsRevSafI+xjgKtyU2miuqyf9HY6yXxlwOJQQqsrhpOZ6uBTQTbmIBzBzV0WrsZPQuZIS4S8c+Z4Xt69ubMBg4np+gLpQ==",
+      "stt": 6,
+      "ten": "Chỉ số hoạt động",
+      "tieuDe": "Dashboard Chỉ số Hoạt động",
+      "updatedAt": "2026-10-12T16:33:45.965558+07:00",
+      "updatedBy": 9902,
+      "url": null
+    },
+    {
+      "groupId": null,
+      "reportId": null,
+      "active": true,
+      "createdAt": "2026-01-20T01:07:57.975758+07:00",
+      "createdBy": 3502,
+      "icon": "7",
+      "id": 1603,
+      "ma": "TCTTNB",
+      "moTa": "Quản lý chất lượng",
+      "moTrangMoi": true,
+      "module": null,
+      "nhomTinhNang": "TRANG_CHU",
+      "powerBi": false,
+      "publicKey": null,
+      "stt": 43,
+      "ten": "QLCL",
+      "tieuDe": "QLCL",
+      "updatedAt": "2026-06-04T11:48:23.948933+07:00",
+      "updatedBy": 3503,
+      "url": "https://qlcl.vduh.org/"
+    },
+    {
+      "groupId": null,
+      "reportId": null,
+      "active": true,
+      "createdAt": "2026-07-13T16:19:22.625083+07:00",
+      "createdBy": 9902,
+      "icon": "11",
+      "id": 1702,
+      "ma": "tong-quan-benh-vien",
+      "moTa": null,
+      "moTrangMoi": true,
+      "module": null,
+      "nhomTinhNang": "DASHBOARD",
+      "powerBi": true,
+      "publicKey": "U2FsdGVkX19kTCeCoGDuDLfmmClpMcHKptEgPkyidrKzygcW3jmRgOQwYPjOgWETMKMwppUUAV/Gp+DPbSY7C3j809i+c2RvY5wKz/jnMWEC/M69BlxXRW8Ssxrg0eY7MxTkgRNNz2Vovj14YY1RGVwk++l9p4pFnaNrgEXSJAMod5+JvCV6QMYFfPaVHJ1PVbunMCpNF0Q4eioxrKHA4g==",
+      "stt": 5,
+      "ten": "Tổng quan bệnh viện",
+      "tieuDe": "Tổng quan bệnh viện",
+      "updatedAt": "2026-10-13T09:34:01.709426+07:00",
+      "updatedBy": 9902,
+      "url": null
+    }
+  ],
+  "message": null,
+  "numberOfElements": 3,
+  "pageNumber": 0,
+  "pageSize": 200,
+  "totalElements": 3,
+  "totalPages": 1,
+  "trace": "VD-HIS-APP-01-201:2329-6b080bf716040b7f2fb2c423a3c8e501-2026-11-26 17:37:43"
+}

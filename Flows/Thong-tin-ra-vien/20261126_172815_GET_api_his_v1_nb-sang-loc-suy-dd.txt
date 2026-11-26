@@ -1,0 +1,380 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/nb-sang-loc-suy-dd?page=0&sort=thoiGianThucHien,desc&size=10&nbDotDieuTriId=582732
+TIME: 17:28:15 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/nb-sang-loc-suy-dd?page=0&sort=thoiGianThucHien,desc&size=10&nbDotDieuTriId=582732' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6MTA2NTcsImNsaWVudF9pZCI6Imlzb2ZoIiwidXNlcl9uYW1lIjoiQk0wOTAiLCJmdWxsX25hbWUiOiJMw6ogVsSDbiBCw6xuaCIsImF1dGhvcml0aWVzIjpbIlJPTEVfQkFDX1NJX05PSV9UUlUiLCJBdXRoZW50aWNhdGVkIiwiVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9VbmF1dGhlbnRpY2F0ZWQiLCJST0xFX0F1dGhlbnRpY2F0ZWQiLCJST0xFX0Fub255bW91cyIsIlJPTEVfS0hBTV9CRU5IIiwiQW5vbnltb3VzIiwiUk9MRV9QVFRUIl0sImlnbm9yZUlwIjpmYWxzZSwianRpIjoiZThlMDBmZjItY2M1Ny00N2ZjLWFiMDItOWU3MWQyNGViMTFiIiwidmFuQmFuZ0lkIjoxLCJjb1NvS2NiSWQiOjEsInRob2lHaWFuWGFjVGh1YyI6MTc5NTU5ODQwNywiZHNWYWlUcm9JZCI6WzMyMSwyNjAsMjgzXSwiZGV2aWNlSWQiOiI2YWIyZGUzYy0wNjE4LWY4YmMtYTBkZi03OWM2MDE5Nzk4ZjEiLCJkc1RvYU5oYUlkIjpbMTAzLDEwNCwxMDUsMTA2LDEwNywxMDgsMTA5LDExMCwxMTEsMTEyLDExMywxMTQsMTE1LDExNiwxMTcsMTE4LDExOSwxMjBdLCJuaGFuVmllbklkIjoxMTE1MiwibWFEb25WaUtjYiI6IjAxOTAxIiwiY2h1Y1Z1SWQiOjcsImRzQ29Tb0tjYklkIjpbMV0sInlldUNhdURvaU1hdEtoYXUiOmZhbHNlLCJkc0tob2FQaHVUcmFjaElkIjpbMTgwLDE4OCwxOTEsMTk1LDE5MiwxOTMsMTk0LDE5NiwxOTcsMTk4LDE5OSwyMDAsMjAxLDIwMiwyMDMsMjA0LDIwNSwyMDYsMjA3LDIwOCwyMDksMjEwLDIxMywxNTIsMjE5LDE2NiwxNzAsMTcxLDE3MiwxNzMsMTc0LDE3NSwxNzYsMTc3LDE3OCwxNzksMTgxLDE4MiwxODMsMTg0LDE4NSwxODcsMjUyLDE4OSwxOTBdLCJkc1Bob25nUGh1VHJhY2hJZCI6WzI1NjEsMjI0NiwyNDM5LDI0NDAsMjcwNiwyMzkwLDIzOTEsMjUyNCwyNTI1LDIxNDIsMjUzMCwyNDY2LDI0NjcsMjIxMiwyMDg0LDI0NzEsMjAyOSwyMzUyLDI0MTYsMjM1MywyNTU3LDI0OTMsMjU1OCwyNDk0LDIxMTEsMjExNCwyMDY4LDMwMDIsMjA0NCwyMjA1LDIwMTYsMjA0OSwyMDE3LDIwNTAsMjAxOCwyMDE5LDIxMjksMjE5MywyMTMwLDIwOTksMjEzMSwyMDM1LDIxMDAsMjE2NSwyMDcyLDIwNzMsMjA1MSwyMTQ3LDIwNTIsMjAyMCwyMTQ4LDIwMjEsMjA1MywyMDIyLDIxNjMsMjEzMiwyMTAxLDIxMzMsMjEwMiwyMTM0LDIxMDMsMjEwNCwyMTA1LDIwNzQsMjEwNiwyMDc1LDIwNzZdLCJpYXQiOjE3OTU2ODg1OTAsImV4cCI6MTc5NTY5MDM5MH0.Rii7rejq1XUtfdtBdwc7AZLHUves7V4_IJOKjexCdLvMTKx0INyedaA-UfyzEN-iOuVl393PGvTJR9mNFmHXwo0eRjdHSLNiCoXmYGjA8pXTuKj_Q6aggS8l5hjRO2_Ri9z0RkqeecDtOfibABr7CDh97eFQ6Xmoid3UJv9yd03QhDFcq1hAfHTpEgyjCU4zcvsBU6OHy-y6AOJGmrHk4Dle7ozVcz93jczJ-sv53ljyEUQ0npf8-b0hMLAKT6jSv6nc5lrSBY0sDiLgGN45ACC2P3g50EG71vjwmAfikmNf27RNalbrZKF3tTFStujxUtVCFUhergMLHq-mq-3MHA' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:43b2f589-85de-58f9-72cc-bfc19ec67bc3' \
+  -H \
+  'uri: http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": [
+    {
+      "albumin": null,
+      "anUong": 0,
+      "anUong2": 0,
+      "ast": null,
+      "bangBung": null,
+      "benhCapTinh": null,
+      "benhCapTinh1": null,
+      "benhDacHieu": null,
+      "benhDongNhiem": null,
+      "benhDongNhiemMoTa": null,
+      "benhLy": null,
+      "benhLyKemTheo": null,
+      "bmi": 22.66,
+      "bmi205": null,
+      "bmiTruocMangThai": null,
+      "bmiTuoi": 0.354063,
+      "bmiVaoVien": null,
+      "buaChinh": null,
+      "buaPhu": null,
+      "canNang": 58,
+      "canNangChieuCao": 0.3625,
+      "canNangLucSinh": null,
+      "canNangTheoChieuCao": null,
+      "canNangTheoTuoi": null,
+      "canNangTuoi": 0.90625,
+      "canNangVaoVien": null,
+      "canThiepDd": null,
+      "canThiepSuyDd": null,
+      "capCuu": true,
+      "cdChinh": "S06.00-Chấn động não, không có vết thương nội sọ hở",
+      "cdChinhMoTa": "S06.00-Chấn động não, không có vết thương nội sọ hở",
+      "cdChinhMoTaPhauThuat": null,
+      "cdChinhMoTaToDieuTri": null,
+      "cdKemTheo": "V13.9-Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+      "cdKemTheoMoTa": "V13.9-Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+      "cdKemTheoMoTaPhauThuat": null,
+      "cdKemTheoMoTaToDieuTri": null,
+      "cdKemTheoMoTaVaoVien": "V13.9-Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+      "cdKemTheoSauPhauThuat": null,
+      "cdKemTheoSauPt": null,
+      "cdPhanBiet": null,
+      "cdPhanBietMoTa": null,
+      "cdSauPt": null,
+      "cdVaoVien": "S06.00-Chấn động não, không có vết thương nội sọ hở",
+      "cdVaoVienKemTheo": "V13.9-Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+      "chanDoanDinhDuong": null,
+      "cheDoAn": null,
+      "cheDoAnId": null,
+      "chiDinh": null,
+      "chiNamSinh": false,
+      "chiSoKhoiCoThe": null,
+      "chieuCao": 160,
+      "chieuCaoTheoTuoi": null,
+      "chieuCaoTuoi": 2.5,
+      "chieuCaoVaoVien": null,
+      "clsKhac": null,
+      "crp": null,
+      "daThai": null,
+      "danhGiaBmi": 0,
+      "danhGiaTinhTrangDd": null,
+      "denNgayMienCungChiTra": null,
+      "denNgayTheBhyt": "2026-12-31",
+      "diUngThucAn": null,
+      "diUngThucAnMoTa": null,
+      "diaChi": "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam",
+      "doTuoi": 0,
+      "doiTuongKcb": 3,
+      "dsCdChinh": [
+        {
+          "active": true,
+          "benhAnDaiHan": false,
+          "chieuCao": false,
+          "doiTuongKhongBhyt": false,
+          "guiVitimes": false,
+          "id": 15353,
+          "ma": "S06.00",
+          "maChuongBenh": "S00-T98",
+          "ten": "Chấn động não, không có vết thương nội sọ hở",
+          "tienSuDiUng": false
+        }
+      ],
+      "dsCdChinhId": [
+        15353
+      ],
+      "dsCdKemTheo": [
+        {
+          "active": true,
+          "benhAnDaiHan": false,
+          "chieuCao": false,
+          "doiTuongKhongBhyt": false,
+          "dsNguyenTacApDungIcd": [
+            {
+              "nguyenTac": 1,
+              "mucDo": 2
+            }
+          ],
+          "guiVitimes": false,
+          "id": 15442,
+          "ma": "V13.9",
+          "maChuongBenh": "V01-Y98",
+          "ten": "Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+          "tienSuDiUng": false
+        }
+      ],
+      "dsCdKemTheoId": [
+        15442
+      ],
+      "dsCdVaoVien": [
+        {
+          "active": true,
+          "benhAnDaiHan": false,
+          "chieuCao": false,
+          "doiTuongKhongBhyt": false,
+          "guiVitimes": false,
+          "id": 15353,
+          "ma": "S06.00",
+          "maChuongBenh": "S00-T98",
+          "ten": "Chấn động não, không có vết thương nội sọ hở",
+          "tienSuDiUng": false
+        }
+      ],
+      "dsCdVaoVienId": [
+        15353
+      ],
+      "dsCdVaoVienKemTheo": [
+        {
+          "active": true,
+          "benhAnDaiHan": false,
+          "chieuCao": false,
+          "doiTuongKhongBhyt": false,
+          "dsNguyenTacApDungIcd": [
+            {
+              "nguyenTac": 1,
+              "mucDo": 2
+            }
+          ],
+          "guiVitimes": false,
+          "id": 15442,
+          "ma": "V13.9",
+          "maChuongBenh": "V01-Y98",
+          "ten": "Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+          "tienSuDiUng": false
+        }
+      ],
+      "dsCdVaoVienKemTheoId": [
+        15442
+      ],
+      "dsDuongNuoiAn": [
+        1
+      ],
+      "dsGiaiPhapCanThiep": null,
+      "dsSuatAnId": null,
+      "dsTinhTrangSuyDinhDuong": [
+        10
+      ],
+      "dungTuyen": null,
+      "dungTuyen2": null,
+      "dungTuyenKcb": null,
+      "ghiChu": null,
+      "giamCan": null,
+      "giamCan2": 0,
+      "giamCan3": null,
+      "giamCan4": 0,
+      "giamChucNang": null,
+      "gioiTinh": 2,
+      "glucose": null,
+      "henKhamLai": false,
+      "id": 105386,
+      "ketLuan": 0,
+      "ketLuan2": 0,
+      "khauPhanAn": null,
+      "khoNhaiNuot": null,
+      "khoaId": 180,
+      "khoaThucHienId": 180,
+      "khuVuc": null,
+      "loai": 62,
+      "loaiNguoiThucHien": null,
+      "maBenhAn": "2682557",
+      "maCdChinh": "S06.00",
+      "maCdKemTheo": "V13.9",
+      "maCdKemTheoSauPt": null,
+      "maCdPhanBiet": null,
+      "maCdSauPt": null,
+      "maCdVaoVien": "S06.00",
+      "maCdVaoVienKemTheo": "V13.9",
+      "maCheDoAn": null,
+      "maDoiTuongKcb": "2",
+      "maHoSo": "2611210194",
+      "maNb": "VD2611015241",
+      "maNoiDangKy": "33080",
+      "maNoiGioiThieu": null,
+      "maPhongThucHien": null,
+      "maQuocGia": "000",
+      "maThe": null,
+      "maTheBhyt": "GD4333321542956",
+      "maTinhThanhPho": "33",
+      "maTuongDuongTinhThanhPho": "33",
+      "maTuongDuongXaPhuong": "12064",
+      "maXaPhuong": "12064",
+      "matMo": null,
+      "moDuoiDa": null,
+      "moTa": "S06.00 - Chấn động não, không có vết thương nội sọ hở/ V13.9 - Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+      "moTaPhanLoaiBmi": null,
+      "moiHoiChan": 0,
+      "muac": null,
+      "mucDo": 20,
+      "mucHuongTheBhyt": 80,
+      "mucTangCan": null,
+      "na": null,
+      "nangLuong": null,
+      "nangLuong1Ngay": null,
+      "nbDotDieuTriId": 582732,
+      "nbSangLocSuyDdMst": null,
+      "neut": null,
+      "ngaySinh": "1962-10-07T00:00:00+07:00",
+      "ngaySinh2": "07/10/1962",
+      "nguoiThucHien2Id": null,
+      "nguoiThucHienId": 4597,
+      "nguonNbId": null,
+      "nhanTrac": null,
+      "nhomDoiTuongKcb": 2,
+      "nhuCauChuyenHoa": null,
+      "noiDangKyId": 2930,
+      "noiGioiThieuId": null,
+      "nuoiDuongHienTai": null,
+      "omNang": null,
+      "phanLoaiBmiId": 2,
+      "phongThucHienId": null,
+      "phu": 0,
+      "prealbumin": null,
+      "procalcitonin": null,
+      "proteintp": null,
+      "quaTrinhBenhLy": null,
+      "quanHuyen": null,
+      "quanHuyenId": null,
+      "quocGia": {
+        "active": true,
+        "id": 2,
+        "ma": "000",
+        "ten": "Việt Nam"
+      },
+      "quocGiaId": 2,
+      "sangLocSuyDdId": null,
+      "sga": null,
+      "soBua1Ngay": null,
+      "soDienThoai": "0975606263",
+      "soHieuGiuong": "C23 (H097)",
+      "soNha": null,
+      "soPhieu": "105386",
+      "stt": 1,
+      "sutCan": null,
+      "taiDanhGia": null,
+      "taiLieuTuVan": null,
+      "tangCan": null,
+      "tenCdChinh": "Chấn động não, không có vết thương nội sọ hở",
+      "tenCdKemTheo": "Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+      "tenCdKemTheoSauPt": null,
+      "tenCdPhanBiet": null,
+      "tenCdSauPt": null,
+      "tenCdVaoVien": "Chấn động não, không có vết thương nội sọ hở",
+      "tenCdVaoVienKemTheo": "Người đi xe đạp bị thương khi va chạm với ô tô, xe bán tải hoặc xe tải nhỏ, không xác định được vai trò của người bị thương trong tai nạn giao thông",
+      "tenCheDoAn": null,
+      "tenDvGiuong": "Giường Ngoại khoa loại 1 - Khoa Chấn thương chỉnh hình [Sau PT loại ĐB]",
+      "tenKhoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "tenKhoaThucHien": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "tenNb": "LƯU THỊ HẬU",
+      "tenNguoiThucHien": "Trần Thị An",
+      "tenNguoiThucHien2": null,
+      "tenNguonNb": null,
+      "tenNoiDangKy": "Trung tâm Y tế Yên Mỹ",
+      "tenNoiGioiThieu": null,
+      "tenPhanLoaiBmi": "Bình thường",
+      "tenPhong": "CS-HLA",
+      "tenPhongThucHien": null,
+      "tenQuocGia": "Việt Nam",
+      "tenTinhThanhPho": "Tỉnh Hưng Yên",
+      "tenXaPhuong": "Xã Nguyễn Văn Linh",
+      "teoCo": 0,
+      "teoCo2": null,
+      "thoiGianDu5Nam": "2027-04-14",
+      "thoiGianThucHien": "2026-11-21T16:45:13+07:00",
+      "thoiGianThucHien2": null,
+      "thoiGianVaoVien": "2026-11-21T10:20:15+07:00",
+      "thongTuyen": false,
+      "tiLeGiamCan": null,
+      "tienSuBanThan": "THA, chệch cột sống thắt lưng mổ 2005",
+      "tieuHoa": 0,
+      "tinhThanhPho": {
+        "id": 166,
+        "ma": "33",
+        "maTuongDuong": "33",
+        "quocGiaId": 2,
+        "ten": "Tỉnh Hưng Yên"
+      },
+      "tinhThanhPhoId": 166,
+      "tinhTrang": 0,
+      "tonTaiSga": false,
+      "tongDiem": 2,
+      "tongDiemA": null,
+      "tongDiemB": null,
+      "tongDiemBanDau": null,
+      "tongDiemC": null,
+      "traiTuyen": false,
+      "tuNgayMienCungChiTra": null,
+      "tuNgayTheBhyt": "2026-01-01",
+      "tuoi": 64,
+      "tuoi2": "64 tuổi",
+      "tuoi3": "769 tháng tuổi",
+      "tuoi4": "64 tuổi 1 tháng",
+      "tuoi5": "64 tuổi",
+      "tuoiThai": null,
+      "tuoiThaiNhapVien": null,
+      "tuoiThucTe": null,
+      "ure": null,
+      "vongCanhTay": null,
+      "vongCanhTay2": null,
+      "vongDau": null,
+      "vongDauTheoTuoi": null,
+      "vongEo": null,
+      "vongMong": null,
+      "wbc": null,
+      "xaPhuong": {
+        "id": 12189,
+        "ma": "12064",
+        "maTuongDuong": "12064",
+        "ten": "Xã Nguyễn Văn Linh",
+        "tinhThanhPhoId": 166
+      },
+      "xaPhuongId": 12189,
+      "zscore1": null,
+      "zscore2": null,
+      "zscore3": null,
+      "zscore4": null
+    }
+  ],
+  "message": null,
+  "numberOfElements": 1,
+  "pageNumber": 0,
+  "pageSize": 10,
+  "totalElements": 1,
+  "totalPages": 1,
+  "trace": "VD-HIS-APP-02-202:2329-6b0809fb96affcffebd25a948d6396c7-2026-11-26 17:29:15"
+}

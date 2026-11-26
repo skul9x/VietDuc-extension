@@ -1,0 +1,123 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/nb-duyet-bao-hiem/582732
+TIME: 17:28:15 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/nb-duyet-bao-hiem/582732' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6MTA2NTcsImNsaWVudF9pZCI6Imlzb2ZoIiwidXNlcl9uYW1lIjoiQk0wOTAiLCJmdWxsX25hbWUiOiJMw6ogVsSDbiBCw6xuaCIsImF1dGhvcml0aWVzIjpbIlJPTEVfQkFDX1NJX05PSV9UUlUiLCJBdXRoZW50aWNhdGVkIiwiVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9VbmF1dGhlbnRpY2F0ZWQiLCJST0xFX0F1dGhlbnRpY2F0ZWQiLCJST0xFX0Fub255bW91cyIsIlJPTEVfS0hBTV9CRU5IIiwiQW5vbnltb3VzIiwiUk9MRV9QVFRUIl0sImlnbm9yZUlwIjpmYWxzZSwianRpIjoiZThlMDBmZjItY2M1Ny00N2ZjLWFiMDItOWU3MWQyNGViMTFiIiwidmFuQmFuZ0lkIjoxLCJjb1NvS2NiSWQiOjEsInRob2lHaWFuWGFjVGh1YyI6MTc5NTU5ODQwNywiZHNWYWlUcm9JZCI6WzMyMSwyNjAsMjgzXSwiZGV2aWNlSWQiOiI2YWIyZGUzYy0wNjE4LWY4YmMtYTBkZi03OWM2MDE5Nzk4ZjEiLCJkc1RvYU5oYUlkIjpbMTAzLDEwNCwxMDUsMTA2LDEwNywxMDgsMTA5LDExMCwxMTEsMTEyLDExMywxMTQsMTE1LDExNiwxMTcsMTE4LDExOSwxMjBdLCJuaGFuVmllbklkIjoxMTE1MiwibWFEb25WaUtjYiI6IjAxOTAxIiwiY2h1Y1Z1SWQiOjcsImRzQ29Tb0tjYklkIjpbMV0sInlldUNhdURvaU1hdEtoYXUiOmZhbHNlLCJkc0tob2FQaHVUcmFjaElkIjpbMTgwLDE4OCwxOTEsMTk1LDE5MiwxOTMsMTk0LDE5NiwxOTcsMTk4LDE5OSwyMDAsMjAxLDIwMiwyMDMsMjA0LDIwNSwyMDYsMjA3LDIwOCwyMDksMjEwLDIxMywxNTIsMjE5LDE2NiwxNzAsMTcxLDE3MiwxNzMsMTc0LDE3NSwxNzYsMTc3LDE3OCwxNzksMTgxLDE4MiwxODMsMTg0LDE4NSwxODcsMjUyLDE4OSwxOTBdLCJkc1Bob25nUGh1VHJhY2hJZCI6WzI1NjEsMjI0NiwyNDM5LDI0NDAsMjcwNiwyMzkwLDIzOTEsMjUyNCwyNTI1LDIxNDIsMjUzMCwyNDY2LDI0NjcsMjIxMiwyMDg0LDI0NzEsMjAyOSwyMzUyLDI0MTYsMjM1MywyNTU3LDI0OTMsMjU1OCwyNDk0LDIxMTEsMjExNCwyMDY4LDMwMDIsMjA0NCwyMjA1LDIwMTYsMjA0OSwyMDE3LDIwNTAsMjAxOCwyMDE5LDIxMjksMjE5MywyMTMwLDIwOTksMjEzMSwyMDM1LDIxMDAsMjE2NSwyMDcyLDIwNzMsMjA1MSwyMTQ3LDIwNTIsMjAyMCwyMTQ4LDIwMjEsMjA1MywyMDIyLDIxNjMsMjEzMiwyMTAxLDIxMzMsMjEwMiwyMTM0LDIxMDMsMjEwNCwyMTA1LDIwNzQsMjEwNiwyMDc1LDIwNzZdLCJpYXQiOjE3OTU2ODg1OTAsImV4cCI6MTc5NTY5MDM5MH0.Rii7rejq1XUtfdtBdwc7AZLHUves7V4_IJOKjexCdLvMTKx0INyedaA-UfyzEN-iOuVl393PGvTJR9mNFmHXwo0eRjdHSLNiCoXmYGjA8pXTuKj_Q6aggS8l5hjRO2_Ri9z0RkqeecDtOfibABr7CDh97eFQ6Xmoid3UJv9yd03QhDFcq1hAfHTpEgyjCU4zcvsBU6OHy-y6AOJGmrHk4Dle7ozVcz93jczJ-sv53ljyEUQ0npf8-b0hMLAKT6jSv6nc5lrSBY0sDiLgGN45ACC2P3g50EG71vjwmAfikmNf27RNalbrZKF3tTFStujxUtVCFUhergMLHq-mq-3MHA' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:43b2f589-85de-58f9-72cc-bfc19ec67bc3' \
+  -H \
+  'uri: http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": {
+    "chiNamSinh": false,
+    "denNgayTheBhyt": "2026-12-31",
+    "diaChi": "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam",
+    "doiTuong": 2,
+    "doiTuongKcb": 3,
+    "gioiTinh": 2,
+    "giuongId": 1447,
+    "id": 582732,
+    "khoaNbId": 180,
+    "khoaNbVietTat": "PTCS",
+    "lyDoTuChoiDuyet": null,
+    "maBenhAn": "2682557",
+    "maHoSo": "2611210194",
+    "maKhoaNb": "B015",
+    "maNb": "VD2611015241",
+    "maNguoiDuyet": null,
+    "maPhong": "B015.LS27.HLA",
+    "maQuocGia": "000",
+    "maTheBhyt": "GD4333321542956",
+    "maTinhThanhPho": "33",
+    "maTuongDuongTinhThanhPho": "33",
+    "maTuongDuongXaPhuong": "12064",
+    "maXaPhuong": "12064",
+    "mucHuongTheBhyt": 80,
+    "ngaySinh": "1962-10-07T00:00:00+07:00",
+    "ngaySinh2": "07/10/1962",
+    "nguoiDuyetGanNhatId": null,
+    "nguoiDuyetId": null,
+    "nguoiTuChoiDuyetId": null,
+    "phongId": 2353,
+    "quanHuyen": null,
+    "quanHuyenId": null,
+    "quocGia": {
+      "active": true,
+      "id": 2,
+      "ma": "000",
+      "ten": "Việt Nam"
+    },
+    "quocGiaId": 2,
+    "soDienThoai": "0975606263",
+    "soHieuGiuong": "C23 (H097)",
+    "soNha": null,
+    "tenKhoaNb": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+    "tenNb": "LƯU THỊ HẬU",
+    "tenNguoiDuyet": null,
+    "tenNguoiDuyetGanNhat": null,
+    "tenNguoiTuChoiDuyet": null,
+    "tenPhong": "CS-HLA",
+    "tenQuocGia": "Việt Nam",
+    "tenTinhThanhPho": "Tỉnh Hưng Yên",
+    "tenXaPhuong": "Xã Nguyễn Văn Linh",
+    "thoiGianDuyet": null,
+    "thoiGianDuyetGanNhat": null,
+    "thoiGianRaVien": null,
+    "thoiGianTuChoiDuyet": null,
+    "thoiGianVaoVien": "2026-11-21T10:20:15+07:00",
+    "tienConLai": 21944358,
+    "tienTamUng": 53000000,
+    "tinhThanhPho": {
+      "id": 166,
+      "ma": "33",
+      "maTuongDuong": "33",
+      "quocGiaId": 2,
+      "ten": "Tỉnh Hưng Yên"
+    },
+    "tinhThanhPhoId": 166,
+    "trangThai": 30,
+    "trangThaiBenhAn": null,
+    "trangThaiDuyetBh": 10,
+    "tuNgayTheBhyt": "2026-01-01",
+    "tuoi": 64,
+    "tuoi2": "64 tuổi",
+    "tuoi3": "769 tháng tuổi",
+    "tuoi4": "64 tuổi 1 tháng",
+    "tuoi5": "64 tuổi",
+    "xaPhuong": {
+      "id": 12189,
+      "ma": "12064",
+      "maTuongDuong": "12064",
+      "ten": "Xã Nguyễn Văn Linh",
+      "tinhThanhPhoId": 166
+    },
+    "xaPhuongId": 12189
+  },
+  "message": null,
+  "trace": "VD-HIS-APP-03-203:2329-6b0809fa965b617c53d914aeb56daf52-2026-11-26 17:29:14"
+}

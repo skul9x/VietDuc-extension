@@ -1,0 +1,1329 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/dm-ma-benh/tong-hop?page=0&sort=active,desc&sort=ma,asc&sort=updatedOn,desc&size=100
+TIME: 17:36:52 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/dm-ma-benh/tong-hop?page=0&sort=active,desc&sort=ma,asc&sort=updatedOn,desc&size=100' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6MTA2NTcsImNsaWVudF9pZCI6Imlzb2ZoIiwidXNlcl9uYW1lIjoiQk0wOTAiLCJmdWxsX25hbWUiOiJMw6ogVsSDbiBCw6xuaCIsImF1dGhvcml0aWVzIjpbIlJPTEVfQkFDX1NJX05PSV9UUlUiLCJBdXRoZW50aWNhdGVkIiwiVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9VbmF1dGhlbnRpY2F0ZWQiLCJST0xFX0F1dGhlbnRpY2F0ZWQiLCJST0xFX0Fub255bW91cyIsIlJPTEVfS0hBTV9CRU5IIiwiQW5vbnltb3VzIiwiUk9MRV9QVFRUIl0sImlnbm9yZUlwIjpmYWxzZSwianRpIjoiZThlMDBmZjItY2M1Ny00N2ZjLWFiMDItOWU3MWQyNGViMTFiIiwidmFuQmFuZ0lkIjoxLCJjb1NvS2NiSWQiOjEsInRob2lHaWFuWGFjVGh1YyI6MTc5NTU5ODQwNywiZHNWYWlUcm9JZCI6WzMyMSwyNjAsMjgzXSwiZGV2aWNlSWQiOiI2YWIyZGUzYy0wNjE4LWY4YmMtYTBkZi03OWM2MDE5Nzk4ZjEiLCJkc1RvYU5oYUlkIjpbMTAzLDEwNCwxMDUsMTA2LDEwNywxMDgsMTA5LDExMCwxMTEsMTEyLDExMywxMTQsMTE1LDExNiwxMTcsMTE4LDExOSwxMjBdLCJuaGFuVmllbklkIjoxMTE1MiwibWFEb25WaUtjYiI6IjAxOTAxIiwiY2h1Y1Z1SWQiOjcsImRzQ29Tb0tjYklkIjpbMV0sInlldUNhdURvaU1hdEtoYXUiOmZhbHNlLCJkc0tob2FQaHVUcmFjaElkIjpbMTgwLDE4OCwxOTEsMTk1LDE5MiwxOTMsMTk0LDE5NiwxOTcsMTk4LDE5OSwyMDAsMjAxLDIwMiwyMDMsMjA0LDIwNSwyMDYsMjA3LDIwOCwyMDksMjEwLDIxMywxNTIsMjE5LDE2NiwxNzAsMTcxLDE3MiwxNzMsMTc0LDE3NSwxNzYsMTc3LDE3OCwxNzksMTgxLDE4MiwxODMsMTg0LDE4NSwxODcsMjUyLDE4OSwxOTBdLCJkc1Bob25nUGh1VHJhY2hJZCI6WzI1NjEsMjI0NiwyNDM5LDI0NDAsMjcwNiwyMzkwLDIzOTEsMjUyNCwyNTI1LDIxNDIsMjUzMCwyNDY2LDI0NjcsMjIxMiwyMDg0LDI0NzEsMjAyOSwyMzUyLDI0MTYsMjM1MywyNTU3LDI0OTMsMjU1OCwyNDk0LDIxMTEsMjExNCwyMDY4LDMwMDIsMjA0NCwyMjA1LDIwMTYsMjA0OSwyMDE3LDIwNTAsMjAxOCwyMDE5LDIxMjksMjE5MywyMTMwLDIwOTksMjEzMSwyMDM1LDIxMDAsMjE2NSwyMDcyLDIwNzMsMjA1MSwyMTQ3LDIwNTIsMjAyMCwyMTQ4LDIwMjEsMjA1MywyMDIyLDIxNjMsMjEzMiwyMTAxLDIxMzMsMjEwMiwyMTM0LDIxMDMsMjEwNCwyMTA1LDIwNzQsMjEwNiwyMDc1LDIwNzZdLCJpYXQiOjE3OTU2ODg1OTAsImV4cCI6MTc5NTY5MDM5MH0.Rii7rejq1XUtfdtBdwc7AZLHUves7V4_IJOKjexCdLvMTKx0INyedaA-UfyzEN-iOuVl393PGvTJR9mNFmHXwo0eRjdHSLNiCoXmYGjA8pXTuKj_Q6aggS8l5hjRO2_Ri9z0RkqeecDtOfibABr7CDh97eFQ6Xmoid3UJv9yd03QhDFcq1hAfHTpEgyjCU4zcvsBU6OHy-y6AOJGmrHk4Dle7ozVcz93jczJ-sv53ljyEUQ0npf8-b0hMLAKT6jSv6nc5lrSBY0sDiLgGN45ACC2P3g50EG71vjwmAfikmNf27RNalbrZKF3tTFStujxUtVCFUhergMLHq-mq-3MHA' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:43b2f589-85de-58f9-72cc-bfc19ec67bc3' \
+  -H \
+  'uri: http://10.212.1.100:2320/editor/bao-cao/EMR_BA001.1/582732?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P478&nbDotDieuTriId=582732&baoCaoId=1002&khongIn=false'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": [
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 1,
+      "ma": "A00",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh tả",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 2,
+      "ma": "A00.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh tả do vi khuẩn Vibrio cholerae 01, típ sinh học cholerae",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 3,
+      "ma": "A00.1",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh tả do Vibrio cholerae 01, típ sinh học eltor",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 4,
+      "ma": "A00.9",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh tả, không xác định",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 5,
+      "ma": "A01",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh thương hàn và/hoặc bệnh phó thương hàn",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 6,
+      "ma": "A01.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh thương hàn",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 7,
+      "ma": "A01.1",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh phó thương hàn A",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 8,
+      "ma": "A01.2",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh phó thương hàn B",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 9,
+      "ma": "A01.3",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh phó thương hàn C",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 10,
+      "ma": "A01.4",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh phó thương hàn, không xác định",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 11,
+      "ma": "A02",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm Salmonella khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 12,
+      "ma": "A02.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm ruột do Salmonella",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 13,
+      "ma": "A02.1",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm trùng hệ thống do Salmonella",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 12252,
+      "ma": "A02.2",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm Salmonella khu trú",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 15,
+      "ma": "A02.8",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm trùng Salmonella xác định khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 16,
+      "ma": "A02.9",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm trùng Salmonella, không xác định",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 17,
+      "ma": "A03",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lỵ trực khuẩn",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 18,
+      "ma": "A03.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lỵ trực khuẩn do Shigella dysenteriae",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 19,
+      "ma": "A03.1",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lỵ trực khuẩn do Shigella flexneri",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 20,
+      "ma": "A03.2",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lỵ trực khuẩn do Shigella boydii",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 21,
+      "ma": "A03.3",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lỵ trực khuẩn do Shigella sonnei",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 22,
+      "ma": "A03.8",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lỵ trực khuẩn do Shigella khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 23,
+      "ma": "A03.9",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lỵ trực khuẩn, không xác định",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 24,
+      "ma": "A04",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm trùng đường ruột do vi khuẩn khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 25,
+      "ma": "A04.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm khuẩn Escherichia coli gây bệnh đường ruột",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 26,
+      "ma": "A04.1",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm khuẩn Escherichia coli gây độc tố ruột (ETEC)",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 27,
+      "ma": "A04.2",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm khuẩn Escherichia coli xâm nhập (EIEC)",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 28,
+      "ma": "A04.3",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm khuẩn Escherichia coli gây xuất huyết đường ruột (EHEC)",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 29,
+      "ma": "A04.4",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm khuẩn Escherichia coli đường ruột khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 30,
+      "ma": "A04.5",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm ruột do vi khuẩn Campylobacter",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 31,
+      "ma": "A04.6",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm ruột do vi khuẩn Yersinia enterocolitica",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 32,
+      "ma": "A04.7",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm ruột do vi khuẩn Clostridium difficile",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 33,
+      "ma": "A04.8",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm trùng đường ruột do vi khuẩn xác định khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 34,
+      "ma": "A04.9",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm trùng đường ruột do vi khuẩn, không xác định",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 35,
+      "ma": "A05",
+      "maChuongBenh": "A00-B99",
+      "ten": "Ngộ độc thực phẩm do vi khuẩn khác, không phân loại mục khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 36,
+      "ma": "A05.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Ngộ độc thực phẩm do độc tố tụ cầu",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 37,
+      "ma": "A05.1",
+      "maChuongBenh": "A00-B99",
+      "ten": "Ngộ độc botulinum",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 38,
+      "ma": "A05.2",
+      "maChuongBenh": "A00-B99",
+      "ten": "Ngộ độc thực phẩm do Clostridium perfringens [Clostridium welchii]",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 39,
+      "ma": "A05.3",
+      "maChuongBenh": "A00-B99",
+      "ten": "Ngộ độc thực phẩm do Vibrio Parahaemolyticus",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 40,
+      "ma": "A05.4",
+      "maChuongBenh": "A00-B99",
+      "ten": "Ngộ độc thực phẩm do Bacillus cereus",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 41,
+      "ma": "A05.8",
+      "maChuongBenh": "A00-B99",
+      "ten": "Ngộ độc thực phẩm do vi khuẩn xác định khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 42,
+      "ma": "A05.9",
+      "maChuongBenh": "A00-B99",
+      "ten": "Ngộ độc thực phẩm do vi khuẩn, không xác định",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 43,
+      "ma": "A06",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lỵ a-míp",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 44,
+      "ma": "A06.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lỵ a-míp cấp tính",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 45,
+      "ma": "A06.1",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lỵ a-míp đường ruột mạn tính",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 46,
+      "ma": "A06.2",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm đại tràng do a-míp không gây hội chứng lỵ",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 47,
+      "ma": "A06.3",
+      "maChuongBenh": "A00-B99",
+      "ten": "U a-míp đường ruột",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 12253,
+      "ma": "A06.4†",
+      "maChuongBenh": "A00-B99",
+      "ten": "Áp xe gan do a-míp (K77.0*)",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 49,
+      "ma": "A06.5†",
+      "maChuongBenh": "A00-B99",
+      "ten": "Áp xe phổi do a-míp",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 50,
+      "ma": "A06.6†",
+      "maChuongBenh": "A00-B99",
+      "ten": "Áp xe não do a-míp (G07*)",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 51,
+      "ma": "A06.7",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm a-míp ở da",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 12254,
+      "ma": "A06.8",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm a-míp ở vị trí khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 53,
+      "ma": "A06.9",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh do a-míp, không xác định",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 54,
+      "ma": "A07",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh đường ruột do đơn bào khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 55,
+      "ma": "A07.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh đường ruột do nhiễm balantidium",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 56,
+      "ma": "A07.1",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh đường ruột do nhiễm giardia [lamblia]",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 57,
+      "ma": "A07.2",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh đường ruột do nhiễm cryptosporidium",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 58,
+      "ma": "A07.3",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh đường ruột do nhiễm lsospora",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 59,
+      "ma": "A07.8",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh đường ruột do đơn bào xác định khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 60,
+      "ma": "A07.9",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh đường ruột do đơn bào, không xác định",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 61,
+      "ma": "A08",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm trùng đường ruột do virus và/hoặc tác nhân xác định khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 62,
+      "ma": "A08.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm ruột do virus rota",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 63,
+      "ma": "A08.1",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lý dạ dày - ruột cấp tính do norovirus",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 64,
+      "ma": "A08.2",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm ruột do virus adeno",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 65,
+      "ma": "A08.3",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm ruột do virus khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 66,
+      "ma": "A08.4",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm trùng đường ruột do virus, không xác định",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 67,
+      "ma": "A08.5",
+      "maChuongBenh": "A00-B99",
+      "ten": "Nhiễm trùng đường ruột xác định khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 68,
+      "ma": "A09",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm dạ dày - ruột và/hoặc đại tràng do nhiễm trùng và/hoặc không xác định căn nguyên",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 69,
+      "ma": "A09.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm dạ dày - ruột và/hoặc đại tràng do nhiễm trùng khác và/hoặc không xác định",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 70,
+      "ma": "A09.9",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm dạ dày - ruột và/hoặc đại tràng không xác định căn nguyên",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 71,
+      "ma": "A15",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hô hấp, được khẳng định bằng vi khuẩn học và/hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 72,
+      "ma": "A15.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao phổi, được khẳng định bằng soi đờm có nuôi cấy hoặc không nuôi cấy đờm",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 73,
+      "ma": "A15.1",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao phổi, chỉ được khẳng định bằng nuôi cấy",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 74,
+      "ma": "A15.2",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao phổi, được khẳng được bằng mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 75,
+      "ma": "A15.3",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao phổi, được khẳng định bằng phương pháp không xác định",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 76,
+      "ma": "A15.4",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hạch lympho trong khoang ngực, được khẳng định bằng vi khuẩn học và/hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 77,
+      "ma": "A15.5",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao thanh quản, khí quản và/hoặc phế quản, được khẳng định bằng vi khuẩn học và/hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 78,
+      "ma": "A15.6",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao màng phổi, được khẳng định bằng vi khuẩn học và/hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 79,
+      "ma": "A15.7",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hô hấp sơ nhiễm, được khẳng định bằng vi khuẩn học và/hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 80,
+      "ma": "A15.8",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hô hấp khác, được khẳng định bằng vi khuẩn học và/hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 81,
+      "ma": "A15.9",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hô hấp không xác định, được khẳng định bằng vi khuẩn học và/hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 82,
+      "ma": "A16",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hô hấp, không được khẳng định bằng vi khuẩn học hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 83,
+      "ma": "A16.0",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao phổi, âm tính bằng vi khuẩn học và/hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 84,
+      "ma": "A16.1",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao phổi, không xét nghiệm vi khuẩn học và/hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 85,
+      "ma": "A16.2",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao phổi, không đề cập đến việc khẳng định bằng vi khuẩn hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 86,
+      "ma": "A16.3",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hạch lympho trong khoang ngực, không đề cập đến việc khẳng định bằng vi khuẩn học hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 87,
+      "ma": "A16.4",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao thanh quản, khí quản và/hoặc phế quản, không đề cập đến việc khẳng định bằng vi khuẩn học hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 88,
+      "ma": "A16.5",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao màng phổi, không đề cập đến việc khẳng định bằng vi khuẩn học hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 89,
+      "ma": "A16.7",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hô hấp sơ nhiễm không đề cập đến việc khẳng định bằng vi khuẩn học hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 90,
+      "ma": "A16.8",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hô hấp khác, không đề cập đến việc khẳng định bằng vi khuẩn học hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 91,
+      "ma": "A16.9",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hô hấp không xác định, không đề cập đến việc đã được khẳng định bằng vi khuẩn học hoặc mô học",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 12068,
+      "ma": "A17†",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hệ thần kinh",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 93,
+      "ma": "A17.0†",
+      "maChuongBenh": "A00-B99",
+      "ten": "Viêm màng não do bệnh lao (G01*)",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 94,
+      "ma": "A17.1†",
+      "maChuongBenh": "A00-B99",
+      "ten": "U lao màng não (G07*)",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 95,
+      "ma": "A17.8†",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao khác của hệ thần kinh",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 96,
+      "ma": "A17.9†",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hệ thần kinh, không xác định (G99.8*)",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "dsNguyenTacApDungIcd": [
+        {
+          "nguyenTac": 3,
+          "mucDo": 2
+        }
+      ],
+      "guiVitimes": false,
+      "id": 97,
+      "ma": "A18",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao ở cơ quan khác",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 98,
+      "ma": "A18.0†",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao xương và/hoặc khớp",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 12255,
+      "ma": "A18.1†",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao ở hệ tiết niệu sinh dục",
+      "tienSuDiUng": false
+    },
+    {
+      "active": true,
+      "benhAnDaiHan": false,
+      "chieuCao": false,
+      "doiTuongKhongBhyt": false,
+      "guiVitimes": false,
+      "id": 100,
+      "ma": "A18.2",
+      "maChuongBenh": "A00-B99",
+      "ten": "Bệnh lao hạch bạch huyết ngoại biên",
+      "tienSuDiUng": false
+    }
+  ],
+  "message": null,
+  "numberOfElements": 100,
+  "pageNumber": 0,
+  "pageSize": 100,
+  "totalElements": 16144,
+  "totalPages": 162,
+  "trace": "VD-HIS-APP-01-201:2329-6b080c00caded1f207af4ed512113331-2026-11-26 17:37:52"
+}

@@ -1,0 +1,83 @@
+══════════════════════════════════════
+cURL & Response Saver - Session Export
+══════════════════════════════════════
+
+Exported: 17:36:59 26/11/2026
+Total Requests in Session: 74
+Selected for Export: 73
+Duration: 0m 19s
+
+Files in this archive:
+1. 20261126_173640_GET_api_his_v1_nb-luu-tru-ba_582732.txt
+2. 20261126_173642_GET_manifest.json.txt
+3. 20261126_173642_GET_module_env_locales_vietduc_vi_translation.json.txt
+4. 20261126_173643_GET_locales_vi_translation.json.txt
+5. 20261126_173643_POST_api_his_v1_thong-tin-may-tinh_thiet-lap.txt
+6. 20261126_173643_GET_api_his_v1_nv-thiet-lap-ui.txt
+7. 20261126_173643_GET_api_his_v1_utils_health.txt
+8. 20261126_173643_GET_api_his_v1_utils_health.txt
+9. 20261126_173643_GET_api_his_v1_dm-benh-vien_tong-hop.txt
+10. 20261126_173643_GET_api_his_v1_dm-thiet-lap_thiet-lap-giao-dien.txt
+11. 20261126_173643_GET_api_his_v1_nv-thiet-lap.txt
+12. 20261126_173643_GET_api_his_v1_nv-thiet-lap.txt
+13. 20261126_173643_GET_api_his_v1_dm-dashboard-bi.txt
+14. 20261126_173643_GET_api_his_v1_nv-thong-bao_tong-hop.txt
+15. 20261126_173643_GET_api_his_v1_nv-thong-bao_thong-ke.txt
+16. 20261126_173643_GET_api_his_v1_dm-benh-vien_tong-hop.txt
+17. 20261126_173643_GET_api_his_v1_dm-bao-cao_mau-bao-cao.txt
+18. 20261126_173643_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_582732.txt
+19. 20261126_173643_GET_api_his_v1_dm-bao-cao-chan-ky_1002.txt
+20. 20261126_173643_GET_api_external-report-access_list.txt
+21. 20261126_173643_GET_api_his_v1_dm-bao-cao_tong-hop.txt
+22. 20261126_173643_GET_api_his_v1_files_benh-vien_2025-12-18_logo_e238092.txt
+23. 20261126_173643_GET_api_his_v1_dm-thiet-lap_gia-tri.txt
+24. 20261126_173643_GET_api_his_v1_dm-bao-cao_tong-hop_1002.txt
+25. 20261126_173643_GET_api_his_v1_files_benh-vien_2025-12-18_logo_e238092.txt
+26. 20261126_173643_GET_api_his_v1_nb-benh-an-to-bia_582732.txt
+27. 20261126_173644_GET_api_his_v1_nb-benh-an-to-bia.txt
+28. 20261126_173644_GET_api_his_v1_bm-du-lieu-mau.txt
+29. 20261126_173645_GET_api_his_v1_dm-bao-cao_tong-hop_1002.txt
+30. 20261126_173645_GET_api_his_v1_nb-luu-tru-ba_582732.txt
+31. 20261126_173645_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+32. 20261126_173645_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+33. 20261126_173645_GET_api_his_v1_dm-ma-benh_tong-hop.txt
+34. 20261126_173645_GET_api_his_v1_dm-ma-benh_tong-hop.txt
+35. 20261126_173646_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+36. 20261126_173646_GET_api_his_v1_nb-luu-tru-ba_582732.txt
+37. 20261126_173648_PUT_api_his_v1_nb-benh-an-to-bia_582732.txt
+38. 20261126_173649_POST_api_his_v1_nv-lich-su-ky_trinh-ky.txt
+39. 20261126_173649_GET_manifest.json.txt
+40. 20261126_173649_GET_module_env_locales_vietduc_vi_translation.json.txt
+41. 20261126_173649_GET_locales_vi_translation.json.txt
+42. 20261126_173650_GET_api_his_v1_nv-thiet-lap-ui.txt
+43. 20261126_173650_GET_api_his_v1_utils_health.txt
+44. 20261126_173650_POST_api_his_v1_thong-tin-may-tinh_thiet-lap.txt
+45. 20261126_173650_GET_api_his_v1_utils_health.txt
+46. 20261126_173650_GET_api_his_v1_dm-thiet-lap_thiet-lap-giao-dien.txt
+47. 20261126_173650_GET_api_his_v1_dm-benh-vien_tong-hop.txt
+48. 20261126_173650_GET_api_his_v1_nv-thiet-lap.txt
+49. 20261126_173650_GET_api_his_v1_dm-benh-vien_tong-hop.txt
+50. 20261126_173650_GET_api_his_v1_dm-bao-cao_mau-bao-cao.txt
+51. 20261126_173650_GET_api_his_v1_nv-thong-bao_tong-hop.txt
+52. 20261126_173650_GET_api_his_v1_dm-dashboard-bi.txt
+53. 20261126_173650_GET_api_external-report-access_list.txt
+54. 20261126_173650_GET_api_his_v1_nv-thong-bao_thong-ke.txt
+55. 20261126_173650_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_582732.txt
+56. 20261126_173650_GET_api_his_v1_dm-bao-cao_tong-hop.txt
+57. 20261126_173650_GET_api_his_v1_dm-bao-cao-chan-ky_1002.txt
+58. 20261126_173650_GET_api_his_v1_dm-thiet-lap_gia-tri.txt
+59. 20261126_173650_GET_api_his_v1_dm-bao-cao_tong-hop_1002.txt
+60. 20261126_173650_GET_api_his_v1_files_benh-vien_2025-12-18_logo_e238092.txt
+61. 20261126_173650_GET_api_his_v1_nb-benh-an-to-bia_582732.txt
+62. 20261126_173650_GET_api_his_v1_files_benh-vien_2025-12-18_logo_e238092.txt
+63. 20261126_173650_GET_api_his_v1_nv-lich-su-ky_3232886.txt
+64. 20261126_173651_GET_api_his_v1_nb-benh-an-to-bia.txt
+65. 20261126_173651_GET_api_his_v1_bm-du-lieu-mau.txt
+66. 20261126_173652_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+67. 20261126_173652_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+68. 20261126_173652_GET_api_his_v1_dm-bao-cao_tong-hop_1002.txt
+69. 20261126_173652_GET_api_his_v1_nb-luu-tru-ba_582732.txt
+70. 20261126_173652_GET_api_his_v1_dm-ma-benh_tong-hop.txt
+71. 20261126_173653_GET_api_his_v1_dm-ma-benh_tong-hop.txt
+72. 20261126_173653_GET_api_his_v1_nb-luu-tru-ba_582732.txt
+73. 20261126_173655_GET_api_his_v1_nb-luu-tru-ba_582732.txt

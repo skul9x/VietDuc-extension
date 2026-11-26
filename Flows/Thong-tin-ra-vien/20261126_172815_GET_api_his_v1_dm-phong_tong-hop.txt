@@ -1,0 +1,495 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/dm-phong/tong-hop?page=0&size=500&active=true&khoaId=180&dsCoSoKcbId=1
+TIME: 17:28:15 26/11/2026
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/dm-phong/tong-hop?page=0&size=500&active=true&khoaId=180&dsCoSoKcbId=1' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6MTA2NTcsImNsaWVudF9pZCI6Imlzb2ZoIiwidXNlcl9uYW1lIjoiQk0wOTAiLCJmdWxsX25hbWUiOiJMw6ogVsSDbiBCw6xuaCIsImF1dGhvcml0aWVzIjpbIlJPTEVfQkFDX1NJX05PSV9UUlUiLCJBdXRoZW50aWNhdGVkIiwiVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9VbmF1dGhlbnRpY2F0ZWQiLCJST0xFX0F1dGhlbnRpY2F0ZWQiLCJST0xFX0Fub255bW91cyIsIlJPTEVfS0hBTV9CRU5IIiwiQW5vbnltb3VzIiwiUk9MRV9QVFRUIl0sImlnbm9yZUlwIjpmYWxzZSwianRpIjoiZThlMDBmZjItY2M1Ny00N2ZjLWFiMDItOWU3MWQyNGViMTFiIiwidmFuQmFuZ0lkIjoxLCJjb1NvS2NiSWQiOjEsInRob2lHaWFuWGFjVGh1YyI6MTc5NTU5ODQwNywiZHNWYWlUcm9JZCI6WzMyMSwyNjAsMjgzXSwiZGV2aWNlSWQiOiI2YWIyZGUzYy0wNjE4LWY4YmMtYTBkZi03OWM2MDE5Nzk4ZjEiLCJkc1RvYU5oYUlkIjpbMTAzLDEwNCwxMDUsMTA2LDEwNywxMDgsMTA5LDExMCwxMTEsMTEyLDExMywxMTQsMTE1LDExNiwxMTcsMTE4LDExOSwxMjBdLCJuaGFuVmllbklkIjoxMTE1MiwibWFEb25WaUtjYiI6IjAxOTAxIiwiY2h1Y1Z1SWQiOjcsImRzQ29Tb0tjYklkIjpbMV0sInlldUNhdURvaU1hdEtoYXUiOmZhbHNlLCJkc0tob2FQaHVUcmFjaElkIjpbMTgwLDE4OCwxOTEsMTk1LDE5MiwxOTMsMTk0LDE5NiwxOTcsMTk4LDE5OSwyMDAsMjAxLDIwMiwyMDMsMjA0LDIwNSwyMDYsMjA3LDIwOCwyMDksMjEwLDIxMywxNTIsMjE5LDE2NiwxNzAsMTcxLDE3MiwxNzMsMTc0LDE3NSwxNzYsMTc3LDE3OCwxNzksMTgxLDE4MiwxODMsMTg0LDE4NSwxODcsMjUyLDE4OSwxOTBdLCJkc1Bob25nUGh1VHJhY2hJZCI6WzI1NjEsMjI0NiwyNDM5LDI0NDAsMjcwNiwyMzkwLDIzOTEsMjUyNCwyNTI1LDIxNDIsMjUzMCwyNDY2LDI0NjcsMjIxMiwyMDg0LDI0NzEsMjAyOSwyMzUyLDI0MTYsMjM1MywyNTU3LDI0OTMsMjU1OCwyNDk0LDIxMTEsMjExNCwyMDY4LDMwMDIsMjA0NCwyMjA1LDIwMTYsMjA0OSwyMDE3LDIwNTAsMjAxOCwyMDE5LDIxMjksMjE5MywyMTMwLDIwOTksMjEzMSwyMDM1LDIxMDAsMjE2NSwyMDcyLDIwNzMsMjA1MSwyMTQ3LDIwNTIsMjAyMCwyMTQ4LDIwMjEsMjA1MywyMDIyLDIxNjMsMjEzMiwyMTAxLDIxMzMsMjEwMiwyMTM0LDIxMDMsMjEwNCwyMTA1LDIwNzQsMjEwNiwyMDc1LDIwNzZdLCJpYXQiOjE3OTU2ODg1OTAsImV4cCI6MTc5NTY5MDM5MH0.Rii7rejq1XUtfdtBdwc7AZLHUves7V4_IJOKjexCdLvMTKx0INyedaA-UfyzEN-iOuVl393PGvTJR9mNFmHXwo0eRjdHSLNiCoXmYGjA8pXTuKj_Q6aggS8l5hjRO2_Ri9z0RkqeecDtOfibABr7CDh97eFQ6Xmoid3UJv9yd03QhDFcq1hAfHTpEgyjCU4zcvsBU6OHy-y6AOJGmrHk4Dle7ozVcz93jczJ-sv53ljyEUQ0npf8-b0hMLAKT6jSv6nc5lrSBY0sDiLgGN45ACC2P3g50EG71vjwmAfikmNf27RNalbrZKF3tTFStujxUtVCFUhergMLHq-mq-3MHA' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:43b2f589-85de-58f9-72cc-bfc19ec67bc3' \
+  -H \
+  'uri: http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": [
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng  - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2471,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.CANG",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-CANG",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng hành lang A - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2353,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.HLA",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-HLA",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng hành lang B - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2530,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.HLB",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-HLB",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 603 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2466,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.603",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.603",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 605 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2524,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.605",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.605",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 607 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2557,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.607",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.607",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 609 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2352,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.609",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.609",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 611 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2558,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.611",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.611",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 613 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2390,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.613",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.613",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 615 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2439,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.615",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.615",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 617 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2525,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.617",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.617",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 619 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2212,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.619",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.619",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 621 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2493,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.621",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.621",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 623 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2391,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.623",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.623",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 625 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2467,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.625",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.625",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 626 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2561,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.626",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.626",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 627 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2440,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.627",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.627",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 629 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2246,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.629",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.629",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 631 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2494,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.631",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.631",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Phòng 633 - Khoa Phẫu thuật Cột sống",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2416,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.P.633",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "CS-P.633",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "PK SỐ 6 (TẦNG 1 NHÀ B9)",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2111,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.1",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PHÒNG KHÁM CỘT SỐNG",
+      "toaNha": "Tòa nhà B9",
+      "toaNhaId": 111
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "PK SỐ 4 (TẦNG 1 NHÀ B9)",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2029,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.2",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PHÒNG LẤY MẪU XN - CỘT SỐNG",
+      "toaNha": "Tòa nhà B9",
+      "toaNhaId": 111
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "PK SỐ 1 (TẦNG 1 NHÀ B9)",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2142,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.4",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK YÊU CẦU NGOẠI CỘT SỐNG 1",
+      "toaNha": "Tòa nhà B9",
+      "toaNhaId": 111
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "PK số 3- (TẦNG 1 NHÀ B9)",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2084,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.LS27.3",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "PK YÊU CẦU NGOẠI CỘT SỐNG 2",
+      "toaNha": "Tòa nhà B9",
+      "toaNhaId": 111
+    },
+    {
+      "chiaTheoBuoi": false,
+      "diaDiem": "Tầng 6 nhà D",
+      "dsTinhChatKhoa": [
+        70,
+        60,
+        80
+      ],
+      "id": 2706,
+      "khoa": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "khoaId": 180,
+      "ma": "B015.TTPT",
+      "phanLoaiNbCapCuu": false,
+      "phongQuanLy": {},
+      "ten": "Trung tâm phẫu thuật Cột sống",
+      "toaNha": "Tòa nhà D",
+      "toaNhaId": 113
+    }
+  ],
+  "message": null,
+  "numberOfElements": 25,
+  "pageNumber": 0,
+  "pageSize": 500,
+  "totalElements": 25,
+  "totalPages": 1,
+  "trace": "VD-HIS-APP-02-202:2329-6b0809fbad35fb79e6a44a4e57cbd73e-2026-11-26 17:29:15"
+}

@@ -10,29 +10,145 @@
     <main class="popup-root">
       <header class="popup-header">
         <h1 class="popup-title">HIS Phẫu thuật &amp; Chẩn đoán</h1>
+        <button
+          id="settings-toggle-btn"
+          type="button"
+          class="header-settings-btn"
+          aria-pressed="false"
+          aria-label="Cài đặt"
+          title="Cài đặt"
+        >
+          ⚙️ Cài đặt
+        </button>
       </header>
 
-      <section class="status-section">
-        <div class="status-row">
-          <span class="status-label">Phiên HIS:</span>
-          <span id="auth-status" class="badge badge-muted">Đang kiểm tra...</span>
-        </div>
-        <div class="status-row">
-          <span class="status-label">Mã đợt điều trị:</span>
-          <span id="patient-id" class="patient-id">--</span>
-        </div>
-      </section>
+      <div id="main-view" class="view-panel">
+        <section class="status-section">
+          <div class="status-row">
+            <span class="status-label">Phiên HIS:</span>
+            <span id="auth-status" class="badge badge-muted">Đang kiểm tra...</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Mã đợt điều trị:</span>
+            <span id="patient-id" class="patient-id">--</span>
+          </div>
+        </section>
 
-      <section class="actions-section">
-        <button id="fetch-btn" type="button" class="btn btn-primary" disabled>
-          Lấy thông tin PT
-        </button>
-        <button id="open-his-btn" type="button" class="btn btn-secondary">
-          Mở trang HIS
-        </button>
-      </section>
+        <section class="actions-section">
+          <button id="fetch-btn" type="button" class="btn btn-primary" disabled>
+            Lấy thông tin PT
+          </button>
+          <button id="open-his-btn" type="button" class="btn btn-secondary">
+            Mở trang HIS
+          </button>
+        </section>
 
-      <section id="result-section" class="result-section" hidden></section>
+        <section id="discharge-section" class="discharge-section">
+          <div class="discharge-row">
+            <span class="status-label">Mẫu diễn biến:</span>
+            <div class="template-toggle" role="group" aria-label="Chọn mẫu diễn biến lâm sàng">
+              <button
+                id="case-lung-btn"
+                type="button"
+                class="toggle-btn toggle-btn-active"
+                aria-pressed="true"
+              >
+                Lưng
+              </button>
+              <button
+                id="case-co-btn"
+                type="button"
+                class="toggle-btn"
+                aria-pressed="false"
+              >
+                Cổ
+              </button>
+            </div>
+          </div>
+          <button id="autofill-btn" type="button" class="btn btn-success" disabled>
+            Điền thông tin ra viện
+          </button>
+          <div id="autofill-status" class="status-slot" hidden></div>
+        </section>
+
+        <section id="result-section" class="result-section" hidden></section>
+      </div>
+
+      <section id="settings-section" class="settings-section" hidden>
+        <div class="settings-header">
+          <h2 class="settings-title">Cài đặt Tự động điền</h2>
+          <button id="settings-back-btn" type="button" class="btn-link">← Quay lại</button>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">Mẫu diễn biến mặc định</span>
+          <div class="template-toggle template-toggle-full" role="group" aria-label="Mẫu diễn biến mặc định">
+            <button
+              id="setting-case-lung"
+              type="button"
+              class="toggle-btn toggle-btn-active"
+              aria-pressed="true"
+            >
+              Đỡ đau lưng
+            </button>
+            <button
+              id="setting-case-co"
+              type="button"
+              class="toggle-btn"
+              aria-pressed="false"
+            >
+              Đỡ đau cổ
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-label-row">
+            <span class="setting-label">Trưởng khoa &amp; Thủ trưởng đơn vị</span>
+            <button id="reload-staff-btn" type="button" class="btn-link">Tải lại DS</button>
+          </div>
+          <div id="setting-doctor-current" class="doctor-current">VD01207 - Vũ Văn Cường</div>
+
+          <input
+            id="doctor-search-input"
+            type="search"
+            class="text-input"
+            placeholder="Tìm theo mã (VD01207) hoặc tên..."
+            aria-label="Tìm bác sĩ"
+          />
+
+          <select id="doctor-select" class="select-input" aria-label="Chọn bác sĩ từ HIS">
+            <option value="VD01207">VD01207 - Vũ Văn Cường</option>
+          </select>
+
+          <div id="staff-status" class="helper-text"></div>
+
+          <div class="manual-doctor-box">
+            <span class="helper-label">Hoặc nhập thủ công (khi chưa có token HIS):</span>
+            <div class="manual-row">
+              <input
+                id="doctor-code-input"
+                type="text"
+                class="text-input"
+                placeholder="Mã NV (vd: VD01207)"
+                aria-label="Mã nhân viên bác sĩ"
+              />
+              <input
+                id="doctor-name-input"
+                type="text"
+                class="text-input"
+                placeholder="Họ tên bác sĩ"
+                aria-label="Tên bác sĩ"
+              />
+            </div>
+            <button id="save-doctor-manual-btn" type="button" class="btn btn-secondary">
+              Lưu bác sĩ
+            </button>
+          </div>
+        </div>
+
+        <div id="settings-save-status" class="status-box status-success" hidden></div>
+      </section>
     </main>
     <script type="module" src="popup.js"></script>
   </body>
