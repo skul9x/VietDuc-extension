@@ -1,18 +1,24 @@
 {
-  "updated_at": "2026-11-27T01:25:00+07:00",
+  "updated_at": "2026-11-27T05:36:40+07:00",
   "working_on": {
-    "feature": "Referral Flow, Patient Address Display & Transfer Slip Signing (v4.0)",
-    "task": "Completed Phase 04 (Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit); 4/4 tests passing in referral-phase-04-e2e-verification.test.mjs",
-    "status": "phase_04_completed",
+    "feature": "Bottom-Left Vertical Speed Dial Floating Widget (v4.1)",
+    "task": "Completed Phase 02 (Viewport Hardening, Content-App Integration & E2E Verification); 4/4 tests passing in speed-dial-phase-02-e2e-verification.test.mjs",
+    "status": "completed",
     "files": [
-      "extension/test/referral-phase-04-e2e-verification.test.mjs",
-      "docs/CHECKLIST-referral-manual-verification.md",
-      "plans/261127-0055-referral-flow-and-signing/phase-04-e2e-referral-verification-and-hardening.md"
+      "extension/src/content/floating-widget.js",
+      "docs/CHECKLIST-speed-dial-manual-verification.md",
+      "extension/test/speed-dial-phase-02-e2e-verification.test.mjs",
+      "plans/261127-0527-floating-speed-dial/phase-02-integration-viewport-hardening-and-e2e-verification.md"
     ],
     "blockers": [],
-    "notes": "Phase 04 verified (4/4 passing via node --test --import ./extension/test/setup.mjs extension/test/referral-phase-04-e2e-verification.test.mjs). All v4.0 Referral Flow phases 01-04 completed. Ready for manual live-HIS verification on Chrome Load unpacked."
+    "notes": "Phase 02 verified (4/4 passing via node --test --import ./extension/test/setup.mjs extension/test/speed-dial-phase-02-e2e-verification.test.mjs). Ready for live-HIS manual checklist."
   },
   "pending_tasks": [
+    {
+      "task": "Run manual live-HIS visual/interaction checklist (docs/CHECKLIST-speed-dial-manual-verification.md) on Chrome Load unpacked",
+      "priority": "high",
+      "notes": "Confirm bottom-left Speed Dial placement, non-overlap with HIS left sidebar/footer, 720p/768p .card scroll with sticky header, and 2-step Escape isolation with Thông tin ra viện modal."
+    },
     {
       "task": "Run manual live-HIS referral flow, address copy & P054 KCV (2202) signing checklist (docs/CHECKLIST-referral-manual-verification.md) on Chrome Load unpacked",
       "priority": "high",
@@ -30,6 +36,27 @@
     }
   ],
   "recent_changes": [
+    {
+      "timestamp": "2026-11-27T05:36:40+07:00",
+      "type": "feature",
+      "description": "Completed v4.1 Floating Speed Dial Phase 02: hardened .card viewport sizing (max-height: calc(100vh - 220px), overflow-x: hidden, overflow-y: auto, overscroll-behavior: contain) and sticky .card-header (position: sticky; top: 0; z-index: 2) in extension/src/content/floating-widget.js; refined Shadow DOM Escape precedence (1st Escape collapses Speed Dial + focuses .fab-launcher-btn, 2nd Escape closes .card, both with preventDefault/stopPropagation); created docs/CHECKLIST-speed-dial-manual-verification.md; created extension/test/speed-dial-phase-02-e2e-verification.test.mjs and verified 4/4 tests passing.",
+      "files": [
+        "extension/src/content/floating-widget.js",
+        "docs/CHECKLIST-speed-dial-manual-verification.md",
+        "extension/test/speed-dial-phase-02-e2e-verification.test.mjs",
+        "plans/261127-0527-floating-speed-dial/phase-02-integration-viewport-hardening-and-e2e-verification.md"
+      ]
+    },
+    {
+      "timestamp": "2026-11-27T05:34:00+07:00",
+      "type": "feature",
+      "description": "Completed v4.1 Floating Speed Dial Phase 01: anchored :host bottom-left (left: 24px, bottom: 24px + safe-area-inset-bottom) and .widget-shell flex-start in extension/src/content/floating-widget.js, added circular 48px .fab-launcher-btn with collapsed-by-default click-only toggle, vertical .fab-bar stack with 200ms staggered entrance and prefers-reduced-motion: reduce, sticky-open action buttons with exact preserved classNames, WAI-ARIA menu/menuitem/tabindex attributes, Shadow DOM Escape isolation with stopPropagation() and focus restore, setPatientId/hide reset, isSpeedDialOpen() API, and verified 4/4 tests passing in extension/test/speed-dial-phase-01-widget.test.mjs.",
+      "files": [
+        "extension/src/content/floating-widget.js",
+        "extension/test/speed-dial-phase-01-widget.test.mjs",
+        "plans/261127-0527-floating-speed-dial/phase-01-bottom-left-vertical-speed-dial-widget.md"
+      ]
+    },
     {
       "timestamp": "2026-11-27T01:25:00+07:00",
       "type": "feature",

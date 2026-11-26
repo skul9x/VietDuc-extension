@@ -34,3 +34,5 @@
 
 
 [2026-11-27T01:25:00+07:00] COMPLETED v4.0 Referral Flow Phase 04 (Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit). Created extension/test/referral-phase-04-e2e-verification.test.mjs and docs/CHECKLIST-referral-manual-verification.md, marked phase-04 completed, and verified 4/4 tests passing via `node --test --import ./extension/test/setup.mjs extension/test/referral-phase-04-e2e-verification.test.mjs`.
+
+[2026-11-27T05:36:40+07:00] COMPLETED v4.1 Floating Speed Dial Phase 02 (Viewport Hardening, Content-App Integration & E2E Verification). Hardened .card max-height/overflow-y/overscroll-behavior and sticky .card-header plus 2-step Shadow DOM Escape isolation in extension/src/content/floating-widget.js, created docs/CHECKLIST-speed-dial-manual-verification.md, created extension/test/speed-dial-phase-02-e2e-verification.test.mjs, marked phase-02 completed, and verified 4/4 tests passing via `node --test --import ./extension/test/setup.mjs extension/test/speed-dial-phase-02-e2e-verification.test.mjs`.

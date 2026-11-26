@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "v4_phase_04_completed"
+    "status": "v4_1_speed_dial_completed"
   },
   "tech_stack": {
     "extension": {
@@ -102,7 +102,9 @@
     "v4 Referral Flow Phase 01: Shared Referral Constants, Discharge Mode Templates & Referral Domain Logic (Completed)",
     "v4 Referral Flow Phase 02: Background Referral Orchestration & Signing Service (Completed)",
     "v4 Referral Flow Phase 03: Unified Referral UI, Selectable Patient Address & Discharge Mode Toggle (Completed)",
-    "v4 Referral Flow Phase 04: Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit (Completed)"
+    "v4 Referral Flow Phase 04: Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit (Completed)",
+    "v4.1 Floating Speed Dial Phase 01: Bottom-Left Vertical Speed Dial Layout, Launcher State & Accessibility (Completed)",
+    "v4.1 Floating Speed Dial Phase 02: Viewport Hardening, Content-App Integration & E2E Verification (Completed)"
   ],
   "knowledge_items": {
     "patterns": [
@@ -129,7 +131,9 @@
       "Strictly select P054 / EMR_BA072 / baoCaoId 7 in selectReferralForm (excluding P597 / EMR_BA310 and P607 / EMR_BA346), match KCV (2202) signers by exact case-insensitive employee code in resolveReferralSignerFromCatalog, and reuse isPlainObject/cloneJsonSafe from cover-sheet-domain.js.",
       "Reuse requestHisApi (parameterized with defaultPermissionMessage for KCV vs QK003) and readValidatedSigner from cover-sheet-service.js inside referral-service.js, prioritizing UNAUTHORIZED/NO_TOKEN/INVALID_TOKEN across parallel GETs, validating KCV (2202) before any write, blocking duplicate POST /nb-chuyen-vien and skipping phieu-chuyen-vien/{id} when already signed, and isolating referralInFlightMap from coverSheetInFlightMap in his-api-service.js.",
       "Keep .patient-address-section (user-select: text, .patient-address-value, .address-copy-btn) and .referral-section outside .card-body (Widget) and outside #result-section (Popup) so .field-value and .copy-btn counts remain strictly 2; hydrate address from live HIS DOM via extractPatientAddressFromDocument without background messages on mount/fabBtn.click(), forward dischargeMode cleanly without altering DISCHARGE_SETTINGS, and guard referral actions with referralSequence/referralActionSeq.",
-      "Replay Flows/Chuyen-tuyen/ and Flows/Gan-ky-Chuyen-tuyen-2/ captures read-only in extension/test/referral-phase-04-e2e-verification.test.mjs using synthetic future-exp JWT + deterministic CAPTURE_NOW_MS (1795713000_000), verifying chuyen_tuyen 13-field autofill (without touching Viện chuyển đến), POST /nb-chuyen-vien & POST /trinh-ky parity, unsigned/signed idempotency, +07:00 nowMs fallback, pre-mutation guards, concurrent lock deduplication, SPA abort, and MV3 manifest/CSP/WAR coverage."
+      "Replay Flows/Chuyen-tuyen/ and Flows/Gan-ky-Chuyen-tuyen-2/ captures read-only in extension/test/referral-phase-04-e2e-verification.test.mjs using synthetic future-exp JWT + deterministic CAPTURE_NOW_MS (1795713000_000), verifying chuyen_tuyen 13-field autofill (without touching Viện chuyển đến), POST /nb-chuyen-vien & POST /trinh-ky parity, unsigned/signed idempotency, +07:00 nowMs fallback, pre-mutation guards, concurrent lock deduplication, SPA abort, and MV3 manifest/CSP/WAR coverage.",
+      "Anchor #his-surgery-helper-root at bottom-left (bottom: 24px + env(safe-area-inset-bottom, 0px), left: 24px) with .widget-shell aligned flex-start, .fab-launcher-btn (48px circular, collapsed by default, click-only toggle, WAI-ARIA menu button), vertical .fab-bar (hidden when collapsed, sticky-open across action clicks), Escape collapse with stopPropagation() inside Shadow DOM, and prefers-reduced-motion: reduce while preserving exact .fab-btn/.fab-cover-btn/.fab-referral-btn classNames and Node stub compatibility.",
+      "Bound .card height on compact viewports with max-height: calc(100vh - 220px), overflow-x: hidden, overflow-y: auto, overscroll-behavior: contain, and sticky .card-header (position: sticky; top: 0; z-index: 2); isolate 2-step Shadow DOM Escape on .widget-shell (1st Escape collapses Speed Dial + focuses .fab-launcher-btn, 2nd Escape closes .card) with preventDefault/stopPropagation so HIS AntD modals remain unaffected."
     ],
     "gotchas": [
       "MV3 Service Workers lack DOMParser; XML <duLieuKy> extraction must use pure JS string/regex parsing.",

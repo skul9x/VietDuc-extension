@@ -48,7 +48,8 @@ const WIDGET_STYLES = `
     display: block !important;
     position: fixed !important;
     bottom: 24px !important;
-    right: 24px !important;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 24px !important;
     z-index: 2147483000 !important;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
     color: #0f172a !important;
@@ -65,18 +66,21 @@ const WIDGET_STYLES = `
   .widget-shell {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: flex-start;
     gap: 10px;
   }
 
   .card {
     width: 376px;
     max-width: calc(100vw - 48px);
+    max-height: calc(100vh - 220px);
     background: #ffffff;
     border: 1px solid #cbd5e1;
     border-radius: 12px;
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     font-size: 13px;
     line-height: 1.45;
   }
@@ -86,6 +90,9 @@ const WIDGET_STYLES = `
   }
 
   .card-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -407,8 +414,90 @@ const WIDGET_STYLES = `
 
   .fab-bar {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 8px;
+  }
+
+  .fab-bar[hidden] {
+    display: none;
+  }
+
+  @keyframes his-fab-slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .fab-bar[data-open="true"] > button {
+    animation: his-fab-slide-up 200ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  .fab-bar[data-open="true"] > button:nth-child(3) {
+    animation-delay: 0ms;
+  }
+
+  .fab-bar[data-open="true"] > button:nth-child(2) {
+    animation-delay: 30ms;
+  }
+
+  .fab-bar[data-open="true"] > button:nth-child(1) {
+    animation-delay: 60ms;
+  }
+
+  .fab-launcher-btn {
+    appearance: none;
+    border: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 9999px;
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1),
+      transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .fab-launcher-btn:hover {
+    background: #0369a1;
+  }
+
+  .fab-launcher-btn[aria-expanded="true"] {
+    background: #334155;
+    box-shadow: 0 6px 18px rgba(51, 65, 85, 0.35);
+  }
+
+  .fab-launcher-btn[aria-expanded="true"]:hover {
+    background: #1e293b;
+  }
+
+  .fab-launcher-btn:focus-visible,
+  .fab-bar > button:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fab-launcher-btn,
+    .fab-bar[data-open="true"] > button {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 
   .fab-referral-btn {
@@ -1034,19 +1123,34 @@ export function createFloatingWidget({
   card.appendChild(referralSection);
 
   const fabBar = createEl(doc, "div", "fab-bar");
+  fabBar.id = "his-fab-speed-dial-menu";
+  fabBar.setAttribute?.("role", "menu");
+  fabBar.setAttribute?.("aria-label", "Công cụ nhanh HIS");
+
   const fabReferralBtn = createEl(doc, "button", "fab-referral-btn", "Tạo & Ký Chuyển tuyến");
   fabReferralBtn.type = "button";
+  fabReferralBtn.setAttribute?.("role", "menuitem");
+
   const fabCoverBtn = createEl(doc, "button", "fab-cover-btn", "Gán ký Tờ bìa");
   fabCoverBtn.type = "button";
+  fabCoverBtn.setAttribute?.("role", "menuitem");
+
   const fabBtn = createEl(doc, "button", "fab-btn", "PT mới nhất");
   fabBtn.type = "button";
+  fabBtn.setAttribute?.("role", "menuitem");
 
   fabBar.appendChild(fabReferralBtn);
   fabBar.appendChild(fabCoverBtn);
   fabBar.appendChild(fabBtn);
 
+  const fabLauncherBtn = createEl(doc, "button", "fab-launcher-btn", "☰");
+  fabLauncherBtn.type = "button";
+  fabLauncherBtn.setAttribute?.("aria-haspopup", "menu");
+  fabLauncherBtn.setAttribute?.("aria-controls", "his-fab-speed-dial-menu");
+
   shell.appendChild(card);
   shell.appendChild(fabBar);
+  shell.appendChild(fabLauncherBtn);
   shadowRoot.appendChild(shell);
 
   const container = doc.body ?? doc.documentElement;
@@ -1056,6 +1160,7 @@ export function createFloatingWidget({
   let currentState = "idle"; // "idle" | "loading" | "success" | "error"
   let currentData = null;
   let patientAddress = null;
+  let speedDialOpen = false;
   let defaultTemplateCase = normalizeTemplateCase(initialTemplateCase);
   let activeTemplateCase = defaultTemplateCase;
   let activeDischargeMode = normalizeDischargeMode(initialDischargeMode);
@@ -1097,6 +1202,20 @@ export function createFloatingWidget({
 
   let coverSheetState = createDefaultCoverSheetState();
   let referralState = createDefaultReferralState();
+
+  function syncSpeedDialUI() {
+    fabBar.hidden = !speedDialOpen;
+    fabBar.setAttribute?.("data-open", speedDialOpen ? "true" : "false");
+    fabLauncherBtn.setAttribute?.("aria-expanded", speedDialOpen ? "true" : "false");
+    const label = speedDialOpen ? "Thu gọn công cụ HIS" : "Mở công cụ HIS";
+    fabLauncherBtn.setAttribute?.("aria-label", label);
+    fabLauncherBtn.title = label;
+    fabLauncherBtn.textContent = speedDialOpen ? "✕" : "☰";
+    const itemTabIndex = speedDialOpen ? "0" : "-1";
+    fabReferralBtn.setAttribute?.("tabindex", itemTabIndex);
+    fabCoverBtn.setAttribute?.("tabindex", itemTabIndex);
+    fabBtn.setAttribute?.("tabindex", itemTabIndex);
+  }
 
   function syncPatientAddressUI() {
     const hasAddress = Boolean(patientAddress);
@@ -1436,6 +1555,29 @@ export function createFloatingWidget({
     triggerFetch();
   });
 
+  fabLauncherBtn.addEventListener("click", () => {
+    speedDialOpen = !speedDialOpen;
+    syncSpeedDialUI();
+  });
+
+  shell.addEventListener("keydown", (event) => {
+    if (event?.key !== "Escape") {
+      return;
+    }
+    if (!speedDialOpen && card.hidden) {
+      return;
+    }
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    if (speedDialOpen) {
+      speedDialOpen = false;
+      syncSpeedDialUI();
+      fabLauncherBtn.focus?.();
+      return;
+    }
+    card.hidden = true;
+  });
+
   closeBtn.addEventListener("click", () => {
     card.hidden = true;
   });
@@ -1451,6 +1593,7 @@ export function createFloatingWidget({
       currentState = "idle";
       currentData = null;
       patientAddress = null;
+      speedDialOpen = false;
       isAutofillBusy = false;
       activeTemplateCase = defaultTemplateCase;
       activeDischargeMode = DISCHARGE_MODES.RA_VIEN;
@@ -1460,6 +1603,7 @@ export function createFloatingWidget({
       refreshBtn.disabled = false;
       card.hidden = true;
       clearBody();
+      syncSpeedDialUI();
       syncPatientAddressUI();
       syncCoverSheetUI();
       syncReferralUI();
@@ -1472,6 +1616,7 @@ export function createFloatingWidget({
     currentState = "idle";
     currentData = null;
     patientAddress = null;
+    speedDialOpen = false;
     isAutofillBusy = false;
     activeTemplateCase = defaultTemplateCase;
     activeDischargeMode = DISCHARGE_MODES.RA_VIEN;
@@ -1482,6 +1627,7 @@ export function createFloatingWidget({
     host.hidden = true;
     card.hidden = true;
     clearBody();
+    syncSpeedDialUI();
     syncPatientAddressUI();
     syncCoverSheetUI();
     syncReferralUI();
@@ -1841,6 +1987,7 @@ export function createFloatingWidget({
     host.remove?.() ?? host.parentNode?.removeChild?.(host);
   }
 
+  syncSpeedDialUI();
   syncPatientAddressUI();
   syncCoverSheetUI();
   syncReferralUI();
@@ -1848,6 +1995,7 @@ export function createFloatingWidget({
   return {
     host,
     shadowRoot,
+    isSpeedDialOpen: () => speedDialOpen,
     setPatientId,
     hide,
     setLoading,
