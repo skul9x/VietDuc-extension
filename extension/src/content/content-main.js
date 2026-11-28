@@ -269,6 +269,9 @@ export function initContentApp({
 
       if (response?.ok) {
         const data = response.data ?? {};
+        if (data.patientName) {
+          widget.setPatientName(data.patientName);
+        }
         if (messageType === MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER) {
           const isAlreadySigned = response.status === "already_signed";
           const fallbackMsg = isAlreadySigned
@@ -363,6 +366,9 @@ export function initContentApp({
         const data = response.data ?? {};
         if (data.patientAddress) {
           widget.setPatientAddress(data.patientAddress);
+        }
+        if (data.patientName) {
+          widget.setPatientName(data.patientName);
         }
 
         const resolvedSigner =

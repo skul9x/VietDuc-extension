@@ -64,6 +64,7 @@ export const STORAGE_KEYS = Object.freeze({
   BEARER_TOKEN: "bearerToken",
   TOKEN_CAPTURED_AT: "tokenCapturedAt",
   DISCHARGE_SETTINGS: "dischargeSettings",
+  STAFF_DIRECTORY_CACHE: "staffDirectoryCache",
 });
 
 export const DEFAULT_DISCHARGE_SETTINGS = Object.freeze({

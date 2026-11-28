@@ -159,6 +159,15 @@ export async function initPopupApp({
 } = {}) {
   const authStatusEl = doc.getElementById("auth-status");
   const patientIdEl = doc.getElementById("patient-id");
+  const patientNameEl = doc.getElementById("patient-name");
+  const patientPanelEl = doc.getElementById("patient-panel");
+  const noPatientHintEl = doc.getElementById("no-patient-hint");
+  const referralSectionEl = doc.getElementById("referral-section");
+  const signConfirmEl = doc.getElementById("sign-confirm");
+  const signConfirmTitleEl = doc.getElementById("sign-confirm-title");
+  const signConfirmDetailsEl = doc.getElementById("sign-confirm-details");
+  const signConfirmYesBtn = doc.getElementById("sign-confirm-yes");
+  const signConfirmNoBtn = doc.getElementById("sign-confirm-no");
   const fetchBtn = doc.getElementById("fetch-btn");
   const openHisBtn = doc.getElementById("open-his-btn");
   const resultSection = doc.getElementById("result-section");
@@ -213,6 +222,8 @@ export async function initPopupApp({
   let coverSheetEditorUrl = null;
   let coverSheetActionSeq = 0;
   let patientAddress = null;
+  let patientName = null;
+  let pendingSign = null; // null | "cover" | "referral"
   let isReferralBusy = false;
   let referralChecked = false;
   let referralHasExisting = false;
@@ -273,6 +284,9 @@ export async function initPopupApp({
     if (!payload || typeof payload !== "object") {
       return;
     }
+    if (typeof payload.patientName === "string" && payload.patientName.trim() !== "") {
+      setPatientName(payload.patientName);
+    }
     coverSheetChecked = checked;
     coverSheetSigned = Boolean(payload.signed);
     coverSheetSignerName = payload.signerName ?? null;
@@ -283,6 +297,99 @@ export async function initPopupApp({
       coverSheetEditorUrl = payload.editorUrl;
     }
     syncCoverSheetUI();
+  }
+
+  function setPatientName(name) {
+    const normalized = typeof name === "string" ? name.replace(/[\s\u00a0]+/g, " ").trim() : "";
+    patientName = normalized || null;
+    if (patientNameEl) {
+      patientNameEl.textContent = patientName ? `BN: ${patientName}` : "BN: chưa tải tên";
+      patientNameEl.className = patientName
+        ? "patient-identity-name"
+        : "patient-identity-name field-muted";
+    }
+    if (pendingSign) {
+      renderSignConfirm();
+    }
+  }
+
+  function isSignAvailable(kind) {
+    if (!activePatientId || !runtime?.sendMessage) {
+      return false;
+    }
+    return kind === "cover"
+      ? !isCoverSheetBusy && !coverSheetSigned
+      : !isReferralBusy && !referralSigned;
+  }
+
+  function renderSignConfirm() {
+    if (!signConfirmEl) {
+      return;
+    }
+    if (!pendingSign) {
+      signConfirmEl.hidden = true;
+      clearElement(signConfirmDetailsEl);
+      return;
+    }
+    const isCover = pendingSign === "cover";
+    if (signConfirmTitleEl) {
+      signConfirmTitleEl.textContent = isCover
+        ? "Xác nhận gán ký Tờ bìa bệnh án?"
+        : "Xác nhận tạo & ký Giấy chuyển tuyến?";
+    }
+    if (signConfirmYesBtn) {
+      signConfirmYesBtn.textContent = isCover ? "Xác nhận ký" : "Xác nhận tạo & ký";
+    }
+    if (signConfirmDetailsEl) {
+      clearElement(signConfirmDetailsEl);
+      const rows = [
+        ["Bệnh nhân", patientName || "Chưa tải tên — kiểm tra trên trang HIS"],
+        ["Mã đợt ĐT", activePatientId || "—"],
+        ["Phiếu", isCover ? "Tờ bìa bệnh án (P478)" : "Giấy chuyển tuyến (P054)"],
+        [
+          "Người ký",
+          isCover
+            ? currentSigner?.displayLabel || "Tài khoản HIS đang đăng nhập"
+            : referralSignerName || "Theo cài đặt (KCV 2202)",
+        ],
+      ];
+      for (const [label, value] of rows) {
+        signConfirmDetailsEl.appendChild(createEl(doc, "dt", null, label));
+        signConfirmDetailsEl.appendChild(createEl(doc, "dd", null, String(value)));
+      }
+    }
+    signConfirmEl.hidden = false;
+    // Safest default for keyboard users: an accidental Enter cancels instead of signing.
+    signConfirmNoBtn?.focus?.();
+  }
+
+  function requestSign(kind) {
+    if (!isSignAvailable(kind)) {
+      return;
+    }
+    // Without the confirmation markup (older popup.html), fall back to signing directly.
+    if (!signConfirmEl) {
+      if (kind === "cover") {
+        runCoverSheetSign();
+      } else {
+        runReferralSign();
+      }
+      return;
+    }
+    pendingSign = kind;
+    renderSignConfirm();
+  }
+
+  function cancelPendingSign({ restoreFocus = true } = {}) {
+    if (!pendingSign) {
+      return;
+    }
+    const kind = pendingSign;
+    pendingSign = null;
+    renderSignConfirm();
+    if (restoreFocus) {
+      (kind === "cover" ? coverSheetSignBtn : referralSignBtn)?.focus?.();
+    }
   }
 
   function syncPatientAddressUI() {
@@ -298,7 +405,46 @@ export async function initPopupApp({
     }
   }
 
+  // Referral (P054) only matters in "Chuyển tuyến" mode, unless a slip already exists for
+  // this patient or an action is in flight — then it stays visible so status is never hidden.
+  function syncReferralVisibility() {
+    if (!referralSectionEl) {
+      return;
+    }
+    const isChuyenTuyen =
+      normalizeDischargeMode(activeDischargeMode) === DISCHARGE_MODES.CHUYEN_TUYEN;
+    referralSectionEl.hidden = !(
+      isChuyenTuyen ||
+      referralHasExisting ||
+      referralSigned ||
+      isReferralBusy ||
+      pendingSign === "referral"
+    );
+  }
+
+  function syncDischargeModeUI() {
+    setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
+    if (autofillBtn && !isAutofilling) {
+      autofillBtn.textContent =
+        normalizeDischargeMode(activeDischargeMode) === DISCHARGE_MODES.CHUYEN_TUYEN
+          ? "Điền thông tin ra viện (chuyển tuyến)"
+          : "Điền thông tin ra viện";
+    }
+    syncReferralVisibility();
+  }
+
+  function syncPatientPanelVisibility() {
+    const hasPatient = Boolean(activePatientId);
+    if (patientPanelEl) {
+      patientPanelEl.hidden = !hasPatient;
+    }
+    if (noPatientHintEl) {
+      noPatientHintEl.hidden = hasPatient;
+    }
+  }
+
   function syncReferralUI() {
+    syncReferralVisibility();
     if (referralBadgeEl) {
       if (referralSigned) {
         referralBadgeEl.textContent = "Đã gán ký";
@@ -356,6 +502,9 @@ export async function initPopupApp({
   function applyReferralPayload(payload, { checked = true } = {}) {
     if (!payload || typeof payload !== "object") {
       return;
+    }
+    if (typeof payload.patientName === "string" && payload.patientName.trim() !== "") {
+      setPatientName(payload.patientName);
     }
     if (typeof payload.patientAddress === "string" && payload.patientAddress.trim() !== "") {
       patientAddress = payload.patientAddress.replace(/[\s\u00a0]+/g, " ").trim();
@@ -539,7 +688,7 @@ export async function initPopupApp({
     });
   }
 
-  async function loadStaffDirectory() {
+  async function loadStaffDirectory({ forceRefresh = false } = {}) {
     if (!staffStatusEl && !doctorSelect) {
       return;
     }
@@ -555,6 +704,7 @@ export async function initPopupApp({
     try {
       const res = await runtime.sendMessage({
         type: MESSAGE_TYPES.GET_STAFF_DIRECTORY,
+        ...(forceRefresh ? { forceRefresh: true } : {}),
       });
       if (res?.ok && Array.isArray(res.data)) {
         staffCatalog = res.data;
@@ -733,12 +883,12 @@ export async function initPopupApp({
 
   modeRaVienBtn?.addEventListener("click", () => {
     activeDischargeMode = DISCHARGE_MODES.RA_VIEN;
-    setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
+    syncDischargeModeUI();
   });
 
   modeChuyenTuyenBtn?.addEventListener("click", () => {
     activeDischargeMode = DISCHARGE_MODES.CHUYEN_TUYEN;
-    setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
+    syncDischargeModeUI();
   });
 
   copyAddressBtn?.addEventListener("click", () => {
@@ -818,8 +968,37 @@ export async function initPopupApp({
     Promise.resolve(tabs.create({ url: targetUrl })).catch(() => {});
   });
 
-  coverSheetSignBtn?.addEventListener("click", async () => {
-    if (!activePatientId || isCoverSheetBusy || coverSheetSigned || !runtime?.sendMessage) {
+  coverSheetSignBtn?.addEventListener("click", () => {
+    requestSign("cover");
+  });
+
+  referralSignBtn?.addEventListener("click", () => {
+    requestSign("referral");
+  });
+
+  signConfirmYesBtn?.addEventListener("click", () => {
+    const kind = pendingSign;
+    cancelPendingSign({ restoreFocus: false });
+    if (kind === "cover") {
+      runCoverSheetSign();
+    } else if (kind === "referral") {
+      runReferralSign();
+    }
+  });
+
+  signConfirmNoBtn?.addEventListener("click", () => {
+    cancelPendingSign();
+  });
+
+  doc.addEventListener?.("keydown", (event) => {
+    if (event?.key === "Escape" && pendingSign) {
+      event.preventDefault?.();
+      cancelPendingSign();
+    }
+  });
+
+  async function runCoverSheetSign() {
+    if (!isSignAvailable("cover")) {
       return;
     }
 
@@ -877,10 +1056,10 @@ export async function initPopupApp({
         syncCoverSheetUI();
       }
     }
-  });
+  }
 
-  referralSignBtn?.addEventListener("click", async () => {
-    if (!activePatientId || isReferralBusy || referralSigned || !runtime?.sendMessage) {
+  async function runReferralSign() {
+    if (!isSignAvailable("referral")) {
       return;
     }
 
@@ -944,7 +1123,7 @@ export async function initPopupApp({
         syncReferralUI();
       }
     }
-  });
+  }
 
   // Settings panel listeners
   settingsToggleBtn?.addEventListener("click", () => {
@@ -984,7 +1163,7 @@ export async function initPopupApp({
   });
 
   reloadStaffBtn?.addEventListener("click", () => {
-    loadStaffDirectory();
+    loadStaffDirectory({ forceRefresh: true });
   });
 
   saveDoctorManualBtn?.addEventListener("click", () => {
@@ -992,6 +1171,25 @@ export async function initPopupApp({
     const doctorName = String(doctorNameInput?.value ?? "").trim();
     persistSettingsPatch({ doctorCode, doctorName }, true);
   });
+
+  // Kick off independent startup reads (auth status + active tab) in parallel with settings
+  // hydration so the popup never waits on them one after another.
+  const authStatusPromise = runtime?.sendMessage
+    ? Promise.resolve()
+        .then(() => runtime.sendMessage({ type: MESSAGE_TYPES.GET_AUTH_STATUS }))
+        .then(
+          (auth) => ({ auth }),
+          () => ({ failed: true })
+        )
+    : Promise.resolve(null);
+  const activeTabPromise = tabs?.query
+    ? Promise.resolve()
+        .then(() => tabs.query({ active: true, currentWindow: true }))
+        .then(
+          (queried) => queried?.[0] ?? null,
+          () => null
+        )
+    : Promise.resolve(null);
 
   // Load persisted discharge settings and keep synced via chrome.storage.onChanged
   const loadedSettings = await loadDischargeSettings({ storage, runtime });
@@ -1008,49 +1206,33 @@ export async function initPopupApp({
     stopObservingSettings();
   });
 
-  // Load auth status from Service Worker
-  try {
-    if (runtime?.sendMessage) {
-      const auth = await runtime.sendMessage({ type: MESSAGE_TYPES.GET_AUTH_STATUS });
-      if (auth?.ok && auth.hasToken && !auth.signer?.isExpired) {
-        hasAuthToken = true;
-        currentSigner = auth.signer ?? null;
-        authStatusEl.textContent = "Đã kết nối HIS";
-        authStatusEl.className = "badge badge-ok";
-      } else {
-        hasAuthToken = false;
-        currentSigner = null;
-        authStatusEl.textContent = "Chưa có token — hãy F5 trang HIS";
-        authStatusEl.className = "badge badge-warn";
-      }
-    }
-  } catch {
+  const [authResult, activeTab] = await Promise.all([authStatusPromise, activeTabPromise]);
+
+  // Apply auth status from Service Worker
+  if (authResult?.failed) {
     hasAuthToken = false;
     currentSigner = null;
     authStatusEl.textContent = "Không thể kiểm tra trạng thái";
     authStatusEl.className = "badge badge-warn";
+  } else if (authResult) {
+    const auth = authResult.auth;
+    if (auth?.ok && auth.hasToken && !auth.signer?.isExpired) {
+      hasAuthToken = true;
+      currentSigner = auth.signer ?? null;
+      authStatusEl.textContent = "Đã kết nối HIS";
+      authStatusEl.className = "badge badge-ok";
+    } else {
+      hasAuthToken = false;
+      currentSigner = null;
+      authStatusEl.textContent = "Chưa có token — hãy F5 trang HIS";
+      authStatusEl.className = "badge badge-warn";
+    }
   }
   syncCoverSheetUI();
 
-  if (hasAuthToken && (doctorSelect || staffStatusEl)) {
-    await loadStaffDirectory();
-  } else if (staffStatusEl) {
-    staffStatusEl.textContent = "Chưa kết nối HIS — có thể nhập mã bác sĩ thủ công.";
-  }
-
-  // Inspect active tab via activeTab permission
-  try {
-    if (tabs?.query) {
-      const queried = await tabs.query({ active: true, currentWindow: true });
-      const activeTab = queried?.[0] ?? null;
-      const activeUrl = activeTab?.url ?? "";
-      activeTabId = activeTab?.id ?? null;
-      activePatientId = extractPatientIdFromUrl(activeUrl);
-    }
-  } catch {
-    activeTabId = null;
-    activePatientId = null;
-  }
+  // Apply active tab inspected via activeTab permission
+  activeTabId = activeTab?.id ?? null;
+  activePatientId = extractPatientIdFromUrl(activeTab?.url ?? "");
 
   if (activePatientId) {
     patientIdEl.textContent = activePatientId;
@@ -1065,18 +1247,37 @@ export async function initPopupApp({
       autofillBtn.disabled = true;
     }
   }
+  syncPatientPanelVisibility();
   syncCoverSheetUI();
   syncPatientAddressUI();
   syncReferralUI();
-  setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
+  syncDischargeModeUI();
+
+  // Staff directory (Settings picker), cover sheet status, and referral status are independent:
+  // fetch them concurrently instead of one after another.
+  let staffDirectoryPromise = Promise.resolve();
+  if (hasAuthToken && (doctorSelect || staffStatusEl)) {
+    staffDirectoryPromise = loadStaffDirectory().catch(() => {});
+  } else if (staffStatusEl) {
+    staffStatusEl.textContent = "Chưa kết nối HIS — có thể nhập mã bác sĩ thủ công.";
+  }
+
+  await Promise.all([
+    staffDirectoryPromise,
+    loadInitialCoverSheetStatus(),
+    loadInitialReferralStatus(),
+  ]);
 
   // Check initial cover sheet signing status cleanly without blocking UI wiring.
-  if (
-    activePatientId &&
-    hasAuthToken &&
-    runtime?.sendMessage &&
-    (coverSheetSignBtn || coverSheetBadgeEl)
-  ) {
+  async function loadInitialCoverSheetStatus() {
+    if (
+      !activePatientId ||
+      !hasAuthToken ||
+      !runtime?.sendMessage ||
+      !(coverSheetSignBtn || coverSheetBadgeEl)
+    ) {
+      return;
+    }
     const reqSeq = ++coverSheetActionSeq;
     try {
       const statusRes = await runtime.sendMessage({
@@ -1109,12 +1310,15 @@ export async function initPopupApp({
   }
 
   // Check initial referral status & hydrate patient address (diaChi).
-  if (
-    activePatientId &&
-    hasAuthToken &&
-    runtime?.sendMessage &&
-    (referralSignBtn || referralBadgeEl || patientAddressValueEl)
-  ) {
+  async function loadInitialReferralStatus() {
+    if (
+      !activePatientId ||
+      !hasAuthToken ||
+      !runtime?.sendMessage ||
+      !(referralSignBtn || referralBadgeEl || patientAddressValueEl)
+    ) {
+      return;
+    }
     const reqSeq = ++referralActionSeq;
     try {
       const refStatusRes = await runtime.sendMessage({

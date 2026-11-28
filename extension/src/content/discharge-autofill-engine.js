@@ -314,13 +314,24 @@ function isHiddenListboxAncestor(el, dropdownRoot) {
 }
 
 function findActiveDropdown(doc, win, searchInput) {
+  const listboxId = searchInput?.getAttribute?.("aria-controls") || searchInput?.getAttribute?.("aria-owns");
+
+  // Fast path: resolve the listbox by id instead of scanning every dropdown portal in the page
+  // (AntD keeps closed dropdown portals mounted, so the page accumulates many of them).
+  if (listboxId && typeof doc?.getElementById === "function") {
+    const listbox = doc.getElementById(listboxId);
+    const owner = listbox?.closest?.(".ant-select-dropdown") ?? null;
+    if (owner && isElementVisible(owner, win)) {
+      return owner;
+    }
+  }
+
   const dropdowns = queryAllSafe(doc.body ?? doc.documentElement, ".ant-select-dropdown");
   const visible = dropdowns.filter((dd) => isElementVisible(dd, win));
   if (visible.length === 0) {
     return null;
   }
 
-  const listboxId = searchInput?.getAttribute?.("aria-controls") || searchInput?.getAttribute?.("aria-owns");
   if (listboxId) {
     const matched = visible.find((dd) =>
       queryAllSafe(dd, "[id]").some((node) => node.id === listboxId)
@@ -343,10 +354,13 @@ function getVisibleVirtualOptions(dropdown, win) {
       ? virtualOptions
       : queryAllSafe(dropdown, ".ant-select-item-option");
 
+  // The dropdown itself already passed a computed-style visibility check. Per-option checks use
+  // only attributes/inline styles (`win = null`), avoiding a forced style recalculation for every
+  // option on every poll tick while React is rendering the list.
   return candidates.filter(
     (opt) =>
       !hasClass(opt, "ant-select-item-option-disabled") &&
-      isElementVisible(opt, win) &&
+      isElementVisible(opt, null) &&
       !isHiddenListboxAncestor(opt, dropdown)
   );
 }
@@ -364,43 +378,52 @@ function matchSelectOption(options, field) {
     return null;
   }
 
+  // Read each option's label/title once per call instead of once per matching strategy.
+  const entries = options.map((opt) => {
+    const label = getOptionLabel(opt);
+    return {
+      opt,
+      label,
+      lowerLabel: label.toLowerCase(),
+      title: normalizeDomText(opt.getAttribute?.("title") || ""),
+    };
+  });
+
   // 1. Doctor / code-bound exact disambiguation (e.g. VD01207 vs VD01772).
   if (field.matchCode) {
     const code = normalizeDomText(field.matchCode);
-    const exactLabelMatch = options.find((opt) => getOptionLabel(opt) === targetValue);
+    const exactLabelMatch = entries.find((entry) => entry.label === targetValue);
     if (exactLabelMatch) {
-      return exactLabelMatch;
+      return exactLabelMatch.opt;
     }
 
     const codePrefixRegex = new RegExp(`^${escapeRegExp(code)}(?:\\s*-\\s*|\\s|$)`, "i");
-    const codeMatch = options.find((opt) => codePrefixRegex.test(getOptionLabel(opt)));
+    const codeMatch = entries.find((entry) => codePrefixRegex.test(entry.label));
     if (codeMatch) {
-      return codeMatch;
+      return codeMatch.opt;
     }
 
     // Do NOT fall back to partial name match when code-based options exist,
     // preventing "VD01207 - Vũ Văn Cường" from resolving to "VD01772 - Vũ Văn Cường (B)".
-    const anyCodedOption = options.some((opt) => /^[A-Z0-9]+\s*-/i.test(getOptionLabel(opt)));
+    const anyCodedOption = entries.some((entry) => /^[A-Z0-9]+\s*-/i.test(entry.label));
     if (anyCodedOption) {
       return null;
     }
   }
 
   // 2. Exact match on normalized option text or title attribute.
-  const exact = options.find((opt) => {
-    const label = getOptionLabel(opt);
-    const title = normalizeDomText(opt.getAttribute?.("title") || "");
-    return label === targetValue || (title && title === targetValue);
-  });
+  const exact = entries.find(
+    (entry) => entry.label === targetValue || (entry.title && entry.title === targetValue)
+  );
   if (exact) {
-    return exact;
+    return exact.opt;
   }
 
   // 3. Case-insensitive exact match.
   const targetLower = targetValue.toLowerCase();
-  const ciExact = options.find((opt) => getOptionLabel(opt).toLowerCase() === targetLower);
+  const ciExact = entries.find((entry) => entry.lowerLabel === targetLower);
   if (ciExact) {
-    return ciExact;
+    return ciExact.opt;
   }
 
   // 4. Optional fallback labels (e.g. shortened referral status option if HIS truncates label).
@@ -412,10 +435,10 @@ function matchSelectOption(options, field) {
       }
       const fallbackLower = fallback.toLowerCase();
       const matchedFallback =
-        options.find((opt) => getOptionLabel(opt) === fallback) ??
-        options.find((opt) => getOptionLabel(opt).toLowerCase() === fallbackLower);
+        entries.find((entry) => entry.label === fallback) ??
+        entries.find((entry) => entry.lowerLabel === fallbackLower);
       if (matchedFallback) {
-        return matchedFallback;
+        return matchedFallback.opt;
       }
     }
   }

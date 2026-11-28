@@ -492,6 +492,15 @@ const WIDGET_STYLES = `
     outline-offset: 2px;
   }
 
+  .card button:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 2px;
+  }
+
+  .card-header button:focus-visible {
+    outline-color: #ffffff;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .fab-launcher-btn,
     .fab-bar[data-open="true"] > button {
@@ -807,6 +816,114 @@ const WIDGET_STYLES = `
   .referral-status-slot:empty {
     display: none;
   }
+
+  .patient-identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f0f9ff;
+    color: #0f172a;
+  }
+
+  .patient-identity-name {
+    font-size: 14px;
+    font-weight: 700;
+    word-break: break-word;
+  }
+
+  .patient-identity-name.field-muted {
+    font-size: 12px;
+    font-weight: 500;
+    font-style: italic;
+    color: #475569;
+  }
+
+  .patient-identity-id {
+    font-size: 12px;
+    color: #334155;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sign-confirm {
+    margin: 10px 12px 0;
+    padding: 10px 12px;
+    border: 2px solid #d97706;
+    border-radius: 10px;
+    background: #fffbeb;
+    color: #78350f;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sign-confirm[hidden] {
+    display: none;
+  }
+
+  .sign-confirm-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .sign-confirm-details {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 8px;
+    font-size: 12px;
+  }
+
+  .sign-confirm-details dt {
+    color: #92400e;
+  }
+
+  .sign-confirm-details dd {
+    margin: 0;
+    font-weight: 600;
+    color: #0f172a;
+    word-break: break-word;
+  }
+
+  .sign-confirm-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .sign-confirm-yes,
+  .sign-confirm-no {
+    appearance: none;
+    flex: 1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sign-confirm-yes {
+    border: none;
+    background: #b45309;
+    color: #ffffff;
+  }
+
+  .sign-confirm-yes:hover {
+    background: #92400e;
+  }
+
+  .sign-confirm-no {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+  }
+
+  .sign-confirm-no:hover {
+    background: #f1f5f9;
+  }
 `;
 
 function createEl(doc, tag, className, text) {
@@ -1024,6 +1141,17 @@ export function createFloatingWidget({
   header.appendChild(title);
   header.appendChild(headerActions);
 
+  const patientIdentity = createEl(doc, "div", "patient-identity");
+  const patientIdentityName = createEl(doc, "span", "patient-identity-name field-muted");
+  const patientIdentityId = createEl(doc, "span", "patient-identity-id");
+  patientIdentity.appendChild(patientIdentityName);
+  patientIdentity.appendChild(patientIdentityId);
+
+  const signConfirm = createEl(doc, "div", "sign-confirm");
+  signConfirm.hidden = true;
+  signConfirm.setAttribute?.("role", "alertdialog");
+  signConfirm.setAttribute?.("aria-label", "Xác nhận ký phiếu");
+
   const patientAddressSection = createEl(doc, "div", "patient-address-section");
   const patientAddressHeader = createEl(doc, "div", "patient-address-header");
   patientAddressHeader.appendChild(
@@ -1117,6 +1245,8 @@ export function createFloatingWidget({
   referralSection.appendChild(referralStatusSlot);
 
   card.appendChild(header);
+  card.appendChild(patientIdentity);
+  card.appendChild(signConfirm);
   card.appendChild(patientAddressSection);
   card.appendChild(cardBody);
   card.appendChild(coverSheetSection);
@@ -1160,6 +1290,9 @@ export function createFloatingWidget({
   let currentState = "idle"; // "idle" | "loading" | "success" | "error"
   let currentData = null;
   let patientAddress = null;
+  let patientName = null;
+  let pendingSign = null; // null | "cover" | "referral"
+  let pendingSignReturnFocus = null;
   let speedDialOpen = false;
   let defaultTemplateCase = normalizeTemplateCase(initialTemplateCase);
   let activeTemplateCase = defaultTemplateCase;
@@ -1224,6 +1357,120 @@ export function createFloatingWidget({
       ? "patient-address-value"
       : "patient-address-value field-muted";
     addressCopyBtn.disabled = !hasAddress;
+  }
+
+  function syncPatientIdentityUI() {
+    patientIdentityName.textContent = patientName
+      ? `BN: ${patientName}`
+      : "BN: chưa tải tên (xem trên trang HIS)";
+    patientIdentityName.className = patientName
+      ? "patient-identity-name"
+      : "patient-identity-name field-muted";
+    patientIdentityId.textContent = currentPatientId ? `Mã đợt ĐT: ${currentPatientId}` : "";
+  }
+
+  function getCoverSheetSignerLabel() {
+    return coverSheetState.currentSigner?.displayLabel || "Tài khoản HIS đang đăng nhập";
+  }
+
+  function getReferralSignerLabel() {
+    return referralState.signerName || "Theo cài đặt (KCV 2202)";
+  }
+
+  function isSignAvailable(kind) {
+    if (!currentPatientId) {
+      return false;
+    }
+    const state = kind === "cover" ? coverSheetState : referralState;
+    return !state.busy && !state.signed;
+  }
+
+  function renderSignConfirm() {
+    clearElement(signConfirm);
+    if (!pendingSign) {
+      signConfirm.hidden = true;
+      return;
+    }
+    const isCover = pendingSign === "cover";
+    signConfirm.appendChild(
+      createEl(
+        doc,
+        "p",
+        "sign-confirm-title",
+        isCover ? "Xác nhận gán ký Tờ bìa bệnh án?" : "Xác nhận tạo & ký Giấy chuyển tuyến?"
+      )
+    );
+
+    const details = createEl(doc, "dl", "sign-confirm-details");
+    const rows = [
+      ["Bệnh nhân", patientName || "Chưa tải tên — kiểm tra trên trang HIS"],
+      ["Mã đợt ĐT", currentPatientId || "—"],
+      ["Phiếu", isCover ? "Tờ bìa bệnh án (P478)" : "Giấy chuyển tuyến (P054)"],
+      ["Người ký", isCover ? getCoverSheetSignerLabel() : getReferralSignerLabel()],
+    ];
+    for (const [label, value] of rows) {
+      details.appendChild(createEl(doc, "dt", null, label));
+      details.appendChild(createEl(doc, "dd", null, String(value)));
+    }
+    signConfirm.appendChild(details);
+
+    const actions = createEl(doc, "div", "sign-confirm-actions");
+    const yesBtn = createEl(
+      doc,
+      "button",
+      "sign-confirm-yes",
+      isCover ? "Xác nhận ký" : "Xác nhận tạo & ký"
+    );
+    yesBtn.type = "button";
+    const noBtn = createEl(doc, "button", "sign-confirm-no", "Hủy");
+    noBtn.type = "button";
+    yesBtn.addEventListener("click", confirmPendingSign);
+    noBtn.addEventListener("click", () => cancelPendingSign());
+    actions.appendChild(yesBtn);
+    actions.appendChild(noBtn);
+    signConfirm.appendChild(actions);
+    signConfirm.hidden = false;
+
+    // Safest default for keyboard users: an accidental Enter cancels instead of signing.
+    noBtn.focus?.();
+  }
+
+  function requestSign(kind, returnFocusEl) {
+    if (!isSignAvailable(kind)) {
+      return;
+    }
+    if (card.hidden || currentState === "idle") {
+      openCardWithIdleHint();
+    }
+    pendingSign = kind;
+    pendingSignReturnFocus = returnFocusEl ?? null;
+    renderSignConfirm();
+  }
+
+  function cancelPendingSign({ restoreFocus = true } = {}) {
+    if (!pendingSign) {
+      return;
+    }
+    const returnTo = pendingSignReturnFocus;
+    pendingSign = null;
+    pendingSignReturnFocus = null;
+    renderSignConfirm();
+    if (restoreFocus && returnTo && !returnTo.disabled) {
+      returnTo.focus?.();
+    }
+  }
+
+  function confirmPendingSign() {
+    const kind = pendingSign;
+    cancelPendingSign({ restoreFocus: false });
+    if (!kind || !isSignAvailable(kind)) {
+      return;
+    }
+    if (kind === "cover") {
+      onSignCoverSheet(currentPatientId);
+    } else {
+      onCreateAndSignReferral(currentPatientId);
+    }
   }
 
   function syncReferralUI() {
@@ -1500,18 +1747,11 @@ export function createFloatingWidget({
   attachCopyFeedback(addressCopyBtn, () => patientAddress ?? "");
 
   fabReferralBtn.addEventListener("click", () => {
-    if (!currentPatientId || referralState.busy || referralState.signed) {
-      return;
-    }
-    openCardForReferral();
-    onCreateAndSignReferral(currentPatientId);
+    requestSign("referral", fabReferralBtn);
   });
 
   referralActionBtn.addEventListener("click", () => {
-    if (!currentPatientId || referralState.busy || referralState.signed) {
-      return;
-    }
-    onCreateAndSignReferral(currentPatientId);
+    requestSign("referral", referralActionBtn);
   });
 
   referralCheckBtn.addEventListener("click", () => {
@@ -1522,18 +1762,11 @@ export function createFloatingWidget({
   });
 
   fabCoverBtn.addEventListener("click", () => {
-    if (!currentPatientId || coverSheetState.busy || coverSheetState.signed) {
-      return;
-    }
-    openCardForCoverSheet();
-    onSignCoverSheet(currentPatientId);
+    requestSign("cover", fabCoverBtn);
   });
 
   coverSheetSignBtn.addEventListener("click", () => {
-    if (!currentPatientId || coverSheetState.busy || coverSheetState.signed) {
-      return;
-    }
-    onSignCoverSheet(currentPatientId);
+    requestSign("cover", coverSheetSignBtn);
   });
 
   coverSheetCheckBtn.addEventListener("click", () => {
@@ -1555,9 +1788,73 @@ export function createFloatingWidget({
     triggerFetch();
   });
 
-  fabLauncherBtn.addEventListener("click", () => {
-    speedDialOpen = !speedDialOpen;
+  const speedDialItems = [fabReferralBtn, fabCoverBtn, fabBtn];
+
+  function getEnabledSpeedDialItems() {
+    return speedDialItems.filter((item) => !item.disabled);
+  }
+
+  function openSpeedDial(focusPosition) {
+    speedDialOpen = true;
     syncSpeedDialUI();
+    if (!focusPosition) {
+      return;
+    }
+    const items = getEnabledSpeedDialItems();
+    if (items.length > 0) {
+      (focusPosition === "last" ? items[items.length - 1] : items[0]).focus?.();
+    }
+  }
+
+  fabLauncherBtn.addEventListener("click", () => {
+    if (speedDialOpen) {
+      speedDialOpen = false;
+      syncSpeedDialUI();
+      return;
+    }
+    openSpeedDial(null);
+  });
+
+  // WAI-ARIA menu button: ArrowUp/ArrowDown on the launcher opens the menu and moves focus in.
+  fabLauncherBtn.addEventListener("keydown", (event) => {
+    const key = event?.key;
+    if (key !== "ArrowUp" && key !== "ArrowDown") {
+      return;
+    }
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    openSpeedDial(key === "ArrowUp" ? "last" : "first");
+  });
+
+  // Roving focus inside the open menu: arrows wrap around, Home/End jump to the ends.
+  fabBar.addEventListener("keydown", (event) => {
+    const key = event?.key;
+    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(key)) {
+      return;
+    }
+    const items = getEnabledSpeedDialItems();
+    if (items.length === 0) {
+      return;
+    }
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    if (key === "Home") {
+      items[0].focus?.();
+      return;
+    }
+    if (key === "End") {
+      items[items.length - 1].focus?.();
+      return;
+    }
+    const currentIndex = items.indexOf(event.target);
+    const step = key === "ArrowDown" ? 1 : -1;
+    const nextIndex =
+      currentIndex < 0
+        ? step > 0
+          ? 0
+          : items.length - 1
+        : (currentIndex + step + items.length) % items.length;
+    items[nextIndex].focus?.();
   });
 
   shell.addEventListener("keydown", (event) => {
@@ -1569,6 +1866,10 @@ export function createFloatingWidget({
     }
     event.preventDefault?.();
     event.stopPropagation?.();
+    if (pendingSign) {
+      cancelPendingSign();
+      return;
+    }
     if (speedDialOpen) {
       speedDialOpen = false;
       syncSpeedDialUI();
@@ -1579,6 +1880,7 @@ export function createFloatingWidget({
   });
 
   closeBtn.addEventListener("click", () => {
+    cancelPendingSign({ restoreFocus: false });
     card.hidden = true;
   });
 
@@ -1593,6 +1895,9 @@ export function createFloatingWidget({
       currentState = "idle";
       currentData = null;
       patientAddress = null;
+      patientName = null;
+      pendingSign = null;
+      pendingSignReturnFocus = null;
       speedDialOpen = false;
       isAutofillBusy = false;
       activeTemplateCase = defaultTemplateCase;
@@ -1604,10 +1909,12 @@ export function createFloatingWidget({
       card.hidden = true;
       clearBody();
       syncSpeedDialUI();
+      renderSignConfirm();
       syncPatientAddressUI();
       syncCoverSheetUI();
       syncReferralUI();
     }
+    syncPatientIdentityUI();
     host.hidden = false;
   }
 
@@ -1616,6 +1923,9 @@ export function createFloatingWidget({
     currentState = "idle";
     currentData = null;
     patientAddress = null;
+    patientName = null;
+    pendingSign = null;
+    pendingSignReturnFocus = null;
     speedDialOpen = false;
     isAutofillBusy = false;
     activeTemplateCase = defaultTemplateCase;
@@ -1628,6 +1938,8 @@ export function createFloatingWidget({
     card.hidden = true;
     clearBody();
     syncSpeedDialUI();
+    syncPatientIdentityUI();
+    renderSignConfirm();
     syncPatientAddressUI();
     syncCoverSheetUI();
     syncReferralUI();
@@ -1879,6 +2191,19 @@ export function createFloatingWidget({
     return patientAddress;
   }
 
+  function setPatientName(name) {
+    const normalized = typeof name === "string" ? name.replace(/[\s\u00a0]+/g, " ").trim() : "";
+    patientName = normalized || null;
+    syncPatientIdentityUI();
+    if (pendingSign) {
+      renderSignConfirm();
+    }
+  }
+
+  function getPatientName() {
+    return patientName;
+  }
+
   function setAutofillBusy(busy) {
     isAutofillBusy = Boolean(busy);
     syncToggleButtons();
@@ -1988,6 +2313,7 @@ export function createFloatingWidget({
   }
 
   syncSpeedDialUI();
+  syncPatientIdentityUI();
   syncPatientAddressUI();
   syncCoverSheetUI();
   syncReferralUI();
@@ -2003,6 +2329,9 @@ export function createFloatingWidget({
     setError,
     setPatientAddress,
     getPatientAddress,
+    setPatientName,
+    getPatientName,
+    getPendingSign: () => pendingSign,
     setTemplateCase,
     setDefaultTemplateCase,
     getTemplateCase,

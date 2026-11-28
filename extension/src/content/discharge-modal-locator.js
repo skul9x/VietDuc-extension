@@ -2,6 +2,9 @@ import { DISCHARGE_FIELD_SPECS } from "../shared/discharge-domain.js";
 
 const DEFAULT_EXPAND_TIMEOUT_MS = 1500;
 const DEFAULT_POLL_INTERVAL_MS = 25;
+// Field labels are short; any element whose raw text is longer than this is a container,
+// never a label, so it is skipped before any regex normalization.
+const MAX_LABEL_TEXT_LENGTH = 512;
 
 /**
  * Normalizes whitespace (including non-breaking and zero-width spaces) to single spaces.
@@ -80,26 +83,40 @@ function queryAllSafe(root, selector) {
   return Array.from(root.querySelectorAll(selector));
 }
 
+function isControlOrIgnoredSelf(el) {
+  const tag = String(el.tagName || "").toUpperCase();
+  return (
+    tag === "TEXTAREA" ||
+    tag === "INPUT" ||
+    tag === "BUTTON" ||
+    tag === "SVG" ||
+    el.getAttribute?.("contenteditable") === "true" ||
+    el.getAttribute?.("contenteditable") === "" ||
+    hasClass(el, "ant-select") ||
+    hasClass(el, "ant-select-dropdown") ||
+    hasClass(el, "ant-modal-footer")
+  );
+}
+
 function isInsideControlOrIgnored(el, root) {
   let cur = el;
   while (cur && cur !== root) {
-    const tag = String(cur.tagName || "").toUpperCase();
-    if (
-      tag === "TEXTAREA" ||
-      tag === "INPUT" ||
-      tag === "BUTTON" ||
-      tag === "SVG" ||
-      cur.getAttribute?.("contenteditable") === "true" ||
-      cur.getAttribute?.("contenteditable") === "" ||
-      hasClass(cur, "ant-select") ||
-      hasClass(cur, "ant-select-dropdown") ||
-      hasClass(cur, "ant-modal-footer")
-    ) {
+    if (isControlOrIgnoredSelf(cur)) {
       return true;
     }
     cur = cur.parentElement ?? cur.parentNode ?? null;
   }
   return false;
+}
+
+function getDepthWithin(el, root) {
+  let depth = 0;
+  let cur = el;
+  while (cur && cur !== root) {
+    depth += 1;
+    cur = cur.parentElement ?? cur.parentNode ?? null;
+  }
+  return depth;
 }
 
 function extractDischargeModalTitle(modalWrap) {
@@ -177,54 +194,102 @@ export function findDischargeModal({
   return null;
 }
 
-function findDeepestLabelElement(searchRoot, targetLabel) {
-  const normalizedTarget = normalizeLabelText(targetLabel);
-  const strippedTarget = stripTrailingAsterisk(targetLabel);
+function keepDeepest(map, key, entry) {
+  const prev = map.get(key);
+  // `>=` keeps the later element on equal depth, matching document-order iteration.
+  if (!prev || entry.depth >= prev.depth) {
+    map.set(key, entry);
+  }
+}
+
+/**
+ * Builds a one-pass label lookup for every candidate label element under `searchRoot`.
+ * Depth and "inside a control" state are derived from the parent in O(1) (document order
+ * guarantees parents are visited first), so the whole index costs a single DOM traversal
+ * instead of one traversal per field.
+ *
+ * @param {Element} searchRoot
+ * @returns {{ find: (targetLabel: string) => Element | null }}
+ */
+export function buildLabelIndex(searchRoot) {
+  const exactByText = new Map();
+  const byLowerText = new Map();
+  const byStrippedLowerText = new Map();
+  const depthByEl = new Map();
+  const ignoredByEl = new Map();
+
   const candidates = queryAllSafe(searchRoot, "*");
-
-  let bestExact = null;
-  let bestExactDepth = -1;
-  let bestLoose = null;
-  let bestLooseDepth = -1;
-
-  const getDepth = (el) => {
-    let depth = 0;
-    let cur = el;
-    while (cur && cur !== searchRoot) {
-      depth += 1;
-      cur = cur.parentElement ?? cur.parentNode ?? null;
-    }
-    return depth;
-  };
-
+  let order = 0;
   for (const el of candidates) {
-    if (isInsideControlOrIgnored(el, searchRoot)) {
+    order += 1;
+    const parent = el.parentElement ?? el.parentNode ?? null;
+    let depth;
+    let ignored;
+    if (parent === searchRoot) {
+      depth = 1;
+      ignored = isControlOrIgnoredSelf(el);
+    } else if (depthByEl.has(parent)) {
+      depth = depthByEl.get(parent) + 1;
+      ignored = ignoredByEl.get(parent) || isControlOrIgnoredSelf(el);
+    } else {
+      depth = getDepthWithin(el, searchRoot);
+      ignored = isInsideControlOrIgnored(el, searchRoot);
+    }
+    depthByEl.set(el, depth);
+    ignoredByEl.set(el, ignored);
+    if (ignored) {
       continue;
     }
-    const text = normalizeLabelText(el.textContent);
+
+    const raw = el.textContent;
+    if (typeof raw !== "string" || raw.length === 0 || raw.length > MAX_LABEL_TEXT_LENGTH) {
+      continue;
+    }
+    const text = normalizeLabelText(raw);
     if (!text) {
       continue;
     }
-    const depth = getDepth(el);
-    if (text === normalizedTarget) {
-      if (depth >= bestExactDepth) {
-        bestExact = el;
-        bestExactDepth = depth;
-      }
-      continue;
-    }
-    if (
-      text.toLowerCase() === normalizedTarget.toLowerCase() ||
-      stripTrailingAsterisk(text).toLowerCase() === strippedTarget.toLowerCase()
-    ) {
-      if (depth >= bestLooseDepth) {
-        bestLoose = el;
-        bestLooseDepth = depth;
-      }
-    }
+
+    const entry = { el, depth, order };
+    keepDeepest(exactByText, text, entry);
+    keepDeepest(byLowerText, text.toLowerCase(), entry);
+    keepDeepest(byStrippedLowerText, stripTrailingAsterisk(text).toLowerCase(), entry);
   }
 
-  return bestExact ?? bestLoose;
+  return {
+    find(targetLabel) {
+      const normalizedTarget = normalizeLabelText(targetLabel);
+      const exact = exactByText.get(normalizedTarget);
+      if (exact) {
+        return exact.el;
+      }
+      const looseA = byLowerText.get(normalizedTarget.toLowerCase());
+      const looseB = byStrippedLowerText.get(stripTrailingAsterisk(targetLabel).toLowerCase());
+      if (looseA && looseB) {
+        if (looseA.depth !== looseB.depth) {
+          return looseA.depth > looseB.depth ? looseA.el : looseB.el;
+        }
+        return looseA.order >= looseB.order ? looseA.el : looseB.el;
+      }
+      return (looseA ?? looseB)?.el ?? null;
+    },
+  };
+}
+
+function getLabelIndex(searchRoot, labelIndexCache) {
+  if (!(labelIndexCache instanceof Map)) {
+    return buildLabelIndex(searchRoot);
+  }
+  let index = labelIndexCache.get(searchRoot);
+  if (!index) {
+    index = buildLabelIndex(searchRoot);
+    labelIndexCache.set(searchRoot, index);
+  }
+  return index;
+}
+
+function findDeepestLabelElement(searchRoot, targetLabel, labelIndexCache) {
+  return getLabelIndex(searchRoot, labelIndexCache).find(targetLabel);
 }
 
 function findMatchingControls(scope, controlType) {
@@ -281,9 +346,11 @@ function pickFollowingControl(labelEl, candidates, scope) {
   }
 
   const allNodes = queryAllSafe(scope, "*");
-  const labelIndex = allNodes.indexOf(labelEl);
-  if (labelIndex !== -1) {
-    const following = candidates.find((ctrl) => allNodes.indexOf(ctrl) > labelIndex);
+  const positionByNode = new Map();
+  allNodes.forEach((node, idx) => positionByNode.set(node, idx));
+  const labelPosition = positionByNode.get(labelEl);
+  if (labelPosition !== undefined) {
+    const following = candidates.find((ctrl) => (positionByNode.get(ctrl) ?? -1) > labelPosition);
     if (following) {
       return following;
     }
@@ -469,9 +536,11 @@ export async function ensureSectionExpanded(
  *
  * @param {Element} modalContent
  * @param {{ key: string, label: string, controlType: string, section?: string | null }} spec
+ * @param {{ labelIndexCache?: Map<Element, ReturnType<typeof buildLabelIndex>> }} [options]
+ *   Pass a shared `labelIndexCache` when locating several fields against an unchanged DOM.
  * @returns {Element | null}
  */
-export function locateFieldControl(modalContent, spec) {
+export function locateFieldControl(modalContent, spec, { labelIndexCache } = {}) {
   if (!modalContent || !spec) {
     return null;
   }
@@ -486,14 +555,14 @@ export function locateFieldControl(modalContent, spec) {
     }
   }
 
-  const labelEl = findDeepestLabelElement(searchRoot, spec.label);
+  const labelEl = findDeepestLabelElement(searchRoot, spec.label, labelIndexCache);
   if (labelEl) {
     return resolveControlFromLabel(labelEl, searchRoot, spec.controlType);
   }
 
   // Fallback to full modalContent if section wrapper didn't contain the label text.
   if (searchRoot !== modalContent) {
-    const fallbackLabel = findDeepestLabelElement(modalContent, spec.label);
+    const fallbackLabel = findDeepestLabelElement(modalContent, spec.label, labelIndexCache);
     if (fallbackLabel) {
       return resolveControlFromLabel(fallbackLabel, modalContent, spec.controlType);
     }
@@ -626,8 +695,11 @@ export async function inspectDischargeModalOccupancy(deps = {}) {
   const emptyFields = [];
   const missingControls = [];
 
+  // The DOM does not change while the 13 fields are located synchronously below,
+  // so every field shares one label index per search root.
+  const labelIndexCache = new Map();
   for (const spec of DISCHARGE_FIELD_SPECS) {
-    const control = locateFieldControl(modal.modalContent, spec);
+    const control = locateFieldControl(modal.modalContent, spec, { labelIndexCache });
     if (!control) {
       missingControls.push({
         key: spec.key,

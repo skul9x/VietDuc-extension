@@ -62,12 +62,17 @@ body {
 
 .view-panel[hidden],
 .settings-section[hidden],
-.status-slot[hidden] {
+.status-slot[hidden],
+.patient-panel[hidden],
+.empty-state[hidden],
+.referral-section[hidden],
+.result-section[hidden] {
   display: none;
 }
 
 .view-panel,
-.settings-section {
+.settings-section,
+.patient-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -75,6 +80,8 @@ body {
 
 .status-section,
 .patient-address-section,
+.block-section,
+.empty-state,
 .discharge-section,
 .cover-sheet-section,
 .referral-section,
@@ -189,10 +196,6 @@ body {
   color: #475569;
 }
 
-.actions-section {
-  display: flex;
-  gap: 8px;
-}
 
 .btn {
   appearance: none;
@@ -217,38 +220,6 @@ body {
 
 .btn-primary:hover:not(:disabled) {
   background: #0369a1;
-}
-
-.btn-success {
-  border: none;
-  background: #059669;
-  color: #ffffff;
-  width: 100%;
-}
-
-.btn-success:hover:not(:disabled) {
-  background: #047857;
-}
-
-.btn-cover {
-  border: none;
-  background: #4f46e5;
-  color: #ffffff;
-}
-
-.btn-cover:hover:not(:disabled) {
-  background: #4338ca;
-}
-
-.btn-referral {
-  border: none;
-  background: #0f766e;
-  color: #ffffff;
-  width: 100%;
-}
-
-.btn-referral:hover:not(:disabled) {
-  background: #115e59;
 }
 
 .btn-secondary {
@@ -468,4 +439,129 @@ body {
   margin: 4px 0 0;
   padding-left: 16px;
   font-size: 11px;
+}
+
+/* ---- Focus indicator (keyboard users) ---- */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* ---- Patient identity ---- */
+.patient-identity {
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #cbd5e1;
+}
+
+.patient-identity-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.patient-identity-name.field-muted {
+  font-size: 12px;
+  font-weight: 500;
+  font-style: italic;
+  color: #475569;
+}
+
+/* ---- Sign confirmation ---- */
+.sign-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 2px solid #d97706;
+  border-radius: 10px;
+  background: #fffbeb;
+  color: #78350f;
+}
+
+.sign-confirm[hidden] {
+  display: none;
+}
+
+.sign-confirm-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sign-confirm-details {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  font-size: 12px;
+}
+
+.sign-confirm-details dt {
+  color: #92400e;
+}
+
+.sign-confirm-details dd {
+  margin: 0;
+  font-weight: 600;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.sign-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sign-confirm-actions .btn {
+  flex: 1;
+}
+
+.btn.sign-confirm-yes {
+  border: none;
+  background: #b45309;
+  color: #ffffff;
+}
+
+.btn.sign-confirm-yes:hover {
+  background: #92400e;
+}
+
+/* ---- Block headings & layout ---- */
+.block-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* ---- Empty state (no patient tab) ---- */
+.empty-state {
+  align-items: flex-start;
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+
+.empty-state-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.empty-state-text {
+  margin: 0;
+  font-size: 12px;
+  color: #334155;
+}
+
+.empty-state .btn {
+  flex: none;
+  width: 100%;
 }

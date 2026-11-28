@@ -38,6 +38,7 @@ import { initContentApp } from "../src/content/content-main.js";
 import { CONFLICT_CHOICES } from "../src/content/discharge-conflict-modal.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
+import { confirmSign } from "./helpers/confirm-sign.mjs";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EXTENSION_ROOT = resolve(__dirname, "..");
 const REPO_ROOT = resolve(EXTENSION_ROOT, "..");
@@ -1597,6 +1598,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       const addrValueEl = host.shadowRoot.querySelectorByClass("patient-address-value");
 
       fabReferralBtn.click();
+      confirmSign(fabReferralBtn);
       await flushMicrotasks();
       await flushMicrotasks();
       await flushMicrotasks();
@@ -1742,6 +1744,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       assert.equal(popupSim.doc.getElementById("referral-sign-btn").disabled, false);
 
       popupSim.doc.getElementById("referral-sign-btn").click();
+      confirmSign(popupSim.doc.getElementById("referral-sign-btn"));
       await flushMicrotasks();
       await flushMicrotasks();
       await flushMicrotasks();
@@ -2134,6 +2137,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
         .shadowRoot.querySelectorByClass("fab-referral-btn")
         .click();
       popupSim.doc.getElementById("referral-sign-btn").click();
+      confirmSign(popupSim.doc.getElementById("referral-sign-btn"));
       await flushMicrotasks();
 
       releaseTongKet();
@@ -2192,6 +2196,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
 
       const host = expiredSim.doc.getElementById("his-surgery-helper-root");
       host.shadowRoot.querySelectorByClass("fab-referral-btn").click();
+      confirmSign(host.shadowRoot.querySelectorByClass("fab-referral-btn"));
       await flushMicrotasks();
 
       assert.equal(storages.sessionStore.has(STORAGE_KEYS.BEARER_TOKEN), false);
@@ -2250,6 +2255,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       const referralStatusSlot = spaHost.shadowRoot.querySelectorByClass("referral-status-slot");
 
       fabReferralBtn.click();
+      confirmSign(fabReferralBtn);
       assert.equal(fabReferralBtn.disabled, true);
 
       // Navigate to patient 582733 mid-referral

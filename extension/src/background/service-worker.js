@@ -1,10 +1,12 @@
 import { HIS_API_ORIGIN } from "../shared/constants.js";
-import { captureBearerFromHeaders, createMessageHandler } from "./his-api-service.js";
+import { createBearerTokenCapturer, createMessageHandler } from "./his-api-service.js";
+
+const captureBearerToken = createBearerTokenCapturer();
 
 // Register MV3 listeners synchronously at the top level of the Service Worker.
 chrome.webRequest.onSendHeaders.addListener(
   (details) => {
-    captureBearerFromHeaders(details?.requestHeaders).catch(() => {});
+    captureBearerToken(details?.requestHeaders).catch(() => {});
   },
   { urls: [`${HIS_API_ORIGIN}/api/*`] },
   ["requestHeaders", "extraHeaders"]

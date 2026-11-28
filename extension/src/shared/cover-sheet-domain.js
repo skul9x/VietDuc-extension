@@ -22,6 +22,37 @@ export function isPlainObject(value) {
 }
 
 /**
+ * Extracts the patient's display name (`tenNb`) from a HIS patient record
+ * (`noi-tru/{id}`, `nb-benh-an-to-bia/{id}`, ...).
+ *
+ * @param {unknown} record
+ * @returns {string | null}
+ */
+export function extractPatientName(record) {
+  if (!isPlainObject(record) || typeof record.tenNb !== "string") {
+    return null;
+  }
+  const normalized = record.tenNb.replace(/[\s ]+/g, " ").trim();
+  return normalized !== "" ? normalized : null;
+}
+
+/**
+ * Returns `result` with `data.patientName` attached when the result succeeded and a
+ * name is known. Leaves the result untouched otherwise.
+ *
+ * @template T
+ * @param {T} result
+ * @param {string | null} patientName
+ * @returns {T}
+ */
+export function attachPatientName(result, patientName) {
+  if (!patientName || !isPlainObject(result) || !result.ok || !isPlainObject(result.data)) {
+    return result;
+  }
+  return { ...result, data: { ...result.data, patientName } };
+}
+
+/**
  * Checks whether a field value is empty (`null`, `undefined`, or whitespace-only string).
  *
  * @param {unknown} value

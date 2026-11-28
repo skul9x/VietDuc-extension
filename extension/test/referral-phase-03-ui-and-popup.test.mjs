@@ -26,6 +26,7 @@ import { initContentApp } from "../src/content/content-main.js";
 import { extractPatientAddressFromDocument } from "../src/content/floating-widget.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
+import { confirmSign } from "./helpers/confirm-sign.mjs";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EXTENSION_ROOT = resolve(__dirname, "..");
 
@@ -850,6 +851,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
 
     // 1-click .fab-referral-btn opens card with neutral hint, sends CREATE_AND_SIGN_REFERRAL only
     fabReferralBtn.click();
+    confirmSign(fabReferralBtn);
     assert.equal(card.hidden, false);
     assert.ok(card.textContent.includes("Bấm 'PT mới nhất'"));
     assert.deepEqual(
@@ -864,7 +866,9 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     assert.equal(referralCheckBtn.disabled, true);
     assert.equal(referralActionBtn.textContent, "Đang tạo & ký...");
     fabReferralBtn.click();
+    confirmSign(fabReferralBtn);
     referralActionBtn.click();
+    confirmSign(referralActionBtn);
     assert.equal(sentMessages.length, 1);
 
     // Resolve created_and_signed with authoritative patientAddress
@@ -1189,17 +1193,20 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     // 3c. Missing KCV, missing hospital (hydrates address), missing diagnosis, NO_TOKEN
     scenario = "missing_kcv";
     referralActionBtn.click();
+    confirmSign(referralActionBtn);
     await flushMicrotasks();
     assert.ok(referralStatusSlot.textContent.includes("quyền Ký Chuyển viện (KCV)"));
 
     scenario = "missing_hospital";
     referralActionBtn.click();
+    confirmSign(referralActionBtn);
     await flushMicrotasks();
     assert.ok(referralStatusSlot.textContent.includes("Chưa có Bệnh viện chuyển đến"));
     assert.equal(addressValueEl.textContent, "Địa chỉ từ server");
 
     scenario = "missing_diagnosis";
     referralActionBtn.click();
+    confirmSign(referralActionBtn);
     await flushMicrotasks();
     assert.ok(referralStatusSlot.textContent.includes("Thiếu Chẩn đoán sau phẫu thuật"));
 
@@ -1211,6 +1218,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     // 3d. signed_existing & already_signed
     scenario = "signed_existing";
     referralActionBtn.click();
+    confirmSign(referralActionBtn);
     await flushMicrotasks();
     assert.equal(referralBadge.textContent, "Đã gán ký");
     assert.equal(referralActionBtn.disabled, true);
@@ -1226,6 +1234,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
 
     scenario = "already_signed";
     fabReferralBtn.click();
+    confirmSign(fabReferralBtn);
     await flushMicrotasks();
     assert.equal(referralBadge.textContent, "Đã gán ký");
     assert.ok(referralStatusSlot.textContent.includes("đã được gán ký"));
@@ -1235,6 +1244,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     win.navigation.dispatch("navigatesuccess");
     scenario = "slow_1001";
     fabReferralBtn.click();
+    confirmSign(fabReferralBtn);
     assert.equal(fabReferralBtn.disabled, true);
 
     win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1002`;
@@ -1260,6 +1270,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     // 3e. CONTEXT_INVALIDATED
     isContextInvalidated = true;
     fabReferralBtn.click();
+    confirmSign(fabReferralBtn);
     assert.ok(
       referralStatusSlot.textContent.includes("Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS")
     );
@@ -1283,7 +1294,8 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     assert.doesNotMatch(popupHtml, /\son[a-z]+\s*=/i);
     assert.match(popupCss, /\.patient-address-value\s*\{[^}]*user-select:\s*text/);
     assert.match(popupCss, /\.patient-address-value\s*\{[^}]*-webkit-user-select:\s*text/);
-    assert.ok(popupCss.includes("#0f766e"));
+    // Popup uses one primary style per block (UX group 5): referral sign is a primary button.
+    assert.match(popupHtml, /id="referral-sign-btn"[^>]*class="btn btn-primary/);
 
     const tabMessages = [];
     const runtimeCalls = [];
@@ -1400,9 +1412,11 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
 
     // 1-click sign + busy lock
     referralSignBtn.click();
+    confirmSign(referralSignBtn);
     assert.equal(referralSignBtn.disabled, true);
     assert.equal(referralSignBtn.textContent, "Đang tạo & ký...");
     referralSignBtn.click();
+    confirmSign(referralSignBtn);
     assert.equal(
       runtimeCalls.filter((m) => m.type === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL).length,
       1
@@ -1460,6 +1474,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     });
     assert.equal(docUnauth.getElementById("auth-status").textContent, "Đã kết nối HIS");
     docUnauth.getElementById("referral-sign-btn").click();
+    confirmSign(docUnauth.getElementById("referral-sign-btn"));
     await flushMicrotasks();
     assert.equal(docUnauth.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
     assert.ok(docUnauth.getElementById("referral-status").textContent.includes("Vui lòng F5 tải lại trang HIS"));

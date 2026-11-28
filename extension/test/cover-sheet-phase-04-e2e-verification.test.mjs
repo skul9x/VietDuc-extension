@@ -21,6 +21,7 @@ import {
 import { initContentApp } from "../src/content/content-main.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
+import { confirmSign } from "./helpers/confirm-sign.mjs";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EXTENSION_ROOT = resolve(__dirname, "..");
 const REPO_ROOT = resolve(EXTENSION_ROOT, "..");
@@ -551,6 +552,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
 
     // 1-click sign via Floating Widget
     fabCoverBtn.click();
+    confirmSign(fabCoverBtn);
     await flushMicrotasks();
     await flushMicrotasks();
 
@@ -767,6 +769,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     assert.equal(popupDocB.getElementById("cover-sheet-signer").textContent, "Người ký: BM090 - Lê Văn Bình");
 
     popupDocB.getElementById("cover-sheet-sign-btn").click();
+    confirmSign(popupDocB.getElementById("cover-sheet-sign-btn"));
     await flushMicrotasks();
     await flushMicrotasks();
 
@@ -859,7 +862,9 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
 
       // Trigger Widget and Popup signing simultaneously
       contentDoc.getElementById("his-surgery-helper-root").shadowRoot.querySelectorByClass("fab-cover-btn").click();
+      confirmSign(contentDoc.getElementById("his-surgery-helper-root").shadowRoot.querySelectorByClass("fab-cover-btn"));
       popupDoc.getElementById("cover-sheet-sign-btn").click();
+      confirmSign(popupDoc.getElementById("cover-sheet-sign-btn"));
       await flushMicrotasks();
 
       releaseGetBia();
@@ -992,6 +997,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
 
       const host = contentDoc.getElementById("his-surgery-helper-root");
       host.shadowRoot.querySelectorByClass("fab-cover-btn").click();
+      confirmSign(host.shadowRoot.querySelectorByClass("fab-cover-btn"));
       await flushMicrotasks();
 
       assert.equal(storages.sessionStore.has(STORAGE_KEYS.BEARER_TOKEN), false);
@@ -1078,6 +1084,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
 
       const host = contentDoc.getElementById("his-surgery-helper-root");
       host.shadowRoot.querySelectorByClass("fab-cover-btn").click();
+      confirmSign(host.shadowRoot.querySelectorByClass("fab-cover-btn"));
       await flushMicrotasks();
       await flushMicrotasks();
 
@@ -1138,6 +1145,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
       const statusSlot = host.shadowRoot.querySelectorByClass("cover-sheet-status-slot");
 
       fabCoverBtn.click();
+      confirmSign(fabCoverBtn);
       assert.equal(fabCoverBtn.disabled, true);
 
       // Navigate to patient 582733 mid-signing

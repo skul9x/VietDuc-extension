@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { createFloatingWidget } from "../src/content/floating-widget.js";
 
+import { confirmSign } from "./helpers/confirm-sign.mjs";
 function createFakeElement(tagName, doc) {
   const listeners = new Map();
   const attributes = new Map();
@@ -248,11 +249,13 @@ test("Phase 01: Multi-action clicks keep Speed Dial open and preserve exact acti
   assert.equal(fabBar.hidden, false);
 
   fabCoverBtn.click();
+  confirmSign(fabCoverBtn);
   assert.equal(card.hidden, false);
   assert.equal(widget.isSpeedDialOpen(), true);
   assert.equal(fabBar.hidden, false);
 
   fabReferralBtn.click();
+  confirmSign(fabReferralBtn);
   assert.equal(card.hidden, false);
   assert.equal(widget.isSpeedDialOpen(), true);
   assert.equal(fabBar.hidden, false);

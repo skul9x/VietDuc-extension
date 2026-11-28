@@ -17,6 +17,7 @@ import { assignCoverSheetSigner, getCoverSheetStatus } from "./cover-sheet-servi
 import { createAndSignReferral, getReferralStatus } from "./referral-service.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+const STAFF_DIRECTORY_CACHE_TTL_MS = 30 * 60 * 1000;
 
 /**
  * Extracts a Bearer token from `webRequest` headers (case-insensitive header name)
@@ -30,23 +31,11 @@ export async function captureBearerFromHeaders(
   requestHeaders,
   storage = chrome?.storage?.session
 ) {
-  if (!Array.isArray(requestHeaders) || !storage) {
+  if (!storage) {
     return false;
   }
 
-  const authHeader = requestHeaders.find(
-    (header) =>
-      typeof header?.name === "string" &&
-      header.name.toLowerCase() === "authorization" &&
-      typeof header?.value === "string"
-  );
-
-  if (!authHeader) {
-    return false;
-  }
-
-  const bearerMatch = authHeader.value.trim().match(/^Bearer\s+(.+)$/i);
-  const token = bearerMatch ? bearerMatch[1].trim() : "";
+  const token = extractBearerToken(requestHeaders);
   if (!token) {
     return false;
   }
@@ -61,6 +50,79 @@ export async function captureBearerFromHeaders(
     [STORAGE_KEYS.TOKEN_CAPTURED_AT]: Date.now(),
   });
   return true;
+}
+
+/**
+ * Extracts the raw Bearer token from `webRequest` headers (case-insensitive header name).
+ *
+ * @param {Array<{ name?: string, value?: string }>} requestHeaders
+ * @returns {string | null}
+ */
+export function extractBearerToken(requestHeaders) {
+  if (!Array.isArray(requestHeaders)) {
+    return null;
+  }
+  const authHeader = requestHeaders.find(
+    (header) =>
+      typeof header?.name === "string" &&
+      header.name.toLowerCase() === "authorization" &&
+      typeof header?.value === "string"
+  );
+  if (!authHeader) {
+    return null;
+  }
+  const bearerMatch = authHeader.value.trim().match(/^Bearer\s+(.+)$/i);
+  const token = bearerMatch ? bearerMatch[1].trim() : "";
+  return token || null;
+}
+
+/**
+ * Creates a `webRequest.onSendHeaders` token capturer that remembers the last known
+ * session token in Service Worker memory, so the vast majority of HIS API requests
+ * (same token) skip the `chrome.storage.session` round-trip entirely.
+ *
+ * The in-memory value is kept in sync with `chrome.storage.onChanged`, so a token
+ * evicted elsewhere (401/403, expired JWT) is re-captured on the next request.
+ *
+ * @param {{ storage?: chrome.storage.StorageArea, storageOnChanged?: chrome.storage.StorageChangedEvent, storageAreaName?: string }} [deps]
+ * @returns {(requestHeaders: Array<{ name?: string, value?: string }>) => Promise<boolean>}
+ */
+export function createBearerTokenCapturer({
+  storage = chrome?.storage?.session,
+  storageOnChanged = chrome?.storage?.onChanged,
+  storageAreaName = "session",
+} = {}) {
+  // `undefined` = unknown (not yet read from storage in this Service Worker lifetime).
+  let knownToken;
+
+  if (storageOnChanged && typeof storageOnChanged.addListener === "function") {
+    storageOnChanged.addListener((changes, areaName) => {
+      if (areaName !== storageAreaName || !changes || !(STORAGE_KEYS.BEARER_TOKEN in changes)) {
+        return;
+      }
+      const nextValue = changes[STORAGE_KEYS.BEARER_TOKEN]?.newValue;
+      knownToken = typeof nextValue === "string" && nextValue !== "" ? nextValue : null;
+    });
+  }
+
+  return async (requestHeaders) => {
+    const token = extractBearerToken(requestHeaders);
+    if (!token || token === knownToken) {
+      return false;
+    }
+    const previousKnown = knownToken;
+    // Remember synchronously so a burst of parallel requests carrying the same new token
+    // only triggers one storage read/write.
+    knownToken = token;
+    try {
+      return await captureBearerFromHeaders(requestHeaders, storage);
+    } catch (error) {
+      if (knownToken === token) {
+        knownToken = previousKnown;
+      }
+      throw error;
+    }
+  };
 }
 
 function encodeRelativePath(rawPath) {
@@ -137,7 +199,7 @@ function mapFetchException(error) {
  * Fetches the latest surgical report (P114) for a patient treatment ID using the stored Bearer token.
  *
  * @param {string | number} nbDotDieuTriId
- * @param {{ fetchImpl?: typeof fetch, storage?: chrome.storage.StorageArea, timeoutMs?: number }} [deps]
+ * @param {{ fetchImpl?: typeof fetch, storage?: chrome.storage.StorageArea, timeoutMs?: number, phieuInJson?: object }} [deps]
  * @returns {Promise<object>}
  */
 export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
@@ -162,29 +224,35 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
   }
 
   try {
-    const phieuInUrl = `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/${encodeURIComponent(patientId)}?${PHIEU_IN_QUERY}`;
-    const phieuInRes = await fetchWithTimeout(
-      fetchImpl,
-      phieuInUrl,
-      bearerToken,
-      "application/json, text/plain, */*",
-      timeoutMs
-    );
+    // Callers that already fetched `phieu-in/{id}` in the same flow (e.g. referral creation)
+    // pass it through to avoid a duplicate round-trip.
+    let phieuInJson = deps.phieuInJson;
+    if (!phieuInJson || typeof phieuInJson !== "object") {
+      const phieuInUrl = `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/${encodeURIComponent(patientId)}?${PHIEU_IN_QUERY}`;
+      const phieuInRes = await fetchWithTimeout(
+        fetchImpl,
+        phieuInUrl,
+        bearerToken,
+        "application/json, text/plain, */*",
+        timeoutMs
+      );
 
-    if (phieuInRes.status === 401 || phieuInRes.status === 403) {
-      await clearSessionToken(storage);
-      return unauthorizedResult();
+      if (phieuInRes.status === 401 || phieuInRes.status === 403) {
+        await clearSessionToken(storage);
+        return unauthorizedResult();
+      }
+
+      if (!phieuInRes.ok) {
+        return {
+          ok: false,
+          code: "API_ERROR",
+          message: `Lỗi tải danh sách phiếu in (HTTP ${phieuInRes.status}).`,
+        };
+      }
+
+      phieuInJson = await phieuInRes.json();
     }
 
-    if (!phieuInRes.ok) {
-      return {
-        ok: false,
-        code: "API_ERROR",
-        message: `Lỗi tải danh sách phiếu in (HTTP ${phieuInRes.status}).`,
-      };
-    }
-
-    const phieuInJson = await phieuInRes.json();
     const report = selectLatestSurgeryReport(phieuInJson);
     if (!report) {
       return {
@@ -319,6 +387,92 @@ export async function fetchStaffDirectory(deps = {}) {
   }
 }
 
+/**
+ * Wraps `fetchStaffDirectory` with a per-Service-Worker cache (memory + `chrome.storage.session`)
+ * and in-flight request de-duplication. The full active staff directory is large and changes
+ * rarely, so the popup should not re-download it on every open.
+ *
+ * @param {{ storage?: chrome.storage.StorageArea, ttlMs?: number, now?: () => number }} [options]
+ */
+export function createStaffDirectoryCache({
+  storage = chrome?.storage?.session,
+  ttlMs = STAFF_DIRECTORY_CACHE_TTL_MS,
+  now = Date.now,
+} = {}) {
+  let memo = null;
+  const inFlight = new Map();
+
+  const isFresh = (entry, cacheKey) =>
+    Boolean(entry) &&
+    entry.cacheKey === cacheKey &&
+    typeof entry.fetchedAt === "number" &&
+    Array.isArray(entry.data) &&
+    now() - entry.fetchedAt >= 0 &&
+    now() - entry.fetchedAt < ttlMs;
+
+  async function read(cacheKey) {
+    if (isFresh(memo, cacheKey)) {
+      return memo.data;
+    }
+    if (!storage || typeof storage.get !== "function") {
+      return null;
+    }
+    try {
+      const stored = await storage.get(STORAGE_KEYS.STAFF_DIRECTORY_CACHE);
+      const entry = stored?.[STORAGE_KEYS.STAFF_DIRECTORY_CACHE];
+      if (isFresh(entry, cacheKey)) {
+        memo = entry;
+        return entry.data;
+      }
+    } catch {
+      // Cache read failures fall through to a network fetch.
+    }
+    return null;
+  }
+
+  async function write(cacheKey, data) {
+    memo = { cacheKey, fetchedAt: now(), data };
+    if (storage && typeof storage.set === "function") {
+      try {
+        await storage.set({ [STORAGE_KEYS.STAFF_DIRECTORY_CACHE]: memo });
+      } catch {
+        // Persisting the cache is best-effort.
+      }
+    }
+  }
+
+  /**
+   * @param {() => Promise<object>} fetcher
+   * @param {{ cacheKey: string, forceRefresh?: boolean }} options
+   */
+  async function get(fetcher, { cacheKey, forceRefresh = false }) {
+    if (!forceRefresh) {
+      const cached = await read(cacheKey);
+      if (cached) {
+        return { ok: true, data: cached, cached: true };
+      }
+    }
+    if (inFlight.has(cacheKey)) {
+      return inFlight.get(cacheKey);
+    }
+    const pending = (async () => {
+      try {
+        const result = await fetcher();
+        if (result?.ok && Array.isArray(result.data)) {
+          await write(cacheKey, result.data);
+        }
+        return result;
+      } finally {
+        inFlight.delete(cacheKey);
+      }
+    })();
+    inFlight.set(cacheKey, pending);
+    return pending;
+  }
+
+  return { get };
+}
+
 function isAuthorizedSender(sender, runtimeId) {
   if (!sender || typeof sender !== "object") {
     return false;
@@ -360,6 +514,8 @@ export function createMessageHandler(deps = {}) {
   const { storage = chrome?.storage?.session, runtimeId = chrome?.runtime?.id } = deps;
   const coverSheetInFlightMap = deps.coverSheetInFlightMap ?? deps.inFlightMap ?? new Map();
   const referralInFlightMap = deps.referralInFlightMap ?? new Map();
+  const staffDirectoryCache =
+    deps.staffDirectoryCache ?? createStaffDirectoryCache({ storage, now: deps.cacheNow });
 
   return (message, sender, sendResponse) => {
     if (!message || typeof message.type !== "string") {
@@ -389,16 +545,20 @@ export function createMessageHandler(deps = {}) {
     }
 
     if (message.type === MESSAGE_TYPES.GET_STAFF_DIRECTORY) {
-      fetchStaffDirectory({ ...deps, storage, query: message.query })
-        .then((result) => sendResponse(result))
-        .catch((error) =>
-          sendResponse({
-            ok: false,
-            code: "INTERNAL_ERROR",
-            message: error?.message || "Unexpected service worker error.",
-          })
+      const staffPromise = (async () => {
+        // Keep NO_TOKEN semantics even when a cached directory exists.
+        if (!(await readBearerToken(storage))) {
+          return noTokenResult();
+        }
+        return staffDirectoryCache.get(
+          () => fetchStaffDirectory({ ...deps, storage, query: message.query }),
+          {
+            cacheKey: String(message.query ?? STAFF_DIRECTORY_QUERY),
+            forceRefresh: message.forceRefresh === true,
+          }
         );
-      return true;
+      })();
+      return respondWithPromise(staffPromise, sendResponse);
     }
 
     if (message.type === MESSAGE_TYPES.GET_COVER_SHEET_STATUS) {

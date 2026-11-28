@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { HIS_WEB_ORIGIN, MESSAGE_TYPES } from "../src/shared/constants.js";
 import { initContentApp } from "../src/content/content-main.js";
 
+import { confirmSign } from "./helpers/confirm-sign.mjs";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EXTENSION_ROOT = resolve(__dirname, "..");
 
@@ -423,6 +424,7 @@ describe("Speed Dial Phase 02: Viewport Hardening, Content-App Integration & E2E
 
     // 2) Cover Sheet sign
     fabCoverBtn.click();
+    confirmSign(fabCoverBtn);
     await flushMicrotasks();
     assert.equal(card.hidden, false);
     assert.equal(fabBar.hidden, false, "Speed Dial stays open after Cover Sheet click");
@@ -431,6 +433,7 @@ describe("Speed Dial Phase 02: Viewport Hardening, Content-App Integration & E2E
 
     // 3) Referral create & sign
     fabReferralBtn.click();
+    confirmSign(fabReferralBtn);
     await flushMicrotasks();
     assert.equal(card.hidden, false);
     assert.equal(fabBar.hidden, false, "Speed Dial stays open after Referral click");

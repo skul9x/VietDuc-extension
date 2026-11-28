@@ -479,6 +479,9 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     assert.equal(result.ok, true);
     assert.equal(result.status, "created_and_signed");
     assert.equal(result.verified, true);
+    // phieu-in is fetched once for the referral context (reused for the P114 lookup)
+    // and once for the post-sign check — never a third time.
+    assert.equal(requests.filter((r) => r.url.includes("/phieu-in/")).length, 2);
     assert.deepEqual(result.data, {
       patientId: "582732",
       patientAddress: "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam",

@@ -4,7 +4,11 @@ import {
   PHIEU_IN_QUERY,
   REFERRAL_SIGN_PERMISSION_ID,
 } from "../shared/constants.js";
-import { isPlainObject } from "../shared/cover-sheet-domain.js";
+import {
+  attachPatientName,
+  extractPatientName,
+  isPlainObject,
+} from "../shared/cover-sheet-domain.js";
 import { loadDischargeSettings, sanitizeDischargeSettings } from "../shared/discharge-settings.js";
 import {
   buildCreateReferralPayload,
@@ -148,7 +152,9 @@ async function fetchReferralContext({ fetchImpl, storage, bearerToken, patientId
     ok: true,
     noiTruData: noiTruRes.data,
     patientAddress,
+    patientName: extractPatientName(noiTruRes.data),
     formMeta,
+    phieuInJson: phieuInRes.json,
     status,
   };
 }
@@ -190,6 +196,7 @@ async function createReferralSlip({
   patientId,
   patientAddress,
   noiTruData,
+  phieuInJson,
   safeOptions,
   baseSettings,
   fetchImpl,
@@ -199,37 +206,37 @@ async function createReferralSlip({
   nowMs,
   fetchLatestSurgeryImpl,
 }) {
-  let surgeryData = null;
-  if (
+  const hasProvidedSurgery =
     isPlainObject(safeOptions.surgeryData) &&
     typeof safeOptions.surgeryData.chanDoan === "string" &&
-    safeOptions.surgeryData.chanDoan.trim() !== ""
-  ) {
-    surgeryData = safeOptions.surgeryData;
-  } else {
-    const surgeryRes = await fetchLatestSurgeryImpl(patientId, {
+    safeOptions.surgeryData.chanDoan.trim() !== "";
+
+  // Surgery report and discharge summary are independent reads: fetch them concurrently.
+  // The `phieu-in` payload already loaded by `fetchReferralContext` is reused for the surgery lookup.
+  const [surgeryRes, tongKetRes] = await Promise.all([
+    hasProvidedSurgery
+      ? Promise.resolve({ ok: true, data: safeOptions.surgeryData })
+      : fetchLatestSurgeryImpl(patientId, {
+          fetchImpl,
+          storage,
+          timeoutMs,
+          ...(phieuInJson && typeof phieuInJson === "object" ? { phieuInJson } : {}),
+        }),
+    requestHisApi({
       fetchImpl,
       storage,
+      bearerToken,
+      url: buildTongKetRaVienUrl(patientId),
+      method: "GET",
       timeoutMs,
-    });
-    if (!surgeryRes.ok) {
-      return surgeryRes;
-    }
-    surgeryData = surgeryRes.data;
+      errorLabel: "Lỗi tải thông tin tổng kết ra viện",
+    }),
+  ]);
+  const readError = pickFirstError([surgeryRes, tongKetRes]);
+  if (readError) {
+    return readError;
   }
-
-  const tongKetRes = await requestHisApi({
-    fetchImpl,
-    storage,
-    bearerToken,
-    url: buildTongKetRaVienUrl(patientId),
-    method: "GET",
-    timeoutMs,
-    errorLabel: "Lỗi tải thông tin tổng kết ra viện",
-  });
-  if (!tongKetRes.ok) {
-    return tongKetRes;
-  }
+  const surgeryData = surgeryRes.data;
 
   const built = buildCreateReferralPayload({
     patientId,
@@ -476,14 +483,17 @@ export async function getReferralStatus(nbDotDieuTriId, deps = {}) {
     return context.error;
   }
 
-  return {
-    ok: true,
-    data: {
-      patientId,
-      patientAddress: context.patientAddress,
-      ...context.status,
+  return attachPatientName(
+    {
+      ok: true,
+      data: {
+        patientId,
+        patientAddress: context.patientAddress,
+        ...context.status,
+      },
     },
-  };
+    context.patientName
+  );
 }
 
 async function executeCreateAndSignReferral(patientId, options, deps) {
@@ -543,15 +553,18 @@ async function executeCreateAndSignReferral(patientId, options, deps) {
     return context.error;
   }
 
-  const { noiTruData, patientAddress, status: existingStatus } = context;
+  const { noiTruData, patientAddress, phieuInJson, status: existingStatus } = context;
 
   if (existingStatus.hasExistingReferral && existingStatus.signed) {
-    return buildAlreadySignedResult({
-      patientId,
-      patientAddress,
-      existingStatus,
-      kcvSigner,
-    });
+    return attachPatientName(
+      buildAlreadySignedResult({
+        patientId,
+        patientAddress,
+        existingStatus,
+        kcvSigner,
+      }),
+      context.patientName
+    );
   }
 
   let chuyenVienId = existingStatus.chuyenVienId;
@@ -564,6 +577,7 @@ async function executeCreateAndSignReferral(patientId, options, deps) {
       patientId,
       patientAddress,
       noiTruData,
+      phieuInJson,
       safeOptions,
       baseSettings,
       fetchImpl,
@@ -584,7 +598,7 @@ async function executeCreateAndSignReferral(patientId, options, deps) {
   }
 
   // Step 5 & 6: Print slip, assign KCV signature, and best-effort post-check
-  return signAndVerifyReferral({
+  const signResult = await signAndVerifyReferral({
     patientId,
     patientAddress,
     chuyenVienId,
@@ -597,6 +611,7 @@ async function executeCreateAndSignReferral(patientId, options, deps) {
     bearerToken,
     timeoutMs,
   });
+  return attachPatientName(signResult, context.patientName);
 }
 
 /**

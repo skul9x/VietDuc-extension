@@ -11,6 +11,7 @@ import { initContentApp } from "../src/content/content-main.js";
 import { createFloatingWidget } from "../src/content/floating-widget.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
+import { confirmSign } from "./helpers/confirm-sign.mjs";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EXTENSION_ROOT = resolve(__dirname, "..");
 
@@ -334,6 +335,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
 
     // 1-click sign via .fab-cover-btn -> opens card with neutral hint, sends ASSIGN_COVER_SHEET_SIGNER only
     fabCoverBtn.click();
+    confirmSign(fabCoverBtn);
     assert.equal(card.hidden, false);
     assert.ok(card.textContent.includes("Bấm 'PT mới nhất'"));
     assert.deepEqual(
@@ -349,7 +351,9 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     assert.equal(openBtn.disabled, false);
     assert.equal(signBtn.textContent, "Đang gán ký...");
     fabCoverBtn.click();
+    confirmSign(fabCoverBtn);
     signBtn.click();
+    confirmSign(signBtn);
     assert.equal(sentMessages.length, 1);
 
     // Resolve signing
@@ -521,6 +525,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     // 2c. already_signed response disables sign buttons & renders XSS safely via textContent
     mode = "already_signed";
     signBtn.click();
+    confirmSign(signBtn);
     await flushMicrotasks();
     assert.equal(badge.textContent, "Đã gán ký");
     assert.equal(signBtn.disabled, true);
@@ -543,6 +548,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     win.navigation.dispatch("navigatesuccess");
     mode = "delayed_1001";
     fabCoverBtn.click();
+    confirmSign(fabCoverBtn);
     assert.equal(fabCoverBtn.disabled, true);
 
     win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1002`;
@@ -567,6 +573,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     // 2e. Context invalidated renders F5 guidance cleanly without throwing
     isContextInvalidated = true;
     fabCoverBtn.click();
+    confirmSign(fabCoverBtn);
     assert.ok(statusSlot.textContent.includes("Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS"));
 
     // 2f. Navigating off patient route hides widget cleanly
@@ -680,9 +687,11 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
 
     // 1-click sign + duplicate-click guard while busy
     signBtn.click();
+    confirmSign(signBtn);
     assert.equal(signBtn.disabled, true);
     assert.equal(signBtn.textContent, "Đang gán ký...");
     signBtn.click();
+    confirmSign(signBtn);
     assert.equal(
       runtimeCalls.filter((m) => m.type === MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER).length,
       1
@@ -805,6 +814,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     assert.equal(docAuthErr.getElementById("cover-sheet-badge").textContent, "Chưa kiểm tra");
 
     docAuthErr.getElementById("cover-sheet-sign-btn").click();
+    confirmSign(docAuthErr.getElementById("cover-sheet-sign-btn"));
     await flushMicrotasks();
     assert.equal(docAuthErr.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
     assert.ok(

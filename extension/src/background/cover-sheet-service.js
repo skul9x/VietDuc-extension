@@ -12,7 +12,9 @@ import {
   buildCoverSheetEditorUrl,
   buildCoverSheetPutPayload,
   buildTrinhKyPayload,
+  attachPatientName,
   extractCoverSheetSignStatus,
+  extractPatientName,
   isPlainObject,
   selectCoverSheetForm,
 } from "../shared/cover-sheet-domain.js";
@@ -467,14 +469,18 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
     };
   }
 
+  const patientName = extractPatientName(coverSheetData);
   const layer2Status = extractCoverSheetSignStatus({ formMeta, coverSheetData });
   if (layer2Status.signed) {
-    return buildAlreadySignedResult({
-      patientId,
-      signStatus: layer2Status,
-      editorUrl,
-      signer,
-    });
+    return attachPatientName(
+      buildAlreadySignedResult({
+        patientId,
+        signStatus: layer2Status,
+        editorUrl,
+        signer,
+      }),
+      patientName
+    );
   }
 
   // Step 3: PUT nb-benh-an-to-bia/{id} with conditional pre/post-op ICD fill
@@ -560,7 +566,7 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
     if (postFormMeta) {
       const postStatus = extractCoverSheetSignStatus({ formMeta: postFormMeta });
       const verified = Boolean(postStatus.signed);
-      return {
+      return attachPatientName({
         ok: true,
         status: "assigned",
         verified,
@@ -580,11 +586,11 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
         message: verified
           ? "Đã gán ký Tờ bìa bệnh án thành công."
           : "Đã gửi yêu cầu gán ký Tờ bìa bệnh án.",
-      };
+      }, patientName);
     }
   }
 
-  return {
+  return attachPatientName({
     ok: true,
     status: "assigned",
     verified: false,
@@ -602,7 +608,7 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
       filledDiagnoses,
     },
     message: "Đã gán ký Tờ bìa bệnh án (chưa xác nhận lại trạng thái tức thời).",
-  };
+  }, patientName);
 }
 
 /**
