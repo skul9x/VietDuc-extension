@@ -1144,6 +1144,7 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
       tabs,
       storage,
       storageOnChanged,
+      searchDebounceMs: 0,
     });
 
     // Verify default settings hydrated

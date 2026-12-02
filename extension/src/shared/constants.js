@@ -38,6 +38,7 @@ export const SURGERY_FORM_CODE = "P114";
 export const PHIEU_IN_QUERY = "maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=200";
 export const MUC_B_PHIEU_IN_QUERY = "maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201";
 export const STAFF_DIRECTORY_QUERY = "active=true";
+export const STAFF_CATALOG_TTL_MS = 15 * 60 * 1000;
 
 export const COVER_SHEET_FORM_CODE = "P478";
 export const COVER_SHEET_REPORT_CODE = "EMR_BA001.1";
@@ -51,6 +52,25 @@ export const MUC_B_REPORT_CODE = "EMR_BA002.2";
 export const MUC_B_REPORT_ID = 493;
 export const MUC_B_EXCLUDED_FORM_CODE = "P126";
 export const MUC_B_API_PATH = "api/his/v1/nb-benh-an-muc-b";
+
+export const MUC_A_FORM_CODE = "P123";
+export const MUC_A_REPORT_CODE = "EMR_BA012";
+export const MUC_A_REPORT_ID = 463;
+export const MUC_A_API_PATH = "api/his/v1/nb-benh-an-muc-a";
+export const MUC_A_EXCLUDED_FORM_CODES = Object.freeze([
+  "P117",
+  "P035",
+  "P661",
+  "P647",
+  "P627",
+  "P704",
+]);
+
+export const CONFLICT_CHOICES = Object.freeze({
+  FILL_EMPTY_ONLY: "fill_empty_only",
+  OVERWRITE_ALL: "overwrite_all",
+  CANCEL: "cancel",
+});
 
 export const EXTRACT_FORM_CODE = "P205";
 export const EXTRACT_REPORT_CODE = "trich_bien_ban";
@@ -184,6 +204,7 @@ export const STORAGE_KEYS = Object.freeze({
   TOKEN_CAPTURED_AT: "tokenCapturedAt",
   BEARER_TOKEN_ORIGIN_PREFIX: "hisBearerToken::",
   TOKEN_CAPTURED_AT_ORIGIN_PREFIX: "hisTokenCapturedAt::",
+  STAFF_CATALOG_ORIGIN_PREFIX: "hisStaffCatalog::",
   DISCHARGE_SETTINGS: "dischargeSettings",
 });
 

@@ -1,5 +1,8 @@
 import { CONSULTATION_FIELD_SPECS } from "../shared/consultation-domain.js";
 import {
+  EXTENSION_ROOT_IDS,
+  buildLabelIndex,
+  getElementChildren,
   getMultiTagItems,
   hasClass,
   isElementVisible,
@@ -8,12 +11,8 @@ import {
   pickFollowingControl,
   queryAllSafe,
   readSingleSelectText,
+  shouldPruneLabelSubtree,
 } from "./antd-dom-helpers.js";
-
-const EXTENSION_ROOT_IDS = new Set([
-  "his-surgery-helper-root",
-  "his-discharge-conflict-root",
-]);
 
 const MODAL_CONSULTATION_MARKERS = [
   "loai hoi chan",
@@ -71,54 +70,58 @@ function isInsideModalWrap(el, stopAt) {
   return false;
 }
 
-function isInsideControlOrIgnored(el, root) {
-  let cur = el;
-  while (cur && cur !== root) {
-    if (isExtensionHost(cur)) {
-      return true;
-    }
-    const tag = String(cur.tagName || "").toUpperCase();
-    if (
-      tag === "TEXTAREA" ||
-      tag === "INPUT" ||
-      tag === "BUTTON" ||
-      tag === "SVG" ||
-      tag === "SCRIPT" ||
-      tag === "STYLE" ||
-      cur.getAttribute?.("contenteditable") === "true" ||
-      cur.getAttribute?.("contenteditable") === "" ||
-      hasClass(cur, "ant-select") ||
-      hasClass(cur, "ant-select-dropdown") ||
-      hasClass(cur, "ant-picker") ||
-      hasClass(cur, "ant-picker-dropdown") ||
-      hasClass(cur, "ant-modal-footer")
-    ) {
-      return true;
-    }
-    cur = cur.parentElement ?? cur.parentNode ?? null;
-  }
-  return false;
+function collectNormalizedLabels(root, { excludeModals = false } = {}) {
+  return buildLabelIndex(root, {
+    skipHidden: true,
+    excludeModals,
+    normalizer: normalizeConsultationLabel,
+    includeFolded: false,
+    collectTexts: true,
+  }).texts;
 }
 
-function collectNormalizedLabels(root, { excludeModals = false, win = globalThis.window } = {}) {
-  const results = [];
-  const all = queryAllSafe(root, "*");
-  for (const el of all) {
-    if (isInsideExtensionHost(el) || isInsideControlOrIgnored(el, root)) {
-      continue;
-    }
-    if (excludeModals && isInsideModalWrap(el, root)) {
-      continue;
-    }
-    if (!isElementVisible(el, win)) {
-      continue;
-    }
-    const normalized = normalizeConsultationLabel(el.textContent);
+/**
+ * Lightweight early-return tree scan that returns `true` as soon as any visible
+ * non-pruned label element inside `container` matches one of `markerLabels`.
+ *
+ * @param {Element | null | undefined} container
+ * @param {Iterable<string>} markerLabels
+ * @returns {boolean}
+ */
+export function hasAnyConsultationMarker(container, markerLabels) {
+  if (!container || !markerLabels) {
+    return false;
+  }
+  const markerSet = new Set();
+  for (const label of markerLabels) {
+    const normalized = normalizeConsultationLabel(label);
     if (normalized) {
-      results.push(normalized);
+      markerSet.add(normalized);
     }
   }
-  return results;
+  if (markerSet.size === 0) {
+    return false;
+  }
+
+  const visit = (parent) => {
+    const children = getElementChildren(parent);
+    for (let i = 0; i < children.length; i += 1) {
+      const el = children[i];
+      if (shouldPruneLabelSubtree(el, { skipHidden: true })) {
+        continue;
+      }
+      const normalized = normalizeConsultationLabel(el.textContent);
+      if (normalized && markerSet.has(normalized)) {
+        return true;
+      }
+      if (visit(el)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  return visit(container);
 }
 
 function countMatchedMarkers(normalizedTexts, markers) {
@@ -194,7 +197,7 @@ export function findConsultationContainer(docOrOptions = globalThis.document) {
         modalTexts.push(normalizedHeader);
       }
     }
-    modalTexts.push(...collectNormalizedLabels(modalContent, { win }));
+    modalTexts.push(...collectNormalizedLabels(modalContent));
 
     if (countMatchedMarkers(modalTexts, MODAL_CONSULTATION_MARKERS) >= 2) {
       return { container: modalContent, mode: "modal" };
@@ -211,45 +214,44 @@ export function findConsultationContainer(docOrOptions = globalThis.document) {
     ) {
       continue;
     }
-    const modalTexts = collectNormalizedLabels(modalContent, { win });
+    const modalTexts = collectNormalizedLabels(modalContent);
     if (countMatchedMarkers(modalTexts, MODAL_CONSULTATION_MARKERS) >= 2) {
       return { container: modalContent, mode: "modal" };
     }
   }
 
-  // Priority 2: Standalone consultation route workspace (.ant-form / form / main / doc.body)
-  const candidates = [];
+  // Priority 2: Staged page-mode workspace scan with immediate early exit (>= 3 markers):
+  // `.ant-form` -> `form` -> `main` -> `doc.body`
+  const docRoot = doc.body ?? doc.documentElement;
   const seen = new Set();
-  const addCandidate = (el) => {
-    if (!el || seen.has(el) || isInsideExtensionHost(el) || isInsideModalWrap(el, doc.body ?? doc.documentElement)) {
-      return;
+  const stageResolvers = [
+    () => queryAllSafe(doc, ".ant-form"),
+    () => queryAllSafe(doc, "form"),
+    () => queryAllSafe(doc, "main"),
+    () => (docRoot ? [docRoot] : []),
+  ];
+
+  for (const resolveStage of stageResolvers) {
+    const stageCandidates = resolveStage();
+    for (const candidate of stageCandidates) {
+      if (
+        !candidate ||
+        seen.has(candidate) ||
+        isInsideExtensionHost(candidate) ||
+        isInsideModalWrap(candidate, docRoot)
+      ) {
+        continue;
+      }
+      seen.add(candidate);
+      if (!isElementVisible(candidate, win)) {
+        continue;
+      }
+      const texts = collectNormalizedLabels(candidate, { excludeModals: true });
+      const score = countMatchedMarkers(texts, PAGE_CONSULTATION_MARKERS);
+      if (score >= 3) {
+        return { container: candidate, mode: "page" };
+      }
     }
-    if (!isElementVisible(el, win)) {
-      return;
-    }
-    seen.add(el);
-    candidates.push(el);
-  };
-
-  for (const el of queryAllSafe(doc, ".ant-form")) addCandidate(el);
-  for (const el of queryAllSafe(doc, "form")) addCandidate(el);
-  for (const el of queryAllSafe(doc, "main")) addCandidate(el);
-  addCandidate(doc.body ?? doc.documentElement);
-
-  let bestContainer = null;
-  let bestScore = 0;
-
-  for (const candidate of candidates) {
-    const texts = collectNormalizedLabels(candidate, { excludeModals: true, win });
-    const score = countMatchedMarkers(texts, PAGE_CONSULTATION_MARKERS);
-    if (score >= 3 && score > bestScore) {
-      bestContainer = candidate;
-      bestScore = score;
-    }
-  }
-
-  if (bestContainer) {
-    return { container: bestContainer, mode: "page" };
   }
 
   return null;
@@ -339,47 +341,37 @@ function isControlElement(el, controlType) {
   }
 }
 
-function findDeepestConsultationLabel(searchRoot, labelAliases) {
-  const normalizedAliases = (Array.isArray(labelAliases) ? labelAliases : [labelAliases])
-    .map((alias) => normalizeConsultationLabel(alias))
-    .filter(Boolean);
-
-  if (normalizedAliases.length === 0) {
+export function locateConsultationFieldControlFromIndex(labelIndex, container, spec) {
+  if (!labelIndex || !container || !spec) {
     return null;
   }
 
-  const aliasSet = new Set(normalizedAliases);
-  const candidates = queryAllSafe(searchRoot, "*");
+  const aliases =
+    Array.isArray(spec.labelAliases) && spec.labelAliases.length > 0
+      ? spec.labelAliases
+      : spec.label
+        ? [spec.label]
+        : [];
 
-  const getDepth = (el) => {
-    let depth = 0;
-    let cur = el;
-    while (cur && cur !== searchRoot) {
-      depth += 1;
-      cur = cur.parentElement ?? cur.parentNode ?? null;
-    }
-    return depth;
-  };
-
-  let bestExact = null;
+  let bestLabelEl = null;
   let bestDepth = -1;
-
-  for (const el of candidates) {
-    if (isInsideControlOrIgnored(el, searchRoot)) {
+  for (const alias of aliases) {
+    const normalized = normalizeConsultationLabel(alias);
+    if (!normalized) {
       continue;
     }
-    const normalizedText = normalizeConsultationLabel(el.textContent);
-    if (!normalizedText || !aliasSet.has(normalizedText)) {
-      continue;
-    }
-    const depth = getDepth(el);
-    if (depth >= bestDepth) {
-      bestExact = el;
-      bestDepth = depth;
+    const hit = labelIndex.exactMap?.get(normalized);
+    if (hit?.el && hit.depth >= bestDepth) {
+      bestLabelEl = hit.el;
+      bestDepth = hit.depth;
     }
   }
 
-  return bestExact;
+  if (!bestLabelEl) {
+    return null;
+  }
+
+  return resolveControlFromConsultationLabel(bestLabelEl, container, spec.controlType);
 }
 
 function resolveControlFromConsultationLabel(labelEl, searchRoot, controlType) {
@@ -440,18 +432,13 @@ export function locateConsultationFieldControl(container, spec) {
     return null;
   }
 
-  const aliases = Array.isArray(spec.labelAliases) && spec.labelAliases.length > 0
-    ? spec.labelAliases
-    : spec.label
-      ? [spec.label]
-      : [];
+  const labelIndex = buildLabelIndex(container, {
+    normalizer: normalizeConsultationLabel,
+    includeFolded: false,
+    collectTexts: false,
+  });
 
-  const labelEl = findDeepestConsultationLabel(container, aliases);
-  if (!labelEl) {
-    return null;
-  }
-
-  return resolveControlFromConsultationLabel(labelEl, container, spec.controlType);
+  return locateConsultationFieldControlFromIndex(labelIndex, container, spec);
 }
 
 /**
@@ -576,6 +563,13 @@ export function inspectConsultationFormOccupancy(
     (spec) => spec && spec.phase === "body"
   );
 
+  const labelIndex = buildLabelIndex(container, {
+    skipHidden: true,
+    normalizer: normalizeConsultationLabel,
+    includeFolded: false,
+    collectTexts: false,
+  });
+
   const controlsByKey = {};
   const fieldStates = {};
   const occupiedFields = [];
@@ -585,7 +579,7 @@ export function inspectConsultationFormOccupancy(
   const optionalMissingSpecs = [];
 
   for (const spec of bodySpecs) {
-    const control = locateConsultationFieldControl(container, spec);
+    const control = locateConsultationFieldControlFromIndex(labelIndex, container, spec);
     if (!control) {
       if (spec.optional === true) {
         optionalMissingSpecs.push(spec);

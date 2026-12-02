@@ -1,5 +1,6 @@
 import { DISCHARGE_FIELD_SPECS } from "../shared/discharge-domain.js";
 import {
+  buildLabelIndex,
   defaultSleep,
   hasClass,
   isElementVisible,
@@ -15,23 +16,10 @@ export { isElementVisible, normalizeDomText };
 const DEFAULT_EXPAND_TIMEOUT_MS = 1500;
 const DEFAULT_POLL_INTERVAL_MS = 25;
 
-function isInsideControlOrIgnored(el, root) {
+function isWithinScope(el, scope) {
   let cur = el;
-  while (cur && cur !== root) {
-    const tag = String(cur.tagName || "").toUpperCase();
-    if (
-      tag === "TEXTAREA" ||
-      tag === "INPUT" ||
-      tag === "BUTTON" ||
-      tag === "SVG" ||
-      cur.getAttribute?.("contenteditable") === "true" ||
-      cur.getAttribute?.("contenteditable") === "" ||
-      hasClass(cur, "ant-select") ||
-      hasClass(cur, "ant-select-dropdown") ||
-      hasClass(cur, "ant-picker") ||
-      hasClass(cur, "ant-picker-dropdown") ||
-      hasClass(cur, "ant-modal-footer")
-    ) {
+  while (cur) {
+    if (cur === scope) {
       return true;
     }
     cur = cur.parentElement ?? cur.parentNode ?? null;
@@ -114,54 +102,47 @@ export function findDischargeModal({
   return null;
 }
 
-function findDeepestLabelElement(searchRoot, targetLabel) {
+function findLabelInIndex(labelIndex, targetLabel) {
+  if (!labelIndex || !targetLabel) {
+    return null;
+  }
   const normalizedTarget = normalizeLabelText(targetLabel);
-  const strippedTarget = stripTrailingAsterisk(targetLabel);
-  const candidates = queryAllSafe(searchRoot, "*");
-
-  let bestExact = null;
-  let bestExactDepth = -1;
-  let bestLoose = null;
-  let bestLooseDepth = -1;
-
-  const getDepth = (el) => {
-    let depth = 0;
-    let cur = el;
-    while (cur && cur !== searchRoot) {
-      depth += 1;
-      cur = cur.parentElement ?? cur.parentNode ?? null;
-    }
-    return depth;
-  };
-
-  for (const el of candidates) {
-    if (isInsideControlOrIgnored(el, searchRoot)) {
-      continue;
-    }
-    const text = normalizeLabelText(el.textContent);
-    if (!text) {
-      continue;
-    }
-    const depth = getDepth(el);
-    if (text === normalizedTarget) {
-      if (depth >= bestExactDepth) {
-        bestExact = el;
-        bestExactDepth = depth;
-      }
-      continue;
-    }
-    if (
-      text.toLowerCase() === normalizedTarget.toLowerCase() ||
-      stripTrailingAsterisk(text).toLowerCase() === strippedTarget.toLowerCase()
-    ) {
-      if (depth >= bestLooseDepth) {
-        bestLoose = el;
-        bestLooseDepth = depth;
-      }
-    }
+  if (!normalizedTarget) {
+    return null;
   }
 
-  return bestExact ?? bestLoose;
+  const exactHit = labelIndex.exactMap?.get(normalizedTarget);
+  if (exactHit?.el) {
+    return exactHit.el;
+  }
+
+  const lowerHit = labelIndex.foldedMap?.get(normalizedTarget.toLowerCase());
+  if (lowerHit?.el) {
+    return lowerHit.el;
+  }
+
+  const strippedLower = stripTrailingAsterisk(normalizedTarget).toLowerCase();
+  const foldedHit = labelIndex.foldedMap?.get(strippedLower);
+  return foldedHit?.el ?? null;
+}
+
+/**
+ * Resolves a single field control in O(1) using a pre-built `LabelIndex`.
+ *
+ * @param {{ exactMap: Map, foldedMap: Map }} labelIndex
+ * @param {Element} searchRoot
+ * @param {{ key: string, label: string, controlType: string }} spec
+ * @returns {Element | null}
+ */
+export function locateFieldControlFromIndex(labelIndex, searchRoot, spec) {
+  if (!labelIndex || !searchRoot || !spec) {
+    return null;
+  }
+  const labelEl = findLabelInIndex(labelIndex, spec.label);
+  if (!labelEl || !isWithinScope(labelEl, searchRoot)) {
+    return null;
+  }
+  return resolveControlFromLabel(labelEl, searchRoot, spec.controlType);
 }
 
 function findMatchingControls(scope, controlType) {
@@ -400,17 +381,22 @@ export function locateFieldControl(modalContent, spec) {
     }
   }
 
-  const labelEl = findDeepestLabelElement(searchRoot, spec.label);
-  if (labelEl) {
-    return resolveControlFromLabel(labelEl, searchRoot, spec.controlType);
+  const sectionIndex = buildLabelIndex(searchRoot, {
+    includeFolded: true,
+    collectTexts: false,
+  });
+  const direct = locateFieldControlFromIndex(sectionIndex, searchRoot, spec);
+  if (direct) {
+    return direct;
   }
 
   // Fallback to full modalContent if section wrapper didn't contain the label text.
   if (searchRoot !== modalContent) {
-    const fallbackLabel = findDeepestLabelElement(modalContent, spec.label);
-    if (fallbackLabel) {
-      return resolveControlFromLabel(fallbackLabel, modalContent, spec.controlType);
-    }
+    const fullIndex = buildLabelIndex(modalContent, {
+      includeFolded: true,
+      collectTexts: false,
+    });
+    return locateFieldControlFromIndex(fullIndex, modalContent, spec);
   }
 
   return null;
@@ -535,6 +521,26 @@ export async function inspectDischargeModalOccupancy(deps = {}) {
     }
   }
 
+  // Index modalContent once after expanding collapsible sections (O(N) vs 14x full scans).
+  const modalLabelIndex = buildLabelIndex(modal.modalContent, {
+    skipHidden: true,
+    includeFolded: true,
+    collectTexts: false,
+  });
+  const sectionRootCache = new Map();
+  const getSectionRoot = (sectionName) => {
+    if (!sectionName) {
+      return modal.modalContent;
+    }
+    if (sectionRootCache.has(sectionName)) {
+      return sectionRootCache.get(sectionName);
+    }
+    const section = findCollapseSection(modal.modalContent, sectionName);
+    const resolved = section?.content ?? section?.item ?? modal.modalContent;
+    sectionRootCache.set(sectionName, resolved);
+    return resolved;
+  };
+
   const controlsByKey = {};
   const fieldStates = {};
   const occupiedFields = [];
@@ -542,7 +548,11 @@ export async function inspectDischargeModalOccupancy(deps = {}) {
   const missingControls = [];
 
   for (const spec of DISCHARGE_FIELD_SPECS) {
-    const control = locateFieldControl(modal.modalContent, spec);
+    const searchRoot = getSectionRoot(spec.section);
+    let control = locateFieldControlFromIndex(modalLabelIndex, searchRoot, spec);
+    if (!control && searchRoot !== modal.modalContent) {
+      control = locateFieldControlFromIndex(modalLabelIndex, modal.modalContent, spec);
+    }
     if (!control) {
       missingControls.push({
         key: spec.key,

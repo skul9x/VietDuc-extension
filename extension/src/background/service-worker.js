@@ -12,7 +12,7 @@ chrome.webRequest.onSendHeaders.addListener(
       requestUrl: details?.url,
     }).catch(() => {});
   },
-  { urls: WEB_REQUEST_URL_FILTERS },
+  { urls: WEB_REQUEST_URL_FILTERS, types: ["xmlhttprequest"] },
   ["requestHeaders", "extraHeaders"]
 );
 

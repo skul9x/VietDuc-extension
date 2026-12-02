@@ -1,21 +1,38 @@
 {
-  "updated_at": "2026-12-03T00:48:00+07:00",
+  "updated_at": "2026-12-03T02:00:00+07:00",
   "working_on": {
-    "feature": "v5.2 Extension Performance Optimization (MV3 & DOM Hardening)",
-    "task": "Completed Performance Audit (docs/reports/audit_2026-12-03.md) & Brainstorm Brief (docs/BRIEF-v52-performance-optimization.md); ready for /plan",
-    "status": "planning_ready",
+    "feature": "v5.2 Extension Performance Optimization & Mục A [HC] Status/Open Button",
+    "task": "Completed Phase 04 (anonymized vo-benh-an-587722 fixtures, legacy test reconciliation across phase-03/v5-phase-01/cover-sheet-phase-03..04/v5-phase-05/discharge-phase-03..04, dual live Chrome QA checklists CHECKLIST-v52-performance-profiling.md & CHECKLIST-muc-a-manual-verification.md, and unified E2E/perf/Mục A/static audit test); v5.2 plan fully completed",
+    "status": "v5_2_completed",
     "files": [
-      "docs/reports/audit_2026-12-03.md",
-      "docs/BRIEF-v52-performance-optimization.md"
+      "extension/test/fixtures/vo-benh-an-587722/phieu-in-201-muc-a-signed.json",
+      "extension/test/fixtures/vo-benh-an-587722/phieu-in-201-muc-a-unsigned.json",
+      "extension/test/phase-03-content-ui.test.mjs",
+      "extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs",
+      "extension/test/cover-sheet-phase-03-ui-and-popup.test.mjs",
+      "extension/test/cover-sheet-phase-04-e2e-verification.test.mjs",
+      "extension/test/v5-phase-05-two-tab-ui-and-popup.test.mjs",
+      "extension/test/discharge-phase-03-ui-ux-and-settings.test.mjs",
+      "extension/test/discharge-phase-04-e2e-verification.test.mjs",
+      "docs/CHECKLIST-v52-performance-profiling.md",
+      "docs/CHECKLIST-muc-a-manual-verification.md",
+      "extension/test/v52-phase-04-e2e-perf-and-muc-a.test.mjs",
+      "plans/261203-0126-v52-perf-and-muc-a/phase-04-e2e-perf-and-muc-a.md",
+      "plans/261203-0126-v52-perf-and-muc-a/plan.md"
     ],
     "blockers": [],
-    "notes": "No source code modified yet. User aligned on: (1) Navigation API primary + conditional MutationObserver fallback with O(1) URL check, (2) Lazy-load Tab 2 in Popup, (3) 2-tier RAM + chrome.storage.session 15m TTL Staff Directory cache without alarms permission."
+    "notes": "Verified 4/4 tests passing in extension/test/v52-phase-04-e2e-perf-and-muc-a.test.mjs only (strict 1-test-per-phase rule). Ready for manual Chrome Load unpacked QA."
   },
   "pending_tasks": [
     {
-      "task": "Run /plan from docs/BRIEF-v52-performance-optimization.md to create 4-phase v5.2 Performance Optimization implementation plan",
+      "task": "Run manual live-HIS v5.2 Performance Profiling checklist (docs/CHECKLIST-v52-performance-profiling.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
       "priority": "high",
-      "notes": "Covers 3 Critical Issues (SPA router MutationObserver, webRequest token fast-path, Single-Pass DOM LabelIndex + surgical swap observer) and 5 Warnings (Popup parallelization + lazy Tab 2, shared ui-helpers.js + lazy autofill imports, 2-tier 15m Staff cache + DocumentFragment/debounced picker, hybrid consultation scan, address scan guard & conflict modal listener cleanup)."
+      "notes": "Verify DevTools Performance (0 MutationObserver callbacks, 0 DOM mounts on /danh-sach, single-pass autofill without Long Tasks), SW storage.session <= 1 get across 60+ burst + 2-tier 15m staff cache, lazy Popup Tab 2 + 2k-staff debounce smoothness, and Memory Heap Snapshot 0 Detached nodes."
+    },
+    {
+      "task": "Run manual live-HIS Mục A [HC] (P123) QA checklist (docs/CHECKLIST-muc-a-manual-verification.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
+      "priority": "high",
+      "notes": "Verify 'Bìa BA & Mục B [HC]', Mục A [HC] sub-badge states (Đã ký / Chưa ký / Không có), 'Thiếu Mục A [HC]' yellow badge with locked 'Đã gán ký' button, 'Mở Mục A [HC]' -> EMR_BA012 Editor, and 0 /nb-benh-an-muc-a requests."
     },
     {
       "task": "Run manual live-HIS v5.1 QA checklist (docs/CHECKLIST-v51-four-form-and-ui-verification.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
@@ -49,6 +66,89 @@
     }
   ],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-03T02:00:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.2 Phase 04: created anonymized Check_vo_benh-an/ fixtures under extension/test/fixtures/vo-benh-an-587722/ (phieu-in-201-muc-a-signed.json & phieu-in-201-muc-a-unsigned.json with P478, P123, P116 and decoys P117/P035/P126/P661/P647/P627/P704, zero JWTs); reconciled legacy test assertions across phase-03-content-ui.test.mjs, v5-phase-01-multi-domain-routes-and-settings.test.mjs, cover-sheet-phase-03-ui-and-popup.test.mjs, cover-sheet-phase-04-e2e-verification.test.mjs, v5-phase-05-two-tab-ui-and-popup.test.mjs, discharge-phase-03-ui-ux-and-settings.test.mjs, and discharge-phase-04-e2e-verification.test.mjs without weakening security/clinical/idempotency invariants; published dual QA checklists docs/CHECKLIST-v52-performance-profiling.md and docs/CHECKLIST-muc-a-manual-verification.md; created extension/test/v52-phase-04-e2e-perf-and-muc-a.test.mjs; marked phase-04 and plan.md completed; and verified 4/4 tests passing via `node --test --import ./extension/test/setup.mjs ./extension/test/v52-phase-04-e2e-perf-and-muc-a.test.mjs`.",
+      "files": [
+        "extension/test/fixtures/vo-benh-an-587722/phieu-in-201-muc-a-signed.json",
+        "extension/test/fixtures/vo-benh-an-587722/phieu-in-201-muc-a-unsigned.json",
+        "extension/test/phase-03-content-ui.test.mjs",
+        "extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs",
+        "extension/test/cover-sheet-phase-03-ui-and-popup.test.mjs",
+        "extension/test/cover-sheet-phase-04-e2e-verification.test.mjs",
+        "extension/test/v5-phase-05-two-tab-ui-and-popup.test.mjs",
+        "extension/test/discharge-phase-03-ui-ux-and-settings.test.mjs",
+        "extension/test/discharge-phase-04-e2e-verification.test.mjs",
+        "docs/CHECKLIST-v52-performance-profiling.md",
+        "docs/CHECKLIST-muc-a-manual-verification.md",
+        "extension/test/v52-phase-04-e2e-perf-and-muc-a.test.mjs",
+        "plans/261203-0126-v52-perf-and-muc-a/phase-04-e2e-perf-and-muc-a.md",
+        "plans/261203-0126-v52-perf-and-muc-a/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T01:51:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.2 Phase 03: extracted pure formatOriginHostLabel, normalizeWidgetTab, setupAriaTabs, computeCoverSheetDisplay (with mucABadge, 'Thiếu Mục A [HC]', and strict P478+Mục B allSigned lock), and computeConsultationExtractDisplay into extension/src/shared/ui-helpers.js; updated floating-widget.js and popup.html/js with 'Bìa BA & Mục B [HC]', Mục A [HC] sub-badge, and 'Mở Mục A [HC]' opening buildMucAEditorUrl (EMR_BA012); dropped floating-widget.js import from popup.js; added lazy ensureWidget() mount (0 DOM nodes on /danh-sach), cached dynamic import() loaders with DI overrides, domAddressAttemptedRouteKey route guard, mucA forwarding, and smart P205 single-consultation rescan skip in content-main.js; parallelized Popup startup (Promise.all) & Tab 1 hydration (Promise.allSettled), added lazy Tab 2 checkConsultationStatus, prepareStaffCatalog (_searchText) + DocumentFragment + 120ms debounced Staff Pickers + forceRefresh reload + early pagehide-only registration in popup.js; marked phase-03 and plan.md row 03 completed; and verified 4/4 tests passing via `node --test --import ./extension/test/setup.mjs ./extension/test/v52-phase-03-ui-lazy-and-muc-a.test.mjs`.",
+      "files": [
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/content-main.js",
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.js",
+        "extension/test/v52-phase-03-ui-lazy-and-muc-a.test.mjs",
+        "plans/261203-0126-v52-perf-and-muc-a/phase-03-ui-lazy-and-muc-a.md",
+        "plans/261203-0126-v52-perf-and-muc-a/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T01:44:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.2 Phase 02: added O(1) currentUrl===lastUrl guard, currententrychange+navigatesuccess+popstate listeners, and conditional MutationObserver fallback in spa-router.js; added isFastElementHidden, EXTENSION_ROOT_IDS, buildLabelIndex, tree-walk pickFollowingControl fallback, and O(1) getElementById findActiveDropdown lookup in antd-dom-helpers.js; added locateFieldControlFromIndex and single-pass LabelIndex inside inspectDischargeModalOccupancy (discharge-modal-locator.js) plus O(1) isModalStillOpen in discharge-autofill-engine.js; refactored consultation-modal-locator.js with pruned buildLabelIndex, staged early-exit findConsultationContainer (.ant-form -> form -> main -> doc.body), and hasAnyConsultationMarker; scoped waitForConsultationSurgicalSwap to initialContainer (childList+subtree only, rAF coalescing with 16ms fallback, DEFAULT_SWAP_POLL_INTERVAL_MS=150, detachment re-anchor) in consultation-autofill-engine.js; added header-first scoping in extractPatientAddressFromDocument (floating-widget.js) and WeakMap activeCloseByDoc cleanup + constants.js CONFLICT_CHOICES re-export in discharge-conflict-modal.js; marked phase-02 and plan.md row 02 completed; and verified 4/4 tests passing via `node --test --import ./extension/test/setup.mjs ./extension/test/v52-phase-02-spa-router-and-dom-hardening.test.mjs`.",
+      "files": [
+        "extension/src/content/spa-router.js",
+        "extension/src/content/antd-dom-helpers.js",
+        "extension/src/content/discharge-modal-locator.js",
+        "extension/src/content/discharge-autofill-engine.js",
+        "extension/src/content/consultation-modal-locator.js",
+        "extension/src/content/consultation-autofill-engine.js",
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/discharge-conflict-modal.js",
+        "extension/test/v52-phase-02-spa-router-and-dom-hardening.test.mjs",
+        "plans/261203-0126-v52-perf-and-muc-a/phase-02-spa-router-and-dom-hardening.md",
+        "plans/261203-0126-v52-perf-and-muc-a/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T01:36:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.2 Phase 01: narrowed service-worker.js webRequest filter to types:['xmlhttprequest']; added STAFF_CATALOG_TTL_MS, STAFF_CATALOG_ORIGIN_PREFIX, CONFLICT_CHOICES, and MUC_A_* constants in constants.js; factored buildBaoCaoEditorUrl & extractLevel1FormSignStatus and added selectMucAForm/extractMucASignStatus/buildMucAEditorUrl in cover-sheet-domain.js; added WeakMap tokenCacheByStorage fast-path, single-IPC resolveAuthStatus, and 2-tier 15m Staff Directory cache (with lazy TTL eviction, forceRefresh, single-remove 401 eviction, and in-flight dedup) in his-api-service.js; wired fetchStaffDirectory reuse and hybrid 1-first + Promise.all tail scan (returning totalConsultationsCount) in consultation-service.js; extended phieu-in 201 fallback and read-only mucA state across getCoverSheetStatus/assignCoverSheetSigner in cover-sheet-service.js (0 /nb-benh-an-muc-a calls, allSigned unchanged); marked phase-01 and plan.md row 01 completed; and verified 5/5 tests passing via `node --test --import ./extension/test/setup.mjs ./extension/test/v52-phase-01-backend-perf-and-muc-a.test.mjs`.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/background/service-worker.js",
+        "extension/src/shared/cover-sheet-domain.js",
+        "extension/src/background/his-api-service.js",
+        "extension/src/background/consultation-service.js",
+        "extension/src/background/cover-sheet-service.js",
+        "extension/test/v52-phase-01-backend-perf-and-muc-a.test.mjs",
+        "plans/261203-0126-v52-perf-and-muc-a/phase-01-backend-perf-and-muc-a.md",
+        "plans/261203-0126-v52-perf-and-muc-a/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T01:27:44+07:00",
+      "type": "plan",
+      "description": "Created docs/BRIEF-muc-a-status-and-open-button.md (P123 / EMR_BA012 / baoCaoId 463), merged v5.2 Performance Optimization and Mục A [HC] plans into 1 unified 4-phase English plan at plans/261203-0126-v52-perf-and-muc-a/ (with strict 1-test-per-phase and 2 separate QA checklists in Phase 04), and deleted superseded folders 261203-0103-v52-performance-optimization and 261203-0123-muc-a-status-and-open-button.",
+      "files": [
+        "docs/BRIEF-muc-a-status-and-open-button.md",
+        "plans/261203-0126-v52-perf-and-muc-a/plan.md",
+        "plans/261203-0126-v52-perf-and-muc-a/phase-01-backend-perf-and-muc-a.md",
+        "plans/261203-0126-v52-perf-and-muc-a/phase-02-spa-router-and-dom-hardening.md",
+        "plans/261203-0126-v52-perf-and-muc-a/phase-03-ui-lazy-and-muc-a.md",
+        "plans/261203-0126-v52-perf-and-muc-a/phase-04-e2e-perf-and-muc-a.md"
+      ]
+    },
     {
       "timestamp": "2026-12-03T00:46:12+07:00",
       "type": "plan",
@@ -625,6 +725,22 @@
     {
       "decision": "v5.2 Performance: Lazy-load Popup Tab 2 (GET_CONSULTATION_STATUS) only when Tab 2 is active or clicked, and use 2-tier RAM + chrome.storage.session cache (15m TTL, lazy eviction) for Staff Directory without adding chrome.alarms permission",
       "reason": "Cuts Popup startup latency and redundant HIS API traffic while keeping manifest.json least-privilege."
+    },
+    {
+      "decision": "v5.2 Mục A [HC]: Check strictly P123 (EMR_BA012, baoCaoId 463, ignoring decoys P117/P035) read-only via existing phieu-in (200 -> 201 fallback when !mucBMeta || !mucAMeta) without calling GET /nb-benh-an-muc-a/{id}",
+      "reason": "Zero extra heavy payload requests (~35 KB avoided) while still reporting 'Mục A [HC]: Đã ký / Chưa ký / Không có' and keeping cover-sheet signing strictly limited to P478 + P116."
+    },
+    {
+      "decision": "v5.2 Mục A [HC] UI: Rename header to 'Bìa BA & Mục B [HC]', highlight missing P123 with yellow 'Thiếu Mục A [HC]' when P478+P116 are signed while keeping 'Gán ký' locked, replace 'Mở Tờ bìa BA' with 'Mở Mục A [HC]' (EMR_BA012, enabled whenever patient is active)",
+      "reason": "Matches clinician workflow to check Mục A [HC] completion at a glance and open EMR_BA012 in one click, even if P123 is absent on non-surgical charts."
+    },
+    {
+      "decision": "Plan consolidation: Merge v5.2 Performance Optimization and Mục A [HC] into plans/261203-0126-v52-perf-and-muc-a/, keep the 2 Brief docs separate, and output 2 separate manual QA checklists in Phase 04",
+      "reason": "Avoids duplicate edits to constants/UI/legacy tests while keeping performance profiling and HIS Mục A verification checklists cleanly separated."
+    },
+    {
+      "decision": "v5.2 Phase 02: Avoid querySelectorAll('*') even in Node stub pickFollowingControl fallback and handle standalone detached containers in waitForConsultationSurgicalSwap",
+      "reason": "Replaces pickFollowingControl's '*' fallback with an early-exit Element.children walk and tracks initial attachment state (initiallyAttached) so both real DOM detachment re-anchoring and standalone stub unit tests work with 0 querySelectorAll('*') calls."
     }
   ]
 }

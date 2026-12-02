@@ -1379,6 +1379,7 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
       tabs,
       storage: storages.local,
       storageOnChanged: storages.storageOnChanged,
+      searchDebounceMs: 0,
     });
 
     assert.equal(popupDoc.getElementById("auth-status").textContent, "Đã kết nối HIS");

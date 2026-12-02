@@ -254,6 +254,7 @@ describe("v5 Phase 01: Multi-Domain Manifest, Constants & Service Worker Registr
     assert.equal(capturedAddCalls.length, 1);
     assert.deepEqual(capturedAddCalls[0].filter, {
       urls: ["http://10.212.1.100:2301/api/*", "https://his.vdug.org/api/*"],
+      types: ["xmlhttprequest"],
     });
     assert.deepEqual(capturedAddCalls[0].extraInfo, ["requestHeaders", "extraHeaders"]);
   });
@@ -432,6 +433,7 @@ describe("v5 Phase 01: SPA Router Multi-Domain & Consultation Transitions", () =
       Observer: StubObserver,
     });
 
+    assert.equal(observerInstance, null);
     assert.deepEqual(events[0], {
       url: "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722",
       patientId: "587722",
@@ -445,10 +447,10 @@ describe("v5 Phase 01: SPA Router Multi-Domain & Consultation Transitions", () =
     win.navigation.dispatch("navigatesuccess");
     assert.equal(events.length, 1);
 
-    // Transition to consultation_create
+    // Transition to consultation_create via Navigation API
     win.location.href =
       "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722";
-    observerInstance.trigger();
+    win.navigation.dispatch("currententrychange");
     assert.deepEqual(events[1], {
       url: "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722",
       patientId: "587722",
@@ -458,7 +460,7 @@ describe("v5 Phase 01: SPA Router Multi-Domain & Consultation Transitions", () =
       apiOrigin: "https://his.vdug.org",
     });
 
-    // Transition to consultation_detail
+    // Transition to consultation_detail via popstate
     win.location.href =
       "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593";
     win.dispatch("popstate");
@@ -473,10 +475,29 @@ describe("v5 Phase 01: SPA Router Multi-Domain & Consultation Transitions", () =
 
     // Cleanup stops further emissions
     cleanup();
-    assert.equal(observerInstance.disconnected, true);
     win.location.href = "https://his.vdug.org/quan-ly-noi-tru/danh-sach";
     win.navigation.dispatch("navigatesuccess");
     assert.equal(events.length, 3);
+
+    // Absent Navigation API -> MutationObserver fallback handles transitions and disconnects
+    const winNoNav = createStubWindow(
+      "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722"
+    );
+    delete winNoNav.navigation;
+    const fallbackEvents = [];
+    const cleanupFallback = observeSpaRouteChanges((route) => fallbackEvents.push(route), {
+      win: winNoNav,
+      doc,
+      Observer: StubObserver,
+    });
+    assert.ok(observerInstance);
+    winNoNav.location.href =
+      "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722";
+    observerInstance.trigger();
+    assert.equal(fallbackEvents.length, 2);
+    assert.equal(fallbackEvents[1].routeType, "consultation_create");
+    cleanupFallback();
+    assert.equal(observerInstance.disconnected, true);
   });
 });
 

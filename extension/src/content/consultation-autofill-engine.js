@@ -7,11 +7,13 @@ import {
 import {
   DEFAULT_POLL_INTERVAL_MS,
   DEFAULT_WAIT_TIMEOUT_MS,
+  EXTENSION_ROOT_IDS,
   defaultSleep,
   getMultiTagItems,
   hasClass,
   isElementVisible,
   matchSelectOption,
+  normalizeConsultationLabel,
   normalizeDomText,
   stripVietnameseDiacritics,
   writeMultiSelectField,
@@ -20,6 +22,7 @@ import {
 } from "./antd-dom-helpers.js";
 import {
   findConsultationContainer,
+  hasAnyConsultationMarker,
   inspectConsultationFormOccupancy,
   locateConsultationFieldControl,
   readConsultationControlValue,
@@ -31,6 +34,7 @@ export const CONSULTATION_AUTOFILL_MODES = Object.freeze({
   OVERWRITE_ALL: "overwrite_all",
 });
 
+export const DEFAULT_SWAP_POLL_INTERVAL_MS = 150;
 const DEFAULT_SWAP_TIMEOUT_MS = 4000;
 const SKIP_DEMO_TAGS = new Set([
   "SCRIPT",
@@ -64,10 +68,6 @@ const BLOCK_DEMO_TAGS = new Set([
   "H6",
   "BR",
 ]);
-const EXTENSION_ROOT_IDS = new Set([
-  "his-surgery-helper-root",
-  "his-discharge-conflict-root",
-]);
 
 const SURGICAL_SWAP_MARKER_KEYS = new Set([
   "truocPt",
@@ -76,6 +76,15 @@ const SURGICAL_SWAP_MARKER_KEYS = new Set([
   "yKienThongQuaMo",
   "ptvChinh",
 ]);
+
+const SURGICAL_SWAP_MARKER_LABELS = Object.freeze(
+  CONSULTATION_FIELD_SPECS.filter(
+    (spec) => spec.phase === "body" && SURGICAL_SWAP_MARKER_KEYS.has(spec.key)
+  )
+    .flatMap((spec) => spec.labelAliases ?? (spec.label ? [spec.label] : []))
+    .map((label) => normalizeConsultationLabel(label))
+    .filter(Boolean)
+);
 
 function normalizeConflictMode(rawMode) {
   if (rawMode === "only_empty" || rawMode === "fill_empty_only") {
@@ -219,22 +228,15 @@ function hasSurgicalSwapMounted(container) {
   if (!container) {
     return false;
   }
-  const surgicalSpecs = CONSULTATION_FIELD_SPECS.filter(
-    (spec) => spec.phase === "body" && SURGICAL_SWAP_MARKER_KEYS.has(spec.key)
-  );
-  for (const spec of surgicalSpecs) {
-    if (locateConsultationFieldControl(container, spec)) {
-      return true;
-    }
-  }
-  return false;
+  return hasAnyConsultationMarker(container, SURGICAL_SWAP_MARKER_LABELS);
 }
 
 /**
  * Waits asynchronously for HIS to unmount `"Hội chẩn thường"` and mount the 2-column
  * `"Hội chẩn thông qua mổ"` surgical layout after selecting `Loại hội chẩn`.
- * Combines eager evaluation, `MutationObserver` (when available), polling fallback,
- * timeout, and `AbortSignal` cleanup without leaking observers or timers.
+ * Observes `initialContainer` (when attached) with `{ childList: true, subtree: true }`
+ * (no `attributes: true`), coalesces burst mutations via `requestAnimationFrame`
+ * (or 16ms timer fallback), uses a 150ms default fallback poll, and cleans up on settle/abort.
  *
  * @param {Element | null} container
  * @param {{
@@ -255,16 +257,45 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
     Observer = win?.MutationObserver ?? globalThis.MutationObserver,
     containerGetter,
     timeoutMs = DEFAULT_SWAP_TIMEOUT_MS,
-    pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
+    pollIntervalMs = DEFAULT_SWAP_POLL_INTERVAL_MS,
     signal,
   } = deps;
 
-  const resolveActiveContainer = () => {
-    const dynamic = typeof containerGetter === "function" ? containerGetter() : null;
-    return dynamic ?? container ?? findConsultationContainer({ doc, win })?.container ?? null;
+  const initialContainer =
+    container ??
+    (typeof containerGetter === "function" ? containerGetter() : null) ??
+    findConsultationContainer({ doc, win })?.container ??
+    null;
+
+  const initiallyAttached = Boolean(
+    initialContainer && initialContainer.isConnected !== false && initialContainer.parentNode
+  );
+  const isContainerDetached = (el) => {
+    if (!el) {
+      return true;
+    }
+    if (el.isConnected === false) {
+      return true;
+    }
+    if (initiallyAttached && !el.parentNode) {
+      return true;
+    }
+    return false;
   };
 
-  const initialContainer = resolveActiveContainer();
+  let trackedContainer = initialContainer;
+  const resolveActiveContainer = () => {
+    if (!isContainerDetached(trackedContainer)) {
+      return trackedContainer;
+    }
+    const dynamic = typeof containerGetter === "function" ? containerGetter() : null;
+    const reanchored = dynamic ?? findConsultationContainer({ doc, win })?.container ?? null;
+    if (reanchored) {
+      trackedContainer = reanchored;
+    }
+    return trackedContainer;
+  };
+
   if (hasSurgicalSwapMounted(initialContainer)) {
     return Promise.resolve({ ok: true, swapped: true, container: initialContainer });
   }
@@ -278,13 +309,46 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
     });
   }
 
+  const rafFn =
+    typeof win?.requestAnimationFrame === "function"
+      ? win.requestAnimationFrame.bind(win)
+      : typeof globalThis.requestAnimationFrame === "function"
+        ? globalThis.requestAnimationFrame
+        : null;
+  const cafFn =
+    typeof win?.cancelAnimationFrame === "function"
+      ? win.cancelAnimationFrame.bind(win)
+      : typeof globalThis.cancelAnimationFrame === "function"
+        ? globalThis.cancelAnimationFrame
+        : null;
+
   return new Promise((resolve) => {
     let settled = false;
     let observer = null;
     let pollTimer = null;
     let timeoutTimer = null;
+    let pendingRafId = null;
+    let pendingRafKind = null;
+
+    const cancelCoalescedCheck = () => {
+      if (pendingRafId === null) {
+        return;
+      }
+      if (pendingRafKind === "raf" && cafFn) {
+        try {
+          cafFn(pendingRafId);
+        } catch {
+          // Ignore cancelAnimationFrame errors on stub windows.
+        }
+      } else {
+        clearTimeout(pendingRafId);
+      }
+      pendingRafId = null;
+      pendingRafKind = null;
+    };
 
     const cleanup = () => {
+      cancelCoalescedCheck();
       if (observer) {
         try {
           observer.disconnect();
@@ -316,6 +380,9 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
     };
 
     const checkMounted = () => {
+      if (settled) {
+        return;
+      }
       if (signal?.aborted) {
         finish({
           ok: false,
@@ -328,6 +395,27 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
       const active = resolveActiveContainer();
       if (hasSurgicalSwapMounted(active)) {
         finish({ ok: true, swapped: true, container: active });
+      }
+    };
+
+    const scheduleCoalescedCheck = () => {
+      if (settled || pendingRafId !== null) {
+        return;
+      }
+      if (rafFn) {
+        pendingRafKind = "raf";
+        pendingRafId = rafFn(() => {
+          pendingRafId = null;
+          pendingRafKind = null;
+          checkMounted();
+        });
+      } else {
+        pendingRafKind = "timeout";
+        pendingRafId = setTimeout(() => {
+          pendingRafId = null;
+          pendingRafKind = null;
+          checkMounted();
+        }, 16);
       }
     };
 
@@ -344,14 +432,13 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
       signal.addEventListener("abort", onAbort, { once: true });
     }
 
-    const observeTarget = doc?.body ?? doc?.documentElement ?? initialContainer;
+    const observeTarget = initialContainer ?? doc?.body ?? doc?.documentElement;
     if (typeof Observer === "function" && observeTarget) {
       try {
-        observer = new Observer(checkMounted);
+        observer = new Observer(scheduleCoalescedCheck);
         observer.observe(observeTarget, {
           childList: true,
           subtree: true,
-          attributes: true,
         });
       } catch {
         observer = null;
@@ -658,13 +745,15 @@ export async function autofillConsultationForm(options = {}) {
     }
 
     if (trigger.triggersFormSwap && triggerResult.status === "filled") {
+      const explicitSwapPollMs =
+        options.swapPollIntervalMs ?? options.pollIntervalMs ?? options.deps?.pollIntervalMs;
       const swapRes = await waitForConsultationSurgicalSwap(activeContainer, {
         doc,
         win,
         Observer,
         containerGetter: refreshContainer,
         timeoutMs: swapTimeoutMs,
-        pollIntervalMs,
+        ...(explicitSwapPollMs !== undefined ? { pollIntervalMs: explicitSwapPollMs } : {}),
         signal,
       });
 

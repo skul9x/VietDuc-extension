@@ -3,7 +3,6 @@ import {
   EXTRACT_REPORT_CODE,
   HIS_API_ORIGIN,
   HIS_WEB_ORIGIN,
-  STAFF_DIRECTORY_QUERY,
 } from "../shared/constants.js";
 import { isPlainObject } from "../shared/cover-sheet-domain.js";
 import { loadDischargeSettings, sanitizeDischargeSettings } from "../shared/discharge-settings.js";
@@ -20,6 +19,7 @@ import {
 } from "../shared/consultation-domain.js";
 import { resolveHisOriginContext } from "../shared/url-parser.js";
 import { readValidatedSigner, requestHisApi } from "./cover-sheet-service.js";
+import { fetchStaffDirectory } from "./his-api-service.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_CONSULTATIONS_TO_SCAN = 5;
@@ -281,21 +281,19 @@ export async function getConsultationContext(input, deps = {}) {
 
   let staffCatalog = deps.staffCatalog ?? null;
   if (!staffCatalog && !String(settings.consultationSecretaryCode ?? "").trim()) {
-    const staffRes = await requestHisApi({
+    const staffRes = await fetchStaffDirectory({
       fetchImpl,
       storage,
-      bearerToken,
-      apiOrigin,
-      url: `${apiOrigin}/api/his/v1/dm-nhan-vien/tong-hop?${STAFF_DIRECTORY_QUERY}`,
-      method: "GET",
       timeoutMs,
-      errorLabel: "Lỗi tải danh sách nhân viên HIS",
+      apiOrigin,
+      webOrigin,
+      nowMs,
     });
     if (!staffRes.ok && AUTH_ERROR_CODES.has(staffRes.code)) {
       return staffRes;
     }
     if (staffRes.ok) {
-      staffCatalog = staffRes.json ?? staffRes.data;
+      staffCatalog = staffRes.data;
     }
   }
 
@@ -405,18 +403,13 @@ export async function getConsultationExtractStatus(input, deps = {}) {
         targetConsultation: null,
         latestConsultation: null,
         consultations: [],
+        totalConsultationsCount: 0,
         currentSigner: signer,
       },
     };
   }
 
-  const toScan = sorted.slice(0, MAX_CONSULTATIONS_TO_SCAN);
-  const consultations = [];
-  let latestConsultation = null;
-  let targetConsultation = null;
-
-  for (let idx = 0; idx < toScan.length; idx += 1) {
-    const record = toScan[idx];
+  const fetchRecordSummary = async (record) => {
     const recordId = String(record.id);
     const phieuInRes = await requestHisApi({
       fetchImpl,
@@ -429,35 +422,58 @@ export async function getConsultationExtractStatus(input, deps = {}) {
       errorLabel: "Lỗi kiểm tra trạng thái ký Trích biên bản hội chẩn",
     });
     if (!phieuInRes.ok) {
-      return phieuInRes;
+      return { ok: false, error: phieuInRes };
     }
 
     const formMeta = selectExtractMinutesForm(phieuInRes.json);
     const signStatus = extractExtractMinutesSignStatus(formMeta);
 
-    const summary = {
-      id: recordId,
-      thoiGianThucHien: record.thoiGianThucHien ?? null,
-      loaiHoiChan: record.loaiHoiChan ?? null,
-      capHoiChan: record.capHoiChan ?? null,
-      exists: signStatus.exists,
-      signed: signStatus.signed,
-      trangThai: signStatus.trangThai,
-      lichSuKyId: signStatus.lichSuKyId,
-      signerName: signStatus.signerName,
-      signerId: signStatus.signerId,
-      quyenKyTiepTheoId: signStatus.quyenKyTiepTheoId,
-      formMeta,
+    return {
+      ok: true,
+      summary: {
+        id: recordId,
+        thoiGianThucHien: record.thoiGianThucHien ?? null,
+        loaiHoiChan: record.loaiHoiChan ?? null,
+        capHoiChan: record.capHoiChan ?? null,
+        exists: signStatus.exists,
+        signed: signStatus.signed,
+        trangThai: signStatus.trangThai,
+        lichSuKyId: signStatus.lichSuKyId,
+        signerName: signStatus.signerName,
+        signerId: signStatus.signerId,
+        quyenKyTiepTheoId: signStatus.quyenKyTiepTheoId,
+        formMeta,
+      },
     };
+  };
 
-    consultations.push(summary);
-    if (idx === 0) {
-      latestConsultation = summary;
+  const toScan = sorted.slice(0, MAX_CONSULTATIONS_TO_SCAN);
+  const firstRes = await fetchRecordSummary(toScan[0]);
+  if (!firstRes.ok) {
+    return firstRes.error;
+  }
+
+  const latestConsultation = firstRes.summary;
+  const consultations = [latestConsultation];
+  let targetConsultation =
+    latestConsultation.exists && !latestConsultation.signed ? latestConsultation : null;
+
+  if (!targetConsultation && toScan.length > 1) {
+    const tailResults = await Promise.all(
+      toScan.slice(1).map((record) => fetchRecordSummary(record))
+    );
+    const failedResult =
+      tailResults.find((item) => !item.ok && AUTH_ERROR_CODES.has(item.error?.code)) ??
+      tailResults.find((item) => !item.ok);
+    if (failedResult) {
+      return failedResult.error;
     }
 
-    if (!targetConsultation && signStatus.exists && !signStatus.signed) {
-      targetConsultation = summary;
-      break;
+    for (const item of tailResults) {
+      consultations.push(item.summary);
+      if (!targetConsultation && item.summary.exists && !item.summary.signed) {
+        targetConsultation = item.summary;
+      }
     }
   }
 
@@ -478,6 +494,7 @@ export async function getConsultationExtractStatus(input, deps = {}) {
       targetConsultation,
       latestConsultation,
       consultations,
+      totalConsultationsCount: sorted.length,
       currentSigner: signer,
     },
   };

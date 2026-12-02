@@ -579,10 +579,14 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     assert.equal(fabCoverBtn.disabled, true);
     assert.ok(statusSlot.textContent.includes("Đã gán ký Tờ bìa bệnh án thành công."));
 
+    const expectedMucAEditorUrl =
+      `${HIS_WEB_ORIGIN}/editor/bao-cao/EMR_BA012/582732` +
+      "?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=582732&baoCaoId=463&khongIn=false";
+
     openBtn.click();
     assert.deepEqual(openedWindows, [
       {
-        url: expectedEditorUrl,
+        url: expectedMucAEditorUrl,
         target: "_blank",
         features: "noopener,noreferrer",
       },
@@ -601,6 +605,10 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     const expectedEditorUrl =
       `${HIS_WEB_ORIGIN}/editor/bao-cao/EMR_BA001.1/582732` +
       "?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P478&nbDotDieuTriId=582732&baoCaoId=1002&khongIn=false";
+
+    const expectedMucAEditorUrl =
+      `${HIS_WEB_ORIGIN}/editor/bao-cao/EMR_BA012/582732` +
+      "?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=582732&baoCaoId=463&khongIn=false";
 
     // Part A: Already-signed real fixture with both P035 (trangThai 0) and P478 (trangThai 10, lichSuKyId 3235452)
     const storagesA = createTrackedStoragePair();
@@ -668,9 +676,9 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     );
 
     popupDocA.getElementById("cover-sheet-open-btn").click();
-    assert.deepEqual(createdTabsA, [{ url: expectedEditorUrl }]);
+    assert.deepEqual(createdTabsA, [{ url: expectedMucAEditorUrl }]);
 
-    // Part B: Unsigned -> Popup 1-click sign -> Mở Tờ bìa BA
+    // Part B: Unsigned -> Popup 1-click sign -> Mở Mục A [HC]
     const storagesB = createTrackedStoragePair();
     await captureBearerFromHeaders(
       [{ name: "Authorization", value: `Bearer ${SYNTHETIC_CLINICIAN_JWT}` }],
@@ -742,7 +750,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     assert.equal(callsB.filter((c) => c.startsWith("POST ")).length, 1);
 
     popupDocB.getElementById("cover-sheet-open-btn").click();
-    assert.deepEqual(createdTabsB, [{ url: expectedEditorUrl }]);
+    assert.deepEqual(createdTabsB, [{ url: expectedMucAEditorUrl }]);
   });
 
   it("3. Hardening scenarios: concurrent Popup+Widget lock, ICD preservation/missing safety, expired JWT eviction, HIS QK003 denial, and SPA race abort", async () => {

@@ -1,10 +1,25 @@
 import { DISCHARGE_MODES, TEMPLATE_CASES } from "../shared/constants.js";
-import { buildCoverSheetEditorUrl } from "../shared/cover-sheet-domain.js";
+import { buildMucAEditorUrl } from "../shared/cover-sheet-domain.js";
 import {
   normalizeDischargeMode,
   normalizeTemplateCase,
 } from "../shared/discharge-domain.js";
 import { computeReferralFourFormsDisplay } from "../shared/referral-domain.js";
+import {
+  computeConsultationExtractDisplay,
+  computeCoverSheetDisplay,
+  formatOriginHostLabel,
+  normalizeWidgetTab,
+  setupAriaTabs,
+} from "../shared/ui-helpers.js";
+
+export {
+  computeConsultationExtractDisplay,
+  computeCoverSheetDisplay,
+  formatOriginHostLabel,
+  normalizeWidgetTab,
+  setupAriaTabs,
+};
 
 const WIDGET_ROOT_ID = "his-surgery-helper-root";
 const CONFLICT_ROOT_ID = "his-discharge-conflict-root";
@@ -694,6 +709,7 @@ const WIDGET_STYLES = `
   .cover-sheet-badge,
   .cover-sheet-p478-badge,
   .cover-sheet-mucb-badge,
+  .cover-sheet-muca-badge,
   .consult-extract-badge,
   .referral-badge {
     display: inline-block;
@@ -1047,281 +1063,6 @@ function clearElement(el) {
 }
 
 /**
- * Formats an allowed HIS web origin into a compact host label (`his.vdug.org` or `10.212.1.100`).
- *
- * @param {string | null | undefined} webOrigin
- * @returns {string}
- */
-export function formatOriginHostLabel(webOrigin) {
-  if (typeof webOrigin !== "string" || webOrigin.trim() === "") {
-    return "";
-  }
-  try {
-    return new URL(webOrigin.trim()).hostname || "";
-  } catch {
-    return "";
-  }
-}
-
-/**
- * Normalizes tab names to `"discharge"` or `"consultation"`.
- *
- * @param {unknown} tabName
- * @returns {"discharge" | "consultation"}
- */
-export function normalizeWidgetTab(tabName) {
-  return tabName === "consultation" ? "consultation" : "discharge";
-}
-
-/**
- * Wires WAI-ARIA Tabs Pattern (`role="tablist"`, `role="tab"`, `role="tabpanel"`)
- * with roving `tabindex`, `aria-selected`, and `ArrowLeft`/`ArrowRight`/`Home`/`End` navigation.
- *
- * @param {{
- *   tabList?: Element | null,
- *   tabs: Array<{ name: string, tabEl: Element | null, panelEl: Element | null }>,
- *   initialTab?: string,
- *   onSelect?: (tabName: string, meta: { userInitiated: boolean, changed: boolean }) => void
- * }} config
- */
-export function setupAriaTabs({
-  tabList = null,
-  tabs = [],
-  initialTab = "discharge",
-  onSelect = () => {},
-} = {}) {
-  const validTabs = tabs.filter((entry) => entry && entry.tabEl && entry.panelEl);
-  if (validTabs.length === 0) {
-    return {
-      activate: () => {},
-      getActiveTab: () => initialTab,
-    };
-  }
-
-  let currentName = validTabs[0].name;
-  const handledKeyEvents = new WeakSet();
-
-  function applyState(targetName, { moveFocus = false, userInitiated = false } = {}) {
-    const target = validTabs.find((entry) => entry.name === targetName) ?? validTabs[0];
-    const changed = target.name !== currentName;
-    currentName = target.name;
-
-    for (const entry of validTabs) {
-      const isActive = entry.name === target.name;
-      entry.tabEl.setAttribute?.("aria-selected", isActive ? "true" : "false");
-      entry.tabEl.setAttribute?.("tabindex", isActive ? "0" : "-1");
-      entry.tabEl.className = isActive ? "tab-btn tab-btn-active" : "tab-btn";
-      entry.panelEl.hidden = !isActive;
-    }
-
-    if (moveFocus) {
-      target.tabEl.focus?.();
-    }
-
-    onSelect(target.name, { userInitiated, changed });
-  }
-
-  function handleTabKeydown(idx, event) {
-    if (!event || typeof event.key !== "string") {
-      return;
-    }
-    if (typeof event === "object" && handledKeyEvents.has(event)) {
-      return;
-    }
-
-    let nextIdx = -1;
-    if (event.key === "ArrowRight") {
-      nextIdx = (idx + 1) % validTabs.length;
-    } else if (event.key === "ArrowLeft") {
-      nextIdx = (idx - 1 + validTabs.length) % validTabs.length;
-    } else if (event.key === "Home") {
-      nextIdx = 0;
-    } else if (event.key === "End") {
-      nextIdx = validTabs.length - 1;
-    } else {
-      return;
-    }
-
-    if (typeof event === "object") {
-      handledKeyEvents.add(event);
-    }
-    event.preventDefault?.();
-    applyState(validTabs[nextIdx].name, { moveFocus: true, userInitiated: true });
-  }
-
-  validTabs.forEach((entry, idx) => {
-    entry.tabEl.addEventListener?.("click", () => {
-      applyState(entry.name, { moveFocus: false, userInitiated: true });
-    });
-    entry.tabEl.addEventListener?.("keydown", (event) => {
-      handleTabKeydown(idx, event);
-    });
-  });
-
-  if (tabList) {
-    tabList.addEventListener?.("keydown", (event) => {
-      const targetIdx = validTabs.findIndex((entry) => entry.tabEl === event?.target);
-      if (targetIdx >= 0) {
-        handleTabKeydown(targetIdx, event);
-      }
-    });
-  }
-
-  applyState(initialTab, { moveFocus: false, userInitiated: false });
-
-  return {
-    activate: (tabName, options = {}) => applyState(tabName, options),
-    getActiveTab: () => currentName,
-  };
-}
-
-/**
- * Computes badge/button UI descriptors for combined Cover Sheet (`P478`) + Mục B (`P116`).
- *
- * @param {object} state
- */
-export function computeCoverSheetDisplay(state = {}) {
-  const checked = Boolean(state.checked);
-  const busy = Boolean(state.busy);
-  const partial = Boolean(state.partial);
-  const p478Signed = Boolean(state.coverSheet?.signed ?? state.signed);
-  const hasMucB = Boolean(state.mucB?.exists);
-  const mucBSigned = Boolean(state.mucB?.signed);
-  const allSigned = partial
-    ? false
-    : state.allSigned !== undefined
-      ? Boolean(state.allSigned)
-      : hasMucB
-        ? p478Signed && mucBSigned
-        : p478Signed;
-
-  let badgeText = "Chưa kiểm tra";
-  let badgeTone = "badge-muted";
-  if (allSigned) {
-    badgeText = "Đã gán ký";
-    badgeTone = "badge-ok";
-  } else if (partial || (checked && hasMucB && p478Signed !== mucBSigned)) {
-    badgeText = p478Signed && !mucBSigned ? "Thiếu Mục B (P116)" : "Thiếu P478";
-    badgeTone = "badge-warn";
-  } else if (checked) {
-    badgeText = "Chưa gán ký";
-    badgeTone = "badge-warn";
-  }
-
-  const p478Badge = p478Signed
-    ? { text: "P478: Đã ký", tone: "badge-ok" }
-    : checked
-      ? { text: "P478: Chưa ký", tone: "badge-warn" }
-      : { text: "P478: Chưa kiểm tra", tone: "badge-muted" };
-
-  let mucBBadge;
-  if (mucBSigned) {
-    mucBBadge = { text: "Mục B (P116): Đã ký", tone: "badge-ok" };
-  } else if (checked && !hasMucB) {
-    mucBBadge = { text: "Mục B (P116): Không có", tone: "badge-muted" };
-  } else if (checked) {
-    mucBBadge = { text: "Mục B (P116): Chưa ký", tone: "badge-warn" };
-  } else {
-    mucBBadge = { text: "Mục B (P116): Chưa kiểm tra", tone: "badge-muted" };
-  }
-
-  const buttonText = busy
-    ? "Đang gán ký P478 & P116..."
-    : allSigned
-      ? "Đã gán ký"
-      : "Gán ký Tờ bìa BA + Mục B";
-
-  return {
-    allSigned,
-    badgeText,
-    badgeTone,
-    p478Badge,
-    mucBBadge,
-    buttonText,
-  };
-}
-
-/**
- * Computes UI descriptors for the conditional `Trích biên bản hội chẩn (P205)` card.
- *
- * @param {object} state
- */
-export function computeConsultationExtractDisplay(state = {}) {
-  const canSign = state.hasUnsignedExtract === true;
-  const busy = Boolean(state.busy);
-
-  if (state.loading) {
-    return {
-      canSign,
-      busy,
-      badgeText: "Đang kiểm tra...",
-      badgeTone: "badge-muted",
-      infoText: "Đang kiểm tra Biên bản hội chẩn...",
-      buttonText: "Gán ký Trích biên bản hội chẩn",
-    };
-  }
-
-  if (state.checked && state.hasConsultations === false) {
-    return {
-      canSign: false,
-      busy,
-      badgeText: "Chưa có BBHC",
-      badgeTone: "badge-muted",
-      infoText: "Chưa có Biên bản hội chẩn",
-      buttonText: "Gán ký Trích biên bản hội chẩn",
-    };
-  }
-
-  if (state.hasConsultations === true && canSign) {
-    const targetId = state.targetConsultation?.id;
-    return {
-      canSign: true,
-      busy,
-      badgeText: "Chưa gán ký",
-      badgeTone: "badge-warn",
-      infoText: targetId
-        ? `Biên bản #${targetId} chưa gán ký Trích BBHC (P205)`
-        : "Có Biên bản chưa gán ký Trích BBHC (P205)",
-      buttonText: busy ? "Đang gán ký P205..." : "Gán ký Trích biên bản hội chẩn",
-    };
-  }
-
-  if (state.hasConsultations === true && state.hasUnsignedExtract === false) {
-    const signer = state.latestConsultation?.signerName || state.signerName || null;
-    return {
-      canSign: false,
-      busy,
-      badgeText: "Đã gán ký",
-      badgeTone: "badge-ok",
-      infoText: signer
-        ? `Đã gán ký Trích BBHC (P205) — ${signer}`
-        : "Đã gán ký Trích BBHC (P205)",
-      buttonText: "Gán ký Trích biên bản hội chẩn",
-    };
-  }
-
-  if (state.checked && state.error) {
-    return {
-      canSign,
-      busy,
-      badgeText: "Lỗi kiểm tra",
-      badgeTone: "badge-warn",
-      infoText: "Không thể kiểm tra trạng thái Biên bản hội chẩn (P205).",
-      buttonText: busy ? "Đang gán ký P205..." : "Gán ký Trích biên bản hội chẩn",
-    };
-  }
-
-  return {
-    canSign,
-    busy,
-    badgeText: "Chưa kiểm tra",
-    badgeTone: "badge-muted",
-    infoText: "Chưa kiểm tra Biên bản hội chẩn (P205)",
-    buttonText: busy ? "Đang gán ký P205..." : "Gán ký Trích biên bản hội chẩn",
-  };
-}
-
-/**
  * Formats the combined multi-line clipboard payload for diagnosis and surgery name.
  *
  * @param {{ chanDoan?: string | null, tenDichVu?: string | null }} data
@@ -1412,21 +1153,32 @@ function cleanExtractedAddress(rawCandidate) {
   return cleaned;
 }
 
-/**
- * Extracts patient address (`- Địa chỉ: ...` / `Địa chỉ: ...`) from visible HIS page DOM
- * without issuing any background API calls or reading extension shadow hosts.
- *
- * @param {Document} [doc]
- * @returns {string | null}
- */
-export function extractPatientAddressFromDocument(doc = globalThis.document) {
-  const root = doc?.body ?? doc?.documentElement;
-  if (!root) {
+const PATIENT_ADDRESS_HEADER_SELECTORS = [
+  ".patient-header-banner",
+  ".ant-descriptions",
+  ".ant-page-header",
+  "header",
+  "[class*='thong-tin']",
+];
+
+function isInsideExtensionAddressHost(node) {
+  let cursor = node;
+  while (cursor) {
+    if (cursor.id === WIDGET_ROOT_ID || cursor.id === CONFLICT_ROOT_ID) {
+      return true;
+    }
+    cursor = cursor.parentElement ?? cursor.parentNode ?? null;
+  }
+  return false;
+}
+
+function extractAddressFromNode(node) {
+  if (!node) {
     return null;
   }
 
   const chunks = [];
-  collectVisibleAddressText(root, chunks);
+  collectVisibleAddressText(node, chunks);
   const fullText = chunks.join("");
   if (!fullText) {
     return null;
@@ -1445,6 +1197,50 @@ export function extractPatientAddressFromDocument(doc = globalThis.document) {
   }
 
   return null;
+}
+
+/**
+ * Extracts patient address (`- Địa chỉ: ...` / `Địa chỉ: ...`) from visible HIS page DOM
+ * without issuing any background API calls or reading extension shadow hosts.
+ * Prioritizes probable patient header/banner containers before falling back to `doc.body`.
+ *
+ * @param {Document} [doc]
+ * @returns {string | null}
+ */
+export function extractPatientAddressFromDocument(doc = globalThis.document) {
+  const root = doc?.body ?? doc?.documentElement;
+  if (!root) {
+    return null;
+  }
+
+  if (typeof root.querySelectorAll === "function") {
+    const scanned = new Set();
+    for (const selector of PATIENT_ADDRESS_HEADER_SELECTORS) {
+      let matches = [];
+      try {
+        matches = Array.from(root.querySelectorAll(selector));
+      } catch {
+        matches = [];
+      }
+      for (const container of matches) {
+        if (
+          !container ||
+          scanned.has(container) ||
+          isHiddenAddressNode(container) ||
+          isInsideExtensionAddressHost(container)
+        ) {
+          continue;
+        }
+        scanned.add(container);
+        const candidate = extractAddressFromNode(container);
+        if (candidate) {
+          return candidate;
+        }
+      }
+    }
+  }
+
+  return extractAddressFromNode(root);
 }
 
 function isNodeInside(node, ancestor) {
@@ -1467,22 +1263,22 @@ export function createFloatingWidget({
   doc = globalThis.document,
   initialTemplateCase = TEMPLATE_CASES.LUNG,
   initialDischargeMode = DISCHARGE_MODES.RA_VIEN,
-  onFetch = () => {},
+  onFetch = () => { },
   onCopy = () => false,
-  onAutofill = () => {},
-  onTemplateChange = () => {},
-  onDischargeModeChange = () => {},
-  onSignCoverSheet = () => {},
-  onCheckCoverSheetStatus = () => {},
-  onOpenCoverSheet = () => {},
+  onAutofill = () => { },
+  onTemplateChange = () => { },
+  onDischargeModeChange = () => { },
+  onSignCoverSheet = () => { },
+  onCheckCoverSheetStatus = () => { },
+  onOpenCoverSheet = () => { },
   onSignReferralFourForms = null,
-  onCreateAndSignReferral = () => {},
-  onCheckReferralStatus = () => {},
-  onOpenWidget = () => {},
-  onTabChange = () => {},
-  onCheckConsultationStatus = () => {},
-  onRunConsultationAutofill = () => {},
-  onSignConsultationExtract = () => {},
+  onCreateAndSignReferral = () => { },
+  onCheckReferralStatus = () => { },
+  onOpenWidget = () => { },
+  onTabChange = () => { },
+  onCheckConsultationStatus = () => { },
+  onRunConsultationAutofill = () => { },
+  onSignConsultationExtract = () => { },
 } = {}) {
   const triggerSignReferralFourForms =
     typeof onSignReferralFourForms === "function"
@@ -1651,7 +1447,7 @@ export function createFloatingWidget({
     doc,
     "span",
     "cover-sheet-title",
-    "Tờ bìa BA (P478) & Mục B (P116)"
+    "Bìa BA & Mục B [HC]"
   );
   const coverSheetHeaderRight = createEl(doc, "div", "cover-sheet-header-right");
   const coverSheetBadge = createEl(doc, "span", "cover-sheet-badge badge-muted", "Chưa kiểm tra");
@@ -1675,8 +1471,15 @@ export function createFloatingWidget({
     "cover-sheet-mucb-badge badge-muted",
     "Mục B (P116): Chưa kiểm tra"
   );
+  const coverSheetMucABadge = createEl(
+    doc,
+    "span",
+    "cover-sheet-muca-badge badge-muted",
+    "Mục A [HC]: Chưa kiểm tra"
+  );
   coverSheetSubBadges.appendChild(coverSheetP478Badge);
   coverSheetSubBadges.appendChild(coverSheetMucBBadge);
+  coverSheetSubBadges.appendChild(coverSheetMucABadge);
 
   const coverSheetSigner = createEl(
     doc,
@@ -1693,7 +1496,7 @@ export function createFloatingWidget({
     "Gán ký Tờ bìa BA + Mục B"
   );
   coverSheetSignBtn.type = "button";
-  const coverSheetOpenBtn = createEl(doc, "button", "cover-sheet-open-btn", "Mở Tờ bìa BA");
+  const coverSheetOpenBtn = createEl(doc, "button", "cover-sheet-open-btn", "Mở Mục A [HC]");
   coverSheetOpenBtn.type = "button";
   coverSheetActions.appendChild(coverSheetSignBtn);
   coverSheetActions.appendChild(coverSheetOpenBtn);
@@ -1934,6 +1737,7 @@ export function createFloatingWidget({
       editorUrl: null,
       coverSheet: null,
       mucB: null,
+      mucA: null,
       statusType: null,
       statusMessage: null,
     };
@@ -2053,9 +1857,9 @@ export function createFloatingWidget({
     clearElement(referralInfo);
     const hasReferralDetails = Boolean(
       referralState.hasExistingReferral ||
-        referralState.soPhieu ||
-        referralState.hospitalName ||
-        referralState.signerName
+      referralState.soPhieu ||
+      referralState.hospitalName ||
+      referralState.signerName
     );
     if (hasReferralDetails) {
       referralInfo.appendChild(
@@ -2096,10 +1900,10 @@ export function createFloatingWidget({
       referralStatusSlot,
       referralState.statusMessage
         ? {
-            type: referralState.statusType || "info",
-            message: referralState.statusMessage,
-            details: referralState.statusDetails,
-          }
+          type: referralState.statusType || "info",
+          message: referralState.statusMessage,
+          details: referralState.statusDetails,
+        }
         : null
     );
   }
@@ -2114,6 +1918,9 @@ export function createFloatingWidget({
 
     coverSheetMucBBadge.textContent = display.mucBBadge.text;
     coverSheetMucBBadge.className = `cover-sheet-mucb-badge ${display.mucBBadge.tone}`;
+
+    coverSheetMucABadge.textContent = display.mucABadge.text;
+    coverSheetMucABadge.className = `cover-sheet-muca-badge ${display.mucABadge.tone}`;
 
     const displaySigner =
       display.allSigned && coverSheetState.signerName
@@ -2141,9 +1948,9 @@ export function createFloatingWidget({
       coverSheetStatusSlot,
       coverSheetState.statusMessage
         ? {
-            type: coverSheetState.statusType || "info",
-            message: coverSheetState.statusMessage,
-          }
+          type: coverSheetState.statusType || "info",
+          message: coverSheetState.statusMessage,
+        }
         : null
     );
   }
@@ -2172,14 +1979,14 @@ export function createFloatingWidget({
 
     const statusPayload = consultationExtractState.statusMessage
       ? {
-          type: consultationExtractState.statusType || "info",
-          message: consultationExtractState.statusMessage,
-        }
+        type: consultationExtractState.statusType || "info",
+        message: consultationExtractState.statusMessage,
+      }
       : consultationExtractState.error
         ? {
-            type: "error",
-            message: consultationExtractState.error,
-          }
+          type: "error",
+          message: consultationExtractState.error,
+        }
         : null;
     renderStatusInto(consultExtractStatusSlot, statusPayload);
   }
@@ -2281,7 +2088,7 @@ export function createFloatingWidget({
           activeTimer = timer;
           feedbackTimers.add(timer);
         })
-        .catch(() => {});
+        .catch(() => { });
     });
   }
 
@@ -2433,8 +2240,8 @@ export function createFloatingWidget({
       return;
     }
     const url =
-      coverSheetState.editorUrl ||
-      buildCoverSheetEditorUrl(currentPatientId, null, currentWebOrigin || undefined);
+      coverSheetState.mucA?.editorUrl ||
+      buildMucAEditorUrl(currentPatientId, null, currentWebOrigin || undefined);
     onOpenCoverSheet(url);
   });
 
@@ -2767,6 +2574,9 @@ export function createFloatingWidget({
     }
     if ("mucB" in nextState) {
       coverSheetState.mucB = nextState.mucB ?? null;
+    }
+    if ("mucA" in nextState) {
+      coverSheetState.mucA = nextState.mucA ?? null;
     }
     if ("statusType" in nextState) {
       coverSheetState.statusType = nextState.statusType ?? null;

@@ -1,11 +1,10 @@
+import { CONFLICT_CHOICES } from "../shared/constants.js";
+
+export { CONFLICT_CHOICES };
+
 const CONFLICT_MODAL_ROOT_ID = "his-discharge-conflict-root";
 const MAX_PREVIEW_CHARS = 90;
-
-export const CONFLICT_CHOICES = Object.freeze({
-  FILL_EMPTY_ONLY: "fill_empty_only",
-  OVERWRITE_ALL: "overwrite_all",
-  CANCEL: "cancel",
-});
+const activeCloseByDoc = new WeakMap();
 
 const CONFLICT_MODAL_STYLES = `
   :host {
@@ -211,6 +210,11 @@ export function showDischargeConflictModal({
   cancelLabel,
   onResolve,
 } = {}) {
+  const previousClose = doc && typeof doc === "object" ? activeCloseByDoc.get(doc) : null;
+  if (typeof previousClose === "function") {
+    previousClose(CONFLICT_CHOICES.CANCEL);
+  }
+
   const existing = doc.getElementById?.(CONFLICT_MODAL_ROOT_ID);
   if (existing) {
     existing.remove?.() ?? existing.parentNode?.removeChild?.(existing);
@@ -251,7 +255,7 @@ export function showDischargeConflictModal({
     "p",
     "conflict-desc",
     customSubtitle ||
-      `Có ${fields.length} ô trong Thông tin ra viện đã có nội dung sẵn. Vui lòng chọn cách điền:`
+    `Có ${fields.length} ô trong Thông tin ra viện đã có nội dung sẵn. Vui lòng chọn cách điền:`
   );
   body.appendChild(desc);
 
@@ -331,6 +335,10 @@ export function showDischargeConflictModal({
     }
     settled = true;
 
+    if (doc && typeof doc === "object" && activeCloseByDoc.get(doc) === close) {
+      activeCloseByDoc.delete(doc);
+    }
+
     doc.removeEventListener?.("keydown", handleKeyDown, true);
     win?.removeEventListener?.("keydown", handleKeyDown, true);
     dialog.removeEventListener?.("keydown", handleKeyDown);
@@ -346,6 +354,10 @@ export function showDischargeConflictModal({
 
     onResolve?.(choice);
     resolvePromise(choice);
+  }
+
+  if (doc && typeof doc === "object") {
+    activeCloseByDoc.set(doc, close);
   }
 
   fillEmptyBtn.addEventListener("click", () => close(CONFLICT_CHOICES.FILL_EMPTY_ONLY));

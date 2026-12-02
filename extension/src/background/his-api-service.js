@@ -4,6 +4,7 @@ import {
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PHIEU_IN_QUERY,
+  STAFF_CATALOG_TTL_MS,
   STAFF_DIRECTORY_QUERY,
   STORAGE_KEYS,
 } from "../shared/constants.js";
@@ -26,6 +27,21 @@ import { getReferralStatus, signReferralFourForms } from "./referral-service.js"
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const storageMutexes = new WeakMap();
+const tokenCacheByStorage = new WeakMap();
+const staffCacheByStorage = new WeakMap();
+const staffInFlightByStorage = new WeakMap();
+
+function getStorageScopedMap(weakMap, storage) {
+  if (!storage || typeof storage !== "object") {
+    return null;
+  }
+  let map = weakMap.get(storage);
+  if (!map) {
+    map = new Map();
+    weakMap.set(storage, map);
+  }
+  return map;
+}
 
 function runWithStorageLock(storage, task) {
   if (!storage || typeof storage !== "object") {
@@ -68,6 +84,42 @@ export function getTokenCapturedAtStorageKey(apiOrigin = HIS_API_ORIGIN) {
 }
 
 /**
+ * Returns the scoped `chrome.storage.session` key for the Staff Directory cache of a given `apiOrigin` and `query`.
+ *
+ * @param {string} [apiOrigin]
+ * @param {string} [query]
+ * @returns {string}
+ */
+export function getStaffCatalogStorageKey(
+  apiOrigin = HIS_API_ORIGIN,
+  query = STAFF_DIRECTORY_QUERY
+) {
+  const normalizedOrigin = normalizeApiOrigin(apiOrigin) ?? HIS_API_ORIGIN;
+  const normalizedQuery = typeof query === "string" ? query.trim() : STAFF_DIRECTORY_QUERY;
+  if (normalizedQuery === STAFF_DIRECTORY_QUERY) {
+    return `${STORAGE_KEYS.STAFF_CATALOG_ORIGIN_PREFIX}${normalizedOrigin}`;
+  }
+  return `${STORAGE_KEYS.STAFF_CATALOG_ORIGIN_PREFIX}${normalizedOrigin}::${normalizedQuery}`;
+}
+
+function extractBearerFromStoredMap(stored, resolvedOrigin) {
+  const scopedKey = getBearerTokenStorageKey(resolvedOrigin);
+  const scopedToken = stored?.[scopedKey];
+  if (typeof scopedToken === "string" && scopedToken.trim() !== "") {
+    return scopedToken.trim();
+  }
+
+  if (resolvedOrigin === HIS_API_ORIGIN) {
+    const legacyToken = stored?.[STORAGE_KEYS.BEARER_TOKEN];
+    if (typeof legacyToken === "string" && legacyToken.trim() !== "") {
+      return legacyToken.trim();
+    }
+  }
+
+  return null;
+}
+
+/**
  * Reads the Bearer token for a specific `apiOrigin` from `chrome.storage.session`.
  * Falls back to legacy `STORAGE_KEYS.BEARER_TOKEN` only when `apiOrigin === HIS_API_ORIGIN`.
  *
@@ -88,25 +140,22 @@ export async function readBearerToken(
   const keysToRead =
     resolvedOrigin === HIS_API_ORIGIN ? [scopedKey, STORAGE_KEYS.BEARER_TOKEN] : [scopedKey];
   const stored = await storage.get(keysToRead);
+  const token = extractBearerFromStoredMap(stored, resolvedOrigin);
 
-  const scopedToken = stored?.[scopedKey];
-  if (typeof scopedToken === "string" && scopedToken.trim() !== "") {
-    return scopedToken;
+  const tokenCache = getStorageScopedMap(tokenCacheByStorage, storage);
+  if (token) {
+    tokenCache?.set(resolvedOrigin, token);
+    return token;
   }
 
-  if (resolvedOrigin === HIS_API_ORIGIN) {
-    const legacyToken = stored?.[STORAGE_KEYS.BEARER_TOKEN];
-    if (typeof legacyToken === "string" && legacyToken.trim() !== "") {
-      return legacyToken;
-    }
-  }
-
+  tokenCache?.delete(resolvedOrigin);
   return null;
 }
 
 /**
  * Writes the Bearer token for a specific `apiOrigin` under dedicated per-origin keys,
- * serialized by a per-storage async mutex. Syncs legacy keys only for `HIS_API_ORIGIN`.
+ * serialized by a per-storage async mutex with an O(1) in-memory fast-path cache.
+ * Syncs legacy keys only for `HIS_API_ORIGIN`.
  *
  * @param {chrome.storage.StorageArea} storage
  * @param {string} token
@@ -126,12 +175,22 @@ export async function writeBearerToken(storage, token, apiOrigin = HIS_API_ORIGI
     return false;
   }
 
+  const tokenCache = getStorageScopedMap(tokenCacheByStorage, storage);
+  if (tokenCache?.get(resolvedOrigin) === cleanToken) {
+    return false;
+  }
+
   return runWithStorageLock(storage, async () => {
+    if (tokenCache?.get(resolvedOrigin) === cleanToken) {
+      return false;
+    }
+
     const scopedTokenKey = getBearerTokenStorageKey(resolvedOrigin);
     const scopedCapturedAtKey = getTokenCapturedAtStorageKey(resolvedOrigin);
     const existing = await storage.get(scopedTokenKey);
 
     if (existing?.[scopedTokenKey] === cleanToken) {
+      tokenCache?.set(resolvedOrigin, cleanToken);
       return false;
     }
 
@@ -147,12 +206,14 @@ export async function writeBearerToken(storage, token, apiOrigin = HIS_API_ORIGI
     }
 
     await storage.set(payload);
+    tokenCache?.set(resolvedOrigin, cleanToken);
     return true;
   });
 }
 
 /**
- * Clears the Bearer token and timestamp for a specific `apiOrigin` without affecting other origins.
+ * Clears the Bearer token, timestamp, and cached Staff Directory entries for a specific `apiOrigin`
+ * in a single batched `storage.remove` call without affecting other origins.
  * Also removes legacy keys when `apiOrigin === HIS_API_ORIGIN`.
  *
  * @param {chrome.storage.StorageArea} [storage]
@@ -169,9 +230,22 @@ export async function clearBearerToken(
   }
 
   await runWithStorageLock(storage, async () => {
+    getStorageScopedMap(tokenCacheByStorage, storage)?.delete(resolvedOrigin);
+
+    const defaultStaffKey = getStaffCatalogStorageKey(resolvedOrigin);
+    const staffTier1 = staffCacheByStorage.get(storage);
+    if (staffTier1) {
+      for (const key of staffTier1.keys()) {
+        if (key === defaultStaffKey || key.startsWith(`${defaultStaffKey}::`)) {
+          staffTier1.delete(key);
+        }
+      }
+    }
+
     const keysToRemove = [
       getBearerTokenStorageKey(resolvedOrigin),
       getTokenCapturedAtStorageKey(resolvedOrigin),
+      defaultStaffKey,
     ];
     if (resolvedOrigin === HIS_API_ORIGIN) {
       keysToRemove.push(STORAGE_KEYS.BEARER_TOKEN, STORAGE_KEYS.TOKEN_CAPTURED_AT);
@@ -419,11 +493,32 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
   }
 }
 
+function isValidStaffCacheEntry(entry) {
+  return Boolean(
+    entry &&
+      typeof entry === "object" &&
+      !Array.isArray(entry) &&
+      Array.isArray(entry.data) &&
+      typeof entry.expiresAt === "number" &&
+      Number.isFinite(entry.expiresAt)
+  );
+}
+
 /**
  * Fetches the active HIS staff directory (`GET /api/his/v1/dm-nhan-vien/tong-hop`)
- * using the stored Bearer token scoped to `deps.apiOrigin` and normalizes records for Settings.
+ * using a 2-tier 15-minute cache (Tier 1 per-storage RAM WeakMap + Tier 2 `chrome.storage.session`)
+ * with lazy TTL eviction, per-(storage, cacheKey) concurrent deduplication, and `forceRefresh` support.
  *
- * @param {{ fetchImpl?: typeof fetch, storage?: chrome.storage.StorageArea, timeoutMs?: number, query?: string, apiOrigin?: string, webOrigin?: string }} [deps]
+ * @param {{
+ *   fetchImpl?: typeof fetch,
+ *   storage?: chrome.storage.StorageArea,
+ *   timeoutMs?: number,
+ *   query?: string,
+ *   apiOrigin?: string,
+ *   webOrigin?: string,
+ *   forceRefresh?: boolean,
+ *   nowMs?: number
+ * }} [deps]
  * @returns {Promise<object>}
  */
 export async function fetchStaffDirectory(deps = {}) {
@@ -432,6 +527,8 @@ export async function fetchStaffDirectory(deps = {}) {
     storage = chrome?.storage?.session,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     query = STAFF_DIRECTORY_QUERY,
+    forceRefresh = false,
+    nowMs,
   } = deps;
 
   const apiOrigin = normalizeApiOrigin(deps.apiOrigin ?? deps.webOrigin);
@@ -443,51 +540,139 @@ export async function fetchStaffDirectory(deps = {}) {
     };
   }
 
-  const bearerToken = await readBearerToken(storage, apiOrigin);
-  if (!bearerToken) {
-    return noTokenResult();
+  const resolveNow = () =>
+    typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now();
+  const normalizedQuery = typeof query === "string" ? query.trim() : "";
+  const cacheQuery = typeof query === "string" ? normalizedQuery : STAFF_DIRECTORY_QUERY;
+  const cacheKey = getStaffCatalogStorageKey(apiOrigin, cacheQuery);
+  const tier1Map = getStorageScopedMap(staffCacheByStorage, storage);
+
+  if (!forceRefresh) {
+    const tier1Entry = tier1Map?.get(cacheKey);
+    if (isValidStaffCacheEntry(tier1Entry)) {
+      if (tier1Entry.expiresAt > resolveNow()) {
+        return {
+          ok: true,
+          data: tier1Entry.data,
+        };
+      }
+      tier1Map.delete(cacheKey);
+    }
+
+    const inFlightMap = getStorageScopedMap(staffInFlightByStorage, storage);
+    if (inFlightMap?.has(cacheKey)) {
+      return inFlightMap.get(cacheKey);
+    }
   }
 
-  try {
-    const querySuffix = typeof query === "string" && query.trim() !== "" ? `?${query.trim()}` : "";
-    const staffUrl = `${apiOrigin}/api/his/v1/dm-nhan-vien/tong-hop${querySuffix}`;
-    const res = await fetchWithTimeout(
-      fetchImpl,
-      staffUrl,
-      bearerToken,
-      "application/json, text/plain, */*",
-      timeoutMs
-    );
+  const executeFetch = async () => {
+    let bearerToken = null;
 
-    if (res.status === 401 || res.status === 403) {
-      await clearBearerToken(storage, apiOrigin);
-      return unauthorizedResult();
+    if (!forceRefresh && storage && typeof storage.get === "function") {
+      const scopedTokenKey = getBearerTokenStorageKey(apiOrigin);
+      const keysToRead =
+        apiOrigin === HIS_API_ORIGIN
+          ? [cacheKey, scopedTokenKey, STORAGE_KEYS.BEARER_TOKEN]
+          : [cacheKey, scopedTokenKey];
+      const stored = await storage.get(keysToRead);
+      bearerToken = extractBearerFromStoredMap(stored, apiOrigin);
+      const tokenCache = getStorageScopedMap(tokenCacheByStorage, storage);
+      if (bearerToken) {
+        tokenCache?.set(apiOrigin, bearerToken);
+      } else {
+        tokenCache?.delete(apiOrigin);
+      }
+
+      const tier2Entry = stored?.[cacheKey];
+      if (isValidStaffCacheEntry(tier2Entry)) {
+        if (tier2Entry.expiresAt > resolveNow()) {
+          if (!bearerToken) {
+            return noTokenResult();
+          }
+          tier1Map?.set(cacheKey, tier2Entry);
+          return {
+            ok: true,
+            data: tier2Entry.data,
+          };
+        }
+        if (typeof storage.remove === "function") {
+          await storage.remove(cacheKey);
+        }
+      }
+    } else {
+      bearerToken = await readBearerToken(storage, apiOrigin);
     }
 
-    if (!res.ok) {
-      return {
-        ok: false,
-        code: "API_ERROR",
-        message: `Lỗi tải danh sách nhân viên (HTTP ${res.status}).`,
+    if (!bearerToken) {
+      return noTokenResult();
+    }
+
+    try {
+      const querySuffix = normalizedQuery !== "" ? `?${normalizedQuery}` : "";
+      const staffUrl = `${apiOrigin}/api/his/v1/dm-nhan-vien/tong-hop${querySuffix}`;
+      const res = await fetchWithTimeout(
+        fetchImpl,
+        staffUrl,
+        bearerToken,
+        "application/json, text/plain, */*",
+        timeoutMs
+      );
+
+      if (res.status === 401 || res.status === 403) {
+        await clearBearerToken(storage, apiOrigin);
+        return unauthorizedResult();
+      }
+
+      if (!res.ok) {
+        return {
+          ok: false,
+          code: "API_ERROR",
+          message: `Lỗi tải danh sách nhân viên (HTTP ${res.status}).`,
+        };
+      }
+
+      const staffJson = await res.json();
+      if (!staffJson || !Array.isArray(staffJson.data)) {
+        return {
+          ok: false,
+          code: "API_ERROR",
+          message: "Dữ liệu danh sách nhân viên không hợp lệ.",
+        };
+      }
+
+      const normalized = normalizeStaffDirectory(staffJson);
+      const cacheEntry = {
+        data: normalized,
+        expiresAt: resolveNow() + STAFF_CATALOG_TTL_MS,
       };
-    }
+      tier1Map?.set(cacheKey, cacheEntry);
+      if (storage && typeof storage.set === "function") {
+        await storage.set({ [cacheKey]: cacheEntry });
+      }
 
-    const staffJson = await res.json();
-    if (!staffJson || !Array.isArray(staffJson.data)) {
       return {
-        ok: false,
-        code: "API_ERROR",
-        message: "Dữ liệu danh sách nhân viên không hợp lệ.",
+        ok: true,
+        data: normalized,
       };
+    } catch (error) {
+      return mapFetchException(error);
     }
+  };
 
-    return {
-      ok: true,
-      data: normalizeStaffDirectory(staffJson),
-    };
-  } catch (error) {
-    return mapFetchException(error);
+  if (!forceRefresh) {
+    const inFlightMap = getStorageScopedMap(staffInFlightByStorage, storage);
+    if (inFlightMap) {
+      const promise = executeFetch().finally(() => {
+        if (inFlightMap.get(cacheKey) === promise) {
+          inFlightMap.delete(cacheKey);
+        }
+      });
+      inFlightMap.set(cacheKey, promise);
+      return promise;
+    }
   }
+
+  return executeFetch();
 }
 
 /**
@@ -595,15 +780,17 @@ function projectDecodedSigner(rawToken, nowMs) {
   };
 }
 
-async function readOriginAuthSnapshot(storage, pair, nowMs) {
+function getOriginAuthKeys(pair) {
   const tokenKey = getBearerTokenStorageKey(pair.apiOrigin);
   const capturedAtKey = getTokenCapturedAtStorageKey(pair.apiOrigin);
-  const keys =
-    pair.apiOrigin === HIS_API_ORIGIN
-      ? [tokenKey, capturedAtKey, STORAGE_KEYS.BEARER_TOKEN, STORAGE_KEYS.TOKEN_CAPTURED_AT]
-      : [tokenKey, capturedAtKey];
+  return pair.apiOrigin === HIS_API_ORIGIN
+    ? [tokenKey, capturedAtKey, STORAGE_KEYS.BEARER_TOKEN, STORAGE_KEYS.TOKEN_CAPTURED_AT]
+    : [tokenKey, capturedAtKey];
+}
 
-  const stored = await storage.get(keys);
+function buildOriginAuthSnapshot(stored, pair, nowMs) {
+  const tokenKey = getBearerTokenStorageKey(pair.apiOrigin);
+  const capturedAtKey = getTokenCapturedAtStorageKey(pair.apiOrigin);
   const scopedToken = stored?.[tokenKey];
   const hasScopedToken = typeof scopedToken === "string" && scopedToken.trim() !== "";
   const legacyToken =
@@ -630,11 +817,13 @@ async function readOriginAuthSnapshot(storage, pair, nowMs) {
 
 async function resolveAuthStatus(storage, originResolution, nowMs) {
   const { apiOrigin, hasExplicitOrigin } = originResolution;
+  const canReadStorage = Boolean(storage && typeof storage.get === "function");
 
   if (hasExplicitOrigin) {
     const pair =
       HIS_ORIGIN_PAIRS.find((entry) => entry.apiOrigin === apiOrigin) ?? HIS_ORIGIN_PAIRS[0];
-    const snapshot = await readOriginAuthSnapshot(storage, pair, nowMs);
+    const stored = canReadStorage ? await storage.get(getOriginAuthKeys(pair)) : {};
+    const snapshot = buildOriginAuthSnapshot(stored, pair, nowMs);
     return {
       ok: true,
       hasToken: snapshot.hasToken,
@@ -645,9 +834,9 @@ async function resolveAuthStatus(storage, originResolution, nowMs) {
     };
   }
 
-  const snapshots = await Promise.all(
-    HIS_ORIGIN_PAIRS.map((pair) => readOriginAuthSnapshot(storage, pair, nowMs))
-  );
+  const allKeys = HIS_ORIGIN_PAIRS.flatMap((pair) => getOriginAuthKeys(pair));
+  const stored = canReadStorage ? await storage.get(allKeys) : {};
+  const snapshots = HIS_ORIGIN_PAIRS.map((pair) => buildOriginAuthSnapshot(stored, pair, nowMs));
 
   const byCapturedDesc = (a, b) => (b.tokenCapturedAt ?? 0) - (a.tokenCapturedAt ?? 0);
   const activeSessions = snapshots
@@ -730,6 +919,7 @@ export function createMessageHandler(deps = {}) {
           ...deps,
           storage,
           query: message.query,
+          forceRefresh: deps.forceRefresh === true || message.forceRefresh === true,
           apiOrigin,
           webOrigin,
         }),

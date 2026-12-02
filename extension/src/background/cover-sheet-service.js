@@ -16,15 +16,18 @@ import { resolveHisOriginContext } from "../shared/url-parser.js";
 import {
   buildCoverSheetEditorUrl,
   buildCoverSheetPutPayload,
+  buildMucAEditorUrl,
   buildMucBEditorUrl,
   buildMucBPutPayload,
   buildMucBTrinhKyPayload,
   buildTrinhKyPayload,
   extractCoverSheetSignStatus,
+  extractMucASignStatus,
   extractMucBSignStatus,
   flattenMucBDuLieu,
   isPlainObject,
   selectCoverSheetForm,
+  selectMucAForm,
   selectMucBForm,
 } from "../shared/cover-sheet-domain.js";
 import { clearBearerToken, readBearerToken } from "./his-api-service.js";
@@ -381,6 +384,7 @@ async function fetchPhieuInWithMucBFallback({
   apiOrigin,
   timeoutMs,
   includeMucB = true,
+  includeMucA = true,
   errorLabel = "Lỗi tải danh sách phiếu in",
 }) {
   const phieuInRes = await requestHisApi({
@@ -399,8 +403,9 @@ async function fetchPhieuInWithMucBFallback({
 
   let formMeta = selectCoverSheetForm(phieuInRes.json);
   let mucBMeta = includeMucB ? selectMucBForm(phieuInRes.json) : null;
+  let mucAMeta = includeMucA ? selectMucAForm(phieuInRes.json) : null;
 
-  if (includeMucB && !mucBMeta) {
+  if ((includeMucB && !mucBMeta) || (includeMucA && !mucAMeta)) {
     const fallbackRes = await requestHisApi({
       fetchImpl,
       storage,
@@ -412,7 +417,12 @@ async function fetchPhieuInWithMucBFallback({
       errorLabel,
     });
     if (fallbackRes.ok) {
-      mucBMeta = selectMucBForm(fallbackRes.json);
+      if (includeMucB && !mucBMeta) {
+        mucBMeta = selectMucBForm(fallbackRes.json);
+      }
+      if (includeMucA && !mucAMeta) {
+        mucAMeta = selectMucAForm(fallbackRes.json);
+      }
       if (!formMeta) {
         formMeta = selectCoverSheetForm(fallbackRes.json);
       }
@@ -425,6 +435,33 @@ async function fetchPhieuInWithMucBFallback({
     ok: true,
     formMeta,
     mucBMeta,
+    mucAMeta,
+  };
+}
+
+function buildMucAState(patientId, mucAMeta, webOrigin) {
+  if (!mucAMeta) {
+    return {
+      exists: false,
+      status: "missing_form",
+      signed: false,
+      trangThai: null,
+      lichSuKyId: null,
+      signerName: null,
+      signerId: null,
+      fileTruocKy: null,
+      fileSauKy: null,
+      quyenKyTiepTheoId: null,
+      editorUrl: buildMucAEditorUrl(patientId, null, webOrigin),
+    };
+  }
+
+  const signStatus = extractMucASignStatus(mucAMeta);
+  return {
+    exists: true,
+    status: signStatus.signed ? "signed" : "unsigned",
+    ...signStatus,
+    editorUrl: buildMucAEditorUrl(patientId, mucAMeta, webOrigin),
   };
 }
 
@@ -450,6 +487,7 @@ function buildPartialMucBFailure({
   coverSheetResult,
   mucBError,
   mucBEditorUrl,
+  mucA,
 }) {
   const coverSheetPhaseText =
     coverSheetResult.status === "already_signed" ? "đã ký trước đó" : "đã xử lý";
@@ -474,6 +512,7 @@ function buildPartialMucBFailure({
         message: mucBMessage,
         editorUrl: mucBEditorUrl,
       },
+      mucA,
       allSigned: false,
     },
   };
@@ -559,13 +598,14 @@ export async function getCoverSheetStatus(nbDotDieuTriId, deps = {}) {
     apiOrigin,
     timeoutMs,
     includeMucB: true,
+    includeMucA: true,
     errorLabel: "Lỗi tải danh sách phiếu in",
   });
   if (!phieuInData.ok) {
     return phieuInData.error;
   }
 
-  const { formMeta, mucBMeta } = phieuInData;
+  const { formMeta, mucBMeta, mucAMeta } = phieuInData;
   if (!formMeta) {
     return noCoverSheetFormResult();
   }
@@ -579,6 +619,7 @@ export async function getCoverSheetStatus(nbDotDieuTriId, deps = {}) {
         editorUrl: buildMucBEditorUrl(patientId, mucBMeta, webOrigin),
       }
     : createMissingMucBState(patientId, webOrigin);
+  const mucA = buildMucAState(patientId, mucAMeta, webOrigin);
 
   const allSigned = Boolean(signStatus.signed && (!mucB.exists || mucB.signed));
 
@@ -590,6 +631,7 @@ export async function getCoverSheetStatus(nbDotDieuTriId, deps = {}) {
       editorUrl,
       currentSigner: auth.signer,
       mucB,
+      mucA,
       allSigned,
     },
   };
@@ -907,7 +949,7 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
   }
   const { bearerToken, signer } = auth;
 
-  // Step 1: GET phieu-in (with 201 fallback for P116 Mục B when needed)
+  // Step 1: GET phieu-in (with 201 fallback for P116 Mục B / P123 Mục A when needed)
   const phieuInData = await fetchPhieuInWithMucBFallback({
     fetchImpl,
     storage,
@@ -916,16 +958,19 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
     apiOrigin,
     timeoutMs,
     includeMucB,
+    includeMucA: true,
     errorLabel: "Lỗi tải danh sách phiếu in",
   });
   if (!phieuInData.ok) {
     return phieuInData.error;
   }
 
-  const { formMeta, mucBMeta } = phieuInData;
+  const { formMeta, mucBMeta, mucAMeta } = phieuInData;
   if (!formMeta) {
     return noCoverSheetFormResult();
   }
+
+  const mucAState = buildMucAState(patientId, mucAMeta, webOrigin);
 
   // Phase A: P478 Cover Sheet
   const coverSheetPhase = await runCoverSheetPhase({
@@ -967,6 +1012,7 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
         coverSheetResult,
         mucBError: mucBPhase.error,
         mucBEditorUrl: mucBPhase.editorUrl,
+        mucA: mucAState,
       });
     }
     mucBOutcome = mucBPhase.result;
@@ -985,6 +1031,7 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
       apiOrigin,
       timeoutMs,
       includeMucB: mucBAssigned,
+      includeMucA: false,
       errorLabel: "Lỗi kiểm tra lại trạng thái ký Tờ bìa bệnh án",
     });
 
@@ -1054,6 +1101,7 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
         : {}),
       coverSheet: coverSheetResult,
       mucB: mucBOutcome,
+      mucA: mucAState,
       allSigned,
     },
     message: buildCombinedSuccessMessage({

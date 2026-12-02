@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { HIS_WEB_ORIGIN, MESSAGE_TYPES, STORAGE_KEYS } from "../src/shared/constants.js";
-import { buildCoverSheetEditorUrl } from "../src/shared/cover-sheet-domain.js";
+import { buildCoverSheetEditorUrl, buildMucAEditorUrl } from "../src/shared/cover-sheet-domain.js";
 import { initContentApp } from "../src/content/content-main.js";
 import { createFloatingWidget } from "../src/content/floating-widget.js";
 import { initPopupApp } from "../src/popup/popup.js";
@@ -381,11 +381,12 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     assert.equal(openBtn.disabled, false);
     assert.ok(statusSlot.textContent.includes("Đã gán ký Tờ bìa bệnh án thành công."));
 
-    // Open editor via .cover-sheet-open-btn with noopener,noreferrer
+    // Open editor via .cover-sheet-open-btn ("Mở Mục A [HC]") with noopener,noreferrer
+    assert.equal(openBtn.textContent, "Mở Mục A [HC]");
     openBtn.click();
     assert.deepEqual(openedWindows, [
       {
-        url: expectedEditorUrl,
+        url: buildMucAEditorUrl("582732"),
         target: "_blank",
         features: "noopener,noreferrer",
       },
@@ -583,7 +584,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     });
     widget.setPatientId("582732");
     widget.shadowRoot.querySelectorByClass("cover-sheet-open-btn").click();
-    assert.deepEqual(directOpened, [buildCoverSheetEditorUrl("582732")]);
+    assert.deepEqual(directOpened, [buildMucAEditorUrl("582732")]);
     widget.destroy();
   });
 
@@ -709,9 +710,10 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     assert.equal(statusEl.hidden, false);
     assert.ok(statusEl.textContent.includes("Đã gán ký Tờ bìa bệnh án thành công."));
 
-    // Open editor tab via tabs.create
+    // Open Mục A [HC] editor tab via tabs.create
+    assert.equal(openBtn.textContent, "Mở Mục A [HC]");
     openBtn.click();
-    assert.deepEqual(createdTabs, [{ url: expectedEditorUrl }]);
+    assert.deepEqual(createdTabs, [{ url: buildMucAEditorUrl("582732") }]);
   });
 
   it("4. Toolbar Popup error & tab states: pre-signed already_signed, NO_TOKEN/UNAUTHORIZED auth disconnect, unmocked status tolerance, and non-patient tab disabling", async () => {

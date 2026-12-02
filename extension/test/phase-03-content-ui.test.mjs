@@ -272,6 +272,8 @@ test("observeSpaRouteChanges emits initial patientId, tracks SPA transitions, an
     { win, doc, Observer: StubMutationObserver }
   );
 
+  // Navigation API present -> 0 MutationObservers attached
+  assert.equal(observerInstance, null);
   assert.deepEqual(events, [
     {
       url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534`,
@@ -287,9 +289,9 @@ test("observeSpaRouteChanges emits initial patientId, tracks SPA transitions, an
   win.navigation.dispatch("navigatesuccess");
   assert.equal(events.length, 1);
 
-  // Navigate to a second patient via MutationObserver fallback
+  // Navigate to a second patient via Navigation API
   win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/600001`;
-  observerInstance.trigger();
+  win.navigation.dispatch("currententrychange");
   assert.equal(events.length, 2);
   assert.equal(events[1].patientId, "600001");
 
@@ -299,13 +301,30 @@ test("observeSpaRouteChanges emits initial patientId, tracks SPA transitions, an
   assert.equal(events.length, 3);
   assert.equal(events[2].patientId, null);
 
-  // Cleanup disconnects observer and stops future callbacks
+  // Cleanup stops future callbacks
   cleanup();
-  assert.equal(observerInstance.disconnected, true);
   win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/999999`;
   win.navigation.dispatch("navigatesuccess");
   win.dispatch("popstate");
   assert.equal(events.length, 3);
+
+  // Absent Navigation API -> MutationObserver fallback activates & disconnects on cleanup()
+  const winNoNav = createStubWindow(
+    `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534`
+  );
+  delete winNoNav.navigation;
+  const fallbackEvents = [];
+  const cleanupFallback = observeSpaRouteChanges(
+    (route) => fallbackEvents.push(route),
+    { win: winNoNav, doc, Observer: StubMutationObserver }
+  );
+  assert.ok(observerInstance);
+  winNoNav.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/600002`;
+  observerInstance.trigger();
+  assert.equal(fallbackEvents.length, 2);
+  assert.equal(fallbackEvents[1].patientId, "600002");
+  cleanupFallback();
+  assert.equal(observerInstance.disconnected, true);
 });
 
 test("copyTextToClipboard uses navigator.clipboard in secure context and execCommand fallback on HTTP", async () => {

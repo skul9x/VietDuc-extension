@@ -1,19 +1,12 @@
 import { copyTextToClipboard } from "../content/clipboard.js";
 import {
-  computeConsultationExtractDisplay,
-  computeCoverSheetDisplay,
-  formatOriginHostLabel,
-  normalizeWidgetTab,
-  setupAriaTabs,
-} from "../content/floating-widget.js";
-import {
   DEFAULT_DISCHARGE_SETTINGS,
   DISCHARGE_MODES,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   TEMPLATE_CASES,
 } from "../shared/constants.js";
-import { buildCoverSheetEditorUrl } from "../shared/cover-sheet-domain.js";
+import { buildMucAEditorUrl } from "../shared/cover-sheet-domain.js";
 import {
   formatDoctorDisplay,
   normalizeDiagnosis,
@@ -26,10 +19,18 @@ import {
   updateDischargeSettings,
 } from "../shared/discharge-settings.js";
 import { computeReferralFourFormsDisplay } from "../shared/referral-domain.js";
+import {
+  computeConsultationExtractDisplay,
+  computeCoverSheetDisplay,
+  formatOriginHostLabel,
+  normalizeWidgetTab,
+  setupAriaTabs,
+} from "../shared/ui-helpers.js";
 import { parseHisRoute } from "../shared/url-parser.js";
 
 const SAVE_DEBOUNCE_MS = 200;
 const COPY_FEEDBACK_MS = 1500;
+const DEFAULT_STAFF_SEARCH_DEBOUNCE_MS = 120;
 
 function createEl(doc, tag, className, text) {
   const el = doc.createElement(tag);
@@ -164,9 +165,30 @@ export function normalizeVietnameseSearch(value) {
 }
 
 /**
+ * Pre-computes accent-insensitive `_searchText` once per staff item for O(N) filtering without re-normalizing.
+ *
+ * @param {Array<object>} rawCatalog
+ * @returns {Array<object>}
+ */
+export function prepareStaffCatalog(rawCatalog) {
+  if (!Array.isArray(rawCatalog)) {
+    return [];
+  }
+  return rawCatalog.map((item) => {
+    if (!item || typeof item !== "object") {
+      return item;
+    }
+    const _searchText = normalizeVietnameseSearch(
+      `${item.ma ?? ""} ${item.ten ?? ""} ${item.label ?? ""} ${item.tenChucVu ?? ""}`
+    );
+    return { ...item, _searchText };
+  });
+}
+
+/**
  * Filters staff directory options by code, name, or job title (case- and accent-insensitive).
  *
- * @param {Array<{ ma: string, ten: string, label: string, tenChucVu?: string | null }>} staffList
+ * @param {Array<{ ma: string, ten: string, label: string, tenChucVu?: string | null, _searchText?: string }>} staffList
  * @param {string} query
  */
 export function filterStaffOptions(staffList, query) {
@@ -176,9 +198,12 @@ export function filterStaffOptions(staffList, query) {
     return list;
   }
   return list.filter((item) => {
-    const haystack = normalizeVietnameseSearch(
-      `${item?.ma ?? ""} ${item?.ten ?? ""} ${item?.label ?? ""} ${item?.tenChucVu ?? ""}`
-    );
+    const haystack =
+      typeof item?._searchText === "string"
+        ? item._searchText
+        : normalizeVietnameseSearch(
+            `${item?.ma ?? ""} ${item?.ten ?? ""} ${item?.label ?? ""} ${item?.tenChucVu ?? ""}`
+          );
     return haystack.includes(q);
   });
 }
@@ -192,6 +217,7 @@ export function filterStaffOptions(staffList, query) {
  *   defaultCode?: string,
  *   defaultName?: string,
  *   emptyLabel?: string,
+ *   searchDebounceMs?: number,
  *   currentEl?: Element | null,
  *   searchInput?: HTMLInputElement | null,
  *   selectEl?: HTMLSelectElement | null,
@@ -201,10 +227,14 @@ export function filterStaffOptions(staffList, query) {
  * @param {{
  *   doc: Document,
  *   getStaffCatalog: () => Array<object>,
- *   onChange?: () => void
+ *   onChange?: () => void,
+ *   searchDebounceMs?: number
  * }} deps
  */
-export function createStaffPickerController(config, { doc, getStaffCatalog, onChange = () => { } }) {
+export function createStaffPickerController(
+  config,
+  { doc, getStaffCatalog, onChange = () => {}, searchDebounceMs }
+) {
   const {
     codeKey,
     nameKey,
@@ -218,8 +248,21 @@ export function createStaffPickerController(config, { doc, getStaffCatalog, onCh
     nameInput = null,
   } = config;
 
+  const rawDebounce = searchDebounceMs ?? config.searchDebounceMs;
+  const debounceMs = Number.isFinite(Number(rawDebounce))
+    ? Math.max(0, Number(rawDebounce))
+    : DEFAULT_STAFF_SEARCH_DEBOUNCE_MS;
+
   let currentCode = defaultCode;
   let currentName = defaultName;
+  let searchDebounceTimer = null;
+
+  function clearSearchDebounce() {
+    if (searchDebounceTimer !== null) {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
+    }
+  }
 
   function formatDisplay(code, name) {
     const trimmedCode = String(code ?? "").trim();
@@ -246,13 +289,17 @@ export function createStaffPickerController(config, { doc, getStaffCatalog, onCh
     const filtered = filterStaffOptions(catalog, query);
     const optionsToRender = [...filtered];
 
+    const fragment =
+      typeof doc.createDocumentFragment === "function" ? doc.createDocumentFragment() : null;
+    const targetParent = fragment ?? selectEl;
+
     if (emptyLabel) {
       const emptyChoice = createEl(doc, "option", null, emptyLabel);
       emptyChoice.value = "";
       if (!currentCode) {
         emptyChoice.selected = true;
       }
-      selectEl.appendChild(emptyChoice);
+      targetParent.appendChild(emptyChoice);
     }
 
     if (
@@ -271,7 +318,10 @@ export function createStaffPickerController(config, { doc, getStaffCatalog, onCh
       const emptyOpt = createEl(doc, "option", null, "Không tìm thấy nhân viên phù hợp");
       emptyOpt.value = "";
       emptyOpt.disabled = true;
-      selectEl.appendChild(emptyOpt);
+      targetParent.appendChild(emptyOpt);
+      if (fragment) {
+        selectEl.appendChild(fragment);
+      }
       return;
     }
 
@@ -284,9 +334,12 @@ export function createStaffPickerController(config, { doc, getStaffCatalog, onCh
       if (staffCode === currentCode) {
         opt.selected = true;
       }
-      selectEl.appendChild(opt);
+      targetParent.appendChild(opt);
     }
 
+    if (fragment) {
+      selectEl.appendChild(fragment);
+    }
     selectEl.value = currentCode;
   }
 
@@ -326,7 +379,15 @@ export function createStaffPickerController(config, { doc, getStaffCatalog, onCh
   }
 
   searchInput?.addEventListener?.("input", () => {
-    renderOptions();
+    clearSearchDebounce();
+    if (debounceMs <= 0) {
+      renderOptions();
+      return;
+    }
+    searchDebounceTimer = setTimeout(() => {
+      searchDebounceTimer = null;
+      renderOptions();
+    }, debounceMs);
   });
 
   selectEl?.addEventListener?.("change", () => {
@@ -358,6 +419,7 @@ export function createStaffPickerController(config, { doc, getStaffCatalog, onCh
     renderOptions,
     setValues,
     getValues,
+    cleanup: clearSearchDebounce,
     getCode: () => (codeInput ? String(codeInput.value ?? "").trim() : currentCode),
     getName: () => (nameInput ? String(nameInput.value ?? "").trim() : currentName),
   };
@@ -374,7 +436,8 @@ export function createStaffPickerController(config, { doc, getStaffCatalog, onCh
  *   runtime?: typeof chrome.runtime,
  *   tabs?: typeof chrome.tabs,
  *   storage?: chrome.storage.StorageArea,
- *   storageOnChanged?: chrome.storage.StorageChangedEvent
+ *   storageOnChanged?: chrome.storage.StorageChangedEvent,
+ *   searchDebounceMs?: number
  * }} [deps]
  */
 export async function initPopupApp({
@@ -385,6 +448,7 @@ export async function initPopupApp({
   tabs = globalThis.chrome?.tabs,
   storage = globalThis.chrome?.storage?.local,
   storageOnChanged = globalThis.chrome?.storage?.onChanged,
+  searchDebounceMs = DEFAULT_STAFF_SEARCH_DEBOUNCE_MS,
 } = {}) {
   const originChipEl = doc.getElementById("origin-chip");
   const authStatusEl = doc.getElementById("auth-status");
@@ -414,6 +478,7 @@ export async function initPopupApp({
   const coverSheetBadgeEl = doc.getElementById("cover-sheet-badge");
   const coverSheetP478BadgeEl = doc.getElementById("cover-sheet-p478-badge");
   const coverSheetMucBBadgeEl = doc.getElementById("cover-sheet-mucb-badge");
+  const coverSheetMucABadgeEl = doc.getElementById("cover-sheet-muca-badge");
   const coverSheetSignerEl = doc.getElementById("cover-sheet-signer");
   const coverSheetSignBtn = doc.getElementById("cover-sheet-sign-btn");
   const coverSheetOpenBtn = doc.getElementById("cover-sheet-open-btn");
@@ -466,6 +531,7 @@ export async function initPopupApp({
   let coverSheetSignerName = null;
   let coverSheetData = null;
   let coverSheetMucBData = null;
+  let coverSheetMucAData = null;
   let currentSigner = null;
   let coverSheetEditorUrl = null;
   let coverSheetActionSeq = 0;
@@ -509,6 +575,8 @@ export async function initPopupApp({
   let saveTimer = null;
   let copyAddressTimer = null;
   let cleanedUp = false;
+  let consultationLazyLoaded = false;
+  let startupComplete = false;
 
   const ariaTabs = setupAriaTabs({
     tabList: tabListEl,
@@ -517,9 +585,20 @@ export async function initPopupApp({
       { name: "consultation", tabEl: tabConsultationBtn, panelEl: panelConsultationEl },
     ],
     initialTab: "discharge",
-    onSelect: (_tabName, { userInitiated }) => {
+    onSelect: (tabName, { userInitiated }) => {
       if (userInitiated) {
         userPinnedTab = true;
+      }
+      if (
+        startupComplete &&
+        tabName === "consultation" &&
+        !consultationLazyLoaded &&
+        hasAuthToken &&
+        (activePatientId || activeConsultationId) &&
+        (consultExtractSignBtn || consultExtractBadgeEl)
+      ) {
+        consultationLazyLoaded = true;
+        checkConsultationStatus();
       }
     },
   });
@@ -556,6 +635,7 @@ export async function initPopupApp({
       currentSigner,
       coverSheet: coverSheetData,
       mucB: coverSheetMucBData,
+      mucA: coverSheetMucAData,
     });
 
     if (coverSheetBadgeEl) {
@@ -569,6 +649,10 @@ export async function initPopupApp({
     if (coverSheetMucBBadgeEl) {
       coverSheetMucBBadgeEl.textContent = display.mucBBadge.text;
       coverSheetMucBBadgeEl.className = `badge ${display.mucBBadge.tone}`;
+    }
+    if (coverSheetMucABadgeEl) {
+      coverSheetMucABadgeEl.textContent = display.mucABadge.text;
+      coverSheetMucABadgeEl.className = `badge ${display.mucABadge.tone}`;
     }
 
     if (coverSheetSignerEl) {
@@ -598,6 +682,9 @@ export async function initPopupApp({
     coverSheetPartial = Boolean(partial);
     coverSheetData = payload.coverSheet ?? null;
     coverSheetMucBData = payload.mucB ?? null;
+    if ("mucA" in payload) {
+      coverSheetMucAData = payload.mucA ?? null;
+    }
     coverSheetSigned = Boolean(payload.coverSheet?.signed ?? payload.signed);
     if (partial) {
       coverSheetAllSigned = false;
@@ -922,6 +1009,7 @@ export async function initPopupApp({
     staffPickers[cfg.key] = createStaffPickerController(cfg, {
       doc,
       getStaffCatalog: () => staffCatalog,
+      searchDebounceMs,
       onChange: () => {
         renderSettingsSaveFeedback(true, "");
       },
@@ -985,7 +1073,7 @@ export async function initPopupApp({
     });
   }
 
-  async function loadStaffDirectory() {
+  async function loadStaffDirectory({ forceRefresh = false } = {}) {
     if (!staffStatusEl && !pickerConfigs.some((cfg) => cfg.selectEl)) {
       return;
     }
@@ -999,9 +1087,12 @@ export async function initPopupApp({
       staffStatusEl.textContent = "Đang tải danh sách bác sĩ từ HIS...";
     }
     try {
-      const res = await sendRuntimeRpc(MESSAGE_TYPES.GET_STAFF_DIRECTORY);
+      const res = await sendRuntimeRpc(
+        MESSAGE_TYPES.GET_STAFF_DIRECTORY,
+        forceRefresh ? { forceRefresh: true } : {}
+      );
       if (res?.ok && Array.isArray(res.data)) {
-        staffCatalog = res.data;
+        staffCatalog = prepareStaffCatalog(res.data);
         staffCatalogLoaded = true;
         renderAllStaffPickerOptions();
         if (staffStatusEl) {
@@ -1078,6 +1169,7 @@ export async function initPopupApp({
     if ((!activePatientId && !activeConsultationId) || !runtime?.sendMessage) {
       return null;
     }
+    consultationLazyLoaded = true;
     const reqSeq = ++consultationStatusSeq;
     consultationExtractState = {
       ...consultationExtractState,
@@ -1260,8 +1352,8 @@ export async function initPopupApp({
       return;
     }
     const targetUrl =
-      coverSheetEditorUrl ||
-      buildCoverSheetEditorUrl(activePatientId, null, activeWebOrigin || capturedWebOrigin || HIS_WEB_ORIGIN);
+      coverSheetMucAData?.editorUrl ||
+      buildMucAEditorUrl(activePatientId, null, activeWebOrigin || capturedWebOrigin || HIS_WEB_ORIGIN);
     Promise.resolve(tabs.create({ url: targetUrl })).catch(() => { });
   });
 
@@ -1274,6 +1366,7 @@ export async function initPopupApp({
       partial: coverSheetPartial,
       coverSheet: coverSheetData,
       mucB: coverSheetMucBData,
+      mucA: coverSheetMucAData,
     });
     if (!activePatientId || isCoverSheetBusy || currentDisplay.allSigned || !runtime?.sendMessage) {
       return;
@@ -1601,7 +1694,7 @@ export async function initPopupApp({
   });
 
   reloadStaffBtn?.addEventListener("click", () => {
-    loadStaffDirectory();
+    loadStaffDirectory({ forceRefresh: true });
   });
 
   copyDeptHeadBtn?.addEventListener("click", () => {
@@ -1631,16 +1724,28 @@ export async function initPopupApp({
     persistSettingsPatch({ ...DEFAULT_DISCHARGE_SETTINGS }, true);
   });
 
-  // Load persisted discharge settings and keep synced via chrome.storage.onChanged
-  const loadedSettings = await loadDischargeSettings({ storage, runtime });
-  syncSettingsUI(loadedSettings);
+  async function queryActiveTabInfo() {
+    try {
+      if (!tabs?.query) {
+        return null;
+      }
+      const queried = await tabs.query({ active: true, currentWindow: true });
+      const activeTab = queried?.[0] ?? null;
+      const activeUrl = activeTab?.url ?? "";
+      const route = parseHisRoute(activeUrl);
+      return {
+        activeTabId: activeTab?.id ?? null,
+        activeWebOrigin: route.webOrigin,
+        activeRouteType: route.routeType,
+        activePatientId: route.patientId,
+        activeConsultationId: route.consultationId,
+      };
+    } catch {
+      return null;
+    }
+  }
 
-  const stopObservingSettings = observeDischargeSettings(
-    (nextSettings) => {
-      syncSettingsUI(nextSettings);
-    },
-    { storageOnChanged, runtime }
-  );
+  let stopObservingSettings = () => {};
 
   function cleanupPopupResources() {
     if (cleanedUp) {
@@ -1655,32 +1760,48 @@ export async function initPopupApp({
       clearTimeout(saveTimer);
       saveTimer = null;
     }
+    for (const picker of Object.values(staffPickers)) {
+      picker.cleanup?.();
+    }
     stopObservingSettings();
   }
 
   win?.addEventListener?.("pagehide", cleanupPopupResources);
-  win?.addEventListener?.("unload", cleanupPopupResources);
 
-  // Inspect active tab via activeTab permission (supports both LAN & his.vdug.org + consultation routes)
-  try {
-    if (tabs?.query) {
-      const queried = await tabs.query({ active: true, currentWindow: true });
-      const activeTab = queried?.[0] ?? null;
-      const activeUrl = activeTab?.url ?? "";
-      const route = parseHisRoute(activeUrl);
-      activeTabId = activeTab?.id ?? null;
-      activeWebOrigin = route.webOrigin;
-      activeRouteType = route.routeType;
-      activePatientId = route.patientId;
-      activeConsultationId = route.consultationId;
-    }
-  } catch {
+  // Parallel startup: load persisted settings & inspect active tab concurrently.
+  const [loadedSettings, tabInfo] = await Promise.all([
+    loadDischargeSettings({ storage, runtime }),
+    queryActiveTabInfo(),
+  ]);
+  if (cleanedUp) {
+    return {
+      getActiveTab: () => ariaTabs.getActiveTab(),
+      setActiveTab: (tabName, options) => ariaTabs.activate(normalizeWidgetTab(tabName), options),
+      getStaffPickers: () => staffPickers,
+    };
+  }
+  syncSettingsUI(loadedSettings);
+
+  if (tabInfo) {
+    activeTabId = tabInfo.activeTabId;
+    activeWebOrigin = tabInfo.activeWebOrigin;
+    activeRouteType = tabInfo.activeRouteType;
+    activePatientId = tabInfo.activePatientId;
+    activeConsultationId = tabInfo.activeConsultationId;
+  } else {
     activeTabId = null;
     activeWebOrigin = null;
     activeRouteType = null;
     activePatientId = null;
     activeConsultationId = null;
   }
+
+  stopObservingSettings = observeDischargeSettings(
+    (nextSettings) => {
+      syncSettingsUI(nextSettings);
+    },
+    { storageOnChanged, runtime }
+  );
 
   syncOriginChipUI();
   if (
@@ -1779,13 +1900,15 @@ export async function initPopupApp({
   syncConsultationExtractUI();
   setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
 
-  // Hydrate Tab 1 (Cover Sheet P478 + Mục B P116 & Referral P054) and Tab 2 (Trích BBHC P205) cleanly
-  if (
-    activePatientId &&
-    hasAuthToken &&
-    runtime?.sendMessage &&
-    (coverSheetSignBtn || coverSheetBadgeEl)
-  ) {
+  async function hydrateCoverSheetStatus() {
+    if (
+      !activePatientId ||
+      !hasAuthToken ||
+      !runtime?.sendMessage ||
+      (!coverSheetSignBtn && !coverSheetBadgeEl)
+    ) {
+      return;
+    }
     const reqSeq = ++coverSheetActionSeq;
     try {
       const statusRes = await sendRuntimeRpc(MESSAGE_TYPES.GET_COVER_SHEET_STATUS, {
@@ -1800,6 +1923,7 @@ export async function initPopupApp({
             allSigned: coverSheetAllSigned,
             coverSheet: coverSheetData,
             mucB: coverSheetMucBData,
+            mucA: coverSheetMucAData,
           });
           if (display.allSigned) {
             const label = coverSheetMucBData?.exists
@@ -1830,12 +1954,15 @@ export async function initPopupApp({
     }
   }
 
-  if (
-    activePatientId &&
-    hasAuthToken &&
-    runtime?.sendMessage &&
-    (referralSignBtn || referralBadgeEl || patientAddressValueEl)
-  ) {
+  async function hydrateReferralStatus() {
+    if (
+      !activePatientId ||
+      !hasAuthToken ||
+      !runtime?.sendMessage ||
+      (!referralSignBtn && !referralBadgeEl && !patientAddressValueEl)
+    ) {
+      return;
+    }
     const reqSeq = ++referralActionSeq;
     referralState = {
       ...referralState,
@@ -1880,12 +2007,19 @@ export async function initPopupApp({
     }
   }
 
+  // Hydrate Tab 1 checks concurrently, and lazy-load Tab 2 only when Consultation tab is active.
+  await Promise.allSettled([hydrateCoverSheetStatus(), hydrateReferralStatus()]);
+
+  startupComplete = true;
+
   if (
+    ariaTabs.getActiveTab() === "consultation" &&
     (activePatientId || activeConsultationId) &&
     hasAuthToken &&
     runtime?.sendMessage &&
     (consultExtractSignBtn || consultExtractBadgeEl)
   ) {
+    consultationLazyLoaded = true;
     await checkConsultationStatus();
   }
 

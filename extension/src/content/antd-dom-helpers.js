@@ -6,6 +6,22 @@
 export const DEFAULT_WAIT_TIMEOUT_MS = 1800;
 export const DEFAULT_POLL_INTERVAL_MS = 25;
 
+export const EXTENSION_ROOT_IDS = new Set([
+  "his-surgery-helper-root",
+  "his-discharge-conflict-root",
+]);
+
+const PRUNED_LABEL_TAGS = new Set([
+  "SCRIPT",
+  "STYLE",
+  "NOSCRIPT",
+  "TEMPLATE",
+  "TEXTAREA",
+  "INPUT",
+  "BUTTON",
+  "SVG",
+]);
+
 export function defaultSleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -87,6 +103,188 @@ export function queryAllSafe(root, selector) {
 }
 
 /**
+ * Fast-path visibility check using DOM attributes, AntD hidden classes, and inline styles
+ * without triggering forced style recalculation via `getComputedStyle()`.
+ *
+ * @param {Element | null | undefined} el
+ * @returns {boolean}
+ */
+export function isFastElementHidden(el) {
+  if (!el) {
+    return true;
+  }
+  if (el.hidden === true || el.getAttribute?.("aria-hidden") === "true") {
+    return true;
+  }
+  if (
+    hasClass(el, "ant-modal-wrap-hidden") ||
+    hasClass(el, "ant-select-dropdown-hidden") ||
+    hasClass(el, "ant-picker-dropdown-hidden") ||
+    hasClass(el, "ant-collapse-content-inactive")
+  ) {
+    return true;
+  }
+  if (el.style?.display === "none" || el.style?.visibility === "hidden") {
+    return true;
+  }
+  return false;
+}
+
+export function getElementChildren(el) {
+  if (!el) {
+    return [];
+  }
+  if (el.children && typeof el.children.length === "number") {
+    return el.children;
+  }
+  if (el.childNodes && typeof el.childNodes.length === "number") {
+    const out = [];
+    for (let i = 0; i < el.childNodes.length; i += 1) {
+      const child = el.childNodes[i];
+      if (child && (child.nodeType === undefined || child.nodeType === 1)) {
+        out.push(child);
+      }
+    }
+    return out;
+  }
+  return [];
+}
+
+export function shouldPruneLabelSubtree(
+  el,
+  { skipHidden = false, excludeModals = false } = {}
+) {
+  if (!el || (el.nodeType !== undefined && el.nodeType !== 1)) {
+    return true;
+  }
+  if (el.id && EXTENSION_ROOT_IDS.has(el.id)) {
+    return true;
+  }
+  if (excludeModals && hasClass(el, "ant-modal-wrap")) {
+    return true;
+  }
+  if (skipHidden && isFastElementHidden(el)) {
+    return true;
+  }
+  const tag = String(el.tagName || "").toUpperCase();
+  if (PRUNED_LABEL_TAGS.has(tag)) {
+    return true;
+  }
+  const contentEditable = el.getAttribute?.("contenteditable");
+  if (contentEditable === "true" || contentEditable === "") {
+    return true;
+  }
+  if (
+    hasClass(el, "ant-select") ||
+    hasClass(el, "ant-select-dropdown") ||
+    hasClass(el, "ant-picker") ||
+    hasClass(el, "ant-picker-dropdown") ||
+    hasClass(el, "ant-modal-footer")
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Single-pass top-down recursive DOM indexer ($O(N)$) that prunes extension hosts,
+ * hidden branches (optional), modal wraps (optional), non-label tags, `contenteditable`,
+ * and AntD control subtrees without `querySelectorAll("*")` or `getComputedStyle()`.
+ *
+ * Keeps the deepest matching element (`depth >= existing.depth`) for each normalized label.
+ *
+ * @param {Element | null | undefined} root
+ * @param {{
+ *   skipHidden?: boolean,
+ *   excludeModals?: boolean,
+ *   normalizer?: (text: string) => string,
+ *   foldedNormalizer?: ((exactText: string) => string) | null,
+ *   includeFolded?: boolean,
+ *   collectTexts?: boolean
+ * }} [options]
+ * @returns {{
+ *   exactMap: Map<string, { el: Element, depth: number }>,
+ *   foldedMap: Map<string, { el: Element, depth: number }>,
+ *   texts: string[],
+ *   visitedCount: number
+ * }}
+ */
+export function buildLabelIndex(root, options = {}) {
+  const {
+    skipHidden = false,
+    excludeModals = false,
+    normalizer = normalizeLabelText,
+    foldedNormalizer = null,
+    includeFolded = Boolean(foldedNormalizer),
+    collectTexts = true,
+  } = options;
+
+  const exactMap = new Map();
+  const foldedMap = new Map();
+  const texts = [];
+  let visitedCount = 0;
+
+  if (!root) {
+    return { exactMap, foldedMap, texts, visitedCount };
+  }
+
+  const effectiveFold =
+    typeof foldedNormalizer === "function"
+      ? foldedNormalizer
+      : includeFolded
+        ? (exact) => stripTrailingAsterisk(exact).toLowerCase()
+        : null;
+
+  const setIfDeeper = (map, key, el, depth) => {
+    if (!key) {
+      return;
+    }
+    const existing = map.get(key);
+    if (!existing || depth >= existing.depth) {
+      map.set(key, { el, depth });
+    }
+  };
+
+  const visit = (parent, depth) => {
+    const children = getElementChildren(parent);
+    for (let i = 0; i < children.length; i += 1) {
+      const el = children[i];
+      if (shouldPruneLabelSubtree(el, { skipHidden, excludeModals })) {
+        continue;
+      }
+      visitedCount += 1;
+
+      const exact = normalizer(el.textContent);
+      if (exact) {
+        if (collectTexts) {
+          texts.push(exact);
+        }
+        setIfDeeper(exactMap, exact, el, depth);
+        if (effectiveFold) {
+          const lowerExact = exact.toLowerCase();
+          setIfDeeper(foldedMap, lowerExact, el, depth);
+          const folded = effectiveFold(exact);
+          if (folded && folded !== lowerExact) {
+            setIfDeeper(foldedMap, folded, el, depth);
+          }
+        }
+      }
+
+      visit(el, depth + 1);
+    }
+  };
+
+  visit(root, 1);
+
+  return {
+    exactMap,
+    foldedMap,
+    texts,
+    visitedCount,
+  };
+}
+
+/**
  * Checks whether a DOM element is actively visible (not hidden via inline styles,
  * computed styles, `hidden` attribute, or AntD hidden helper classes).
  *
@@ -95,21 +293,7 @@ export function queryAllSafe(root, selector) {
  * @returns {boolean}
  */
 export function isElementVisible(el, win = globalThis.window) {
-  if (!el) {
-    return false;
-  }
-  if (el.hidden === true || el.getAttribute?.("aria-hidden") === "true") {
-    return false;
-  }
-  if (
-    hasClass(el, "ant-modal-wrap-hidden") ||
-    hasClass(el, "ant-select-dropdown-hidden") ||
-    hasClass(el, "ant-picker-dropdown-hidden") ||
-    hasClass(el, "ant-collapse-content-inactive")
-  ) {
-    return false;
-  }
-  if (el.style?.display === "none" || el.style?.visibility === "hidden") {
+  if (isFastElementHidden(el)) {
     return false;
   }
   if (typeof win?.getComputedStyle === "function") {
@@ -268,6 +452,37 @@ export async function waitUntil(
   return { ok: false, aborted: false };
 }
 
+function findFirstFollowingByTreeWalk(scope, labelEl, candidates) {
+  if (!scope || !labelEl || candidates.length === 0) {
+    return null;
+  }
+  const candidateSet = new Set(candidates);
+  let seenLabel = false;
+  let found = null;
+
+  const visit = (node) => {
+    if (!node || found) {
+      return;
+    }
+    if (node === labelEl) {
+      seenLabel = true;
+    } else if (seenLabel && candidateSet.has(node)) {
+      found = node;
+      return;
+    }
+    const children = getElementChildren(node);
+    for (let i = 0; i < children.length; i += 1) {
+      visit(children[i]);
+      if (found) {
+        return;
+      }
+    }
+  };
+
+  visit(scope);
+  return found;
+}
+
 export function pickFollowingControl(labelEl, candidates, scope) {
   if (candidates.length === 0) {
     return null;
@@ -286,13 +501,9 @@ export function pickFollowingControl(labelEl, candidates, scope) {
     }
   }
 
-  const allNodes = queryAllSafe(scope, "*");
-  const labelIndex = allNodes.indexOf(labelEl);
-  if (labelIndex !== -1) {
-    const following = candidates.find((ctrl) => allNodes.indexOf(ctrl) > labelIndex);
-    if (following) {
-      return following;
-    }
+  const followingByWalk = findFirstFollowingByTreeWalk(scope, labelEl, candidates);
+  if (followingByWalk) {
+    return followingByWalk;
   }
 
   return candidates[0];
@@ -315,14 +526,22 @@ export function isHiddenListboxAncestor(el, dropdownRoot) {
 }
 
 export function findActiveDropdown(doc, win, searchInput) {
+  const listboxId =
+    searchInput?.getAttribute?.("aria-controls") || searchInput?.getAttribute?.("aria-owns");
+  if (listboxId && typeof doc?.getElementById === "function") {
+    const listboxEl = doc.getElementById(listboxId);
+    const directDropdown = listboxEl?.closest?.(".ant-select-dropdown") ?? null;
+    if (directDropdown && isElementVisible(directDropdown, win)) {
+      return directDropdown;
+    }
+  }
+
   const dropdowns = queryAllSafe(doc?.body ?? doc?.documentElement, ".ant-select-dropdown");
   const visible = dropdowns.filter((dd) => isElementVisible(dd, win));
   if (visible.length === 0) {
     return null;
   }
 
-  const listboxId =
-    searchInput?.getAttribute?.("aria-controls") || searchInput?.getAttribute?.("aria-owns");
   if (listboxId) {
     const matched = visible.find((dd) =>
       queryAllSafe(dd, "[id]").some((node) => node.id === listboxId)

@@ -851,6 +851,18 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Floating Widget & Popup Settings)
       assert.equal(doc.getElementById("origin-chip").textContent, "10.212.1.100");
       assert.equal(popupApi.getActiveTab(), "discharge");
       assert.equal(doc.getElementById("consult-extract-sign-btn").hidden, true);
+      assert.equal(
+        rpcCalls.some((c) => c.type === MESSAGE_TYPES.GET_CONSULTATION_STATUS),
+        false,
+        "Tab 2 consultation status must lazy-load only when Tab 2 is opened"
+      );
+      assert.equal(
+        doc.getElementById("consult-extract-info").textContent,
+        "Chưa kiểm tra Biên bản hội chẩn (P205)"
+      );
+      doc.getElementById("tab-consultation").click();
+      await flushMicrotasks();
+      assert.equal(doc.getElementById("consult-extract-sign-btn").hidden, true);
       assert.equal(doc.getElementById("consult-extract-info").textContent, "Chưa có Biên bản hội chẩn");
       for (const call of rpcCalls) {
         assert.equal(call.hisOrigin, HIS_WEB_ORIGIN);
@@ -893,7 +905,7 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Floating Widget & Popup Settings)
       async create() {},
     };
 
-    await initPopupApp({ doc, win, runtime, tabs, storage, storageOnChanged });
+    await initPopupApp({ doc, win, runtime, tabs, storage, storageOnChanged, searchDebounceMs: 0 });
     await flushMicrotasks();
 
     // Staff directory is NOT fetched eagerly before opening Settings

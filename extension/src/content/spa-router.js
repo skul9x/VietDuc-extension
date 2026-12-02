@@ -5,8 +5,9 @@ import { parseHisRoute } from "../shared/url-parser.js";
  * `{ url, patientId, consultationId, routeType, webOrigin, apiOrigin }`
  * whenever the URL, `patientId`, `consultationId`, or `routeType` changes.
  *
- * Uses `window.navigation` (`navigatesuccess`) when available, plus `popstate`
- * and a `MutationObserver` fallback for routers using `history.pushState`.
+ * Uses `window.navigation` (`currententrychange` + `navigatesuccess`) + `popstate`
+ * when available, and attaches a conditional `MutationObserver` fallback ONLY when
+ * the Navigation API is absent.
  *
  * @param {(route: {
  *   url: string,
@@ -42,6 +43,10 @@ export function observeSpaRouteChanges(
       return;
     }
     const currentUrl = win?.location?.href ?? "";
+    // O(1) short-circuit before allocating URL objects or running route regexes.
+    if (currentUrl === lastUrl) {
+      return;
+    }
     const route = parseHisRoute(currentUrl);
     if (
       currentUrl !== lastUrl ||
@@ -67,7 +72,11 @@ export function observeSpaRouteChanges(
   evaluateRoute();
 
   const navigation = win?.navigation;
-  if (navigation && typeof navigation.addEventListener === "function") {
+  const hasNavigationApi = Boolean(
+    navigation && typeof navigation.addEventListener === "function"
+  );
+  if (hasNavigationApi) {
+    navigation.addEventListener("currententrychange", evaluateRoute);
     navigation.addEventListener("navigatesuccess", evaluateRoute);
   }
 
@@ -76,15 +85,18 @@ export function observeSpaRouteChanges(
   }
 
   let observer = null;
-  const targetNode = doc?.body ?? doc?.documentElement;
-  if (typeof Observer === "function" && targetNode) {
-    observer = new Observer(evaluateRoute);
-    observer.observe(targetNode, { childList: true, subtree: true });
+  if (!hasNavigationApi) {
+    const targetNode = doc?.body ?? doc?.documentElement;
+    if (typeof Observer === "function" && targetNode) {
+      observer = new Observer(evaluateRoute);
+      observer.observe(targetNode, { childList: true, subtree: true });
+    }
   }
 
   return () => {
     active = false;
     if (navigation && typeof navigation.removeEventListener === "function") {
+      navigation.removeEventListener("currententrychange", evaluateRoute);
       navigation.removeEventListener("navigatesuccess", evaluateRoute);
     }
     if (win && typeof win.removeEventListener === "function") {

@@ -18,7 +18,6 @@ import {
 } from "./antd-dom-helpers.js";
 import {
   ensureSectionExpanded,
-  findDischargeModal,
   inspectDischargeModalOccupancy,
   locateFieldControl,
   readControlOccupancy,
@@ -28,6 +27,25 @@ export const AUTOFILL_MODES = Object.freeze({
   FILL_EMPTY_ONLY: "fill_empty_only",
   OVERWRITE_ALL: "overwrite_all",
 });
+
+/**
+ * O(1) liveness & visibility check for an already-located discharge modal wrapper,
+ * avoiding repeated `.ant-modal-wrap` DOM scans on every field iteration.
+ *
+ * @param {{ modalWrap?: Element, modalContent?: Element } | null | undefined} activeModal
+ * @param {Window} [win]
+ * @returns {boolean}
+ */
+export function isModalStillOpen(activeModal, win = globalThis.window) {
+  const modalWrap = activeModal?.modalWrap ?? activeModal?.modalContent;
+  if (!modalWrap) {
+    return false;
+  }
+  if (modalWrap.isConnected === false || !modalWrap.parentNode) {
+    return false;
+  }
+  return isElementVisible(modalWrap, win);
+}
 
 function writeTextareaField(control, field, deps) {
   return writeTextControl(control, field, deps);
@@ -388,6 +406,7 @@ export async function autofillDischargeModal(options = {}) {
     };
   }
 
+  const activeModal = inspection.modal;
   const deps = { doc, win, sleep, timeoutMs, pollIntervalMs, signal };
   const results = [];
   const warnings = [];
@@ -409,9 +428,8 @@ export async function autofillDischargeModal(options = {}) {
       };
     }
 
-    // Re-verify modal remains open during sequential async steps.
-    const activeModal = findDischargeModal({ doc, win });
-    if (!activeModal) {
+    // Re-verify modal remains open in O(1) without rescanning document .ant-modal-wrap nodes.
+    if (!isModalStillOpen(activeModal, win)) {
       return {
         ok: false,
         code: "MODAL_CLOSED",

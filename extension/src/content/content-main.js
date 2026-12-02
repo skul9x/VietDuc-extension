@@ -1,4 +1,5 @@
 import {
+  CONFLICT_CHOICES,
   DEFAULT_DISCHARGE_SETTINGS,
   DISCHARGE_MODES,
   MESSAGE_TYPES,
@@ -16,11 +17,6 @@ import {
   observeDischargeSettings,
 } from "../shared/discharge-settings.js";
 import { copyTextToClipboard } from "./clipboard.js";
-import { autofillConsultationForm } from "./consultation-autofill-engine.js";
-import { findConsultationContainer } from "./consultation-modal-locator.js";
-import { AUTOFILL_MODES, autofillDischargeModal } from "./discharge-autofill-engine.js";
-import { CONFLICT_CHOICES, showDischargeConflictModal } from "./discharge-conflict-modal.js";
-import { inspectDischargeModalOccupancy } from "./discharge-modal-locator.js";
 import { createFloatingWidget, extractPatientAddressFromDocument } from "./floating-widget.js";
 import { observeSpaRouteChanges } from "./spa-router.js";
 
@@ -102,6 +98,7 @@ function formatCoverSheetOutcome(messageType, response, appendReconnectGuidance)
   if (response?.ok) {
     const data = response.data ?? {};
     const mucB = data.mucB ?? null;
+    const mucA = data.mucA ?? null;
     const hasMucB = Boolean(mucB?.exists);
     const p478Signed = Boolean(data.coverSheet?.signed ?? data.signed);
     const mucBSigned = Boolean(mucB?.signed);
@@ -131,6 +128,7 @@ function formatCoverSheetOutcome(messageType, response, appendReconnectGuidance)
         editorUrl: data.editorUrl ?? null,
         coverSheet: data.coverSheet ?? null,
         mucB,
+        mucA,
         statusType: isAlreadySigned ? "info" : "success",
         statusMessage: response.message || fallbackMsg,
       };
@@ -173,6 +171,7 @@ function formatCoverSheetOutcome(messageType, response, appendReconnectGuidance)
       editorUrl: data.editorUrl ?? null,
       coverSheet: data.coverSheet ?? null,
       mucB,
+      mucA,
       statusType,
       statusMessage,
     };
@@ -190,6 +189,7 @@ function formatCoverSheetOutcome(messageType, response, appendReconnectGuidance)
       editorUrl: data.coverSheet?.editorUrl ?? data.editorUrl ?? null,
       coverSheet: data.coverSheet ?? null,
       mucB: data.mucB ?? null,
+      mucA: data.mucA ?? null,
       statusType: "warning",
       statusMessage: appendReconnectGuidance(
         response?.message || "Tờ bìa BA (P478) đã xử lý, Mục B (P116) gặp lỗi.",
@@ -219,6 +219,8 @@ function formatCoverSheetOutcome(messageType, response, appendReconnectGuidance)
  *   storage?: chrome.storage.StorageArea,
  *   storageOnChanged?: chrome.storage.StorageChangedEvent,
  *   createWidget?: typeof createFloatingWidget,
+ *   loadDischargeModules?: () => Promise<object>,
+ *   loadConsultationModules?: () => Promise<object>,
  *   autofillDeps?: { sleep?: (ms: number) => Promise<void>, timeoutMs?: number, swapTimeoutMs?: number, pollIntervalMs?: number }
  * }} [deps]
  * @returns {() => void} Cleanup function
@@ -231,6 +233,8 @@ export function initContentApp({
   storage = globalThis.chrome?.storage?.local,
   storageOnChanged = globalThis.chrome?.storage?.onChanged,
   createWidget = createFloatingWidget,
+  loadDischargeModules = null,
+  loadConsultationModules = null,
   autofillDeps = {},
 } = {}) {
   let currentRoute = {
@@ -257,6 +261,61 @@ export function initContentApp({
   let savedSettings = { ...DEFAULT_DISCHARGE_SETTINGS };
   let activeAbortController = null;
   let activeConflictModal = null;
+  let widget = null;
+  let domAddressAttemptedRouteKey = null;
+  let dischargeModulesPromise = null;
+  let consultationModulesPromise = null;
+
+  function getDischargeModules() {
+    if (!dischargeModulesPromise) {
+      const loader =
+        typeof loadDischargeModules === "function"
+          ? () => Promise.resolve(loadDischargeModules())
+          : async () => {
+              const [engineMod, locatorMod, conflictMod] = await Promise.all([
+                import("./discharge-autofill-engine.js"),
+                import("./discharge-modal-locator.js"),
+                import("./discharge-conflict-modal.js"),
+              ]);
+              return {
+                AUTOFILL_MODES: engineMod.AUTOFILL_MODES,
+                autofillDischargeModal: engineMod.autofillDischargeModal,
+                inspectDischargeModalOccupancy: locatorMod.inspectDischargeModalOccupancy,
+                showDischargeConflictModal: conflictMod.showDischargeConflictModal,
+              };
+            };
+      dischargeModulesPromise = loader().catch((error) => {
+        dischargeModulesPromise = null;
+        throw error;
+      });
+    }
+    return dischargeModulesPromise;
+  }
+
+  function getConsultationModules() {
+    if (!consultationModulesPromise) {
+      const loader =
+        typeof loadConsultationModules === "function"
+          ? () => Promise.resolve(loadConsultationModules())
+          : async () => {
+              const [engineMod, locatorMod, conflictMod] = await Promise.all([
+                import("./consultation-autofill-engine.js"),
+                import("./consultation-modal-locator.js"),
+                import("./discharge-conflict-modal.js"),
+              ]);
+              return {
+                autofillConsultationForm: engineMod.autofillConsultationForm,
+                findConsultationContainer: locatorMod.findConsultationContainer,
+                showDischargeConflictModal: conflictMod.showDischargeConflictModal,
+              };
+            };
+      consultationModulesPromise = loader().catch((error) => {
+        consultationModulesPromise = null;
+        throw error;
+      });
+    }
+    return consultationModulesPromise;
+  }
 
   function appendReconnectGuidance(message, code) {
     let errorMessage = message || "Đã xảy ra lỗi khi kết nối HIS.";
@@ -360,8 +419,8 @@ export function initContentApp({
             ...currentRoute,
             patientId: resolvedId,
           };
-          widget.setPatientId?.(resolvedId);
-          widget.setRouteContext?.({
+          widget?.setPatientId?.(resolvedId);
+          widget?.setRouteContext?.({
             ...currentRoute,
             patientId: resolvedId,
           });
@@ -386,123 +445,134 @@ export function initContentApp({
     return patientResolvePromise;
   }
 
-  const widget = createWidget({
-    doc,
-    initialTemplateCase: savedSettings.templateCase,
-    initialDischargeMode: DISCHARGE_MODES.RA_VIEN,
-    onCopy: (text) => copyTextToClipboard(text, { doc, nav, win }),
-    onAutofill: ({ patientId, surgeryData, templateCase, dischargeMode }) => {
-      runAutofillFlow({
-        patientId,
-        surgeryData,
-        templateCase,
-        dischargeMode,
-        fromPopup: false,
-      });
-    },
-    onSignCoverSheet: (patientId) => {
-      hydrateDomPatientAddress();
-      runCoverSheetAction(
-        patientId,
-        MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER,
-        "Đang gán ký Tờ bìa BA + Mục B..."
-      );
-    },
-    onCheckCoverSheetStatus: (patientId) => {
-      hydrateDomPatientAddress();
-      runCoverSheetAction(
-        patientId,
-        MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
-        "Đang kiểm tra trạng thái Tờ bìa BA + Mục B..."
-      );
-    },
-    onOpenCoverSheet: (url) => {
-      if (url) {
-        win?.open?.(url, "_blank", "noopener,noreferrer");
-      }
-    },
-    onSignReferralFourForms: (patientId) => {
-      hydrateDomPatientAddress();
-      runReferralAction(
-        patientId,
-        MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
-        "Đang gán kí 4 tờ chuyển tuyến (P036, P060, P1324, P054)..."
-      );
-    },
-    onCreateAndSignReferral: (patientId) => {
-      hydrateDomPatientAddress();
-      runReferralAction(
-        patientId,
-        MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
-        "Đang gán kí 4 tờ chuyển tuyến (P036, P060, P1324, P054)..."
-      );
-    },
-    onCheckReferralStatus: (patientId) => {
-      hydrateDomPatientAddress();
-      runReferralAction(
-        patientId,
-        MESSAGE_TYPES.GET_REFERRAL_STATUS,
-        "Đang kiểm tra trạng thái 4 tờ chuyển tuyến..."
-      );
-    },
-    onOpenWidget: async (tabName) => {
-      if (tabName) {
-        activeTab = tabName;
-      }
-      if (!activePatientId && !activeConsultationId) {
-        return;
-      }
-      if (activeTab !== "consultation" && activePatientId) {
-        return;
-      }
-      const resolved = await ensureActivePatientResolved();
-      if (!resolved.ok) {
-        if (activeTab === "consultation") {
-          widget.setConsultationExtractState?.({
-            checked: true,
-            loading: false,
-            error: resolved.message,
-          });
+  function ensureWidget() {
+    if (widget) {
+      return widget;
+    }
+    widget = createWidget({
+      doc,
+      initialTemplateCase: savedSettings.templateCase,
+      initialDischargeMode: savedSettings.dischargeMode,
+      onCopy: (text) => copyTextToClipboard(text, { doc, nav, win }),
+      onAutofill: ({ patientId, surgeryData, templateCase, dischargeMode }) => {
+        runAutofillFlow({
+          patientId,
+          surgeryData,
+          templateCase,
+          dischargeMode,
+          fromPopup: false,
+        });
+      },
+      onSignCoverSheet: (patientId) => {
+        hydrateDomPatientAddress();
+        runCoverSheetAction(
+          patientId,
+          MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER,
+          "Đang gán ký Tờ bìa BA + Mục B..."
+        );
+      },
+      onCheckCoverSheetStatus: (patientId) => {
+        hydrateDomPatientAddress();
+        runCoverSheetAction(
+          patientId,
+          MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
+          "Đang kiểm tra trạng thái Tờ bìa BA + Mục B..."
+        );
+      },
+      onOpenCoverSheet: (url) => {
+        if (url) {
+          win?.open?.(url, "_blank", "noopener,noreferrer");
         }
-        return;
-      }
-      if (activeTab === "consultation" && !consultationStatus) {
-        await handleCheckConsultationStatus(resolved.patientId);
-      }
-    },
-    onTabChange: async (tabName) => {
-      activeTab = tabName || "discharge";
-      if (!activePatientId && !activeConsultationId) {
-        return;
-      }
-      if (activeTab !== "consultation" && activePatientId) {
-        return;
-      }
-      const resolved = await ensureActivePatientResolved();
-      if (!resolved.ok) {
-        if (activeTab === "consultation") {
-          widget.setConsultationExtractState?.({
-            checked: true,
-            loading: false,
-            error: resolved.message,
-          });
+      },
+      onSignReferralFourForms: (patientId) => {
+        hydrateDomPatientAddress();
+        runReferralAction(
+          patientId,
+          MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
+          "Đang gán kí 4 tờ chuyển tuyến (P036, P060, P1324, P054)..."
+        );
+      },
+      onCreateAndSignReferral: (patientId) => {
+        hydrateDomPatientAddress();
+        runReferralAction(
+          patientId,
+          MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
+          "Đang gán kí 4 tờ chuyển tuyến (P036, P060, P1324, P054)..."
+        );
+      },
+      onCheckReferralStatus: (patientId) => {
+        hydrateDomPatientAddress();
+        runReferralAction(
+          patientId,
+          MESSAGE_TYPES.GET_REFERRAL_STATUS,
+          "Đang kiểm tra trạng thái 4 tờ chuyển tuyến..."
+        );
+      },
+      onOpenWidget: async (tabName) => {
+        if (tabName) {
+          activeTab = tabName;
         }
-        return;
-      }
-      if (activeTab === "consultation" && !consultationStatus) {
-        await handleCheckConsultationStatus(resolved.patientId);
-      }
-    },
-    onCheckConsultationStatus: (patientId) => handleCheckConsultationStatus(patientId),
-    onRunConsultationAutofill: () => handleRunConsultationAutofill({ fromPopup: false }),
-    onSignConsultationExtract: (consultationId) =>
-      handleSignConsultationExtract(consultationId),
-  });
+        if (!activePatientId && !activeConsultationId) {
+          return;
+        }
+        if (activeTab !== "consultation" && activePatientId) {
+          return;
+        }
+        const resolved = await ensureActivePatientResolved();
+        if (!resolved.ok) {
+          if (activeTab === "consultation") {
+            widget?.setConsultationExtractState?.({
+              checked: true,
+              loading: false,
+              error: resolved.message,
+            });
+          }
+          return;
+        }
+        if (activeTab === "consultation" && !consultationStatus) {
+          await handleCheckConsultationStatus(resolved.patientId);
+        }
+      },
+      onTabChange: async (tabName) => {
+        activeTab = tabName || "discharge";
+        if (!activePatientId && !activeConsultationId) {
+          return;
+        }
+        if (activeTab !== "consultation" && activePatientId) {
+          return;
+        }
+        const resolved = await ensureActivePatientResolved();
+        if (!resolved.ok) {
+          if (activeTab === "consultation") {
+            widget?.setConsultationExtractState?.({
+              checked: true,
+              loading: false,
+              error: resolved.message,
+            });
+          }
+          return;
+        }
+        if (activeTab === "consultation" && !consultationStatus) {
+          await handleCheckConsultationStatus(resolved.patientId);
+        }
+      },
+      onCheckConsultationStatus: (patientId) => handleCheckConsultationStatus(patientId),
+      onRunConsultationAutofill: () => handleRunConsultationAutofill({ fromPopup: false }),
+      onSignConsultationExtract: (consultationId) =>
+        handleSignConsultationExtract(consultationId),
+    });
+    return widget;
+  }
 
   function hydrateDomPatientAddress() {
-    if (widget.getPatientAddress()) {
+    if (!widget || widget.getPatientAddress()) {
       return;
     }
+    const routeKey = `${currentRoute.url}::${activePatientId ?? ""}`;
+    if (domAddressAttemptedRouteKey === routeKey) {
+      return;
+    }
+    domAddressAttemptedRouteKey = routeKey;
     const domAddress = extractPatientAddressFromDocument(doc);
     if (domAddress) {
       widget.setPatientAddress(domAddress);
@@ -740,6 +810,7 @@ export function initContentApp({
     inspection,
     requestFillSeq,
     abortController,
+    autofillDischargeModal,
   }) {
     if (
       requestFillSeq !== fillSequence ||
@@ -753,8 +824,8 @@ export function initContentApp({
       };
     }
 
-    widget.setAutofillBusy(true);
-    widget.setAutofillStatus({
+    widget?.setAutofillBusy(true);
+    widget?.setAutofillStatus({
       type: "info",
       message: "Đang điền thông tin ra viện...",
     });
@@ -782,7 +853,7 @@ export function initContentApp({
       }
 
       const summary = formatAutofillResultSummary(result);
-      widget.setAutofillStatus(summary);
+      widget?.setAutofillStatus(summary);
       return {
         ...result,
         status: result.ok ? "completed" : "error",
@@ -791,7 +862,7 @@ export function initContentApp({
     } catch (error) {
       const errorMessage = error?.message || "Lỗi khi tự động điền thông tin ra viện.";
       if (requestFillSeq === fillSequence && activePatientId === patientId) {
-        widget.setAutofillStatus({ type: "error", message: errorMessage });
+        widget?.setAutofillStatus({ type: "error", message: errorMessage });
       }
       return {
         ok: false,
@@ -800,7 +871,7 @@ export function initContentApp({
       };
     } finally {
       if (requestFillSeq === fillSequence) {
-        widget.setAutofillBusy(false);
+        widget?.setAutofillBusy(false);
         if (activeAbortController === abortController) {
           activeAbortController = null;
         }
@@ -816,7 +887,7 @@ export function initContentApp({
     fromPopup = false,
   } = {}) {
     if (isRuntimeInvalidated(runtime)) {
-      widget.setAutofillStatus({
+      widget?.setAutofillStatus({
         type: "error",
         message: CONTEXT_INVALIDATED_MESSAGE,
       });
@@ -836,25 +907,26 @@ export function initContentApp({
       };
     }
 
+    const activeWidget = ensureWidget();
     abortInFlightOperations();
     const requestFillSeq = ++fillSequence;
     const abortController = new AbortController();
     activeAbortController = abortController;
 
-    const resolvedCase = normalizeTemplateCase(templateCase ?? widget.getTemplateCase());
-    const resolvedDischargeMode = normalizeDischargeMode(dischargeMode ?? widget.getDischargeMode());
+    const resolvedCase = normalizeTemplateCase(templateCase ?? activeWidget.getTemplateCase());
+    const resolvedDischargeMode = normalizeDischargeMode(dischargeMode ?? activeWidget.getDischargeMode());
     if (templateCase) {
-      widget.setTemplateCase(resolvedCase);
+      activeWidget.setTemplateCase(resolvedCase);
     }
     if (dischargeMode) {
-      widget.setDischargeMode(resolvedDischargeMode);
+      activeWidget.setDischargeMode(resolvedDischargeMode);
     }
 
     let effectiveSurgeryData =
       surgeryData ?? (normalizeDiagnosis(activeSurgeryData?.chanDoan) ? activeSurgeryData : null);
     if (!effectiveSurgeryData) {
-      widget.setAutofillBusy(true);
-      widget.setAutofillStatus({
+      activeWidget.setAutofillBusy(true);
+      activeWidget.setAutofillStatus({
         type: "info",
         message: "Đang tải dữ liệu phẫu thuật để điền...",
       });
@@ -867,7 +939,7 @@ export function initContentApp({
         });
       } finally {
         if (requestFillSeq === fillSequence && activePatientId === targetPatientId) {
-          widget.setAutofillBusy(false);
+          activeWidget.setAutofillBusy(false);
         }
       }
 
@@ -884,7 +956,7 @@ export function initContentApp({
           fetchRes?.message || "Không thể tải phiếu phẫu thuật.",
           fetchRes?.code
         );
-        widget.setAutofillStatus({
+        activeWidget.setAutofillStatus({
           type: "error",
           message: msg,
         });
@@ -898,8 +970,8 @@ export function initContentApp({
       activeSurgeryData = normalizeDiagnosis(effectiveSurgeryData?.chanDoan)
         ? effectiveSurgeryData
         : null;
-      widget.setTemplateCase(resolvedCase);
-      widget.setDischargeMode(resolvedDischargeMode);
+      activeWidget.setTemplateCase(resolvedCase);
+      activeWidget.setDischargeMode(resolvedDischargeMode);
     }
 
     const payloadCheck = buildDischargePayload(effectiveSurgeryData, {
@@ -908,7 +980,7 @@ export function initContentApp({
       dischargeMode: resolvedDischargeMode,
     });
     if (!payloadCheck.ok) {
-      widget.setAutofillStatus({
+      activeWidget.setAutofillStatus({
         type: "error",
         message: payloadCheck.message,
       });
@@ -918,6 +990,32 @@ export function initContentApp({
         message: payloadCheck.message,
       };
     }
+
+    let dischargeModules;
+    try {
+      dischargeModules = await getDischargeModules();
+    } catch (error) {
+      const errorMessage = error?.message || "Không thể tải module điền thông tin ra viện.";
+      if (requestFillSeq === fillSequence && activePatientId === targetPatientId) {
+        activeWidget.setAutofillStatus({ type: "error", message: errorMessage });
+      }
+      return { ok: false, code: "MODULE_LOAD_ERROR", message: errorMessage };
+    }
+
+    if (
+      requestFillSeq !== fillSequence ||
+      activePatientId !== targetPatientId ||
+      abortController.signal.aborted
+    ) {
+      return { ok: false, code: "ABORTED", message: "Đã hủy thao tác." };
+    }
+
+    const {
+      AUTOFILL_MODES,
+      autofillDischargeModal,
+      inspectDischargeModalOccupancy,
+      showDischargeConflictModal,
+    } = dischargeModules;
 
     const inspection = await inspectDischargeModalOccupancy({
       doc,
@@ -936,7 +1034,7 @@ export function initContentApp({
     }
 
     if (!inspection.ok) {
-      widget.setAutofillStatus({
+      activeWidget.setAutofillStatus({
         type: "warning",
         message: inspection.message,
       });
@@ -966,7 +1064,7 @@ export function initContentApp({
           abortController.signal.aborted
         ) {
           if (requestFillSeq === fillSequence && activePatientId === targetPatientId) {
-            widget.setAutofillStatus({
+            activeWidget.setAutofillStatus({
               type: "info",
               message: "Đã hủy tự động điền.",
             });
@@ -992,6 +1090,7 @@ export function initContentApp({
           inspection,
           requestFillSeq,
           abortController,
+          autofillDischargeModal,
         });
       };
 
@@ -1018,6 +1117,7 @@ export function initContentApp({
       inspection,
       requestFillSeq,
       abortController,
+      autofillDischargeModal,
     });
   }
 
@@ -1103,7 +1203,7 @@ export function initContentApp({
 
   async function handleRunConsultationAutofill({ fromPopup = false } = {}) {
     if (isRuntimeInvalidated(runtime)) {
-      widget.setConsultationAutofillStatus?.({
+      widget?.setConsultationAutofillStatus?.({
         type: "error",
         message: CONTEXT_INVALIDATED_MESSAGE,
       });
@@ -1116,7 +1216,7 @@ export function initContentApp({
 
     const resolved = await ensureActivePatientResolved();
     if (!resolved.ok) {
-      widget.setConsultationAutofillStatus?.({
+      widget?.setConsultationAutofillStatus?.({
         type: "error",
         message: resolved.message,
       });
@@ -1124,11 +1224,30 @@ export function initContentApp({
     }
 
     const targetPatientId = resolved.patientId;
+    const genBeforeImport = routeGeneration;
+    let consultationModules;
+    try {
+      consultationModules = await getConsultationModules();
+    } catch (error) {
+      const errorMessage = error?.message || "Không thể tải module điền Biên bản hội chẩn.";
+      widget?.setConsultationAutofillStatus?.({ type: "error", message: errorMessage });
+      return { ok: false, code: "MODULE_LOAD_ERROR", message: errorMessage };
+    }
+    if (genBeforeImport !== routeGeneration) {
+      return { ok: false, code: "ABORTED", message: "Đã hủy tự động điền Hội chẩn." };
+    }
+
+    const {
+      autofillConsultationForm,
+      findConsultationContainer,
+      showDischargeConflictModal,
+    } = consultationModules;
+
     const containerFound = findConsultationContainer({ doc, win });
     if (!containerFound?.container) {
       const guidance =
         "Vui lòng mở màn hình Thêm mới / Chi tiết Biên bản hội chẩn trên HIS";
-      widget.setConsultationAutofillStatus?.({
+      widget?.setConsultationAutofillStatus?.({
         type: "warning",
         message: guidance,
       });
@@ -1145,8 +1264,8 @@ export function initContentApp({
     const abortController = new AbortController();
     activeAbortController = abortController;
 
-    widget.setConsultationBusy?.(true);
-    widget.setConsultationAutofillStatus?.({
+    widget?.setConsultationBusy?.(true);
+    widget?.setConsultationAutofillStatus?.({
       type: "info",
       message: "Đang tải ngữ cảnh và tự động điền Biên bản hội chẩn...",
     });
@@ -1246,7 +1365,7 @@ export function initContentApp({
 
   async function handleSignConsultationExtract(consultationIdOverride) {
     if (isRuntimeInvalidated(runtime)) {
-      widget.setConsultationExtractState?.({
+      widget?.setConsultationExtractState?.({
         statusType: "error",
         statusMessage: CONTEXT_INVALIDATED_MESSAGE,
       });
@@ -1259,7 +1378,7 @@ export function initContentApp({
 
     const resolved = await ensureActivePatientResolved();
     if (!resolved.ok) {
-      widget.setConsultationExtractState?.({
+      widget?.setConsultationExtractState?.({
         statusType: "error",
         statusMessage: resolved.message,
       });
@@ -1276,8 +1395,8 @@ export function initContentApp({
     const reqSeq = ++consultationSignSequence;
     const gen = routeGeneration;
 
-    widget.setConsultationExtractBusy?.(true);
-    widget.setConsultationExtractState?.({
+    widget?.setConsultationExtractBusy?.(true);
+    widget?.setConsultationExtractState?.({
       statusType: "info",
       statusMessage: "Đang gán ký Trích biên bản hội chẩn (P205)...",
     });
@@ -1293,11 +1412,72 @@ export function initContentApp({
       }
 
       if (response?.ok) {
+        const signedId = response.data?.consultationId ?? targetConsultationId ?? null;
+        const isSingleConsultation = consultationStatus?.totalConsultationsCount === 1;
+        const allConsultationsCheckedAndNowSigned =
+          Boolean(consultationStatus) &&
+          typeof consultationStatus.totalConsultationsCount === "number" &&
+          Array.isArray(consultationStatus.consultations) &&
+          consultationStatus.consultations.length >= consultationStatus.totalConsultationsCount &&
+          consultationStatus.consultations.every(
+            (item) =>
+              (signedId != null && String(item?.id) === String(signedId)) ||
+              !item?.exists ||
+              item?.signed
+          );
+        const canSkipRescan =
+          Boolean(response.data?.signed) &&
+          (isSingleConsultation || allConsultationsCheckedAndNowSigned);
+
+        if (canSkipRescan) {
+          const nextLatest = {
+            ...(consultationStatus?.latestConsultation ?? {}),
+            ...(signedId != null &&
+            String(consultationStatus?.latestConsultation?.id ?? signedId) === String(signedId)
+              ? {
+                  signed: true,
+                  trangThai: response.data.trangThai ?? 10,
+                  lichSuKyId: response.data.lichSuKyId ?? null,
+                  signerName:
+                    response.data.signerName ??
+                    consultationStatus?.latestConsultation?.signerName ??
+                    null,
+                  signerId: response.data.signerId ?? null,
+                }
+              : {}),
+          };
+          consultationStatus = {
+            ...(consultationStatus ?? {}),
+            hasConsultations: true,
+            hasUnsignedExtract: false,
+            allSigned: true,
+            targetConsultation: null,
+            latestConsultation: nextLatest,
+            currentSigner:
+              response.data.currentSigner ?? consultationStatus?.currentSigner ?? null,
+          };
+          widget?.setConsultationExtractState?.({
+            checked: true,
+            loading: false,
+            error: null,
+            hasConsultations: true,
+            hasUnsignedExtract: false,
+            allSigned: true,
+            targetConsultation: null,
+            latestConsultation: nextLatest,
+            signerName: nextLatest.signerName ?? response.data.signerName ?? null,
+            statusType: response.status === "already_signed" ? "info" : "success",
+            statusMessage:
+              response.message || "Đã gán ký Trích biên bản hội chẩn (P205) thành công.",
+          });
+          return response;
+        }
+
         await handleCheckConsultationStatus(targetPatientId);
         if (reqSeq !== consultationSignSequence || gen !== routeGeneration) {
           return response;
         }
-        widget.setConsultationExtractState?.({
+        widget?.setConsultationExtractState?.({
           statusType: response.status === "already_signed" ? "info" : "success",
           statusMessage:
             response.message || "Đã gán ký Trích biên bản hội chẩn (P205) thành công.",
@@ -1309,7 +1489,7 @@ export function initContentApp({
         response?.message || "Không thể gán ký Trích biên bản hội chẩn.",
         response?.code
       );
-      widget.setConsultationExtractState?.({
+      widget?.setConsultationExtractState?.({
         statusType: "error",
         statusMessage: errorMessage,
       });
@@ -1320,7 +1500,7 @@ export function initContentApp({
       };
     } finally {
       if (reqSeq === consultationSignSequence && gen === routeGeneration) {
-        widget.setConsultationExtractBusy?.(false);
+        widget?.setConsultationExtractBusy?.(false);
       }
     }
   }
@@ -1330,8 +1510,8 @@ export function initContentApp({
     loadDischargeSettings({ storage, runtime })
       .then((loaded) => {
         savedSettings = loaded;
-        widget.setDefaultTemplateCase(loaded.templateCase);
-        widget.setDischargeMode?.(loaded.dischargeMode);
+        widget?.setDefaultTemplateCase?.(loaded.templateCase);
+        widget?.setDischargeMode?.(loaded.dischargeMode);
       })
       .catch(() => {});
   }
@@ -1339,8 +1519,8 @@ export function initContentApp({
   const stopObservingSettings = observeDischargeSettings(
     (nextSettings) => {
       savedSettings = nextSettings;
-      widget.setDefaultTemplateCase(nextSettings.templateCase);
-      widget.setDischargeMode?.(nextSettings.dischargeMode);
+      widget?.setDefaultTemplateCase?.(nextSettings.templateCase);
+      widget?.setDischargeMode?.(nextSettings.dischargeMode);
     },
     { storageOnChanged, runtime }
   );
@@ -1417,6 +1597,7 @@ export function initContentApp({
         activeSurgeryData = null;
         consultationStatus = null;
         patientResolvePromise = null;
+        domAddressAttemptedRouteKey = null;
         abortInFlightOperations();
       }
 
@@ -1432,19 +1613,21 @@ export function initContentApp({
       activeConsultationId = nextConsultationId;
 
       if (activePatientId) {
-        widget.setPatientId(activePatientId);
-        widget.setRouteContext?.({ ...currentRoute });
+        const activeWidget = ensureWidget();
+        activeWidget.setPatientId(activePatientId);
+        activeWidget.setRouteContext?.({ ...currentRoute });
         hydrateDomPatientAddress();
       } else if (activeConsultationId) {
         // Zero-mount-traffic invariant: keep widget launcher ready without fetching until expanded.
-        if (typeof widget.setRouteContext === "function") {
-          widget.setRouteContext({ ...currentRoute });
-        } else if (widget.host) {
-          widget.host.hidden = false;
+        const activeWidget = ensureWidget();
+        if (typeof activeWidget.setRouteContext === "function") {
+          activeWidget.setRouteContext({ ...currentRoute });
+        } else if (activeWidget.host) {
+          activeWidget.host.hidden = false;
         }
       } else {
-        widget.setRouteContext?.({ ...currentRoute });
-        widget.hide();
+        widget?.setRouteContext?.({ ...currentRoute });
+        widget?.hide?.();
       }
     },
     { win, doc }
@@ -1461,7 +1644,8 @@ export function initContentApp({
         // Ignore cleanup errors on invalidated runtime.
       }
     }
-    widget.destroy();
+    widget?.destroy?.();
+    widget = null;
   };
 }
 
