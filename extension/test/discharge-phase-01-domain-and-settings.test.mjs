@@ -194,9 +194,19 @@ describe("Discharge Phase 01: Domain Normalization, Templates & 13-Field Spec", 
       code: "VD01207",
       name: "Vũ Văn Cường",
       display: "VD01207 - Vũ Văn Cường",
+      departmentHead: {
+        code: "VD01207",
+        name: "Vũ Văn Cường",
+        display: "VD01207 - Vũ Văn Cường",
+      },
+      hospitalDirector: {
+        code: "VD01207",
+        name: "Vũ Văn Cường",
+        display: "VD01207 - Vũ Văn Cường",
+      },
     });
-    assert.equal(payload.fields.length, 13);
-    assert.equal(DISCHARGE_FIELD_SPECS.length, 13);
+    assert.equal(payload.fields.length, 14);
+    assert.equal(DISCHARGE_FIELD_SPECS.length, 14);
 
     const byKey = Object.fromEntries(payload.fields.map((f) => [f.key, f]));
     assert.equal(
@@ -279,8 +289,17 @@ describe("Discharge Phase 01: Persistent Settings Schema & Context Safety", () =
   it("sanitizes empty, unexpected, or corrupted storage values back to valid defaults", async () => {
     assert.deepEqual(DEFAULT_DISCHARGE_SETTINGS, {
       templateCase: "lung",
-      doctorCode: DEFAULT_DOCTOR.code,
-      doctorName: DEFAULT_DOCTOR.name,
+      dischargeMode: "ra_vien",
+      departmentHeadCode: DEFAULT_DOCTOR.code,
+      departmentHeadName: DEFAULT_DOCTOR.name,
+      hospitalDirectorCode: DEFAULT_DOCTOR.code,
+      hospitalDirectorName: DEFAULT_DOCTOR.name,
+      consultationChairCode: "VD01244",
+      consultationChairName: "Đỗ Mạnh Hùng",
+      consultationSurgeonCode: "VD01244",
+      consultationSurgeonName: "Đỗ Mạnh Hùng",
+      consultationSecretaryCode: "",
+      consultationSecretaryName: "",
     });
 
     for (const corrupted of [
@@ -327,45 +346,60 @@ describe("Discharge Phase 01: Persistent Settings Schema & Context Safety", () =
     );
     assert.equal(saved1.ok, true);
     assert.deepEqual(saved1.settings, {
+      ...DEFAULT_DISCHARGE_SETTINGS,
       templateCase: "co",
-      doctorCode: "BM075",
-      doctorName: "Bùi Minh Hoàng",
+      departmentHeadCode: "BM075",
+      departmentHeadName: "Bùi Minh Hoàng",
+      hospitalDirectorCode: "BM075",
+      hospitalDirectorName: "Bùi Minh Hoàng",
     });
 
-    // Partial update changing doctorCode without doctorName must not retain stale previous doctorName
+    // Partial update changing departmentHeadCode without departmentHeadName must not retain stale name
     const updated = await updateDischargeSettings(
-      { doctorCode: "VD01263" },
+      { departmentHeadCode: "VD01263" },
       { storage, runtime }
     );
     assert.equal(updated.ok, true);
     assert.deepEqual(updated.settings, {
+      ...DEFAULT_DISCHARGE_SETTINGS,
       templateCase: "co",
-      doctorCode: "VD01263",
-      doctorName: "",
+      departmentHeadCode: "VD01263",
+      departmentHeadName: "",
+      hospitalDirectorCode: "BM075",
+      hospitalDirectorName: "Bùi Minh Hoàng",
     });
 
-    // Switching back to default VD01207 restores default doctorName cleanly
+    // Switching back to default VD01207 restores default departmentHeadName cleanly
     const restoredDefaultDoc = await updateDischargeSettings(
-      { doctorCode: "VD01207" },
+      { departmentHeadCode: "VD01207" },
       { storage, runtime }
     );
     assert.deepEqual(restoredDefaultDoc.settings, {
+      ...DEFAULT_DISCHARGE_SETTINGS,
       templateCase: "co",
-      doctorCode: "VD01207",
-      doctorName: "Vũ Văn Cường",
+      departmentHeadCode: "VD01207",
+      departmentHeadName: "Vũ Văn Cường",
+      hospitalDirectorCode: "BM075",
+      hospitalDirectorName: "Bùi Minh Hoàng",
     });
 
     assert.equal(observed.length, 3);
     assert.deepEqual(observed[0].prev, DEFAULT_DISCHARGE_SETTINGS);
     assert.deepEqual(observed[0].next, {
+      ...DEFAULT_DISCHARGE_SETTINGS,
       templateCase: "co",
-      doctorCode: "BM075",
-      doctorName: "Bùi Minh Hoàng",
+      departmentHeadCode: "BM075",
+      departmentHeadName: "Bùi Minh Hoàng",
+      hospitalDirectorCode: "BM075",
+      hospitalDirectorName: "Bùi Minh Hoàng",
     });
     assert.deepEqual(observed[2].next, {
+      ...DEFAULT_DISCHARGE_SETTINGS,
       templateCase: "co",
-      doctorCode: "VD01207",
-      doctorName: "Vũ Văn Cường",
+      departmentHeadCode: "VD01207",
+      departmentHeadName: "Vũ Văn Cường",
+      hospitalDirectorCode: "BM075",
+      hospitalDirectorName: "Bùi Minh Hoàng",
     });
 
     // Removing the key resets observed next value to defaults

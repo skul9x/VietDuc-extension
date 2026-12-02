@@ -1,5 +1,45 @@
 import { DEFAULT_DISCHARGE_SETTINGS, STORAGE_KEYS } from "./constants.js";
-import { normalizeTemplateCase } from "./discharge-domain.js";
+import { normalizeDischargeMode, normalizeTemplateCase } from "./discharge-domain.js";
+
+const SETTINGS_STAFF_PAIRS = Object.freeze([
+  ["departmentHeadCode", "departmentHeadName"],
+  ["hospitalDirectorCode", "hospitalDirectorName"],
+  ["consultationChairCode", "consultationChairName"],
+  ["consultationSurgeonCode", "consultationSurgeonName"],
+  ["consultationSecretaryCode", "consultationSecretaryName"],
+]);
+
+function normalizeStringField(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function resolveStaffPair({
+  rawCode,
+  rawName,
+  hasExplicitCode,
+  legacyCode,
+  legacyName,
+  defaultCode,
+  defaultName,
+  allowLegacyMigration = false,
+}) {
+  if (hasExplicitCode) {
+    const code = normalizeStringField(rawCode);
+    if (!code) {
+      return { code: defaultCode, name: defaultName };
+    }
+    const trimmedName = normalizeStringField(rawName);
+    const name = trimmedName || (code === defaultCode ? defaultName : "");
+    return { code, name };
+  }
+
+  if (allowLegacyMigration && legacyCode) {
+    const name = legacyName || (legacyCode === defaultCode ? defaultName : "");
+    return { code: legacyCode, name };
+  }
+
+  return { code: defaultCode, name: defaultName };
+}
 
 /**
  * Checks whether the extension runtime context is still valid (not orphaned after reload/update).
@@ -16,11 +56,25 @@ export function isExtensionContextValid(runtime = globalThis.chrome?.runtime) {
 }
 
 /**
- * Validates and sanitizes raw discharge settings objects from storage or user input.
- * Missing, unexpected, or corrupted values fall back cleanly to defaults.
+ * Validates and sanitizes raw clinician & workflow settings from storage or user input.
+ * Migrates legacy single-signer `{ doctorCode, doctorName }` payloads into independent
+ * `departmentHead*` and `hospitalDirector*` fields and falls back cleanly to defaults.
  *
  * @param {unknown} rawSettings
- * @returns {{ templateCase: "lung" | "co", doctorCode: string, doctorName: string }}
+ * @returns {{
+ *   templateCase: "lung" | "co",
+ *   dischargeMode: "ra_vien" | "chuyen_tuyen",
+ *   departmentHeadCode: string,
+ *   departmentHeadName: string,
+ *   hospitalDirectorCode: string,
+ *   hospitalDirectorName: string,
+ *   consultationChairCode: string,
+ *   consultationChairName: string,
+ *   consultationSurgeonCode: string,
+ *   consultationSurgeonName: string,
+ *   consultationSecretaryCode: string,
+ *   consultationSecretaryName: string
+ * }}
  */
 export function sanitizeDischargeSettings(rawSettings) {
   if (!rawSettings || typeof rawSettings !== "object" || Array.isArray(rawSettings)) {
@@ -28,25 +82,69 @@ export function sanitizeDischargeSettings(rawSettings) {
   }
 
   const templateCase = normalizeTemplateCase(rawSettings.templateCase);
-  const rawCode = typeof rawSettings.doctorCode === "string" ? rawSettings.doctorCode.trim() : "";
+  const dischargeMode = normalizeDischargeMode(rawSettings.dischargeMode);
+  const legacyCode = normalizeStringField(rawSettings.doctorCode);
+  const legacyName = normalizeStringField(rawSettings.doctorName);
 
-  if (!rawCode) {
-    return {
-      templateCase,
-      doctorCode: DEFAULT_DISCHARGE_SETTINGS.doctorCode,
-      doctorName: DEFAULT_DISCHARGE_SETTINGS.doctorName,
-    };
-  }
+  const departmentHead = resolveStaffPair({
+    rawCode: rawSettings.departmentHeadCode,
+    rawName: rawSettings.departmentHeadName,
+    hasExplicitCode: typeof rawSettings.departmentHeadCode === "string",
+    legacyCode,
+    legacyName,
+    defaultCode: DEFAULT_DISCHARGE_SETTINGS.departmentHeadCode,
+    defaultName: DEFAULT_DISCHARGE_SETTINGS.departmentHeadName,
+    allowLegacyMigration: true,
+  });
 
-  const rawName = typeof rawSettings.doctorName === "string" ? rawSettings.doctorName.trim() : "";
-  const doctorName =
-    rawName ||
-    (rawCode === DEFAULT_DISCHARGE_SETTINGS.doctorCode ? DEFAULT_DISCHARGE_SETTINGS.doctorName : "");
+  const hospitalDirector = resolveStaffPair({
+    rawCode: rawSettings.hospitalDirectorCode,
+    rawName: rawSettings.hospitalDirectorName,
+    hasExplicitCode: typeof rawSettings.hospitalDirectorCode === "string",
+    legacyCode,
+    legacyName,
+    defaultCode: DEFAULT_DISCHARGE_SETTINGS.hospitalDirectorCode,
+    defaultName: DEFAULT_DISCHARGE_SETTINGS.hospitalDirectorName,
+    allowLegacyMigration: true,
+  });
+
+  const consultationChair = resolveStaffPair({
+    rawCode: rawSettings.consultationChairCode,
+    rawName: rawSettings.consultationChairName,
+    hasExplicitCode: typeof rawSettings.consultationChairCode === "string",
+    defaultCode: DEFAULT_DISCHARGE_SETTINGS.consultationChairCode,
+    defaultName: DEFAULT_DISCHARGE_SETTINGS.consultationChairName,
+  });
+
+  const consultationSurgeon = resolveStaffPair({
+    rawCode: rawSettings.consultationSurgeonCode,
+    rawName: rawSettings.consultationSurgeonName,
+    hasExplicitCode: typeof rawSettings.consultationSurgeonCode === "string",
+    defaultCode: DEFAULT_DISCHARGE_SETTINGS.consultationSurgeonCode,
+    defaultName: DEFAULT_DISCHARGE_SETTINGS.consultationSurgeonName,
+  });
+
+  const consultationSecretary = resolveStaffPair({
+    rawCode: rawSettings.consultationSecretaryCode,
+    rawName: rawSettings.consultationSecretaryName,
+    hasExplicitCode: typeof rawSettings.consultationSecretaryCode === "string",
+    defaultCode: DEFAULT_DISCHARGE_SETTINGS.consultationSecretaryCode,
+    defaultName: DEFAULT_DISCHARGE_SETTINGS.consultationSecretaryName,
+  });
 
   return {
     templateCase,
-    doctorCode: rawCode,
-    doctorName,
+    dischargeMode,
+    departmentHeadCode: departmentHead.code,
+    departmentHeadName: departmentHead.name,
+    hospitalDirectorCode: hospitalDirector.code,
+    hospitalDirectorName: hospitalDirector.name,
+    consultationChairCode: consultationChair.code,
+    consultationChairName: consultationChair.name,
+    consultationSurgeonCode: consultationSurgeon.code,
+    consultationSurgeonName: consultationSurgeon.name,
+    consultationSecretaryCode: consultationSecretary.code,
+    consultationSecretaryName: consultationSecretary.name,
   };
 }
 
@@ -55,7 +153,7 @@ export function sanitizeDischargeSettings(rawSettings) {
  * if storage is empty, corrupted, or the extension context has been invalidated.
  *
  * @param {{ storage?: chrome.storage.StorageArea, runtime?: typeof chrome.runtime }} [deps]
- * @returns {Promise<{ templateCase: "lung" | "co", doctorCode: string, doctorName: string }>}
+ * @returns {Promise<ReturnType<typeof sanitizeDischargeSettings>>}
  */
 export async function loadDischargeSettings(deps = {}) {
   const {
@@ -80,7 +178,7 @@ export async function loadDischargeSettings(deps = {}) {
  *
  * @param {unknown} nextSettings
  * @param {{ storage?: chrome.storage.StorageArea, runtime?: typeof chrome.runtime }} [deps]
- * @returns {Promise<{ ok: boolean, code?: string, message?: string, settings: { templateCase: "lung" | "co", doctorCode: string, doctorName: string } }>}
+ * @returns {Promise<{ ok: boolean, code?: string, message?: string, settings: ReturnType<typeof sanitizeDischargeSettings> }>}
  */
 export async function saveDischargeSettings(nextSettings, deps = {}) {
   const {
@@ -126,7 +224,7 @@ export async function saveDischargeSettings(nextSettings, deps = {}) {
  *
  * @param {Record<string, unknown>} partialSettings
  * @param {{ storage?: chrome.storage.StorageArea, runtime?: typeof chrome.runtime }} [deps]
- * @returns {Promise<{ ok: boolean, code?: string, message?: string, settings: { templateCase: "lung" | "co", doctorCode: string, doctorName: string } }>}
+ * @returns {Promise<{ ok: boolean, code?: string, message?: string, settings: ReturnType<typeof sanitizeDischargeSettings> }>}
  */
 export async function updateDischargeSettings(partialSettings, deps = {}) {
   const current = await loadDischargeSettings(deps);
@@ -135,18 +233,39 @@ export async function updateDischargeSettings(partialSettings, deps = {}) {
       ? partialSettings
       : {};
 
-  // If doctorCode changes without an explicit doctorName in the patch, clear stale old doctorName
-  // so sanitizeDischargeSettings resolves the default name for VD01207 or "" for another code.
   const merged = {
     ...current,
     ...patch,
   };
-  if (
-    typeof patch.doctorCode === "string" &&
-    patch.doctorCode.trim() !== current.doctorCode &&
-    !("doctorName" in patch)
-  ) {
-    delete merged.doctorName;
+
+  // Support legacy partial updates containing doctorCode/doctorName when split keys are omitted.
+  if ("doctorCode" in patch && !("departmentHeadCode" in patch)) {
+    merged.departmentHeadCode = patch.doctorCode;
+    if ("doctorName" in patch) {
+      merged.departmentHeadName = patch.doctorName;
+    } else if (normalizeStringField(patch.doctorCode) !== current.departmentHeadCode) {
+      delete merged.departmentHeadName;
+    }
+  }
+  if ("doctorCode" in patch && !("hospitalDirectorCode" in patch)) {
+    merged.hospitalDirectorCode = patch.doctorCode;
+    if ("doctorName" in patch) {
+      merged.hospitalDirectorName = patch.doctorName;
+    } else if (normalizeStringField(patch.doctorCode) !== current.hospitalDirectorCode) {
+      delete merged.hospitalDirectorName;
+    }
+  }
+
+  // If a staff code changes without an explicit name in the patch, clear the stale old name
+  // so sanitizeDischargeSettings resolves the default name (if matching) or "" cleanly.
+  for (const [codeKey, nameKey] of SETTINGS_STAFF_PAIRS) {
+    if (
+      typeof patch[codeKey] === "string" &&
+      patch[codeKey].trim() !== current[codeKey] &&
+      !(nameKey in patch)
+    ) {
+      delete merged[nameKey];
+    }
   }
 
   return saveDischargeSettings(merged, deps);

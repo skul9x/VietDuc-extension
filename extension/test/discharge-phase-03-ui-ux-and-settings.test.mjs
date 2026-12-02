@@ -735,6 +735,19 @@ function mountDischargeModal(doc, { prefilled = {}, otherSectionExpanded = false
       if (prefilled[spec.key]) {
         ctrl.textContent = prefilled[spec.key];
       }
+    } else if (spec.controlType === "dateTime") {
+      const picker = doc.createElement("div");
+      picker.className = "ant-picker";
+      const pickerInputWrap = doc.createElement("div");
+      pickerInputWrap.className = "ant-picker-input";
+      ctrl = doc.createElement("input");
+      ctrl.value = prefilled[spec.key] ?? "";
+      pickerInputWrap.appendChild(ctrl);
+      picker.appendChild(pickerInputWrap);
+      row.appendChild(picker);
+      controls[spec.key] = ctrl;
+      body.appendChild(row);
+      continue;
     } else {
       ctrl = makeSelect(spec);
     }
@@ -866,7 +879,7 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     );
 
     const statusSlot = host.shadowRoot.queryAll((el) => el.className === "autofill-status-slot")[0];
-    assert.ok(statusSlot.textContent.includes("Đã điền thành công 13 trường"));
+    assert.ok(statusSlot.textContent.includes("Đã điền thành công 14 trường"));
 
     // Patient switch resets [Lưng | Cổ] back to saved Settings default ("lung"), and fallback disables autofill
     win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582799`;
@@ -1133,14 +1146,16 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
 
     // Verify default settings hydrated
     assert.equal(popupDoc.getElementById("case-lung-btn").getAttribute("aria-pressed"), "true");
-    assert.equal(popupDoc.getElementById("setting-doctor-current").textContent, "VD01207 - Vũ Văn Cường");
+    assert.equal(popupDoc.getElementById("setting-dept-head-current").textContent, "VD01207 - Vũ Văn Cường");
+    assert.equal(popupDoc.getElementById("setting-director-current").textContent, "VD01207 - Vũ Văn Cường");
 
     // Open Settings, filter staff directory, verify VD01207 vs VD01772 disambiguation, and update defaults
     popupDoc.getElementById("settings-toggle-btn").click();
+    await flushMicrotasks();
     assert.equal(popupDoc.getElementById("settings-section").hidden, false);
 
-    const searchInput = popupDoc.getElementById("doctor-search-input");
-    const doctorSelect = popupDoc.getElementById("doctor-select");
+    const searchInput = popupDoc.getElementById("dept-head-search-input");
+    const doctorSelect = popupDoc.getElementById("dept-head-select");
     searchInput.value = "Vũ Văn Cường";
     searchInput.dispatchEvent(new hisWin.Event("input"));
     assert.deepEqual(
@@ -1148,7 +1163,7 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
       ["VD01207 - Vũ Văn Cường", "VD01772 - Vũ Văn Cường (B)"]
     );
 
-    // Switch default case to "co" and select VD01500
+    // Switch default case to "co" and select VD01500 for Trưởng khoa + Lưu cài đặt
     popupDoc.getElementById("setting-case-co").click();
     await flushMicrotasks();
 
@@ -1156,14 +1171,13 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     searchInput.dispatchEvent(new hisWin.Event("input"));
     doctorSelect.value = "VD01500";
     doctorSelect.dispatchEvent(new hisWin.Event("change"));
+    popupDoc.getElementById("settings-save-btn").click();
     await flushMicrotasks();
 
     const stored = await storage.get(STORAGE_KEYS.DISCHARGE_SETTINGS);
-    assert.deepEqual(stored[STORAGE_KEYS.DISCHARGE_SETTINGS], {
-      templateCase: TEMPLATE_CASES.CO,
-      doctorCode: "VD01500",
-      doctorName: "Nguyễn Văn A",
-    });
+    assert.equal(stored[STORAGE_KEYS.DISCHARGE_SETTINGS].templateCase, TEMPLATE_CASES.CO);
+    assert.equal(stored[STORAGE_KEYS.DISCHARGE_SETTINGS].departmentHeadCode, "VD01500");
+    assert.equal(stored[STORAGE_KEYS.DISCHARGE_SETTINGS].departmentHeadName, "Nguyễn Văn A");
 
     // Live propagation to Content App without page reload
     const contentHost = hisDoc.getElementById("his-surgery-helper-root");
@@ -1265,23 +1279,21 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     });
 
     assert.equal(popupDoc.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
-    assert.ok(popupDoc.getElementById("staff-status").textContent.includes("nhập mã bác sĩ thủ công"));
+    assert.ok(popupDoc.getElementById("staff-status").textContent.includes("nhập mã nhân viên thủ công"));
 
     // Manual doctor entry in Settings persists without crashing when offline
     popupDoc.getElementById("settings-toggle-btn").click();
-    popupDoc.getElementById("doctor-code-input").value = "VD01888";
-    popupDoc.getElementById("doctor-name-input").value = "BS. Nguyễn Thủ Công";
-    popupDoc.getElementById("save-doctor-manual-btn").click();
+    popupDoc.getElementById("dept-head-code-input").value = "VD01888";
+    popupDoc.getElementById("dept-head-name-input").value = "BS. Nguyễn Thủ Công";
+    popupDoc.getElementById("settings-save-btn").click();
     await flushMicrotasks();
 
     const stored = await storage.get(STORAGE_KEYS.DISCHARGE_SETTINGS);
-    assert.deepEqual(stored[STORAGE_KEYS.DISCHARGE_SETTINGS], {
-      templateCase: TEMPLATE_CASES.LUNG,
-      doctorCode: "VD01888",
-      doctorName: "BS. Nguyễn Thủ Công",
-    });
+    assert.equal(stored[STORAGE_KEYS.DISCHARGE_SETTINGS].templateCase, TEMPLATE_CASES.LUNG);
+    assert.equal(stored[STORAGE_KEYS.DISCHARGE_SETTINGS].departmentHeadCode, "VD01888");
+    assert.equal(stored[STORAGE_KEYS.DISCHARGE_SETTINGS].departmentHeadName, "BS. Nguyễn Thủ Công");
     assert.equal(
-      popupDoc.getElementById("setting-doctor-current").textContent,
+      popupDoc.getElementById("setting-dept-head-current").textContent,
       "VD01888 - BS. Nguyễn Thủ Công"
     );
 

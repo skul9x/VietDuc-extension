@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   COVER_SHEET_API_PATH,
   HIS_API_ORIGIN,
+  HIS_VDUG_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PHIEU_IN_QUERY,
@@ -23,63 +24,26 @@ import { initPopupApp } from "../src/popup/popup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EXTENSION_ROOT = resolve(__dirname, "..");
-const REPO_ROOT = resolve(EXTENSION_ROOT, "..");
 
-const GAN_KI_DIR = resolve(REPO_ROOT, "Flows/Gan-ki-to-bia-BA");
-const CLICK_BIA_DIR = resolve(REPO_ROOT, "Flows/Click to bia benh an");
+const FIXTURES_DIR = resolve(__dirname, "fixtures/cover-sheet-582732");
 
-const PRE_SIGN_PHIEU_IN_PATH = resolve(
-  GAN_KI_DIR,
-  "20261126_221903_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_582732.txt"
-);
-const PRE_SIGN_COVER_SHEET_GET_PATH = resolve(
-  GAN_KI_DIR,
-  "20261126_221903_GET_api_his_v1_nb-benh-an-to-bia_582732.txt"
-);
-const CAPTURED_PUT_PATH = resolve(
-  GAN_KI_DIR,
-  "20261126_221929_PUT_api_his_v1_nb-benh-an-to-bia_582732.txt"
-);
-const CAPTURED_POST_TRINH_KY_PATH = resolve(
-  GAN_KI_DIR,
-  "20261126_221930_POST_api_his_v1_nv-lich-su-ky_trinh-ky.txt"
-);
-const POST_SIGN_PHIEU_IN_PATH = resolve(
-  GAN_KI_DIR,
-  "20261126_221932_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_582732.txt"
-);
-const CLICK_BIA_PHIEU_IN_PATH = resolve(
-  CLICK_BIA_DIR,
-  "20261126_222148_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_582732.txt"
-);
+const PRE_SIGN_PHIEU_IN_PATH = resolve(FIXTURES_DIR, "pre-sign-phieu-in.json");
+const PRE_SIGN_COVER_SHEET_GET_PATH = resolve(FIXTURES_DIR, "pre-sign-to-bia-get.json");
+const CAPTURED_PUT_PATH = resolve(FIXTURES_DIR, "captured-put-req.json");
+const CAPTURED_PUT_RESP_PATH = resolve(FIXTURES_DIR, "captured-put-resp.json");
+const CAPTURED_POST_TRINH_KY_PATH = resolve(FIXTURES_DIR, "captured-post-trinh-ky-req.json");
+const POST_SIGN_PHIEU_IN_PATH = resolve(FIXTURES_DIR, "post-sign-phieu-in.json");
+const CLICK_BIA_PHIEU_IN_PATH = resolve(FIXTURES_DIR, "click-bia-phieu-in.json");
 
 const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const flushMicrotasks = () => new Promise((r) => setTimeout(r, 0));
 
 function extractCurlResponseJson(filePath) {
-  const raw = readFileSync(filePath, "utf8");
-  const marker = "── RESPONSE BODY ─────────────────────────";
-  const markerIndex = raw.indexOf(marker);
-  assert.notEqual(markerIndex, -1, `Expected RESPONSE BODY marker in ${filePath}`);
-  const bodySlice = raw.slice(markerIndex + marker.length).trim();
-  if (bodySlice === "[Empty response]" || bodySlice === "") {
-    return null;
-  }
-  const jsonStart = bodySlice.indexOf("{");
-  assert.notEqual(jsonStart, -1, `Expected JSON object in ${filePath}`);
-  return JSON.parse(bodySlice.slice(jsonStart));
+  return JSON.parse(readFileSync(filePath, "utf8"));
 }
 
 function extractCurlRequestJson(filePath) {
-  const raw = readFileSync(filePath, "utf8");
-  const dataMarker = "--data-raw";
-  const idx = raw.indexOf(dataMarker);
-  assert.notEqual(idx, -1, `Expected --data-raw in ${filePath}`);
-  const firstQuote = raw.indexOf("'", idx);
-  const responseMarker = raw.indexOf("── RESPONSE BODY", firstQuote);
-  const lastQuote = raw.lastIndexOf("'", responseMarker);
-  assert.ok(firstQuote !== -1 && lastQuote > firstQuote, `Invalid --data-raw bounds in ${filePath}`);
-  return JSON.parse(raw.slice(firstQuote + 1, lastQuote));
+  return JSON.parse(readFileSync(filePath, "utf8"));
 }
 
 function toBase64Url(utf8Text) {
@@ -464,7 +428,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
     const preSignCoverSheetGet = extractCurlResponseJson(PRE_SIGN_COVER_SHEET_GET_PATH);
     const expectedPutReq = extractCurlRequestJson(CAPTURED_PUT_PATH);
-    const capturedPutResp = extractCurlResponseJson(CAPTURED_PUT_PATH);
+    const capturedPutResp = extractCurlResponseJson(CAPTURED_PUT_RESP_PATH);
     const expectedPostReq = extractCurlRequestJson(CAPTURED_POST_TRINH_KY_PATH);
     const postSignPhieuIn = extractCurlResponseJson(POST_SIGN_PHIEU_IN_PATH);
 
@@ -558,6 +522,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
       networkLog.map((r) => `${r.method} ${new URL(r.url).pathname}`),
       [
         "GET /api/his/v1/nb-dot-dieu-tri/phieu-in/582732",
+        "GET /api/his/v1/nb-dot-dieu-tri/phieu-in/582732",
         "GET /api/his/v1/nb-benh-an-to-bia/582732",
         "PUT /api/his/v1/nb-benh-an-to-bia/582732",
         "POST /api/his/v1/nv-lich-su-ky/trinh-ky",
@@ -565,8 +530,8 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
       ]
     );
 
-    const putReq = networkLog[2];
-    const postReq = networkLog[3];
+    const putReq = networkLog[3];
+    const postReq = networkLog[4];
 
     // Exact header & PUT payload parity against real capture
     assert.equal(putReq.headers.uri, expectedEditorUrl);
@@ -630,7 +595,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     const clickBiaPhieuIn = extractCurlResponseJson(CLICK_BIA_PHIEU_IN_PATH);
     const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
     const preSignCoverSheetGet = extractCurlResponseJson(PRE_SIGN_COVER_SHEET_GET_PATH);
-    const capturedPutResp = extractCurlResponseJson(CAPTURED_PUT_PATH);
+    const capturedPutResp = extractCurlResponseJson(CAPTURED_PUT_RESP_PATH);
     const postSignPhieuIn = extractCurlResponseJson(POST_SIGN_PHIEU_IN_PATH);
 
     const expectedEditorUrl =
@@ -783,7 +748,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
   it("3. Hardening scenarios: concurrent Popup+Widget lock, ICD preservation/missing safety, expired JWT eviction, HIS QK003 denial, and SPA race abort", async () => {
     const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
     const preSignCoverSheetGet = extractCurlResponseJson(PRE_SIGN_COVER_SHEET_GET_PATH);
-    const capturedPutResp = extractCurlResponseJson(CAPTURED_PUT_PATH);
+    const capturedPutResp = extractCurlResponseJson(CAPTURED_PUT_RESP_PATH);
     const postSignPhieuIn = extractCurlResponseJson(POST_SIGN_PHIEU_IN_PATH);
 
     // 3A. Concurrent Popup + Floating Widget collision shares Service Worker lock -> exactly 1 PUT & 1 POST
@@ -1171,6 +1136,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
+      `${HIS_VDUG_ORIGIN}/*`,
     ]);
     assert.equal(manifest.host_permissions.includes("<all_urls>"), false);
 
@@ -1190,7 +1156,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     // Audit every file in src/content/*.js and src/shared/*.js plus full content import graph
     const warEntry = manifest.web_accessible_resources?.[0];
     assert.ok(warEntry);
-    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`]);
+    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`]);
     const warMatchers = (warEntry.resources ?? []).map(globToRegex);
 
     const allContentAndShared = [

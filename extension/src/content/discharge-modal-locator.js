@@ -1,84 +1,19 @@
 import { DISCHARGE_FIELD_SPECS } from "../shared/discharge-domain.js";
+import {
+  defaultSleep,
+  hasClass,
+  isElementVisible,
+  normalizeDomText,
+  normalizeLabelText,
+  pickFollowingControl,
+  queryAllSafe,
+  stripTrailingAsterisk,
+} from "./antd-dom-helpers.js";
+
+export { isElementVisible, normalizeDomText };
 
 const DEFAULT_EXPAND_TIMEOUT_MS = 1500;
 const DEFAULT_POLL_INTERVAL_MS = 25;
-
-/**
- * Normalizes whitespace (including non-breaking and zero-width spaces) to single spaces.
- *
- * @param {unknown} value
- * @returns {string}
- */
-export function normalizeDomText(value) {
-  if (typeof value !== "string") {
-    return "";
-  }
-  return value.replace(/[\s\u00a0\u200b]+/g, " ").trim();
-}
-
-function normalizeLabelText(value) {
-  return normalizeDomText(value).replace(/\s*[:：]\s*$/, "").trim();
-}
-
-function stripTrailingAsterisk(label) {
-  return normalizeLabelText(label).replace(/\s*\*+\s*$/, "").trim();
-}
-
-function hasClass(el, className) {
-  if (!el) {
-    return false;
-  }
-  if (el.classList && typeof el.classList.contains === "function") {
-    return el.classList.contains(className);
-  }
-  const raw = typeof el.className === "string" ? el.className : "";
-  return raw.split(/\s+/).includes(className);
-}
-
-/**
- * Checks whether a DOM element is actively visible (not hidden via inline styles,
- * computed styles, `hidden` attribute, or AntD hidden helper classes).
- *
- * @param {Element | null | undefined} el
- * @param {Window} [win]
- * @returns {boolean}
- */
-export function isElementVisible(el, win = globalThis.window) {
-  if (!el) {
-    return false;
-  }
-  if (el.hidden === true || el.getAttribute?.("aria-hidden") === "true") {
-    return false;
-  }
-  if (
-    hasClass(el, "ant-modal-wrap-hidden") ||
-    hasClass(el, "ant-select-dropdown-hidden") ||
-    hasClass(el, "ant-collapse-content-inactive")
-  ) {
-    return false;
-  }
-  if (el.style?.display === "none" || el.style?.visibility === "hidden") {
-    return false;
-  }
-  if (typeof win?.getComputedStyle === "function") {
-    try {
-      const computed = win.getComputedStyle(el);
-      if (computed?.display === "none" || computed?.visibility === "hidden") {
-        return false;
-      }
-    } catch {
-      // Ignore getComputedStyle errors on detached/stub nodes.
-    }
-  }
-  return true;
-}
-
-function queryAllSafe(root, selector) {
-  if (!root || typeof root.querySelectorAll !== "function") {
-    return [];
-  }
-  return Array.from(root.querySelectorAll(selector));
-}
 
 function isInsideControlOrIgnored(el, root) {
   let cur = el;
@@ -93,6 +28,8 @@ function isInsideControlOrIgnored(el, root) {
       cur.getAttribute?.("contenteditable") === "" ||
       hasClass(cur, "ant-select") ||
       hasClass(cur, "ant-select-dropdown") ||
+      hasClass(cur, "ant-picker") ||
+      hasClass(cur, "ant-picker-dropdown") ||
       hasClass(cur, "ant-modal-footer")
     ) {
       return true;
@@ -257,39 +194,18 @@ function findMatchingControls(scope, controlType) {
     case "select-multiple": {
       return queryAllSafe(scope, ".ant-select.ant-select-multiple");
     }
+    case "dateTime": {
+      const pickerInputs = queryAllSafe(scope, ".ant-picker-input > input, .ant-picker input");
+      if (pickerInputs.length > 0) {
+        return pickerInputs;
+      }
+      return queryAllSafe(scope, "input").filter(
+        (el) => !hasClass(el, "ant-select-selection-search-input")
+      );
+    }
     default:
       return [];
   }
-}
-
-function pickFollowingControl(labelEl, candidates, scope) {
-  if (candidates.length === 0) {
-    return null;
-  }
-  if (candidates.length === 1) {
-    return candidates[0];
-  }
-
-  // Prefer the first control that follows labelEl in document order.
-  if (typeof labelEl.compareDocumentPosition === "function") {
-    const following = candidates.find(
-      (ctrl) => (labelEl.compareDocumentPosition(ctrl) & 4) !== 0
-    );
-    if (following) {
-      return following;
-    }
-  }
-
-  const allNodes = queryAllSafe(scope, "*");
-  const labelIndex = allNodes.indexOf(labelEl);
-  if (labelIndex !== -1) {
-    const following = candidates.find((ctrl) => allNodes.indexOf(ctrl) > labelIndex);
-    if (following) {
-      return following;
-    }
-  }
-
-  return candidates[0];
 }
 
 function resolveControlFromLabel(labelEl, searchRoot, controlType) {
@@ -310,7 +226,7 @@ function resolveControlFromLabel(labelEl, searchRoot, controlType) {
     if (sibling.children?.length === 0 && normalizeDomText(sibling.textContent)) {
       break;
     }
-    if (queryAllSafe(sibling, ".ant-select, textarea, [contenteditable='true']").length > 0) {
+    if (queryAllSafe(sibling, ".ant-select, .ant-picker, textarea, [contenteditable='true']").length > 0) {
       break;
     }
     sibling = sibling.nextElementSibling ?? null;
@@ -358,6 +274,8 @@ function isControlElement(el, controlType) {
       );
     case "select-multiple":
       return hasClass(el, "ant-select") && hasClass(el, "ant-select-multiple");
+    case "dateTime":
+      return tag === "INPUT" && !hasClass(el, "ant-select-selection-search-input");
     default:
       return false;
   }
@@ -400,10 +318,6 @@ export function findCollapseSection(modalContent, sectionTitle = "Thông tin kh�
     content,
     isExpanded,
   };
-}
-
-function defaultSleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
@@ -516,7 +430,8 @@ export function readControlOccupancy(control, controlType) {
 
   switch (controlType) {
     case "textarea":
-    case "autocomplete-textarea": {
+    case "autocomplete-textarea":
+    case "dateTime": {
       const text = normalizeDomText(String(control.value ?? ""));
       return { isEmpty: text.length === 0, text };
     }

@@ -1,13 +1,21 @@
-import { extractPatientIdFromUrl } from "../shared/url-parser.js";
+import { parseHisRoute } from "../shared/url-parser.js";
 
 /**
- * Observes client-side SPA URL changes and emits `{ url, patientId }` whenever
- * the URL or extracted `nbDotDieuTriId` changes.
+ * Observes client-side SPA URL changes and emits parsed route metadata
+ * `{ url, patientId, consultationId, routeType, webOrigin, apiOrigin }`
+ * whenever the URL, `patientId`, `consultationId`, or `routeType` changes.
  *
  * Uses `window.navigation` (`navigatesuccess`) when available, plus `popstate`
  * and a `MutationObserver` fallback for routers using `history.pushState`.
  *
- * @param {(route: { url: string, patientId: string | null }) => void} onRouteChange
+ * @param {(route: {
+ *   url: string,
+ *   patientId: string | null,
+ *   consultationId: string | null,
+ *   routeType: string | null,
+ *   webOrigin: string | null,
+ *   apiOrigin: string | null
+ * }) => void} onRouteChange
  * @param {{ win?: Window, doc?: Document, Observer?: typeof MutationObserver }} [deps]
  * @returns {() => void} Cleanup function that detaches all listeners and observers.
  */
@@ -26,17 +34,33 @@ export function observeSpaRouteChanges(
   let active = true;
   let lastUrl = null;
   let lastPatientId = undefined;
+  let lastConsultationId = undefined;
+  let lastRouteType = undefined;
 
   const evaluateRoute = () => {
     if (!active) {
       return;
     }
     const currentUrl = win?.location?.href ?? "";
-    const patientId = extractPatientIdFromUrl(currentUrl);
-    if (currentUrl !== lastUrl || patientId !== lastPatientId) {
+    const route = parseHisRoute(currentUrl);
+    if (
+      currentUrl !== lastUrl ||
+      route.patientId !== lastPatientId ||
+      route.consultationId !== lastConsultationId ||
+      route.routeType !== lastRouteType
+    ) {
       lastUrl = currentUrl;
-      lastPatientId = patientId;
-      onRouteChange({ url: currentUrl, patientId });
+      lastPatientId = route.patientId;
+      lastConsultationId = route.consultationId;
+      lastRouteType = route.routeType;
+      onRouteChange({
+        url: currentUrl,
+        patientId: route.patientId,
+        consultationId: route.consultationId,
+        routeType: route.routeType,
+        webOrigin: route.webOrigin,
+        apiOrigin: route.apiOrigin,
+      });
     }
   };
 

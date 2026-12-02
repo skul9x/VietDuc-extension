@@ -1,0 +1,19 @@
+{
+  "code": 0,
+  "data": {
+    "id": 587722,
+    "gioiTinh": 1,
+    "tuoi": 58,
+    "ngaySinh": "1968-06-08T00:00:00+07:00",
+    "tenKhoaNb": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+    "khoaNbVietTat": "PTCS",
+    "diaChi": "Tổ Dân Phố 1 Đông, Xã Yên Lạc, Tỉnh Phú Thọ, Việt Nam",
+    "thoiGianVaoVien": "2026-11-28T08:30:00+07:00",
+    "dsCdChinhId": [15353],
+    "dsCdKemTheoId": [],
+    "ngheNghiepId": 4213,
+    "noiLamViec": null,
+    "vienChuyenDenId": 1264
+  },
+  "message": null
+}

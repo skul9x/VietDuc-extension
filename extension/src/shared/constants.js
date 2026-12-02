@@ -5,12 +5,38 @@
 
 export const HIS_WEB_ORIGIN = "http://10.212.1.100:2320";
 export const HIS_API_ORIGIN = "http://10.212.1.100:2301";
+export const HIS_VDUG_ORIGIN = "https://his.vdug.org";
+
+export const HIS_ORIGIN_PAIRS = Object.freeze([
+  Object.freeze({
+    id: "lan",
+    webOrigin: HIS_WEB_ORIGIN,
+    apiOrigin: HIS_API_ORIGIN,
+  }),
+  Object.freeze({
+    id: "vdug",
+    webOrigin: HIS_VDUG_ORIGIN,
+    apiOrigin: HIS_VDUG_ORIGIN,
+  }),
+]);
+
+export const HIS_ALLOWED_WEB_ORIGINS = new Set(
+  HIS_ORIGIN_PAIRS.map((pair) => pair.webOrigin)
+);
+export const HIS_ALLOWED_API_ORIGINS = new Set(
+  HIS_ORIGIN_PAIRS.map((pair) => pair.apiOrigin)
+);
 
 export const PATIENT_ROUTE_REGEX = /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/(\d+)(?:\/|$)/;
+export const CONSULTATION_CREATE_ROUTE_REGEX =
+  /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/bien-ban-hoi-chan\/them-moi$/;
+export const CONSULTATION_DETAIL_ROUTE_REGEX =
+  /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/bien-ban-hoi-chan\/chi-tiet\/(\d+)$/;
 
 export const SURGERY_REPORT_CODE = "phieu_phau_thuat";
 export const SURGERY_FORM_CODE = "P114";
 export const PHIEU_IN_QUERY = "maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=200";
+export const MUC_B_PHIEU_IN_QUERY = "maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201";
 export const STAFF_DIRECTORY_QUERY = "active=true";
 
 export const COVER_SHEET_FORM_CODE = "P478";
@@ -19,6 +45,20 @@ export const COVER_SHEET_REPORT_ID = 1002;
 export const COVER_SHEET_API_PATH = "api/his/v1/nb-benh-an-to-bia";
 export const COVER_SHEET_SIGN_LEVEL = 1;
 export const COVER_SHEET_SIGN_POSITION = 1;
+
+export const MUC_B_FORM_CODE = "P116";
+export const MUC_B_REPORT_CODE = "EMR_BA002.2";
+export const MUC_B_REPORT_ID = 493;
+export const MUC_B_EXCLUDED_FORM_CODE = "P126";
+export const MUC_B_API_PATH = "api/his/v1/nb-benh-an-muc-b";
+
+export const EXTRACT_FORM_CODE = "P205";
+export const EXTRACT_REPORT_CODE = "trich_bien_ban";
+export const EXTRACT_REPORT_ID = 41;
+export const EXTRACT_PHIEU_IN_QUERY = "maManHinh=023&maViTri=02301";
+export const CONSULTATION_TYPE_SURGICAL_CODE = 30;
+export const CONSULTATION_LEVEL_DEPARTMENT_CODE = 10;
+export const CONSULTATION_PROGNOSIS_SEVERE_CODE = 10;
 
 export const COVER_SHEET_EDITOR_QUERY_DEFAULTS = Object.freeze({
   maManHinh: "006",
@@ -60,16 +100,36 @@ export const DEFAULT_DOCTOR = Object.freeze({
   name: "Vũ Văn Cường",
 });
 
+export const DEFAULT_CONSULTATION_STAFF = Object.freeze({
+  chairCode: "VD01244",
+  chairName: "Đỗ Mạnh Hùng",
+  surgeonCode: "VD01244",
+  surgeonName: "Đỗ Mạnh Hùng",
+  secretaryCode: "",
+  secretaryName: "",
+});
+
 export const STORAGE_KEYS = Object.freeze({
   BEARER_TOKEN: "bearerToken",
   TOKEN_CAPTURED_AT: "tokenCapturedAt",
+  BEARER_TOKEN_ORIGIN_PREFIX: "hisBearerToken::",
+  TOKEN_CAPTURED_AT_ORIGIN_PREFIX: "hisTokenCapturedAt::",
   DISCHARGE_SETTINGS: "dischargeSettings",
 });
 
 export const DEFAULT_DISCHARGE_SETTINGS = Object.freeze({
   templateCase: TEMPLATE_CASES.LUNG,
-  doctorCode: DEFAULT_DOCTOR.code,
-  doctorName: DEFAULT_DOCTOR.name,
+  dischargeMode: DISCHARGE_MODES.RA_VIEN,
+  departmentHeadCode: DEFAULT_DOCTOR.code,
+  departmentHeadName: DEFAULT_DOCTOR.name,
+  hospitalDirectorCode: DEFAULT_DOCTOR.code,
+  hospitalDirectorName: DEFAULT_DOCTOR.name,
+  consultationChairCode: DEFAULT_CONSULTATION_STAFF.chairCode,
+  consultationChairName: DEFAULT_CONSULTATION_STAFF.chairName,
+  consultationSurgeonCode: DEFAULT_CONSULTATION_STAFF.surgeonCode,
+  consultationSurgeonName: DEFAULT_CONSULTATION_STAFF.surgeonName,
+  consultationSecretaryCode: DEFAULT_CONSULTATION_STAFF.secretaryCode,
+  consultationSecretaryName: DEFAULT_CONSULTATION_STAFF.secretaryName,
 });
 
 export const MESSAGE_TYPES = Object.freeze({
@@ -81,4 +141,9 @@ export const MESSAGE_TYPES = Object.freeze({
   ASSIGN_COVER_SHEET_SIGNER: "ASSIGN_COVER_SHEET_SIGNER",
   GET_REFERRAL_STATUS: "GET_REFERRAL_STATUS",
   CREATE_AND_SIGN_REFERRAL: "CREATE_AND_SIGN_REFERRAL",
+  GET_CONSULTATION_CONTEXT: "GET_CONSULTATION_CONTEXT",
+  GET_CONSULTATION_STATUS: "GET_CONSULTATION_STATUS",
+  SIGN_CONSULTATION_EXTRACT: "SIGN_CONSULTATION_EXTRACT",
+  RESOLVE_CONSULTATION_PATIENT: "RESOLVE_CONSULTATION_PATIENT",
+  RUN_CONSULTATION_AUTOFILL_FROM_POPUP: "RUN_CONSULTATION_AUTOFILL_FROM_POPUP",
 });

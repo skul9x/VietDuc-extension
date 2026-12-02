@@ -1,0 +1,48 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 331,
+      "ma": "P035",
+      "maBaoCao": "EMR_BA254",
+      "baoCaoId": 331,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 331,
+          "maBaoCao": "EMR_BA254",
+          "maPhieu": "P035",
+          "soPhieu": "582732",
+          "trangThai": 0,
+          "dsChuKy": []
+        }
+      ]
+    },
+    {
+      "id": 1002,
+      "ma": "P478",
+      "maBaoCao": "EMR_BA001.1",
+      "baoCaoId": 1002,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1002,
+          "maBaoCao": "EMR_BA001.1",
+          "maPhieu": "P478",
+          "soPhieu": "582732",
+          "trangThai": 10,
+          "lichSuKyId": 3235452,
+          "dsChuKy": [
+            {
+              "chuKySo": 1,
+              "viTri": 1,
+              "lichSuKyId": 3235452,
+              "nguoiKyId": 11152,
+              "nguoiKy": "Lê Văn Bình",
+              "tenNguoiKy": "Lê Văn Bình"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "message": null
+}

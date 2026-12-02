@@ -1,0 +1,39 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 349,
+      "ma": "P126",
+      "maBaoCao": "EMR_BA005.2",
+      "baoCaoId": 349,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 349,
+          "maBaoCao": "EMR_BA005.2",
+          "maPhieu": "P126",
+          "soPhieu": "587722",
+          "trangThai": 0,
+          "dsChuKy": []
+        }
+      ]
+    },
+    {
+      "id": 493,
+      "ma": "P116",
+      "maBaoCao": "EMR_BA002.2",
+      "baoCaoId": 493,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 493,
+          "maBaoCao": "EMR_BA002.2",
+          "maPhieu": "P116",
+          "soPhieu": "587722",
+          "trangThai": 0,
+          "lichSuKyId": null,
+          "dsChuKy": []
+        }
+      ]
+    }
+  ],
+  "message": null
+}

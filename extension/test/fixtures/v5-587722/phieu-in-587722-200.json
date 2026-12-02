@@ -1,0 +1,57 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 114,
+      "ma": "P114",
+      "maBaoCao": "phieu_phau_thuat",
+      "baoCaoId": 114,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 114,
+          "maBaoCao": "phieu_phau_thuat",
+          "maPhieu": "P114",
+          "soPhieu": "20088001",
+          "thoiGianThucHien": "2026-12-02T09:30:00+07:00",
+          "ten2": "[VD2.T]Cố định cột sống và hàn khớp liên thân đốt (TLIF)",
+          "dsDuongDan": ["ky/2026-12-02/da-ky/p114-587722.xml"],
+          "dsChuKy": []
+        }
+      ]
+    },
+    {
+      "id": 1002,
+      "ma": "P478",
+      "maBaoCao": "EMR_BA001.1",
+      "baoCaoId": 1002,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1002,
+          "maBaoCao": "EMR_BA001.1",
+          "maPhieu": "P478",
+          "soPhieu": "587722",
+          "trangThai": 0,
+          "lichSuKyId": null,
+          "dsChuKy": []
+        }
+      ]
+    },
+    {
+      "id": 349,
+      "ma": "P126",
+      "maBaoCao": "EMR_BA005.2",
+      "baoCaoId": 349,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 349,
+          "maBaoCao": "EMR_BA005.2",
+          "maPhieu": "P126",
+          "soPhieu": "587722",
+          "trangThai": 0,
+          "dsChuKy": []
+        }
+      ]
+    }
+  ],
+  "message": null
+}

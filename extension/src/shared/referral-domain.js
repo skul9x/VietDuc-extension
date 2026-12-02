@@ -397,11 +397,12 @@ export function extractReferralSignStatus({ formMeta = null, referralList = null
 }
 
 /**
- * Verifies that the configured `doctorCode` holds `KCV` (`2202`) signing permission
+ * Verifies that the configured hospital director (`hospitalDirectorCode`, falling back to
+ * `departmentHeadCode` / legacy `doctorCode`) holds `KCV` (`2202`) signing permission
  * by exact case-insensitive employee code match against the HIS `KCV` staff catalog.
  *
  * @param {unknown} catalogPayload
- * @param {{ doctorCode?: string, doctorName?: string } | null | undefined} [settings]
+ * @param {{ hospitalDirectorCode?: string, hospitalDirectorName?: string, departmentHeadCode?: string, departmentHeadName?: string, doctorCode?: string, doctorName?: string } | null | undefined} [settings]
  * @returns {{
  *   ok: boolean,
  *   code?: string,
@@ -416,8 +417,28 @@ export function resolveReferralSignerFromCatalog(catalogPayload, settings = {}) 
       ? catalogPayload
       : [];
 
-  const rawCode = typeof settings?.doctorCode === "string" ? settings.doctorCode.trim() : "";
-  const doctorCode = rawCode || DEFAULT_DISCHARGE_SETTINGS.doctorCode;
+  const candidatePairs = [
+    [settings?.hospitalDirectorCode, settings?.hospitalDirectorName],
+    [settings?.departmentHeadCode, settings?.departmentHeadName],
+    [settings?.doctorCode, settings?.doctorName],
+  ];
+
+  let doctorCode = "";
+  let fallbackDoctorName = "";
+  for (const [rawCode, rawName] of candidatePairs) {
+    const trimmedCode = typeof rawCode === "string" ? rawCode.trim() : "";
+    if (trimmedCode) {
+      doctorCode = trimmedCode;
+      fallbackDoctorName = typeof rawName === "string" ? rawName.trim() : "";
+      break;
+    }
+  }
+
+  if (!doctorCode) {
+    doctorCode = DEFAULT_DISCHARGE_SETTINGS.hospitalDirectorCode;
+    fallbackDoctorName = DEFAULT_DISCHARGE_SETTINGS.hospitalDirectorName;
+  }
+
   const targetLower = doctorCode.toLowerCase();
 
   const match = rows.find((item) => {
@@ -438,7 +459,7 @@ export function resolveReferralSignerFromCatalog(catalogPayload, settings = {}) 
 
   const ma = match.ma.trim();
   const ten =
-    normalizeOptionalText(match.ten) ?? normalizeOptionalText(settings?.doctorName) ?? "";
+    normalizeOptionalText(match.ten) ?? normalizeOptionalText(fallbackDoctorName) ?? "";
 
   return {
     ok: true,

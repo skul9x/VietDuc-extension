@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "v4_1_speed_dial_completed"
+    "status": "v5_0_completed"
   },
   "tech_stack": {
     "extension": {
@@ -74,6 +74,36 @@
       "method": "GET",
       "path": "http://10.212.1.100:2301/api/his/v1/nb-chuyen-vien/phieu-chuyen-vien/{chuyenVienId}",
       "explained": "Render printable P054 referral slip (baoCaoDaInId and PDF path) when P054 is not yet signed."
+    },
+    {
+      "method": "GET/PUT",
+      "path": "/api/his/v1/nb-benh-an-muc-b/{id}",
+      "explained": "v5.0 Implemented (Phase 02): Fetch and save Mục B (P116 / EMR_BA002.2 / baoCaoId 493, checking phieu-in chiDinhTuLoaiDichVu=200 with 201 fallback; PUT strips id) prior to Cap 1 trình ký (keeping 7 nested objects + 74 flattened keys in duLieu without cdTuVong; Editor URI uses active webOrigin)."
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/nb-bien-ban-hoi-chan/mac-dinh?nbDotDieuTriId={id}&loaiHoiChan=30",
+      "explained": "v5.0 Live-Verified: Triggered when switching Loại hội chẩn to 'Hội chẩn thông qua mổ' (30), swapping DOM from 'Hội chẩn thường' into 2-column surgical layout."
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/utils/enums?name=...",
+      "explained": "v5.0 Live-Verified: HIS enum lookup (e.g., LoaiHoiChan 30='Hội chẩn thông qua mổ', TienLuong 40='Tốt' vs 10='Nặng')."
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/nb-bien-ban-hoi-chan?page=0&size=10&dsTrangThaiHoiChan=0%2C150&nbDotDieuTriId={id}",
+      "explained": "v5.0 Implemented (Phase 03): List patient surgical consultations (Biên bản hội chẩn) sorted newest-first (thoiGianThucHien desc, id desc) to locate latest unsigned Trích BBHC (P205)."
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/nb-bien-ban-hoi-chan/{bienBanHoiChanId}",
+      "explained": "v5.0 Implemented (Phase 03): Resolve consultation record detail (nbDotDieuTriId) when visiting /bien-ban-hoi-chan/chi-tiet/{id} via RESOLVE_CONSULTATION_PATIENT."
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/nb-bien-ban-hoi-chan/trich-bien-ban?id={bienBanHoiChanId}&maBaoCao=trich_bien_ban",
+      "explained": "v5.0 Implemented (Phase 03): Retrieve baoCaoDaInId (data[0].id) for P205 / baoCaoId 41 prior to POST /nv-lich-su-ky/trinh-ky Cap 1 THƯ KÝ signature."
     }
   ],
   "business_rules": [
@@ -84,7 +114,8 @@
     "v2 Discharge Auto-Fill: If chanDoan is missing/null (unsigned XML), abort all 13 field writes with a clear error message.",
     "v2 Discharge Auto-Fill: Support 'Lưng' (default) and 'Cổ' clinical course templates, keeping Quá trình bệnh lý and Hướng điều trị bold, and using 1 unified doctor setting (default VD01207 - Vũ Văn Cường) for both Tên trưởng khoa* and Thủ trưởng đơn vị*.",
     "v3 Cover Sheet Signing: Target strictly P478 / EMR_BA001.1 / baoCaoId 1002 (never P035 / EMR_BA254 / 331), assign Level-1 signer (chuKySo: 1, viTri: 1) from logged-in HIS JWT nhanVienId, enforce 2-layer idempotency (phieu-in + nb-benh-an-to-bia.lichSuKy), and only fill empty cdTruocPhauThuatId/cdSauPhauThuatId from fallback ICD chain.",
-    "v4 Referral Flow: Support 'chuyen_tuyen' discharge mode in buildDischargePayload (updating loiDanBacSi, bold huongDieuTri, and tinhTrangRaVien='Chuyển tuyến/Chuyển cơ sở KBCB theo yêu cầu chuyên môn' while keeping follow-up fields and omitting Viện chuyển đến) and standalone P054 / EMR_BA072 / baoCaoId 7 referral creation + KCV (2202) trinh-ky payload assembly with all-or-nothing P114 chanDoan and vienChuyenDenId guards."
+    "v4 Referral Flow: Support 'chuyen_tuyen' discharge mode in buildDischargePayload (updating loiDanBacSi, bold huongDieuTri, and tinhTrangRaVien='Chuyển tuyến/Chuyển cơ sở KBCB theo yêu cầu chuyên môn' while keeping follow-up fields and omitting Viện chuyển đến) and standalone P054 / EMR_BA072 / baoCaoId 7 referral creation + KCV (2202) trinh-ky payload assembly with all-or-nothing P114 chanDoan and vienChuyenDenId guards.",
+    "v5.0 Consultation (Hội chẩn thông qua mổ) Live-Verified Order: Trigger Cấp hội chẩn ('Hội chẩn khoa') -> Tiên lượng ('Nặng' = 10) -> Loại hội chẩn ('Hội chẩn thông qua mổ'), wait for DOM swap, then inspect occupancy and fill Mời khoa hội chẩn * (patient department tenKhoaNb/khoaNbVietTat), Chủ trì *, Thư ký *, 13. Phẫu thuật viên chính *, 12. Loại PT * ('Theo yêu cầu'), and <textarea> surgical fields without ever clicking Lưu [F4]."
   ],
   "features": [
     "Extension MV3 bootstrap & pure URL/HIS/XML parsers (Phase 01 - Completed)",
@@ -104,7 +135,13 @@
     "v4 Referral Flow Phase 03: Unified Referral UI, Selectable Patient Address & Discharge Mode Toggle (Completed)",
     "v4 Referral Flow Phase 04: Real-Fixture E2E Verification, Edge-Case Hardening & Manifest Audit (Completed)",
     "v4.1 Floating Speed Dial Phase 01: Bottom-Left Vertical Speed Dial Layout, Launcher State & Accessibility (Completed)",
-    "v4.1 Floating Speed Dial Phase 02: Viewport Hardening, Content-App Integration & E2E Verification (Completed)"
+    "v4.1 Floating Speed Dial Phase 02: Viewport Hardening, Content-App Integration & E2E Verification (Completed)",
+    "v5.0 Phase 01: Multi-Domain Architecture (his.vdug.org + LAN), Consultation Route Parsing, Per-Origin Bearer Store & Split Settings (Completed)",
+    "v5.0 Phase 02: Discharge Time (DD/MM/YYYY 11:00:00) DatePicker Writer, Split Signers (Tên trưởng khoa* vs Thủ trưởng đơn vị* + KCV 2202), and Combined Cover Sheet (P478) + Mục B (P116) Sequential Signing (Completed)",
+    "v5.0 Phase 03: Consultation (Hội chẩn) Pure Domain Builders & Trích Biên bản (P205) Signing Service (Completed)",
+    "v5.0 Phase 04: Consultation DOM Autofill Engine, Shared AntD Helpers & Content Controller Wiring (Completed)",
+    "v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX Redesign (Floating Widget & Popup Settings) (Completed)",
+    "v5.0 Phase 06: E2E Verification, Legacy Test Alignment & Hardening (Completed)"
   ],
   "knowledge_items": {
     "patterns": [
@@ -133,7 +170,15 @@
       "Keep .patient-address-section (user-select: text, .patient-address-value, .address-copy-btn) and .referral-section outside .card-body (Widget) and outside #result-section (Popup) so .field-value and .copy-btn counts remain strictly 2; hydrate address from live HIS DOM via extractPatientAddressFromDocument without background messages on mount/fabBtn.click(), forward dischargeMode cleanly without altering DISCHARGE_SETTINGS, and guard referral actions with referralSequence/referralActionSeq.",
       "Replay Flows/Chuyen-tuyen/ and Flows/Gan-ky-Chuyen-tuyen-2/ captures read-only in extension/test/referral-phase-04-e2e-verification.test.mjs using synthetic future-exp JWT + deterministic CAPTURE_NOW_MS (1795713000_000), verifying chuyen_tuyen 13-field autofill (without touching Viện chuyển đến), POST /nb-chuyen-vien & POST /trinh-ky parity, unsigned/signed idempotency, +07:00 nowMs fallback, pre-mutation guards, concurrent lock deduplication, SPA abort, and MV3 manifest/CSP/WAR coverage.",
       "Anchor #his-surgery-helper-root at bottom-left (bottom: 24px + env(safe-area-inset-bottom, 0px), left: 24px) with .widget-shell aligned flex-start, .fab-launcher-btn (48px circular, collapsed by default, click-only toggle, WAI-ARIA menu button), vertical .fab-bar (hidden when collapsed, sticky-open across action clicks), Escape collapse with stopPropagation() inside Shadow DOM, and prefers-reduced-motion: reduce while preserving exact .fab-btn/.fab-cover-btn/.fab-referral-btn classNames and Node stub compatibility.",
-      "Bound .card height on compact viewports with max-height: calc(100vh - 220px), overflow-x: hidden, overflow-y: auto, overscroll-behavior: contain, and sticky .card-header (position: sticky; top: 0; z-index: 2); isolate 2-step Shadow DOM Escape on .widget-shell (1st Escape collapses Speed Dial + focuses .fab-launcher-btn, 2nd Escape closes .card) with preventDefault/stopPropagation so HIS AntD modals remain unaffected."
+      "Bound .card height on compact viewports with max-height: calc(100vh - 220px), overflow-x: hidden, overflow-y: auto, overscroll-behavior: contain, and sticky .card-header (position: sticky; top: 0; z-index: 2); isolate 2-step Shadow DOM Escape on .widget-shell (1st Escape collapses Speed Dial + focuses .fab-launcher-btn, 2nd Escape closes .card) with preventDefault/stopPropagation so HIS AntD modals remain unaffected.",
+      "v5.0 Multi-Origin Storage: Store JWT tokens in dedicated per-apiOrigin session keys (hisBearerToken::${apiOrigin}, hisTokenCapturedAt::${apiOrigin}) guarded by a WeakMap-keyed per-storage async mutex in his-api-service.js, syncing legacy keys only for HIS_API_ORIGIN.",
+      "v5.0 Origin-Aware Routing & Sender Validation: Use parseHisRoute + resolveHisOriginContext + isAllowedHisOrigin in url-parser.js, emit { url, patientId, consultationId, routeType, webOrigin, apiOrigin } in spa-router.js, validate sender.origin/url/tab.url against allowed web origins (rejecting evil iframes and mismatched runtimeIds), and resolve request origins via resolveRequestOrigins in his-api-service.js.",
+      "v5.0 Live Consultation DOM Pattern: Strip leading 'N. ' numbering and trailing '*'/':' when matching HIS surgical form labels, support .ant-select-multiple tags for Mời khoa hội chẩn *, and execute Phase A triggers before post-swap occupancy inspection.",
+      "v5.0 Phase 02 DatePicker & Mục B Patterns: Prefer prototype HTMLInputElement.prototype.value setter over React's own property wrapper and reset _valueTracker before dispatching bubbling input/change + Enter + .ant-picker-ok > button click + blur (never Escape); share flattenOneLevelPlainObjects in cover-sheet-domain.js so P478 retains cdTuVong/uniqKey while P116 retains all 7 nested objects + 74 flattened keys without cdTuVong; thread { apiOrigin, webOrigin } through cover-sheet-service.js and referral-service.js with 200->201 phieu-in fallback (propagating auth errors while tolerating legacy 200-only mocks) and partial P478/P116 retry safety.",
+      "v5.0 Phase 03 Consultation Domain & P205 Signing Patterns: Keep consultation-domain.js 100% pure (zero window/document/chrome), check female/nu regex before male/nam to avoid substring collisions, compute ngaySinh age against Asia/Bangkok (+07:00) calendar date, resolve thuKy dynamically from staffCatalog by jwtSigner.nhanVienId or fallback to jwtSigner userName/fullName when consultationSecretaryCode is blank, scan up to 5 consultations sequentially newest-first stopping at first unsigned P205, and reuse requestHisApi/readValidatedSigner in consultation-service.js with consultationInFlightMap deduplication and uri header targeting /bien-ban-hoi-chan/chi-tiet/{id}.",
+      "v5.0 Phase 04 Consultation DOM & Content Wiring Patterns: Centralize AntD v4 / React DOM helpers in extension/src/content/antd-dom-helpers.js (reused by both Discharge and Consultation locators/engines without duplicating rc-virtual-list or _valueTracker logic); detect Consultation containers in modal-first then page-workspace order while excluding #his-surgery-helper-root and #his-discharge-conflict-root; strip leading 'N. ' numbering and diacritics in normalizeConsultationLabel; wait for 'Hội chẩn thường' -> 'Hội chẩn thông qua mổ' DOM swap via MutationObserver + polling + AbortSignal cleanup before inspecting occupancy; preserve pre-filled 1. Chẩn đoán / 3. Bệnh kèm theo / disabled 5. Nhóm máu and never click Lưu [F4]; and wire routeGeneration-guarded RESOLVE_CONSULTATION_PATIENT + hisOrigin forwarding + P478/P116 combined status formatting in content-main.js.",
+      "v5.0 Phase 05 2-Tab WAI-ARIA UI/UX & Parameterized Staff Picker Patterns: Share setupAriaTabs, computeCoverSheetDisplay, computeConsultationExtractDisplay, and formatOriginHostLabel from extension/src/content/floating-widget.js into extension/src/popup/popup.js without duplicating ARIA keyboard or badge logic; keep tablist/tab/tabpanel IDs inside the same root (ShadowRoot for Widget, document for Popup) with roving tabindex and ArrowLeft/ArrowRight/Home/End wrapping; guard Shadow DOM Escape via composedPath() + stopPropagation() so 1st Escape collapses Speed Dial and 2nd Escape closes .card while restoring focus to .fab-launcher-btn; strictly hide Gán ký Trích biên bản hội chẩn (P205) unless hasUnsignedExtract === true; preserve manual tab pins across consultation_detail patientId resolution; and drive all 5 Popup Settings staff selectors via createStaffPickerController with NFD Vietnamese accent-insensitive filtering and lazy one-time GET_STAFF_DIRECTORY loading.",
+      "v5.0 Phase 06 Self-Contained Fixtures, Zero-Mount-Traffic Guard & Static Audit: Store anonymized schema-faithful HTTP/DOM fixtures under extension/test/fixtures/ (all-flow-phieu-in-571534.json, discharge-582732/, cover-sheet-582732/, referral-582732/, v5-587722/) so offline tests never depend on gitignored Flows/ or all-flow/ folders; gate Floating Widget onTabChange in floating-widget.js on (userInitiated || (changed && !card.hidden)) so route auto-switching while collapsed never triggers background consultation API calls; and verify manifest permissions/host_permissions/WAR coverage, XSS sinks, shared module purity, and clean ES module imports programmatically."
     ],
     "gotchas": [
       "MV3 Service Workers lack DOMParser; XML <duLieuKy> extraction must use pure JS string/regex parsing.",
@@ -144,7 +189,10 @@
       "'Tên trưởng khoa*' lists both VD01207 - Vũ Văn Cường and VD01772 - Vũ Văn Cường (B), whereas 'Thủ trưởng đơn vị*' omits VD01772.",
       "Live HIS 'Thông tin ra viện' modal omits .ant-modal-title and renders <b>Thông tin ra viện</b> + patient info inside .ant-modal-header .title; also never dispatch bubbling Escape KeyboardEvent inside AntD Modal (e.g., on Lời dặn bác sĩ AutoComplete or Select dropdowns) because Escape bubbles to AntD Modal and closes the modal mid-fill—use blurElement + mousedown on .ant-modal-body instead.",
       "POST /api/his/v1/nv-lich-su-ky/trinh-ky returns HTTP 200 OK with 0-byte empty body, and HIS business/permission errors (such as missing QK003 signing rights) can return HTTP 200 with code !== 0; always read text before parsing JSON and check json.code !== 0.",
-      "Replay tests using captured real JWTs from Flows/ fail once wall-clock Date.now() passes the token's 30-minute exp because popup.js triggers GET_COVER_SHEET_STATUS on open and readValidatedSigner evicts expired JWTs; use synthetic future-exp JWTs or pass deterministic nowMs matching the capture window."
+      "Replay tests using captured real JWTs from Flows/ fail once wall-clock Date.now() passes the token's 30-minute exp because popup.js triggers GET_COVER_SHEET_STATUS on open and readValidatedSigner evicts expired JWTs; use synthetic future-exp JWTs or pass deterministic nowMs matching the capture window.",
+      "Live HIS Consultation /them-moi defaults to 'Hội chẩn thường'; switching Loại hội chẩn to 'Hội chẩn thông qua mổ' unmounts Mục A fields (Kết quả lâm sàng, Tiền sử*, Toàn thân, Các bộ phận) and mounts 2-column surgical <textarea> fields (2. Tóm tắt tình trạng trước mổ *, 4. Hình ảnh X-quang, CT-Scanner *, 12. Loại PT *, 13. Phẫu thuật viên chính *), leaving Mời khoa hội chẩn * and Thư ký * empty. Also Tiên lượng assigns Tốt=40 and Nặng=10 (must match by text, never code 10).",
+      "Mục B (P116) POST /trinh-ky requires duLieu to retain all 7 original nested category objects alongside the 74 flattened ${parentKey}_${childKey} keys; Editor URLs use webOrigin; unsigned HIS editor records return lichSuKy: null (never [], which extractCoverSheetSignStatus/extractMucBSignStatus treat as non-null signed); and external Flows/all-flow dependencies were replaced in Phase 06 with self-contained extension/test/fixtures/.",
+      "JS \\b word boundaries fail after non-ASCII Vietnamese letters like 'Nữ' (ữ is \\W), and minimal Node DOM stubs store leaf text on element.textContent without child Text nodes; use Unicode-letter boundary regexes (/(?:^|[^\\p{L}\\p{N}_])(Nam|Nữ)(?=$|[^\\p{L}\\p{N}_])/u) and handle leaf element textContent alongside nodeType===3 in DOM demographic walkers."
     ],
     "conventions": [
       "Zero external npm runtime dependencies; strict ES Modules ('type': 'module').",

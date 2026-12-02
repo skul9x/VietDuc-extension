@@ -38,6 +38,7 @@ export const DISCHARGE_FIELD_KEYS = Object.freeze({
   LOAI_HEN_KHAM: "loaiHenKham",
   TEN_TRUONG_KHOA: "tenTruongKhoa",
   THU_TRUONG_DON_VI: "thuTruongDonVi",
+  THOI_GIAN_RA_VIEN: "thoiGianRaVien",
 });
 
 export const DISCHARGE_FIELD_SPECS = Object.freeze([
@@ -145,7 +146,44 @@ export const DISCHARGE_FIELD_SPECS = Object.freeze([
     section: "Thông tin khác",
     isBold: false,
   }),
+  Object.freeze({
+    index: 14,
+    key: DISCHARGE_FIELD_KEYS.THOI_GIAN_RA_VIEN,
+    label: "Thời gian ra viện:",
+    controlType: "dateTime",
+    section: null,
+    isBold: false,
+  }),
 ]);
+
+const VIETNAM_DISCHARGE_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Bangkok",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * Formats the current (or supplied) instant as `"DD/MM/YYYY 11:00:00"` in `Asia/Bangkok` (`+07:00`).
+ *
+ * @param {number | Date} [nowMs]
+ * @returns {string}
+ */
+export function buildTodayDischargeDateTimeText(nowMs = Date.now()) {
+  const epochMs =
+    nowMs instanceof Date
+      ? nowMs.getTime()
+      : typeof nowMs === "number" && Number.isFinite(nowMs)
+        ? nowMs
+        : Date.now();
+  const partMap = Object.create(null);
+  for (const part of VIETNAM_DISCHARGE_DATE_FORMATTER.formatToParts(new Date(epochMs))) {
+    if (part.type !== "literal") {
+      partMap[part.type] = part.value;
+    }
+  }
+  return `${partMap.day}/${partMap.month}/${partMap.year} 11:00:00`;
+}
 
 /**
  * Escapes HTML special characters so dynamic clinical text cannot inject markup
@@ -264,40 +302,95 @@ export function buildClinicalCourseText(rawDiagnosis, templateCase = TEMPLATE_CA
   return `bệnh nhân vào viện vì đau cột sống thắt lưng nhiều được chẩn đoán: ${chanDoan}, đã phẫu thuật. sau mổ bệnh nhân tỉnh, huyết động ổn, tim đều, phổi rõ, bụng mềm, vết mổ khô, đỡ đau lưng`;
 }
 
-function resolveDoctorConfig(options) {
-  const source = options?.settings ?? options ?? {};
-  const rawCode = typeof source.doctorCode === "string" ? source.doctorCode.trim() : "";
-  const rawName = typeof source.doctorName === "string" ? source.doctorName.trim() : "";
-
-  if (!rawCode) {
+function resolveSignerEntry({
+  rawCode,
+  rawName,
+  legacyCode,
+  legacyName,
+  defaultCode,
+  defaultName,
+}) {
+  const explicitCode = typeof rawCode === "string" ? rawCode.trim() : "";
+  if (explicitCode) {
+    const explicitName = typeof rawName === "string" ? rawName.trim() : "";
+    const name = explicitName || (explicitCode === defaultCode ? defaultName : "");
     return {
-      code: DEFAULT_DISCHARGE_SETTINGS.doctorCode,
-      name: DEFAULT_DISCHARGE_SETTINGS.doctorName,
-      display: formatDoctorDisplay(
-        DEFAULT_DISCHARGE_SETTINGS.doctorCode,
-        DEFAULT_DISCHARGE_SETTINGS.doctorName
-      ),
+      code: explicitCode,
+      name,
+      display: formatDoctorDisplay(explicitCode, name),
     };
   }
 
-  const name =
-    rawName ||
-    (rawCode === DEFAULT_DISCHARGE_SETTINGS.doctorCode ? DEFAULT_DISCHARGE_SETTINGS.doctorName : "");
+  const fallbackCode = typeof legacyCode === "string" ? legacyCode.trim() : "";
+  if (fallbackCode) {
+    const fallbackName = typeof legacyName === "string" ? legacyName.trim() : "";
+    const name = fallbackName || (fallbackCode === defaultCode ? defaultName : "");
+    return {
+      code: fallbackCode,
+      name,
+      display: formatDoctorDisplay(fallbackCode, name),
+    };
+  }
 
   return {
-    code: rawCode,
-    name,
-    display: formatDoctorDisplay(rawCode, name),
+    code: defaultCode,
+    name: defaultName,
+    display: formatDoctorDisplay(defaultCode, defaultName),
   };
 }
 
 /**
- * Builds the validated 13-field discharge autofill payload from surgery data and settings.
+ * Resolves independent department-head ("Tên trưởng khoa*") and hospital-director
+ * ("Thủ trưởng đơn vị*") signers from settings, falling back to legacy `doctorCode`/`doctorName`.
+ *
+ * @param {object} [options]
+ * @returns {{
+ *   departmentHead: { code: string, name: string, display: string },
+ *   hospitalDirector: { code: string, name: string, display: string },
+ *   code: string,
+ *   name: string,
+ *   display: string
+ * }}
+ */
+export function resolveDoctorConfig(options) {
+  const source = options?.settings ?? options ?? {};
+  const legacyCode = source.doctorCode;
+  const legacyName = source.doctorName;
+
+  const departmentHead = resolveSignerEntry({
+    rawCode: source.departmentHeadCode,
+    rawName: source.departmentHeadName,
+    legacyCode,
+    legacyName,
+    defaultCode: DEFAULT_DISCHARGE_SETTINGS.departmentHeadCode,
+    defaultName: DEFAULT_DISCHARGE_SETTINGS.departmentHeadName,
+  });
+
+  const hospitalDirector = resolveSignerEntry({
+    rawCode: source.hospitalDirectorCode,
+    rawName: source.hospitalDirectorName,
+    legacyCode,
+    legacyName,
+    defaultCode: DEFAULT_DISCHARGE_SETTINGS.hospitalDirectorCode,
+    defaultName: DEFAULT_DISCHARGE_SETTINGS.hospitalDirectorName,
+  });
+
+  return {
+    departmentHead,
+    hospitalDirector,
+    code: departmentHead.code,
+    name: departmentHead.name,
+    display: departmentHead.display,
+  };
+}
+
+/**
+ * Builds the validated 14-field discharge autofill payload from surgery data and settings.
  * Enforces an all-or-nothing guard: if `chanDoan` is missing, null, or whitespace-only,
  * returns a structured validation error with an empty `fields` array.
  *
  * @param {{ chanDoan?: string | null, tenDichVu?: string | null } | null | undefined} surgeryData
- * @param {{ dischargeMode?: string, templateCase?: string, doctorCode?: string, doctorName?: string, settings?: object }} [options]
+ * @param {{ dischargeMode?: string, templateCase?: string, doctorCode?: string, doctorName?: string, departmentHeadCode?: string, departmentHeadName?: string, hospitalDirectorCode?: string, hospitalDirectorName?: string, nowMs?: number | Date, settings?: object }} [options]
  * @returns {{
  *   ok: boolean,
  *   code?: string,
@@ -305,7 +398,13 @@ function resolveDoctorConfig(options) {
  *   dischargeMode?: "ra_vien" | "chuyen_tuyen",
  *   templateCase?: "lung" | "co",
  *   normalizedDiagnosis?: string,
- *   doctor?: { code: string, name: string, display: string },
+ *   doctor?: {
+ *     departmentHead: { code: string, name: string, display: string },
+ *     hospitalDirector: { code: string, name: string, display: string },
+ *     code: string,
+ *     name: string,
+ *     display: string
+ *   },
  *   fields: Array<object>
  * }}
  */
@@ -381,14 +480,17 @@ export function buildDischargePayload(surgeryData, options = {}) {
       searchQuery: FOLLOWUP_TYPE_TEXT,
     },
     [DISCHARGE_FIELD_KEYS.TEN_TRUONG_KHOA]: {
-      value: doctor.display,
-      searchQuery: doctor.code,
-      matchCode: doctor.code,
+      value: doctor.departmentHead.display,
+      searchQuery: doctor.departmentHead.code,
+      matchCode: doctor.departmentHead.code,
     },
     [DISCHARGE_FIELD_KEYS.THU_TRUONG_DON_VI]: {
-      value: doctor.display,
-      searchQuery: doctor.code,
-      matchCode: doctor.code,
+      value: doctor.hospitalDirector.display,
+      searchQuery: doctor.hospitalDirector.code,
+      matchCode: doctor.hospitalDirector.code,
+    },
+    [DISCHARGE_FIELD_KEYS.THOI_GIAN_RA_VIEN]: {
+      value: buildTodayDischargeDateTimeText(options?.nowMs),
     },
   };
 

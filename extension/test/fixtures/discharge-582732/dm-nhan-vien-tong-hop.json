@@ -1,0 +1,34 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 4584,
+      "ma": "VD01207",
+      "ten": "Vũ Văn Cường",
+      "tenChucVu": "Trưởng khoa",
+      "active": true
+    },
+    {
+      "id": 9999,
+      "ma": "VD01772",
+      "ten": "Vũ Văn Cường (B)",
+      "tenChucVu": "Bác sĩ điều trị",
+      "active": true
+    },
+    {
+      "id": 11152,
+      "ma": "BM090",
+      "ten": "Lê Văn Bình",
+      "tenChucVu": "Bác sĩ điều trị",
+      "active": true
+    },
+    {
+      "id": 4585,
+      "ma": "VD01244",
+      "ten": "Đỗ Mạnh Hùng",
+      "tenChucVu": "Phó trưởng khoa",
+      "active": true
+    }
+  ],
+  "message": null
+}

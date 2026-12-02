@@ -49,31 +49,34 @@ import {
 } from "../src/shared/referral-domain.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__dirname, "../..");
+const REFERRAL_FIXTURES_DIR = path.resolve(__dirname, "fixtures/referral-582732");
+
+const REFERRAL_FIXTURE_MAP = {
+  "Flows/Chuyen-tuyen/20261127_001229_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_582732.txt": "pre-sign-phieu-in.json",
+  "Flows/Gan-ky-Chuyen-tuyen-2/20261127_001415_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_582732.txt": "pre-sign-phieu-in.json",
+  "Flows/Gan-ky-Chuyen-tuyen-2/20261127_001442_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_582732.txt": "post-sign-phieu-in.json",
+  "Flows/Chuyen-tuyen/20261127_001228_POST_api_his_v1_nb-chuyen-vien.txt": "post-chuyen-vien-resp.json",
+  "Flows/Gan-ky-Chuyen-tuyen-2/20261127_001415_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt": "kcv-catalog.json",
+  "Flows/Chuyen-tuyen/20261127_001211_GET_api_his_v1_nb-dot-dieu-tri_tong-hop_582732.txt": "tong-hop-582732.json",
+  "Flows/Chuyen-tuyen/20261127_001228_GET_api_his_v1_nb-dot-dieu-tri_noi-tru_582732.txt": "noi-tru-582732.json",
+  "Flows/Chuyen-tuyen/20261127_001228_GET_api_his_v1_nb-dot-dieu-tri_tong-ket-ra-vien_582732.txt": "tong-ket-ra-vien-582732.json",
+};
+
+const REFERRAL_REQUEST_FIXTURE_MAP = {
+  "Flows/Chuyen-tuyen/20261127_001228_POST_api_his_v1_nb-chuyen-vien.txt": "post-chuyen-vien-req.json",
+  "Flows/Gan-ky-Chuyen-tuyen-2/20261127_001441_POST_api_his_v1_nv-lich-su-ky_trinh-ky.txt": "post-trinh-ky-req.json",
+};
 
 function loadFlowResponseJson(relativePath) {
-  const fullPath = path.join(REPO_ROOT, relativePath);
-  const raw = fs.readFileSync(fullPath, "utf8");
-  const marker = "── RESPONSE BODY ─────────────────────────";
-  const markerIdx = raw.indexOf(marker);
-  assert.notEqual(markerIdx, -1, `Expected RESPONSE BODY marker in ${relativePath}`);
-  const afterMarker = raw.slice(markerIdx + marker.length);
-  const jsonStart = afterMarker.indexOf("{");
-  assert.notEqual(jsonStart, -1, `Expected JSON object in ${relativePath}`);
-  return JSON.parse(afterMarker.slice(jsonStart));
+  const fixtureName = REFERRAL_FIXTURE_MAP[relativePath];
+  assert.ok(fixtureName, `Unexpected response fixture path: ${relativePath}`);
+  return JSON.parse(fs.readFileSync(path.join(REFERRAL_FIXTURES_DIR, fixtureName), "utf8"));
 }
 
 function loadFlowRequestJson(relativePath) {
-  const fullPath = path.join(REPO_ROOT, relativePath);
-  const raw = fs.readFileSync(fullPath, "utf8");
-  const dataRawIdx = raw.indexOf("--data-raw");
-  assert.notEqual(dataRawIdx, -1, `Expected --data-raw in ${relativePath}`);
-  const afterFlag = raw.slice(dataRawIdx + "--data-raw".length);
-  const firstQuote = afterFlag.indexOf("'");
-  const endMarker = afterFlag.indexOf("── RESPONSE BODY");
-  const quotedSegment = afterFlag.slice(firstQuote + 1, endMarker).trim();
-  const lastQuote = quotedSegment.lastIndexOf("'");
-  return JSON.parse(quotedSegment.slice(0, lastQuote));
+  const fixtureName = REFERRAL_REQUEST_FIXTURE_MAP[relativePath];
+  assert.ok(fixtureName, `Unexpected request fixture path: ${relativePath}`);
+  return JSON.parse(fs.readFileSync(path.join(REFERRAL_FIXTURES_DIR, fixtureName), "utf8"));
 }
 
 describe("Referral Phase 01: Shared Constants & Discharge Mode Templates", () => {
@@ -102,8 +105,17 @@ describe("Referral Phase 01: Shared Constants & Discharge Mode Templates", () =>
 
     assert.deepEqual(DEFAULT_DISCHARGE_SETTINGS, {
       templateCase: TEMPLATE_CASES.LUNG,
-      doctorCode: DEFAULT_DOCTOR.code,
-      doctorName: DEFAULT_DOCTOR.name,
+      dischargeMode: DISCHARGE_MODES.RA_VIEN,
+      departmentHeadCode: DEFAULT_DOCTOR.code,
+      departmentHeadName: DEFAULT_DOCTOR.name,
+      hospitalDirectorCode: DEFAULT_DOCTOR.code,
+      hospitalDirectorName: DEFAULT_DOCTOR.name,
+      consultationChairCode: "VD01244",
+      consultationChairName: "Đỗ Mạnh Hùng",
+      consultationSurgeonCode: "VD01244",
+      consultationSurgeonName: "Đỗ Mạnh Hùng",
+      consultationSecretaryCode: "",
+      consultationSecretaryName: "",
     });
   });
 
@@ -128,7 +140,7 @@ describe("Referral Phase 01: Shared Constants & Discharge Mode Templates", () =>
     assert.equal(raVienDefault.ok, true);
     assert.equal(raVienDefault.dischargeMode, "ra_vien");
     assert.deepEqual(raVienDefault, raVienExplicit);
-    assert.equal(raVienDefault.fields.length, 13);
+    assert.equal(raVienDefault.fields.length, 14);
 
     const byKey = Object.fromEntries(raVienDefault.fields.map((f) => [f.key, f]));
     assert.equal(byKey[DISCHARGE_FIELD_KEYS.LOI_DAN_BAC_SI].value, DISCHARGE_ADVICE_TEXT);
@@ -152,7 +164,7 @@ describe("Referral Phase 01: Shared Constants & Discharge Mode Templates", () =>
     assert.equal(coPayload.ok, true);
     assert.equal(coPayload.dischargeMode, "chuyen_tuyen");
     assert.equal(coPayload.templateCase, "co");
-    assert.equal(coPayload.fields.length, 13);
+    assert.equal(coPayload.fields.length, 14);
     assert.equal(
       DISCHARGE_FIELD_SPECS.some((spec) => spec.label.includes("Viện chuyển đến")),
       false

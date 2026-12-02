@@ -14,6 +14,8 @@ import {
   observeDischargeSettings,
 } from "../shared/discharge-settings.js";
 import { copyTextToClipboard } from "./clipboard.js";
+import { autofillConsultationForm } from "./consultation-autofill-engine.js";
+import { findConsultationContainer } from "./consultation-modal-locator.js";
 import { AUTOFILL_MODES, autofillDischargeModal } from "./discharge-autofill-engine.js";
 import { CONFLICT_CHOICES, showDischargeConflictModal } from "./discharge-conflict-modal.js";
 import { inspectDischargeModalOccupancy } from "./discharge-modal-locator.js";
@@ -62,9 +64,150 @@ function formatAutofillResultSummary(result) {
   };
 }
 
+function formatConsultationAutofillSummary(result) {
+  if (!result?.ok) {
+    return {
+      type: result?.code === "CONSULTATION_NOT_OPEN" ? "warning" : "error",
+      message: result?.message || "Không thể tự động điền Biên bản hội chẩn.",
+      details: [],
+    };
+  }
+  if (result.status === "cancelled") {
+    return {
+      type: "info",
+      message: result.message || "Đã hủy tự động điền Biên bản hội chẩn.",
+      details: [],
+    };
+  }
+
+  const baseMessage = `Đã điền ${result.filledCount} trường Hội chẩn (Chưa lưu — vui lòng kiểm tra trước khi Lưu)`;
+  if (result.warningCount > 0) {
+    return {
+      type: "warning",
+      message: `${baseMessage}. Có ${result.warningCount} lưu ý:`,
+      details: (result.warnings ?? []).map((w) => w?.message || String(w?.label || "")),
+    };
+  }
+
+  return {
+    type: "success",
+    message: baseMessage,
+    details: [],
+  };
+}
+
+function formatCoverSheetOutcome(messageType, response, appendReconnectGuidance) {
+  if (response?.ok) {
+    const data = response.data ?? {};
+    const mucB = data.mucB ?? null;
+    const hasMucB = Boolean(mucB?.exists);
+    const p478Signed = Boolean(data.coverSheet?.signed ?? data.signed);
+    const mucBSigned = Boolean(mucB?.signed);
+    const allSigned = hasMucB
+      ? Boolean(data.allSigned ?? (p478Signed && mucBSigned))
+      : p478Signed;
+
+    if (messageType === MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER) {
+      const isAlreadySigned = response.status === "already_signed";
+      const fallbackMsg = hasMucB
+        ? isAlreadySigned
+          ? "Tờ bìa bệnh án (P478) và Mục B (P116) đã được gán ký trước đó."
+          : "Đã gán ký Tờ bìa bệnh án (P478) và Mục B (P116) thành công."
+        : isAlreadySigned
+          ? data.signerName
+            ? `Tờ bìa bệnh án đã được gán ký trước đó (${data.signerName}).`
+            : "Tờ bìa bệnh án đã được gán ký trước đó."
+          : "Đã gán ký Tờ bìa bệnh án thành công.";
+
+      return {
+        checked: true,
+        signed: allSigned,
+        allSigned,
+        partial: false,
+        signerName: data.signerName ?? null,
+        currentSigner: data.currentSigner ?? null,
+        editorUrl: data.editorUrl ?? null,
+        coverSheet: data.coverSheet ?? null,
+        mucB,
+        statusType: isAlreadySigned ? "info" : "success",
+        statusMessage: response.message || fallbackMsg,
+      };
+    }
+
+    let statusMessage;
+    let statusType;
+    if (hasMucB) {
+      if (allSigned) {
+        statusType = "success";
+        statusMessage = data.signerName
+          ? `Tờ bìa BA (P478) và Mục B (P116) đã được gán ký (${data.signerName}).`
+          : "Tờ bìa BA (P478) và Mục B (P116) đã được gán ký.";
+      } else if (p478Signed && !mucBSigned) {
+        statusType = "warning";
+        statusMessage = "Tờ bìa BA (P478) đã ký — Mục B (P116) chưa được gán ký.";
+      } else if (!p478Signed && mucBSigned) {
+        statusType = "warning";
+        statusMessage = "Tờ bìa BA (P478) chưa gán ký — Mục B (P116) đã ký.";
+      } else {
+        statusType = "info";
+        statusMessage = "Tờ bìa BA (P478) và Mục B (P116) chưa được gán ký.";
+      }
+    } else {
+      statusType = p478Signed ? "success" : "info";
+      statusMessage = p478Signed
+        ? data.signerName
+          ? `Tờ bìa bệnh án đã được gán ký (${data.signerName}).`
+          : "Tờ bìa bệnh án đã được gán ký."
+        : "Tờ bìa bệnh án (P478) chưa được gán ký.";
+    }
+
+    return {
+      checked: true,
+      signed: allSigned,
+      allSigned,
+      partial: false,
+      signerName: data.signerName ?? null,
+      currentSigner: data.currentSigner ?? null,
+      editorUrl: data.editorUrl ?? null,
+      coverSheet: data.coverSheet ?? null,
+      mucB,
+      statusType,
+      statusMessage,
+    };
+  }
+
+  if (response?.partial) {
+    const data = response.data ?? {};
+    return {
+      checked: true,
+      signed: false,
+      allSigned: false,
+      partial: true,
+      signerName: data.coverSheet?.signerName ?? data.signerName ?? null,
+      currentSigner: data.currentSigner ?? null,
+      editorUrl: data.coverSheet?.editorUrl ?? data.editorUrl ?? null,
+      coverSheet: data.coverSheet ?? null,
+      mucB: data.mucB ?? null,
+      statusType: "warning",
+      statusMessage: appendReconnectGuidance(
+        response?.message || "Tờ bìa BA (P478) đã xử lý, Mục B (P116) gặp lỗi.",
+        response?.code
+      ),
+    };
+  }
+
+  return {
+    statusType: "error",
+    statusMessage: appendReconnectGuidance(
+      response?.message || "Không thể xử lý Tờ bìa bệnh án.",
+      response?.code
+    ),
+  };
+}
+
 /**
- * Initializes the HIS Surgery Quick-View content UI, discharge autofill workflow,
- * live settings observer, and SPA route watcher.
+ * Initializes the HIS Surgery Quick-View content UI, discharge & consultation autofill workflows,
+ * live settings observer, and multi-origin SPA route watcher.
  *
  * @param {{
  *   doc?: Document,
@@ -73,7 +216,8 @@ function formatAutofillResultSummary(result) {
  *   runtime?: typeof chrome.runtime,
  *   storage?: chrome.storage.StorageArea,
  *   storageOnChanged?: chrome.storage.StorageChangedEvent,
- *   autofillDeps?: { sleep?: (ms: number) => Promise<void>, timeoutMs?: number, pollIntervalMs?: number }
+ *   createWidget?: typeof createFloatingWidget,
+ *   autofillDeps?: { sleep?: (ms: number) => Promise<void>, timeoutMs?: number, swapTimeoutMs?: number, pollIntervalMs?: number }
  * }} [deps]
  * @returns {() => void} Cleanup function
  */
@@ -84,14 +228,31 @@ export function initContentApp({
   runtime = globalThis.chrome?.runtime,
   storage = globalThis.chrome?.storage?.local,
   storageOnChanged = globalThis.chrome?.storage?.onChanged,
+  createWidget = createFloatingWidget,
   autofillDeps = {},
 } = {}) {
+  let currentRoute = {
+    url: "",
+    patientId: null,
+    consultationId: null,
+    routeType: null,
+    webOrigin: null,
+    apiOrigin: null,
+  };
   let activePatientId = null;
+  let activeConsultationId = null;
+  let routeGeneration = 0;
   let fetchSequence = 0;
   let fillSequence = 0;
   let coverSheetSequence = 0;
   let referralSequence = 0;
+  let consultationStatusSequence = 0;
+  let consultationFillSequence = 0;
+  let consultationSignSequence = 0;
   let activeSurgeryData = null;
+  let consultationStatus = null;
+  let activeTab = "discharge";
+  let patientResolvePromise = null;
   let savedSettings = { ...DEFAULT_DISCHARGE_SETTINGS };
   let activeAbortController = null;
   let activeConflictModal = null;
@@ -118,7 +279,7 @@ export function initContentApp({
     }
   }
 
-  async function sendRuntimeMessage(message) {
+  async function sendRuntimeMessage(typeOrMessage, extra = {}) {
     if (isRuntimeInvalidated(runtime)) {
       return {
         ok: false,
@@ -134,8 +295,16 @@ export function initContentApp({
       };
     }
 
+    const baseMessage =
+      typeof typeOrMessage === "string"
+        ? { type: typeOrMessage, ...extra }
+        : { ...(typeOrMessage ?? {}) };
+    if (currentRoute.webOrigin && !("hisOrigin" in baseMessage)) {
+      baseMessage.hisOrigin = currentRoute.webOrigin;
+    }
+
     try {
-      return await Promise.resolve(runtime.sendMessage(message));
+      return await Promise.resolve(runtime.sendMessage(baseMessage));
     } catch (error) {
       const rawMessage = error?.message || "Lỗi giao tiếp với Service Worker.";
       if (/Extension context invalidated/i.test(rawMessage)) {
@@ -153,7 +322,70 @@ export function initContentApp({
     }
   }
 
-  const widget = createFloatingWidget({
+  async function ensureActivePatientResolved() {
+    if (activePatientId) {
+      return { ok: true, patientId: activePatientId };
+    }
+    if (!activeConsultationId) {
+      return {
+        ok: false,
+        code: "NO_ACTIVE_PATIENT",
+        message: "Không tìm thấy mã bệnh nhân đang mở trên HIS.",
+      };
+    }
+    if (patientResolvePromise) {
+      return patientResolvePromise;
+    }
+
+    const gen = routeGeneration;
+    const targetConsultationId = activeConsultationId;
+
+    patientResolvePromise = (async () => {
+      try {
+        const res = await sendRuntimeMessage(MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT, {
+          consultationId: targetConsultationId,
+        });
+        if (gen !== routeGeneration) {
+          return {
+            ok: false,
+            code: "ABORTED",
+            message: "Đã hủy do chuyển trang.",
+          };
+        }
+        if (res?.ok && res.data?.patientId) {
+          const resolvedId = String(res.data.patientId);
+          activePatientId = resolvedId;
+          currentRoute = {
+            ...currentRoute,
+            patientId: resolvedId,
+          };
+          widget.setPatientId?.(resolvedId);
+          widget.setRouteContext?.({
+            ...currentRoute,
+            patientId: resolvedId,
+          });
+          hydrateDomPatientAddress();
+          return { ok: true, patientId: resolvedId };
+        }
+        return {
+          ok: false,
+          code: res?.code || "RESOLVE_ERROR",
+          message: appendReconnectGuidance(
+            res?.message || "Không thể xác định mã bệnh nhân từ Biên bản hội chẩn.",
+            res?.code
+          ),
+        };
+      } finally {
+        if (gen === routeGeneration) {
+          patientResolvePromise = null;
+        }
+      }
+    })();
+
+    return patientResolvePromise;
+  }
+
+  const widget = createWidget({
     doc,
     initialTemplateCase: savedSettings.templateCase,
     initialDischargeMode: DISCHARGE_MODES.RA_VIEN,
@@ -194,7 +426,7 @@ export function initContentApp({
       runCoverSheetAction(
         patientId,
         MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER,
-        "Đang gán ký Tờ bìa bệnh án..."
+        "Đang gán ký Tờ bìa BA + Mục B..."
       );
     },
     onCheckCoverSheetStatus: (patientId) => {
@@ -202,7 +434,7 @@ export function initContentApp({
       runCoverSheetAction(
         patientId,
         MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
-        "Đang kiểm tra trạng thái Tờ bìa bệnh án..."
+        "Đang kiểm tra trạng thái Tờ bìa BA + Mục B..."
       );
     },
     onOpenCoverSheet: (url) => {
@@ -226,6 +458,58 @@ export function initContentApp({
         "Đang kiểm tra trạng thái Giấy chuyển tuyến..."
       );
     },
+    onOpenWidget: async (tabName) => {
+      if (tabName) {
+        activeTab = tabName;
+      }
+      if (!activePatientId && !activeConsultationId) {
+        return;
+      }
+      if (activeTab !== "consultation" && activePatientId) {
+        return;
+      }
+      const resolved = await ensureActivePatientResolved();
+      if (!resolved.ok) {
+        if (activeTab === "consultation") {
+          widget.setConsultationExtractState?.({
+            checked: true,
+            loading: false,
+            error: resolved.message,
+          });
+        }
+        return;
+      }
+      if (activeTab === "consultation" && !consultationStatus) {
+        await handleCheckConsultationStatus(resolved.patientId);
+      }
+    },
+    onTabChange: async (tabName) => {
+      activeTab = tabName || "discharge";
+      if (!activePatientId && !activeConsultationId) {
+        return;
+      }
+      if (activeTab !== "consultation" && activePatientId) {
+        return;
+      }
+      const resolved = await ensureActivePatientResolved();
+      if (!resolved.ok) {
+        if (activeTab === "consultation") {
+          widget.setConsultationExtractState?.({
+            checked: true,
+            loading: false,
+            error: resolved.message,
+          });
+        }
+        return;
+      }
+      if (activeTab === "consultation" && !consultationStatus) {
+        await handleCheckConsultationStatus(resolved.patientId);
+      }
+    },
+    onCheckConsultationStatus: (patientId) => handleCheckConsultationStatus(patientId),
+    onRunConsultationAutofill: () => handleRunConsultationAutofill({ fromPopup: false }),
+    onSignConsultationExtract: (consultationId) =>
+      handleSignConsultationExtract(consultationId),
   });
 
   function hydrateDomPatientAddress() {
@@ -267,52 +551,12 @@ export function initContentApp({
         return;
       }
 
-      if (response?.ok) {
-        const data = response.data ?? {};
-        if (messageType === MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER) {
-          const isAlreadySigned = response.status === "already_signed";
-          const fallbackMsg = isAlreadySigned
-            ? data.signerName
-              ? `Tờ bìa bệnh án đã được gán ký trước đó (${data.signerName}).`
-              : "Tờ bìa bệnh án đã được gán ký trước đó."
-            : "Đã gán ký Tờ bìa bệnh án thành công.";
-          widget.setCoverSheetState({
-            checked: true,
-            signed: true,
-            signerName: data.signerName ?? null,
-            currentSigner: data.currentSigner ?? null,
-            editorUrl: data.editorUrl ?? null,
-            statusType: isAlreadySigned ? "info" : "success",
-            statusMessage: response.message || fallbackMsg,
-          });
-          return;
-        }
-
-        const isSigned = Boolean(data.signed);
-        widget.setCoverSheetState({
-          checked: true,
-          signed: isSigned,
-          signerName: data.signerName ?? null,
-          currentSigner: data.currentSigner ?? null,
-          editorUrl: data.editorUrl ?? null,
-          statusType: isSigned ? "success" : "info",
-          statusMessage: isSigned
-            ? data.signerName
-              ? `Tờ bìa bệnh án đã được gán ký (${data.signerName}).`
-              : "Tờ bìa bệnh án đã được gán ký."
-            : "Tờ bìa bệnh án (P478) chưa được gán ký.",
-        });
-        return;
-      }
-
-      const errorMessage = appendReconnectGuidance(
-        response?.message || "Không thể xử lý Tờ bìa bệnh án.",
-        response?.code
+      const nextState = formatCoverSheetOutcome(
+        messageType,
+        response,
+        appendReconnectGuidance
       );
-      widget.setCoverSheetState({
-        statusType: "error",
-        statusMessage: errorMessage,
-      });
+      widget.setCoverSheetState(nextState);
     } finally {
       if (reqSeq === coverSheetSequence && activePatientId === patientId) {
         widget.setCoverSheetBusy(false);
@@ -699,12 +943,317 @@ export function initContentApp({
     });
   }
 
+  async function handleCheckConsultationStatus(patientIdOverride) {
+    if (isRuntimeInvalidated(runtime)) {
+      widget.setConsultationExtractState?.({
+        checked: true,
+        loading: false,
+        error: CONTEXT_INVALIDATED_MESSAGE,
+      });
+      return {
+        ok: false,
+        code: "CONTEXT_INVALIDATED",
+        message: CONTEXT_INVALIDATED_MESSAGE,
+      };
+    }
+
+    const resolved = patientIdOverride
+      ? { ok: true, patientId: String(patientIdOverride) }
+      : await ensureActivePatientResolved();
+
+    if (!resolved.ok) {
+      widget.setConsultationExtractState?.({
+        checked: true,
+        loading: false,
+        error: resolved.message,
+      });
+      return resolved;
+    }
+
+    const targetPatientId = resolved.patientId;
+    const reqSeq = ++consultationStatusSequence;
+    const gen = routeGeneration;
+
+    widget.setConsultationExtractBusy?.(true);
+    widget.setConsultationExtractState?.({
+      checked: false,
+      loading: true,
+      error: null,
+    });
+
+    try {
+      const response = await sendRuntimeMessage(MESSAGE_TYPES.GET_CONSULTATION_STATUS, {
+        nbDotDieuTriId: targetPatientId,
+        ...(activeConsultationId ? { consultationId: activeConsultationId } : {}),
+      });
+
+      if (reqSeq !== consultationStatusSequence || gen !== routeGeneration) {
+        return { ok: false, code: "ABORTED", message: "Đã hủy do chuyển trang." };
+      }
+
+      if (response?.ok && response.data) {
+        consultationStatus = response.data;
+        widget.setConsultationExtractState?.({
+          checked: true,
+          loading: false,
+          error: null,
+          ...response.data,
+        });
+        return response;
+      }
+
+      const errorMessage = appendReconnectGuidance(
+        response?.message || "Không thể kiểm tra trạng thái Biên bản hội chẩn.",
+        response?.code
+      );
+      widget.setConsultationExtractState?.({
+        checked: true,
+        loading: false,
+        error: errorMessage,
+      });
+      return {
+        ok: false,
+        code: response?.code || "CONSULTATION_STATUS_ERROR",
+        message: errorMessage,
+      };
+    } finally {
+      if (reqSeq === consultationStatusSequence && gen === routeGeneration) {
+        widget.setConsultationExtractBusy?.(false);
+      }
+    }
+  }
+
+  async function handleRunConsultationAutofill({ fromPopup = false } = {}) {
+    if (isRuntimeInvalidated(runtime)) {
+      widget.setConsultationAutofillStatus?.({
+        type: "error",
+        message: CONTEXT_INVALIDATED_MESSAGE,
+      });
+      return {
+        ok: false,
+        code: "CONTEXT_INVALIDATED",
+        message: CONTEXT_INVALIDATED_MESSAGE,
+      };
+    }
+
+    const resolved = await ensureActivePatientResolved();
+    if (!resolved.ok) {
+      widget.setConsultationAutofillStatus?.({
+        type: "error",
+        message: resolved.message,
+      });
+      return resolved;
+    }
+
+    const targetPatientId = resolved.patientId;
+    const containerFound = findConsultationContainer({ doc, win });
+    if (!containerFound?.container) {
+      const guidance =
+        "Vui lòng mở màn hình Thêm mới / Chi tiết Biên bản hội chẩn trên HIS";
+      widget.setConsultationAutofillStatus?.({
+        type: "warning",
+        message: guidance,
+      });
+      return {
+        ok: false,
+        code: "CONSULTATION_NOT_OPEN",
+        message: guidance,
+      };
+    }
+
+    abortInFlightOperations();
+    const reqSeq = ++consultationFillSequence;
+    const gen = routeGeneration;
+    const abortController = new AbortController();
+    activeAbortController = abortController;
+
+    widget.setConsultationBusy?.(true);
+    widget.setConsultationAutofillStatus?.({
+      type: "info",
+      message: "Đang tải ngữ cảnh và tự động điền Biên bản hội chẩn...",
+    });
+
+    try {
+      const contextRes = await sendRuntimeMessage(MESSAGE_TYPES.GET_CONSULTATION_CONTEXT, {
+        nbDotDieuTriId: targetPatientId,
+        ...(activeConsultationId ? { consultationId: activeConsultationId } : {}),
+        settings: savedSettings,
+      });
+
+      if (
+        reqSeq !== consultationFillSequence ||
+        gen !== routeGeneration ||
+        abortController.signal.aborted
+      ) {
+        return { ok: false, code: "ABORTED", message: "Đã hủy tự động điền Hội chẩn." };
+      }
+
+      if (!contextRes?.ok || !contextRes.data) {
+        const errorMessage = appendReconnectGuidance(
+          contextRes?.message || "Không thể tải dữ liệu Hội chẩn từ HIS.",
+          contextRes?.code
+        );
+        widget.setConsultationAutofillStatus?.({
+          type: "error",
+          message: errorMessage,
+        });
+        return {
+          ok: false,
+          code: contextRes?.code || "CONTEXT_ERROR",
+          message: errorMessage,
+        };
+      }
+
+      const resolveConflictMode = async (inspection) => {
+        const modalHandle = showDischargeConflictModal({
+          doc,
+          win,
+          occupiedFields: inspection.occupiedFields,
+          title: "Biên bản hội chẩn đã có dữ liệu",
+          subtitle: `Có ${inspection.occupiedFields.length} ô trong Biên bản hội chẩn đã có nội dung sẵn. Vui lòng chọn cách điền:`,
+        });
+        activeConflictModal = modalHandle;
+        try {
+          return await modalHandle.promise;
+        } finally {
+          if (activeConflictModal === modalHandle) {
+            activeConflictModal = null;
+          }
+        }
+      };
+
+      const result = await autofillConsultationForm({
+        payload: contextRes.data,
+        settings: savedSettings,
+        resolveConflictMode,
+        doc,
+        win,
+        signal: abortController.signal,
+        ...autofillDeps,
+      });
+
+      if (reqSeq !== consultationFillSequence || gen !== routeGeneration) {
+        return { ok: false, code: "ABORTED", message: "Đã hủy tự động điền Hội chẩn." };
+      }
+
+      const summary = formatConsultationAutofillSummary(result);
+      widget.setConsultationAutofillStatus?.(summary);
+      return {
+        ...result,
+        fromPopup,
+        message: summary.message,
+      };
+    } catch (error) {
+      const errorMessage = error?.message || "Lỗi khi tự động điền Biên bản hội chẩn.";
+      if (reqSeq === consultationFillSequence && gen === routeGeneration) {
+        widget.setConsultationAutofillStatus?.({
+          type: "error",
+          message: errorMessage,
+        });
+      }
+      return {
+        ok: false,
+        code: "CONSULTATION_AUTOFILL_ERROR",
+        message: errorMessage,
+      };
+    } finally {
+      if (reqSeq === consultationFillSequence && gen === routeGeneration) {
+        widget.setConsultationBusy?.(false);
+        if (activeAbortController === abortController) {
+          activeAbortController = null;
+        }
+      }
+    }
+  }
+
+  async function handleSignConsultationExtract(consultationIdOverride) {
+    if (isRuntimeInvalidated(runtime)) {
+      widget.setConsultationExtractState?.({
+        statusType: "error",
+        statusMessage: CONTEXT_INVALIDATED_MESSAGE,
+      });
+      return {
+        ok: false,
+        code: "CONTEXT_INVALIDATED",
+        message: CONTEXT_INVALIDATED_MESSAGE,
+      };
+    }
+
+    const resolved = await ensureActivePatientResolved();
+    if (!resolved.ok) {
+      widget.setConsultationExtractState?.({
+        statusType: "error",
+        statusMessage: resolved.message,
+      });
+      return resolved;
+    }
+
+    const targetPatientId = resolved.patientId;
+    const targetConsultationId =
+      consultationIdOverride ??
+      consultationStatus?.targetConsultation?.id ??
+      activeConsultationId ??
+      null;
+
+    const reqSeq = ++consultationSignSequence;
+    const gen = routeGeneration;
+
+    widget.setConsultationExtractBusy?.(true);
+    widget.setConsultationExtractState?.({
+      statusType: "info",
+      statusMessage: "Đang gán ký Trích biên bản hội chẩn (P205)...",
+    });
+
+    try {
+      const response = await sendRuntimeMessage(MESSAGE_TYPES.SIGN_CONSULTATION_EXTRACT, {
+        nbDotDieuTriId: targetPatientId,
+        ...(targetConsultationId ? { consultationId: String(targetConsultationId) } : {}),
+      });
+
+      if (reqSeq !== consultationSignSequence || gen !== routeGeneration) {
+        return { ok: false, code: "ABORTED", message: "Đã hủy do chuyển trang." };
+      }
+
+      if (response?.ok) {
+        await handleCheckConsultationStatus(targetPatientId);
+        if (reqSeq !== consultationSignSequence || gen !== routeGeneration) {
+          return response;
+        }
+        widget.setConsultationExtractState?.({
+          statusType: response.status === "already_signed" ? "info" : "success",
+          statusMessage:
+            response.message || "Đã gán ký Trích biên bản hội chẩn (P205) thành công.",
+        });
+        return response;
+      }
+
+      const errorMessage = appendReconnectGuidance(
+        response?.message || "Không thể gán ký Trích biên bản hội chẩn.",
+        response?.code
+      );
+      widget.setConsultationExtractState?.({
+        statusType: "error",
+        statusMessage: errorMessage,
+      });
+      return {
+        ok: false,
+        code: response?.code || "SIGN_EXTRACT_ERROR",
+        message: errorMessage,
+      };
+    } finally {
+      if (reqSeq === consultationSignSequence && gen === routeGeneration) {
+        widget.setConsultationExtractBusy?.(false);
+      }
+    }
+  }
+
   // Hydrate settings and subscribe to live updates from Popup Settings via chrome.storage.local.
   if (!isRuntimeInvalidated(runtime)) {
     loadDischargeSettings({ storage, runtime })
       .then((loaded) => {
         savedSettings = loaded;
         widget.setDefaultTemplateCase(loaded.templateCase);
+        widget.setDischargeMode?.(loaded.dischargeMode);
       })
       .catch(() => {});
   }
@@ -713,6 +1262,7 @@ export function initContentApp({
     (nextSettings) => {
       savedSettings = nextSettings;
       widget.setDefaultTemplateCase(nextSettings.templateCase);
+      widget.setDischargeMode?.(nextSettings.dischargeMode);
     },
     { storageOnChanged, runtime }
   );
@@ -721,25 +1271,42 @@ export function initContentApp({
   let messageListener = null;
   if (runtime?.onMessage && typeof runtime.onMessage.addListener === "function") {
     messageListener = (message, _sender, sendResponse) => {
-      if (!message || message.type !== MESSAGE_TYPES.AUTOFILL_DISCHARGE) {
+      if (!message) {
         return false;
       }
-      runAutofillFlow({
-        patientId: message.nbDotDieuTriId ?? activePatientId,
-        surgeryData: message.surgeryData ?? null,
-        templateCase: message.templateCase,
-        dischargeMode: message.dischargeMode,
-        fromPopup: true,
-      })
-        .then((result) => sendResponse(result))
-        .catch((error) =>
-          sendResponse({
-            ok: false,
-            code: "INTERNAL_ERROR",
-            message: error?.message || "Lỗi không xác định khi điền thông tin ra viện.",
-          })
-        );
-      return true;
+      if (message.type === MESSAGE_TYPES.AUTOFILL_DISCHARGE) {
+        runAutofillFlow({
+          patientId: message.nbDotDieuTriId ?? activePatientId,
+          surgeryData: message.surgeryData ?? null,
+          templateCase: message.templateCase,
+          dischargeMode: message.dischargeMode,
+          fromPopup: true,
+        })
+          .then((result) => sendResponse(result))
+          .catch((error) =>
+            sendResponse({
+              ok: false,
+              code: "INTERNAL_ERROR",
+              message: error?.message || "Lỗi không xác định khi điền thông tin ra viện.",
+            })
+          );
+        return true;
+      }
+
+      if (message.type === MESSAGE_TYPES.RUN_CONSULTATION_AUTOFILL_FROM_POPUP) {
+        handleRunConsultationAutofill({ fromPopup: true })
+          .then((result) => sendResponse(result))
+          .catch((error) =>
+            sendResponse({
+              ok: false,
+              code: "INTERNAL_ERROR",
+              message: error?.message || "Lỗi không xác định khi điền Biên bản hội chẩn.",
+            })
+          );
+        return true;
+      }
+
+      return false;
     };
     try {
       runtime.onMessage.addListener(messageListener);
@@ -749,20 +1316,57 @@ export function initContentApp({
   }
 
   const stopObserving = observeSpaRouteChanges(
-    ({ patientId }) => {
-      if (patientId !== activePatientId) {
+    (route) => {
+      const nextPatientId = route?.patientId ?? null;
+      const nextConsultationId = route?.consultationId ?? null;
+      const nextRouteType = route?.routeType ?? null;
+      const nextWebOrigin = route?.webOrigin ?? null;
+
+      const routeChanged =
+        nextPatientId !== currentRoute.patientId ||
+        nextConsultationId !== currentRoute.consultationId ||
+        nextRouteType !== currentRoute.routeType ||
+        nextWebOrigin !== currentRoute.webOrigin;
+
+      if (routeChanged) {
+        routeGeneration += 1;
         fetchSequence += 1;
         fillSequence += 1;
         coverSheetSequence += 1;
         referralSequence += 1;
+        consultationStatusSequence += 1;
+        consultationFillSequence += 1;
+        consultationSignSequence += 1;
         activeSurgeryData = null;
+        consultationStatus = null;
+        patientResolvePromise = null;
         abortInFlightOperations();
       }
-      activePatientId = patientId;
-      if (patientId) {
-        widget.setPatientId(patientId);
+
+      currentRoute = {
+        url: route?.url ?? "",
+        patientId: nextPatientId,
+        consultationId: nextConsultationId,
+        routeType: nextRouteType,
+        webOrigin: nextWebOrigin,
+        apiOrigin: route?.apiOrigin ?? null,
+      };
+      activePatientId = nextPatientId;
+      activeConsultationId = nextConsultationId;
+
+      if (activePatientId) {
+        widget.setPatientId(activePatientId);
+        widget.setRouteContext?.({ ...currentRoute });
         hydrateDomPatientAddress();
+      } else if (activeConsultationId) {
+        // Zero-mount-traffic invariant: keep widget launcher ready without fetching until expanded.
+        if (typeof widget.setRouteContext === "function") {
+          widget.setRouteContext({ ...currentRoute });
+        } else if (widget.host) {
+          widget.host.hidden = false;
+        }
       } else {
+        widget.setRouteContext?.({ ...currentRoute });
         widget.hide();
       }
     },

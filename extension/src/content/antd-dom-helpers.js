@@ -1,0 +1,886 @@
+/**
+ * Shared Ant Design v4 & React DOM automation helpers for Content Scripts.
+ * Kept flat directly inside `extension/src/content/` to match MV3 `web_accessible_resources`.
+ */
+
+export const DEFAULT_WAIT_TIMEOUT_MS = 1800;
+export const DEFAULT_POLL_INTERVAL_MS = 25;
+
+export function defaultSleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export function escapeRegExp(text) {
+  return String(text ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Normalizes whitespace (including non-breaking and zero-width spaces) to single spaces.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function normalizeDomText(value) {
+  if (typeof value !== "string") {
+    return "";
+  }
+  return value.replace(/[\s\u00a0\u200b]+/g, " ").trim();
+}
+
+export function normalizeLabelText(value) {
+  return normalizeDomText(value).replace(/\s*[:：]\s*$/, "").trim();
+}
+
+export function stripTrailingAsterisk(label) {
+  return normalizeLabelText(label).replace(/\s*\*+\s*$/, "").trim();
+}
+
+/**
+ * Strips Vietnamese accents/diacritics (converting `đ`/`Đ` to `d`/`D`) and lowercases text.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function stripVietnameseDiacritics(value) {
+  if (typeof value !== "string") {
+    return "";
+  }
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
+}
+
+/**
+ * Normalizes HIS form labels for consultation matching:
+ * collapses whitespace, strips trailing `:`, `*`, leading `"N. "` numbering,
+ * and strips Vietnamese diacritics to lowercase.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function normalizeConsultationLabel(value) {
+  let text = stripTrailingAsterisk(value);
+  text = text.replace(/^\d+\.\s*/, "").trim();
+  text = stripTrailingAsterisk(text);
+  return stripVietnameseDiacritics(text);
+}
+
+export function hasClass(el, className) {
+  if (!el) {
+    return false;
+  }
+  if (el.classList && typeof el.classList.contains === "function") {
+    return el.classList.contains(className);
+  }
+  const raw = typeof el.className === "string" ? el.className : "";
+  return raw.split(/\s+/).includes(className);
+}
+
+export function queryAllSafe(root, selector) {
+  if (!root || typeof root.querySelectorAll !== "function") {
+    return [];
+  }
+  return Array.from(root.querySelectorAll(selector));
+}
+
+/**
+ * Checks whether a DOM element is actively visible (not hidden via inline styles,
+ * computed styles, `hidden` attribute, or AntD hidden helper classes).
+ *
+ * @param {Element | null | undefined} el
+ * @param {Window} [win]
+ * @returns {boolean}
+ */
+export function isElementVisible(el, win = globalThis.window) {
+  if (!el) {
+    return false;
+  }
+  if (el.hidden === true || el.getAttribute?.("aria-hidden") === "true") {
+    return false;
+  }
+  if (
+    hasClass(el, "ant-modal-wrap-hidden") ||
+    hasClass(el, "ant-select-dropdown-hidden") ||
+    hasClass(el, "ant-picker-dropdown-hidden") ||
+    hasClass(el, "ant-collapse-content-inactive")
+  ) {
+    return false;
+  }
+  if (el.style?.display === "none" || el.style?.visibility === "hidden") {
+    return false;
+  }
+  if (typeof win?.getComputedStyle === "function") {
+    try {
+      const computed = win.getComputedStyle(el);
+      if (computed?.display === "none" || computed?.visibility === "hidden") {
+        return false;
+      }
+    } catch {
+      // Ignore getComputedStyle errors on detached/stub nodes.
+    }
+  }
+  return true;
+}
+
+export function createDomEvent(win, EventCtorName, type, init) {
+  const Ctor = win?.[EventCtorName] ?? globalThis[EventCtorName];
+  if (typeof Ctor === "function") {
+    try {
+      return new Ctor(type, init);
+    } catch {
+      // Fallback to base Event below.
+    }
+  }
+  const BaseEvent = win?.Event ?? globalThis.Event;
+  if (typeof BaseEvent === "function") {
+    return new BaseEvent(type, init);
+  }
+  return { type, ...init };
+}
+
+export function dispatchSafe(el, event) {
+  if (!el || typeof el.dispatchEvent !== "function") {
+    return true;
+  }
+  return el.dispatchEvent(event);
+}
+
+/**
+ * Updates an `<input>` or `<textarea>` using its native HTML prototype setter,
+ * resets React's internal `_valueTracker`, and dispatches bubbling `input` and `change` events.
+ *
+ * @param {Element} el
+ * @param {string} value
+ * @param {Window} [win]
+ * @param {"HTMLInputElement" | "HTMLTextAreaElement"} [prototypeName]
+ */
+export function setNativeControlValue(
+  el,
+  value,
+  win = globalThis.window,
+  prototypeName = "HTMLInputElement"
+) {
+  const Proto = win?.[prototypeName]?.prototype ?? globalThis[prototypeName]?.prototype;
+  const protoSetter = Proto ? Object.getOwnPropertyDescriptor(Proto, "value")?.set : null;
+  const ownSetter = Object.getOwnPropertyDescriptor(el, "value")?.set;
+  const setter = protoSetter ?? ownSetter;
+
+  const lastValue = el.value;
+  if (typeof setter === "function") {
+    setter.call(el, value);
+  } else {
+    el.value = value;
+  }
+
+  const tracker = el._valueTracker;
+  if (tracker && typeof tracker.setValue === "function") {
+    tracker.setValue(lastValue);
+  }
+
+  dispatchSafe(
+    el,
+    createDomEvent(win, "InputEvent", "input", {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      inputType: "insertText",
+      data: value,
+    })
+  );
+  dispatchSafe(
+    el,
+    createDomEvent(win, "Event", "change", {
+      bubbles: true,
+      composed: true,
+    })
+  );
+}
+
+export function blurElement(el, win = globalThis.window) {
+  if (!el) {
+    return;
+  }
+  if (typeof el.blur === "function") {
+    el.blur();
+  } else {
+    dispatchSafe(
+      el,
+      createDomEvent(win, "FocusEvent", "blur", {
+        bubbles: false,
+      })
+    );
+  }
+  dispatchSafe(
+    el,
+    createDomEvent(win, "FocusEvent", "focusout", {
+      bubbles: true,
+    })
+  );
+}
+
+export function writeTextControl(control, field, deps = {}) {
+  const { win = globalThis.window } = deps;
+  const tag = String(control?.tagName || "").toUpperCase();
+  const prototypeName = tag === "INPUT" ? "HTMLInputElement" : "HTMLTextAreaElement";
+
+  control.focus?.();
+  setNativeControlValue(control, field.value ?? "", win, prototypeName);
+
+  if (
+    field.controlType === "autocomplete-textarea" ||
+    field.blurAfterWrite === true
+  ) {
+    // Blur closes any AntD AutoComplete popup without bubbling Escape to the parent Modal.
+    blurElement(control, win);
+  }
+
+  return {
+    key: field.key,
+    label: field.label ?? field.labelAliases?.[0] ?? field.key,
+    status: "filled",
+    value: field.value,
+  };
+}
+
+export async function waitUntil(
+  predicate,
+  {
+    sleep = defaultSleep,
+    timeoutMs = DEFAULT_WAIT_TIMEOUT_MS,
+    pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
+    signal,
+  } = {}
+) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() <= deadline) {
+    if (signal?.aborted) {
+      return { ok: false, aborted: true };
+    }
+    const result = predicate();
+    if (result) {
+      return { ok: true, value: result };
+    }
+    await sleep(pollIntervalMs);
+  }
+  return { ok: false, aborted: false };
+}
+
+export function pickFollowingControl(labelEl, candidates, scope) {
+  if (candidates.length === 0) {
+    return null;
+  }
+  if (candidates.length === 1) {
+    return candidates[0];
+  }
+
+  // Prefer the first control that follows labelEl in document order.
+  if (typeof labelEl.compareDocumentPosition === "function") {
+    const following = candidates.find(
+      (ctrl) => (labelEl.compareDocumentPosition(ctrl) & 4) !== 0
+    );
+    if (following) {
+      return following;
+    }
+  }
+
+  const allNodes = queryAllSafe(scope, "*");
+  const labelIndex = allNodes.indexOf(labelEl);
+  if (labelIndex !== -1) {
+    const following = candidates.find((ctrl) => allNodes.indexOf(ctrl) > labelIndex);
+    if (following) {
+      return following;
+    }
+  }
+
+  return candidates[0];
+}
+
+export function isHiddenListboxAncestor(el, dropdownRoot) {
+  let cur = el.parentElement ?? el.parentNode ?? null;
+  while (cur && cur !== dropdownRoot) {
+    if (
+      cur.style?.display === "none" ||
+      cur.style?.height === "0px" ||
+      cur.style?.height === "0" ||
+      cur.getAttribute?.("aria-hidden") === "true"
+    ) {
+      return true;
+    }
+    cur = cur.parentElement ?? cur.parentNode ?? null;
+  }
+  return false;
+}
+
+export function findActiveDropdown(doc, win, searchInput) {
+  const dropdowns = queryAllSafe(doc?.body ?? doc?.documentElement, ".ant-select-dropdown");
+  const visible = dropdowns.filter((dd) => isElementVisible(dd, win));
+  if (visible.length === 0) {
+    return null;
+  }
+
+  const listboxId =
+    searchInput?.getAttribute?.("aria-controls") || searchInput?.getAttribute?.("aria-owns");
+  if (listboxId) {
+    const matched = visible.find((dd) =>
+      queryAllSafe(dd, "[id]").some((node) => node.id === listboxId)
+    );
+    if (matched) {
+      return matched;
+    }
+  }
+
+  return visible[visible.length - 1];
+}
+
+export function getVisibleVirtualOptions(dropdown, win) {
+  if (!dropdown) {
+    return [];
+  }
+  const virtualOptions = queryAllSafe(dropdown, ".rc-virtual-list .ant-select-item-option");
+  const candidates =
+    virtualOptions.length > 0
+      ? virtualOptions
+      : queryAllSafe(dropdown, ".ant-select-item-option");
+
+  return candidates.filter(
+    (opt) =>
+      !hasClass(opt, "ant-select-item-option-disabled") &&
+      isElementVisible(opt, win) &&
+      !isHiddenListboxAncestor(opt, dropdown)
+  );
+}
+
+export function getOptionLabel(opt) {
+  const contentEl = opt.querySelector?.(".ant-select-item-option-content");
+  return normalizeDomText(
+    contentEl?.textContent || opt.getAttribute?.("title") || opt.textContent || ""
+  );
+}
+
+function buildTargetCandidateSet(field) {
+  const candidates = [];
+  if (field.value) {
+    candidates.push(field.value);
+  }
+  if (Array.isArray(field.matchAliases)) {
+    candidates.push(...field.matchAliases);
+  }
+  return candidates.map((val) => normalizeDomText(val)).filter(Boolean);
+}
+
+/**
+ * Matches an AntD `.ant-select-item-option` against a field specification.
+ * Supports code-bound exact disambiguation (`matchCode`), exact match (`exactMatch`),
+ * accent-insensitive aliases (`matchAliases`), and fallback values (`fallbackValues`).
+ *
+ * @param {Element[]} options
+ * @param {object} field
+ * @returns {Element | null}
+ */
+export function matchSelectOption(options, field) {
+  const targetValue = normalizeDomText(field.value);
+  const matchCode = normalizeDomText(
+    field.matchCode || field.staff?.code || field.department?.code || ""
+  );
+  if ((!targetValue && !matchCode && !field.searchQueries?.length) || options.length === 0) {
+    return null;
+  }
+
+  // 1. Doctor / code-bound exact disambiguation (e.g. VD01207 vs VD01772).
+  if (matchCode) {
+    if (targetValue) {
+      const exactLabelMatch = options.find((opt) => getOptionLabel(opt) === targetValue);
+      if (exactLabelMatch) {
+        return exactLabelMatch;
+      }
+    }
+
+    const codePrefixRegex = new RegExp(`^${escapeRegExp(matchCode)}(?:\\s*-\\s*|\\s|$)`, "i");
+    const codeMatch = options.find((opt) => codePrefixRegex.test(getOptionLabel(opt)));
+    if (codeMatch) {
+      return codeMatch;
+    }
+
+    // Do NOT fall back to partial name match when code-based options exist,
+    // preventing "VD01207 - Vũ Văn Cường" from resolving to "VD01772 - Vũ Văn Cường (B)".
+    const anyCodedOption = options.some((opt) => /^[A-Z0-9]+\s*-/i.test(getOptionLabel(opt)));
+    if (anyCodedOption && !field.allowNameFallbackWhenCoded) {
+      return null;
+    }
+  }
+
+  const candidates = buildTargetCandidateSet(field);
+  for (const candidate of candidates) {
+    // 2. Exact match on normalized option text or title attribute.
+    const exact = options.find((opt) => {
+      const label = getOptionLabel(opt);
+      const title = normalizeDomText(opt.getAttribute?.("title") || "");
+      return label === candidate || (title && title === candidate);
+    });
+    if (exact) {
+      return exact;
+    }
+
+    // 3. Case-insensitive exact match.
+    const targetLower = candidate.toLowerCase();
+    const ciExact = options.find((opt) => getOptionLabel(opt).toLowerCase() === targetLower);
+    if (ciExact) {
+      return ciExact;
+    }
+
+    // 4. Accent-insensitive exact match (unless strict case/diacritic exactMatch requested).
+    if (!field.exactMatch) {
+      const targetFolded = stripVietnameseDiacritics(candidate);
+      const foldedExact = options.find(
+        (opt) => stripVietnameseDiacritics(getOptionLabel(opt)) === targetFolded
+      );
+      if (foldedExact) {
+        return foldedExact;
+      }
+    }
+  }
+
+  // 5. Optional fallback matching for non-exact staff/department queries (e.g., when HIS omits code prefix).
+  if (!field.exactMatch) {
+    const fallbackTerms = [
+      field.staff?.name,
+      field.department?.name,
+      field.department?.shortName,
+    ]
+      .map((item) => stripVietnameseDiacritics(normalizeDomText(item)))
+      .filter(Boolean);
+
+    for (const term of fallbackTerms) {
+      const exactTermMatch = options.find(
+        (opt) => stripVietnameseDiacritics(getOptionLabel(opt)) === term
+      );
+      if (exactTermMatch) {
+        return exactTermMatch;
+      }
+    }
+  }
+
+  // 6. Optional fallback labels (e.g. shortened referral status option if HIS truncates label).
+  if (Array.isArray(field.fallbackValues)) {
+    for (const rawFallback of field.fallbackValues) {
+      const fallback = normalizeDomText(rawFallback);
+      if (!fallback) {
+        continue;
+      }
+      const fallbackLower = fallback.toLowerCase();
+      const matchedFallback =
+        options.find((opt) => getOptionLabel(opt) === fallback) ??
+        options.find((opt) => getOptionLabel(opt).toLowerCase() === fallbackLower);
+      if (matchedFallback) {
+        return matchedFallback;
+      }
+    }
+  }
+
+  return null;
+}
+
+export function closeSelectDropdown(selectEl, searchInput, win = globalThis.window) {
+  const target = searchInput ?? selectEl;
+  // Blur/focusout closes AntD Select portals without bubbling Escape to close the parent Modal.
+  blurElement(target, win);
+  const modalBody = selectEl?.closest?.(".ant-modal-body") ?? selectEl?.ownerDocument?.body;
+  if (modalBody) {
+    dispatchSafe(
+      modalBody,
+      createDomEvent(win, "MouseEvent", "mousedown", {
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+  }
+}
+
+export async function openSelectAndFilter(selectEl, searchQuery, deps = {}) {
+  const {
+    doc = globalThis.document,
+    win = globalThis.window,
+    sleep = defaultSleep,
+    timeoutMs = DEFAULT_WAIT_TIMEOUT_MS,
+    pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
+    signal,
+  } = deps;
+
+  const selectorEl = selectEl.querySelector?.(".ant-select-selector") ?? selectEl;
+  const searchInput = selectEl.querySelector?.(".ant-select-selection-search-input") ?? null;
+
+  searchInput?.focus?.();
+  dispatchSafe(
+    selectorEl,
+    createDomEvent(win, "MouseEvent", "mousedown", {
+      bubbles: true,
+      cancelable: true,
+    })
+  );
+
+  let dropdownRes = await waitUntil(() => findActiveDropdown(doc, win, searchInput), {
+    sleep,
+    timeoutMs: Math.min(300, timeoutMs),
+    pollIntervalMs,
+    signal,
+  });
+
+  if (dropdownRes.aborted) {
+    return { aborted: true };
+  }
+
+  if (!dropdownRes.ok) {
+    dispatchSafe(
+      searchInput ?? selectorEl,
+      createDomEvent(win, "KeyboardEvent", "keydown", {
+        key: "ArrowDown",
+        code: "ArrowDown",
+        keyCode: 40,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+    dropdownRes = await waitUntil(() => findActiveDropdown(doc, win, searchInput), {
+      sleep,
+      timeoutMs,
+      pollIntervalMs,
+      signal,
+    });
+  }
+
+  if (dropdownRes.aborted) {
+    return { aborted: true };
+  }
+  if (!dropdownRes.ok) {
+    return { dropdown: null, searchInput };
+  }
+
+  const dropdown = dropdownRes.value;
+  if (searchInput && !searchInput.readOnly && !searchInput.disabled && searchQuery) {
+    setNativeControlValue(searchInput, searchQuery, win, "HTMLInputElement");
+    // Allow React / rc-virtual-list microtask or render tick to filter items.
+    await sleep(pollIntervalMs);
+  }
+
+  return { dropdown, searchInput, aborted: Boolean(signal?.aborted) };
+}
+
+export function triggerOptionClick(optionEl, win = globalThis.window) {
+  dispatchSafe(
+    optionEl,
+    createDomEvent(win, "MouseEvent", "mousedown", {
+      bubbles: true,
+      cancelable: true,
+    })
+  );
+  dispatchSafe(
+    optionEl,
+    createDomEvent(win, "MouseEvent", "mouseup", {
+      bubbles: true,
+      cancelable: true,
+    })
+  );
+  if (typeof optionEl.click === "function") {
+    optionEl.click();
+  } else {
+    dispatchSafe(
+      optionEl,
+      createDomEvent(win, "MouseEvent", "click", {
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+  }
+}
+
+export function readSingleSelectText(control) {
+  const selectorEl = control?.querySelector?.(".ant-select-selector") ?? control;
+  const itemEl = selectorEl?.querySelector?.(".ant-select-selection-item");
+  return normalizeDomText(
+    itemEl?.textContent || itemEl?.getAttribute?.("title") || ""
+  );
+}
+
+export function getMultiTagItems(selectEl) {
+  const selectorEl = selectEl.querySelector?.(".ant-select-selector") ?? selectEl;
+  return queryAllSafe(selectorEl, ".ant-select-selection-item").map((itemEl) => {
+    const contentEl = itemEl.querySelector?.(".ant-select-selection-item-content");
+    const text = normalizeDomText(
+      contentEl?.textContent || itemEl.getAttribute?.("title") || itemEl.textContent || ""
+    );
+    const removeBtn = itemEl.querySelector?.(".ant-select-selection-item-remove") ?? null;
+    return { itemEl, text, removeBtn };
+  });
+}
+
+function getEffectiveSearchQueries(field) {
+  if (Array.isArray(field.searchQueries) && field.searchQueries.length > 0) {
+    return field.searchQueries.filter((q) => typeof q === "string" && q.trim() !== "");
+  }
+  const single = field.searchQuery || field.value;
+  return single ? [single] : [""];
+}
+
+async function resolveOptionAcrossQueries(selectEl, field, opened, deps) {
+  const {
+    doc = globalThis.document,
+    win = globalThis.window,
+    sleep = defaultSleep,
+    timeoutMs = DEFAULT_WAIT_TIMEOUT_MS,
+    pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
+    signal,
+  } = deps;
+
+  const queries = getEffectiveSearchQueries(field);
+  const perQueryTimeout =
+    queries.length > 1 ? Math.max(pollIntervalMs * 2, Math.floor(timeoutMs / queries.length)) : timeoutMs;
+
+  for (let idx = 0; idx < queries.length; idx += 1) {
+    if (idx > 0 && opened.searchInput && !opened.searchInput.readOnly && !opened.searchInput.disabled) {
+      setNativeControlValue(opened.searchInput, queries[idx], win, "HTMLInputElement");
+      await sleep(pollIntervalMs);
+    }
+
+    const matchedRes = await waitUntil(
+      () => {
+        const dd = findActiveDropdown(doc, win, opened.searchInput) ?? opened.dropdown;
+        const options = getVisibleVirtualOptions(dd, win);
+        return matchSelectOption(options, field);
+      },
+      { sleep, timeoutMs: perQueryTimeout, pollIntervalMs, signal }
+    );
+
+    if (matchedRes.aborted || matchedRes.ok) {
+      return matchedRes;
+    }
+  }
+
+  return { ok: false, aborted: false };
+}
+
+export async function writeSingleSelectField(selectEl, field, deps = {}) {
+  const {
+    doc = globalThis.document,
+    win = globalThis.window,
+    sleep = defaultSleep,
+    timeoutMs = DEFAULT_WAIT_TIMEOUT_MS,
+    pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
+    signal,
+  } = deps;
+
+  const fieldLabel = field.label ?? field.labelAliases?.[0] ?? field.key;
+  const queries = getEffectiveSearchQueries(field);
+  const opened = await openSelectAndFilter(selectEl, queries[0] ?? "", deps);
+  if (opened.aborted) {
+    return { key: field.key, label: fieldLabel, status: "aborted" };
+  }
+  if (!opened.dropdown) {
+    return {
+      key: field.key,
+      label: fieldLabel,
+      status: "warning",
+      code: "DROPDOWN_NOT_OPENED",
+      message: `Không mở được danh sách chọn cho "${fieldLabel}".`,
+    };
+  }
+
+  const matchedRes = await resolveOptionAcrossQueries(selectEl, field, opened, deps);
+
+  if (matchedRes.aborted) {
+    closeSelectDropdown(selectEl, opened.searchInput, win);
+    return { key: field.key, label: fieldLabel, status: "aborted" };
+  }
+
+  if (!matchedRes.ok) {
+    closeSelectDropdown(selectEl, opened.searchInput, win);
+    return {
+      key: field.key,
+      label: fieldLabel,
+      status: "warning",
+      code: "MISSING_OPTION",
+      message: `Không tìm thấy lựa chọn "${field.value}" trong mục "${fieldLabel}".`,
+    };
+  }
+
+  const matchedOption = matchedRes.value;
+  const selectedText = getOptionLabel(matchedOption);
+  triggerOptionClick(matchedOption, win);
+
+  await waitUntil(
+    () => {
+      const dd = findActiveDropdown(doc, win, opened.searchInput);
+      const currentText = readSingleSelectText(selectEl);
+      return !dd || currentText === selectedText;
+    },
+    { sleep, timeoutMs: Math.min(500, timeoutMs), pollIntervalMs, signal }
+  );
+
+  if (findActiveDropdown(doc, win, opened.searchInput)) {
+    closeSelectDropdown(selectEl, opened.searchInput, win);
+  }
+
+  return {
+    key: field.key,
+    label: fieldLabel,
+    status: "filled",
+    value: selectedText,
+  };
+}
+
+export async function writeMultiSelectField(selectEl, field, mode, deps = {}) {
+  const {
+    win = globalThis.window,
+    sleep = defaultSleep,
+    timeoutMs = DEFAULT_WAIT_TIMEOUT_MS,
+    pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
+    signal,
+  } = deps;
+
+  const fieldLabel = field.label ?? field.labelAliases?.[0] ?? field.key;
+  const targetValue = normalizeDomText(field.value);
+  const foldedTargets = [
+    field.value,
+    ...(Array.isArray(field.searchQueries) ? field.searchQueries : []),
+  ]
+    .map((val) => stripVietnameseDiacritics(normalizeDomText(val)))
+    .filter(Boolean);
+  const isTargetTag = (tagText) => {
+    if (tagText === targetValue) {
+      return true;
+    }
+    const folded = stripVietnameseDiacritics(tagText);
+    return Boolean(folded && foldedTargets.includes(folded));
+  };
+
+  let tags = getMultiTagItems(selectEl);
+
+  if ((mode === "fill_empty_only" || mode === "only_empty") && tags.length > 0) {
+    return {
+      key: field.key,
+      label: fieldLabel,
+      status: "skipped",
+      reason: "occupied",
+    };
+  }
+
+  if (mode === "overwrite_all") {
+    let keptTargetTag = false;
+    const staleTags = tags.filter((tag) => {
+      if (isTargetTag(tag.text) && !keptTargetTag) {
+        keptTargetTag = true;
+        return false;
+      }
+      return true;
+    });
+    for (const stale of staleTags) {
+      if (signal?.aborted) {
+        return { key: field.key, label: fieldLabel, status: "aborted" };
+      }
+      if (!stale.removeBtn) {
+        continue;
+      }
+      dispatchSafe(
+        stale.removeBtn,
+        createDomEvent(win, "MouseEvent", "mousedown", {
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+      if (typeof stale.removeBtn.click === "function") {
+        stale.removeBtn.click();
+      } else {
+        dispatchSafe(
+          stale.removeBtn,
+          createDomEvent(win, "MouseEvent", "click", {
+            bubbles: true,
+            cancelable: true,
+          })
+        );
+      }
+
+      const removedRes = await waitUntil(
+        () => !getMultiTagItems(selectEl).some((cur) => cur.itemEl === stale.itemEl),
+        { sleep, timeoutMs: Math.min(800, timeoutMs), pollIntervalMs, signal }
+      );
+      if (removedRes.aborted) {
+        return { key: field.key, label: fieldLabel, status: "aborted" };
+      }
+    }
+
+    tags = getMultiTagItems(selectEl);
+    const matchingExisting = tags.find((tag) => isTargetTag(tag.text));
+    if (matchingExisting) {
+      return {
+        key: field.key,
+        label: fieldLabel,
+        status: "filled",
+        value: matchingExisting.text,
+        keptExisting: true,
+      };
+    }
+  } else if (tags.some((tag) => isTargetTag(tag.text))) {
+    const existing = tags.find((tag) => isTargetTag(tag.text));
+    return {
+      key: field.key,
+      label: fieldLabel,
+      status: "filled",
+      value: existing.text,
+      keptExisting: true,
+    };
+  }
+
+  const queries = getEffectiveSearchQueries(field);
+  const opened = await openSelectAndFilter(selectEl, queries[0] ?? "", deps);
+  if (opened.aborted) {
+    return { key: field.key, label: fieldLabel, status: "aborted" };
+  }
+  if (!opened.dropdown) {
+    return {
+      key: field.key,
+      label: fieldLabel,
+      status: "warning",
+      code: "DROPDOWN_NOT_OPENED",
+      message: `Không mở được danh sách chọn cho "${fieldLabel}".`,
+    };
+  }
+
+  const matchedRes = await resolveOptionAcrossQueries(selectEl, field, opened, deps);
+
+  if (matchedRes.aborted) {
+    closeSelectDropdown(selectEl, opened.searchInput, win);
+    return { key: field.key, label: fieldLabel, status: "aborted" };
+  }
+
+  if (!matchedRes.ok) {
+    closeSelectDropdown(selectEl, opened.searchInput, win);
+    return {
+      key: field.key,
+      label: fieldLabel,
+      status: "warning",
+      code: "MISSING_OPTION",
+      message: `Không tìm thấy lựa chọn "${field.value}" trong mục "${fieldLabel}".`,
+    };
+  }
+
+  const matchedOption = matchedRes.value;
+  const selectedText = getOptionLabel(matchedOption);
+  triggerOptionClick(matchedOption, win);
+
+  await waitUntil(
+    () => getMultiTagItems(selectEl).some((tag) => tag.text === selectedText),
+    { sleep, timeoutMs: Math.min(600, timeoutMs), pollIntervalMs, signal }
+  );
+
+  // AntD multi-select keeps dropdown open after picking an item; close it before moving on.
+  closeSelectDropdown(selectEl, opened.searchInput, win);
+
+  return {
+    key: field.key,
+    label: fieldLabel,
+    status: "filled",
+    value: selectedText,
+  };
+}

@@ -6,7 +6,9 @@
 
 body {
   margin: 0;
-  width: 356px;
+  width: 392px;
+  max-height: 580px;
+  overflow-y: auto;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 13px;
   line-height: 1.45;
@@ -30,11 +32,37 @@ body {
   border-bottom: 1px solid #e2e8f0;
 }
 
+.popup-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .popup-title {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
   color: #0284c7;
+  white-space: nowrap;
+}
+
+.origin-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 10px;
+  font-weight: 700;
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.origin-chip[hidden] {
+  display: none;
 }
 
 .header-settings-btn {
@@ -62,15 +90,62 @@ body {
 
 .view-panel[hidden],
 .settings-section[hidden],
-.status-slot[hidden] {
+.status-slot[hidden],
+.tab-panel[hidden] {
   display: none;
 }
 
 .view-panel,
-.settings-section {
+.tab-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.tab-list {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.tab-btn {
+  appearance: none;
+  flex: 1;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #475569;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+.tab-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.tab-btn[aria-selected="true"],
+.tab-btn-active {
+  background: #ffffff;
+  color: #0369a1;
+  border-color: #cbd5e1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.tab-btn:focus-visible,
+.btn:focus-visible,
+.toggle-btn:focus-visible,
+.header-settings-btn:focus-visible,
+.text-input:focus-visible,
+.select-input:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 1px;
 }
 
 .status-section,
@@ -78,6 +153,7 @@ body {
 .discharge-section,
 .cover-sheet-section,
 .referral-section,
+.consultation-section,
 .setting-group {
   display: flex;
   flex-direction: column;
@@ -88,15 +164,37 @@ body {
   border-radius: 8px;
 }
 
+.referral-section-subtle {
+  opacity: 0.9;
+}
+
+.referral-section-emphasized {
+  background: #f0fdfa;
+  border-color: #0f766e;
+}
+
 .status-row,
 .discharge-row,
 .cover-sheet-header,
 .referral-header,
+.consultation-header,
 .setting-label-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.header-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cover-sheet-subbadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .patient-address-value {
@@ -133,7 +231,8 @@ body {
   cursor: not-allowed;
 }
 
-.referral-info {
+.referral-info,
+.consult-extract-info {
   font-size: 12px;
   color: #334155;
   word-break: break-word;
@@ -158,6 +257,14 @@ body {
   font-size: 12px;
   color: #475569;
   font-weight: 600;
+}
+
+.setting-section-heading {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .patient-id {
@@ -202,6 +309,10 @@ body {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.btn[hidden] {
+  display: none;
 }
 
 .btn:disabled {
@@ -272,8 +383,13 @@ body {
   padding: 2px 4px;
 }
 
-.btn-link:hover {
+.btn-link:hover:not(:disabled) {
   text-decoration: underline;
+}
+
+.btn-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .template-toggle {
@@ -377,10 +493,18 @@ body {
   cursor: not-allowed;
 }
 
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 512px;
+}
+
 .settings-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
 }
 
 .settings-title {
@@ -388,6 +512,34 @@ body {
   font-size: 13px;
   font-weight: 700;
   color: #0f172a;
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  padding-right: 2px;
+}
+
+.setting-fieldset {
+  margin: 0;
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.setting-legend {
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
 }
 
 .doctor-current {
@@ -410,17 +562,26 @@ body {
   background: #ffffff;
 }
 
-.manual-doctor-box {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 6px;
-  border-top: 1px dashed #cbd5e1;
-}
-
 .manual-row {
   display: flex;
   gap: 6px;
+}
+
+.settings-footer {
+  position: sticky;
+  bottom: 0;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.settings-footer-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .helper-label {

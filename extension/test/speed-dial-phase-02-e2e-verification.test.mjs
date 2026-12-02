@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { HIS_WEB_ORIGIN, MESSAGE_TYPES } from "../src/shared/constants.js";
+import { HIS_VDUG_ORIGIN, HIS_WEB_ORIGIN, MESSAGE_TYPES } from "../src/shared/constants.js";
 import { initContentApp } from "../src/content/content-main.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -577,7 +577,7 @@ describe("Speed Dial Phase 02: Viewport Hardening, Content-App Integration & E2E
     assert.ok(Array.isArray(manifest.web_accessible_resources) && manifest.web_accessible_resources.length === 1);
 
     const war = manifest.web_accessible_resources[0];
-    assert.deepEqual(war.matches, [`${HIS_WEB_ORIGIN}/*`]);
+    assert.deepEqual(war.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`]);
     assert.ok(war.resources.includes("src/content/*.js"));
     assert.ok(war.resources.includes("src/shared/*.js"));
 

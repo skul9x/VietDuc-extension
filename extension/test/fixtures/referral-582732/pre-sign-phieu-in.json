@@ -1,0 +1,60 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 114,
+      "ma": "P114",
+      "maBaoCao": "phieu_phau_thuat",
+      "baoCaoId": 114,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 114,
+          "maBaoCao": "phieu_phau_thuat",
+          "maPhieu": "P114",
+          "soPhieu": "20077517",
+          "thoiGianThucHien": "2026-11-26T09:04:00+07:00",
+          "ten2": "[VD2.T]Tạo hình thân đốt sống bằng bơm cement sinh học qua cuống",
+          "dsDuongDan": [
+            "ky/2026-11-26/da-ky/1a4e110c-e7fd-41a6-a49a-b4f70ceaa14a/phieu_phau_thuat09.04.xml"
+          ],
+          "dsChuKy": []
+        }
+      ]
+    },
+    {
+      "id": 310,
+      "ma": "P597",
+      "maBaoCao": "EMR_BA310",
+      "baoCaoId": 310,
+      "dsSoPhieu": []
+    },
+    {
+      "id": 346,
+      "ma": "P607",
+      "maBaoCao": "EMR_BA346",
+      "baoCaoId": 346,
+      "dsSoPhieu": []
+    },
+    {
+      "id": 7,
+      "ma": "P054",
+      "maBaoCao": "EMR_BA072",
+      "baoCaoId": 7,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 7,
+          "maBaoCao": "EMR_BA072",
+          "maPhieu": "P054",
+          "soPhieu": "47055",
+          "quyenKyTiepTheoId": 2202,
+          "trangThai": 0,
+          "ten1": "Bệnh viện Đa khoa khu vực Phú Thọ",
+          "thoiGianThucHien": "2026-11-27T00:09:57+07:00",
+          "lichSuKyId": null,
+          "dsChuKy": []
+        }
+      ]
+    }
+  ],
+  "message": null
+}

@@ -8,6 +8,7 @@ import {
   COVER_SHEET_REPORT_CODE,
   COVER_SHEET_REPORT_ID,
   HIS_API_ORIGIN,
+  HIS_VDUG_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PHIEU_IN_QUERY,
@@ -275,10 +276,11 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
     });
     assert.equal(JSON.stringify(result).includes(VALID_TOKEN), false);
 
-    // Exact 5-request sequence
+    // Exact request sequence (including 201 Mục B fallback check)
     assert.deepEqual(
       requests.map((r) => `${r.method} ${new URL(r.url).pathname}`),
       [
+        "GET /api/his/v1/nb-dot-dieu-tri/phieu-in/582732",
         "GET /api/his/v1/nb-dot-dieu-tri/phieu-in/582732",
         "GET /api/his/v1/nb-benh-an-to-bia/582732",
         "PUT /api/his/v1/nb-benh-an-to-bia/582732",
@@ -287,23 +289,23 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
       ]
     );
 
-    // Headers parity
+    // Headers parity (indices 2=GET, 3=PUT, 4=POST after 200+201 phieu-in)
     for (const req of requests) {
       assert.equal(req.headers.Authorization, `Bearer ${VALID_TOKEN}`);
     }
-    assert.equal(requests[1].headers.uri, expectedEditorUrl);
     assert.equal(requests[2].headers.uri, expectedEditorUrl);
-    assert.equal(requests[2].headers["Content-Type"], "application/json");
     assert.equal(requests[3].headers.uri, expectedEditorUrl);
     assert.equal(requests[3].headers["Content-Type"], "application/json");
+    assert.equal(requests[4].headers.uri, expectedEditorUrl);
+    assert.equal(requests[4].headers["Content-Type"], "application/json");
 
     // Conditional ICD fill in PUT
-    assert.equal("id" in requests[2].body, false);
-    assert.equal(requests[2].body.cdTruocPhauThuatId, "15353");
-    assert.equal(requests[2].body.cdSauPhauThuatId, "15353");
+    assert.equal("id" in requests[3].body, false);
+    assert.equal(requests[3].body.cdTruocPhauThuatId, "15353");
+    assert.equal(requests[3].body.cdSauPhauThuatId, "15353");
 
     // Flattened duLieu & nguoiKyId in POST trinh-ky
-    const postBody = requests[3].body;
+    const postBody = requests[4].body;
     assert.equal(postBody.baoCaoId, 1002);
     assert.equal(postBody.chuKySo, 1);
     assert.equal(postBody.viTri, 1);
@@ -333,7 +335,7 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
     assert.equal(layer1Result.status, "already_signed");
     assert.equal(layer1Result.data.lichSuKyId, 3235452);
     assert.equal(layer1Result.data.signerName, "Lê Văn Bình");
-    assert.deepEqual(layer1Calls, ["GET"]);
+    assert.deepEqual(layer1Calls, ["GET", "GET"]);
 
     // Layer 1b: phieu-in Level-1 dsChuKy present even if trangThai === 0
     const dsChuKyCalls = [];
@@ -349,7 +351,7 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
     });
     assert.equal(dsChuKyResult.ok, true);
     assert.equal(dsChuKyResult.status, "already_signed");
-    assert.deepEqual(dsChuKyCalls, ["GET"]);
+    assert.deepEqual(dsChuKyCalls, ["GET", "GET"]);
 
     // Layer 2: phieu-in unsigned, but nb-benh-an-to-bia has lichSuKy != null
     const layer2Calls = [];
@@ -381,6 +383,7 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
     assert.equal(layer2Result.status, "already_signed");
     assert.equal(layer2Result.data.lichSuKyId, 445566);
     assert.deepEqual(layer2Calls, [
+      "GET /api/his/v1/nb-dot-dieu-tri/phieu-in/582732",
       "GET /api/his/v1/nb-dot-dieu-tri/phieu-in/582732",
       "GET /api/his/v1/nb-benh-an-to-bia/582732",
     ]);
@@ -711,6 +714,8 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
     assert.deepEqual(jwtAuth, {
       ok: true,
       hasToken: true,
+      apiOrigin: HIS_API_ORIGIN,
+      webOrigin: HIS_WEB_ORIGIN,
       tokenCapturedAt: 1700000000000,
       signer: {
         nhanVienId: 11152,
@@ -719,6 +724,30 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
         displayLabel: "BM090 - Lê Văn Bình",
         isExpired: false,
       },
+      origins: [
+        {
+          id: "lan",
+          webOrigin: HIS_WEB_ORIGIN,
+          apiOrigin: HIS_API_ORIGIN,
+          hasToken: true,
+          tokenCapturedAt: 1700000000000,
+          signer: {
+            nhanVienId: 11152,
+            userName: "BM090",
+            fullName: "Lê Văn Bình",
+            displayLabel: "BM090 - Lê Văn Bình",
+            isExpired: false,
+          },
+        },
+        {
+          id: "vdug",
+          webOrigin: HIS_VDUG_ORIGIN,
+          apiOrigin: HIS_VDUG_ORIGIN,
+          hasToken: false,
+          tokenCapturedAt: null,
+          signer: null,
+        },
+      ],
     });
 
     // 3. GET_COVER_SHEET_STATUS from HIS_WEB_ORIGIN
@@ -779,8 +808,28 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
     assert.deepEqual(opaqueAuth, {
       ok: true,
       hasToken: true,
+      apiOrigin: HIS_API_ORIGIN,
+      webOrigin: HIS_WEB_ORIGIN,
       tokenCapturedAt: 555,
       signer: null,
+      origins: [
+        {
+          id: "lan",
+          webOrigin: HIS_WEB_ORIGIN,
+          apiOrigin: HIS_API_ORIGIN,
+          hasToken: true,
+          tokenCapturedAt: 555,
+          signer: null,
+        },
+        {
+          id: "vdug",
+          webOrigin: HIS_VDUG_ORIGIN,
+          apiOrigin: HIS_VDUG_ORIGIN,
+          hasToken: false,
+          tokenCapturedAt: null,
+          signer: null,
+        },
+      ],
     });
 
     // 6. getCoverSheetStatus direct check when signed

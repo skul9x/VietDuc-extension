@@ -1,0 +1,35 @@
+{
+  "code": 0,
+  "data": {
+    "id": 587722,
+    "bacSiDieuTriId": 4566,
+    "capCuu": false,
+    "cdChinh": "M48.30-Bệnh lý đốt sống do chấn thương, nhiều vị trí của cột sống",
+    "cdSauPt": "M48.30 - Bệnh lý đốt sống do chấn thương, nhiều vị trí của cột sống",
+    "cdTruocPt": "W19 - Ngã không xác định; M48.30 - Bệnh lý đốt sống do chấn thương, nhiều vị trí của cột sống",
+    "cdVaoVien": "M48.30-Bệnh lý đốt sống do chấn thương, nhiều vị trí của cột sống",
+    "cdhaTdcn": { "dsKetQua": [], "hienThi": false, "moTa": null, "ten": "CĐHA - TDCN" },
+    "congThucMau": { "dsKetQua": [], "hienThi": false, "moTa": null, "ten": "Công thức máu" },
+    "giaiPhauBenh": { "dsKetQua": [], "hienThi": false, "moTa": null, "ten": "Giải phẫu bệnh" },
+    "sanKhoa": {
+      "apgar1": null, "apgar10": null, "apgar5": null, "banhRau": null, "bienPhapTranhThai": null,
+      "cachSoRau": null, "canNang": null, "canNangRau": null, "chanDoanSauPhauThuat": null,
+      "chanDoanTruocPhauThuat": null, "chieuCao": null, "coChayMauSauMo": null, "coHauMon": null,
+      "coTuCung": null, "cuongRauDai": null, "dacDiemRau": null, "donThai": null, "ketLuan": null,
+      "ketQua": null, "ketQuaDieuTri": null, "ketQuaRau": null, "khamLaiBatThuong": null,
+      "khamLaiHenNgay": null, "kiemSoatTuCung": null, "luongMauMat": null, "lyDoCanThiep": null,
+      "lyDoNhapVien": null, "matMang": null, "matMui": null, "nguoiTheoDoiId": null,
+      "nguyenNhanPhauThuat": null, "phuongPhapDe": null, "phuongPhapKhau": null,
+      "phuongPhapPhaThai": null, "rauCuonCo": null, "soMuiKhau": null, "taiBien": null,
+      "tangSinhMon": null, "tatBamSinh": null, "tatBamSinhChiTiet": null, "tenDiTatBamSinh": null,
+      "thoiGianCoSo": null, "thoiGianDe": null, "thoiGianRauSo": null, "thoiGianVaoBuongDe": null,
+      "tinhHinhPhauThuat": null, "tinhTrang": null, "tinhTrangSauPhaThai": null, "tuoiThai": null,
+      "vongDau": null
+    },
+    "sinhHoaMau": { "dsKetQua": [], "hienThi": false, "moTa": null, "ten": "Sinh hóa máu" },
+    "viSinh": { "dsKetQua": [], "hienThi": false, "moTa": null, "ten": "Vi sinh" },
+    "xetNghiemKhac": { "dsKetQua": [], "hienThi": false, "moTa": null, "ten": "Xét nghiệm khác" },
+    "lichSuKy": null
+  },
+  "message": null
+}

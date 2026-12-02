@@ -14,20 +14,13 @@ import { initPopupApp } from "../src/popup/popup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EXTENSION_ROOT = resolve(__dirname, "..");
-const REPO_ROOT = resolve(EXTENSION_ROOT, "..");
 const REAL_PHIEU_IN_PATH = resolve(
-  REPO_ROOT,
-  "all-flow/20261125_194013_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_571534.txt"
+  __dirname,
+  "fixtures/all-flow-phieu-in-571534.json"
 );
 
 function extractResponseJsonFromCurlCapture(filePath) {
-  const raw = readFileSync(filePath, "utf8");
-  const marker = "── RESPONSE BODY ─────────────────────────";
-  const markerIndex = raw.indexOf(marker);
-  assert.notEqual(markerIndex, -1, "Expected RESPONSE BODY marker in fixture");
-  const jsonStart = raw.indexOf("{", markerIndex);
-  assert.notEqual(jsonStart, -1, "Expected JSON object after RESPONSE BODY marker");
-  return raw.slice(jsonStart).trim();
+  return readFileSync(filePath, "utf8").trim();
 }
 
 function createMemoryStorageArea() {

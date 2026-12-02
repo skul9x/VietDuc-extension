@@ -9,6 +9,7 @@ import {
   DEFAULT_DOCTOR,
   DISCHARGE_MODES,
   HIS_API_ORIGIN,
+  HIS_VDUG_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PHIEU_IN_QUERY,
@@ -40,47 +41,19 @@ import { initPopupApp } from "../src/popup/popup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EXTENSION_ROOT = resolve(__dirname, "..");
-const REPO_ROOT = resolve(EXTENSION_ROOT, "..");
 
-const CHUYEN_TUYEN_DIR = resolve(REPO_ROOT, "Flows/Chuyen-tuyen");
-const GAN_KY_CHUYEN_TUYEN_DIR = resolve(REPO_ROOT, "Flows/Gan-ky-Chuyen-tuyen-2");
+const REFERRAL_FIXTURES_DIR = resolve(__dirname, "fixtures/referral-582732");
 
-const NOI_TRU_582732_PATH = resolve(
-  CHUYEN_TUYEN_DIR,
-  "20261127_001211_GET_api_his_v1_nb-dot-dieu-tri_noi-tru_582732.txt"
-);
-const TONG_KET_582732_PATH = resolve(
-  CHUYEN_TUYEN_DIR,
-  "20261127_001211_GET_api_his_v1_nb-dot-dieu-tri_tong-ket-ra-vien_582732.txt"
-);
-const PRE_CHUYEN_VIEN_LIST_PATH = resolve(
-  CHUYEN_TUYEN_DIR,
-  "20261127_001213_GET_api_his_v1_nb-chuyen-vien.txt"
-);
-const POST_CHUYEN_VIEN_PATH = resolve(
-  CHUYEN_TUYEN_DIR,
-  "20261127_001228_POST_api_his_v1_nb-chuyen-vien.txt"
-);
-const PRE_SIGN_PHIEU_IN_PATH = resolve(
-  CHUYEN_TUYEN_DIR,
-  "20261127_001229_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_582732.txt"
-);
-const KCV_CATALOG_PATH = resolve(
-  GAN_KY_CHUYEN_TUYEN_DIR,
-  "20261127_001415_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt"
-);
-const PRINT_CHUYEN_VIEN_47055_PATH = resolve(
-  GAN_KY_CHUYEN_TUYEN_DIR,
-  "20261127_001415_GET_api_his_v1_nb-chuyen-vien_phieu-chuyen-vien_47055.txt"
-);
-const POST_TRINH_KY_PATH = resolve(
-  GAN_KY_CHUYEN_TUYEN_DIR,
-  "20261127_001441_POST_api_his_v1_nv-lich-su-ky_trinh-ky.txt"
-);
-const POST_SIGN_PHIEU_IN_PATH = resolve(
-  GAN_KY_CHUYEN_TUYEN_DIR,
-  "20261127_001442_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_582732.txt"
-);
+const NOI_TRU_582732_PATH = resolve(REFERRAL_FIXTURES_DIR, "noi-tru-582732.json");
+const TONG_KET_582732_PATH = resolve(REFERRAL_FIXTURES_DIR, "tong-ket-ra-vien-582732.json");
+const PRE_CHUYEN_VIEN_LIST_PATH = resolve(REFERRAL_FIXTURES_DIR, "pre-chuyen-vien-list.json");
+const POST_CHUYEN_VIEN_REQ_PATH = resolve(REFERRAL_FIXTURES_DIR, "post-chuyen-vien-req.json");
+const POST_CHUYEN_VIEN_PATH = resolve(REFERRAL_FIXTURES_DIR, "post-chuyen-vien-resp.json");
+const PRE_SIGN_PHIEU_IN_PATH = resolve(REFERRAL_FIXTURES_DIR, "pre-sign-phieu-in.json");
+const KCV_CATALOG_PATH = resolve(REFERRAL_FIXTURES_DIR, "kcv-catalog.json");
+const PRINT_CHUYEN_VIEN_47055_PATH = resolve(REFERRAL_FIXTURES_DIR, "print-chuyen-vien-47055.json");
+const POST_TRINH_KY_PATH = resolve(REFERRAL_FIXTURES_DIR, "post-trinh-ky-req.json");
+const POST_SIGN_PHIEU_IN_PATH = resolve(REFERRAL_FIXTURES_DIR, "post-sign-phieu-in.json");
 
 // Matches the 2026-11-27 00:12 +07:00 capture window deterministically regardless of wall clock.
 const CAPTURE_NOW_MS = 1795713000_000;
@@ -112,29 +85,17 @@ const SYNTHETIC_CLINICIAN_JWT = createSyntheticJwt({
 const flushMicrotasks = () => new Promise((r) => setTimeout(r, 0));
 
 function extractCurlResponseJson(filePath) {
-  const raw = readFileSync(filePath, "utf8");
-  const marker = "── RESPONSE BODY ─────────────────────────";
-  const markerIndex = raw.indexOf(marker);
-  assert.notEqual(markerIndex, -1, `Expected RESPONSE BODY marker in ${filePath}`);
-  const bodySlice = raw.slice(markerIndex + marker.length).trim();
-  if (bodySlice === "[Empty response]" || bodySlice === "") {
+  if (filePath === POST_TRINH_KY_PATH) {
     return null;
   }
-  const jsonStart = bodySlice.indexOf("{");
-  assert.notEqual(jsonStart, -1, `Expected JSON object in ${filePath}`);
-  return JSON.parse(bodySlice.slice(jsonStart));
+  return JSON.parse(readFileSync(filePath, "utf8"));
 }
 
 function extractCurlRequestJson(filePath) {
-  const raw = readFileSync(filePath, "utf8");
-  const dataMarker = "--data-raw";
-  const idx = raw.indexOf(dataMarker);
-  assert.notEqual(idx, -1, `Expected --data-raw in ${filePath}`);
-  const firstQuote = raw.indexOf("'", idx);
-  const responseMarker = raw.indexOf("── RESPONSE BODY", firstQuote);
-  const lastQuote = raw.lastIndexOf("'", responseMarker);
-  assert.ok(firstQuote !== -1 && lastQuote > firstQuote, `Invalid --data-raw bounds in ${filePath}`);
-  return JSON.parse(raw.slice(firstQuote + 1, lastQuote));
+  if (filePath === POST_CHUYEN_VIEN_PATH) {
+    return JSON.parse(readFileSync(POST_CHUYEN_VIEN_REQ_PATH, "utf8"));
+  }
+  return JSON.parse(readFileSync(filePath, "utf8"));
 }
 
 function createTrackedStoragePair(initialLocal = {}, initialSession = {}) {
@@ -2283,6 +2244,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
+      `${HIS_VDUG_ORIGIN}/*`,
     ]);
     assert.equal(manifest.host_permissions.includes("<all_urls>"), false);
 
@@ -2303,7 +2265,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
 
     const warEntry = manifest.web_accessible_resources?.[0];
     assert.ok(warEntry);
-    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`]);
+    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`]);
     const warMatchers = (warEntry.resources ?? []).map(globToRegex);
 
     const allContentAndShared = [

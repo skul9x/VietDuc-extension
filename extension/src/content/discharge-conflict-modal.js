@@ -186,6 +186,11 @@ function truncatePreview(value, maxChars = MAX_PREVIEW_CHARS) {
  *   doc?: Document,
  *   win?: Window,
  *   occupiedFields?: Array<{ key?: string, label?: string, text?: string }>,
+ *   title?: string,
+ *   subtitle?: string,
+ *   confirmEmptyOnlyLabel?: string,
+ *   confirmOverwriteLabel?: string,
+ *   cancelLabel?: string,
  *   onResolve?: (choice: "fill_empty_only" | "overwrite_all" | "cancel") => void
  * }} [options]
  * @returns {{
@@ -199,6 +204,11 @@ export function showDischargeConflictModal({
   doc = globalThis.document,
   win = globalThis.window,
   occupiedFields = [],
+  title: customTitle,
+  subtitle: customSubtitle,
+  confirmEmptyOnlyLabel,
+  confirmOverwriteLabel,
+  cancelLabel,
   onResolve,
 } = {}) {
   const existing = doc.getElementById?.(CONFLICT_MODAL_ROOT_ID);
@@ -225,7 +235,12 @@ export function showDischargeConflictModal({
   dialog.tabIndex = -1;
 
   const header = createEl(doc, "div", "conflict-header");
-  const title = createEl(doc, "h3", "conflict-title", "Phát hiện trường đã có dữ liệu");
+  const title = createEl(
+    doc,
+    "h3",
+    "conflict-title",
+    customTitle || "Phát hiện trường đã có dữ liệu"
+  );
   title.id = "conflict-modal-title";
   header.appendChild(title);
 
@@ -235,7 +250,8 @@ export function showDischargeConflictModal({
     doc,
     "p",
     "conflict-desc",
-    `Có ${fields.length} ô trong Thông tin ra viện đã có nội dung sẵn. Vui lòng chọn cách điền:`
+    customSubtitle ||
+      `Có ${fields.length} ô trong Thông tin ra viện đã có nội dung sẵn. Vui lòng chọn cách điền:`
   );
   body.appendChild(desc);
 
@@ -259,7 +275,7 @@ export function showDischargeConflictModal({
     doc,
     "button",
     "conflict-btn conflict-btn-empty",
-    "Chỉ điền vào ô đang trống"
+    confirmEmptyOnlyLabel || "Chỉ điền vào ô đang trống"
   );
   fillEmptyBtn.type = "button";
   fillEmptyBtn.setAttribute?.("data-choice", CONFLICT_CHOICES.FILL_EMPTY_ONLY);
@@ -268,12 +284,17 @@ export function showDischargeConflictModal({
     doc,
     "button",
     "conflict-btn conflict-btn-overwrite",
-    "Ghi đè tất cả"
+    confirmOverwriteLabel || "Ghi đè tất cả"
   );
   overwriteBtn.type = "button";
   overwriteBtn.setAttribute?.("data-choice", CONFLICT_CHOICES.OVERWRITE_ALL);
 
-  const cancelBtn = createEl(doc, "button", "conflict-btn conflict-btn-cancel", "Hủy");
+  const cancelBtn = createEl(
+    doc,
+    "button",
+    "conflict-btn conflict-btn-cancel",
+    cancelLabel || "Hủy"
+  );
   cancelBtn.type = "button";
   cancelBtn.setAttribute?.("data-choice", CONFLICT_CHOICES.CANCEL);
 

@@ -7,6 +7,11 @@ import {
   COVER_SHEET_SIGN_LEVEL,
   COVER_SHEET_SIGN_POSITION,
   HIS_WEB_ORIGIN,
+  MUC_B_API_PATH,
+  MUC_B_EXCLUDED_FORM_CODE,
+  MUC_B_FORM_CODE,
+  MUC_B_REPORT_CODE,
+  MUC_B_REPORT_ID,
 } from "./constants.js";
 
 const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -248,15 +253,76 @@ export function extractCoverSheetSignStatus({ formMeta = null, coverSheetData = 
   };
 }
 
+function normalizeWebOrigin(webOrigin) {
+  if (typeof webOrigin !== "string") {
+    return HIS_WEB_ORIGIN;
+  }
+  const trimmed = webOrigin.trim().replace(/\/+$/, "");
+  return trimmed || HIS_WEB_ORIGIN;
+}
+
+function parseTimestampForSort(rawValue) {
+  if (typeof rawValue !== "string" || rawValue.trim() === "") {
+    return Number.NEGATIVE_INFINITY;
+  }
+  const ms = Date.parse(rawValue.trim());
+  return Number.isFinite(ms) ? ms : Number.NEGATIVE_INFINITY;
+}
+
+function selectLatestSoPhieuEntry(group) {
+  const entries = Array.isArray(group?.dsSoPhieu)
+    ? group.dsSoPhieu.filter((entry) => isPlainObject(entry))
+    : [];
+  if (entries.length === 0) {
+    return null;
+  }
+  if (entries.length === 1) {
+    return entries[0];
+  }
+  const sorted = entries
+    .map((entry, index) => ({
+      entry,
+      index,
+      timeMs: parseTimestampForSort(entry.thoiGianThucHien),
+    }))
+    .sort((a, b) => {
+      if (b.timeMs !== a.timeMs) {
+        return b.timeMs - a.timeMs;
+      }
+      return a.index - b.index;
+    });
+  return sorted[0].entry;
+}
+
+function flattenOneLevelPlainObjects(sourceObj, targetObj) {
+  for (const [key, value] of Object.entries(sourceObj)) {
+    if (UNSAFE_OBJECT_KEYS.has(key) || !isPlainObject(value)) {
+      continue;
+    }
+    for (const [childKey, childVal] of Object.entries(value)) {
+      if (UNSAFE_OBJECT_KEYS.has(childKey)) {
+        continue;
+      }
+      targetObj[`${key}_${childKey}`] = cloneJsonSafe(childVal);
+    }
+  }
+}
+
 /**
- * Builds the exact HIS web Editor URL for the Surgical Cover Sheet.
+ * Builds the exact HIS web Editor URL for the Surgical Cover Sheet (`P478`).
  *
  * @param {string | number} patientId
  * @param {object | null} [formMeta]
+ * @param {string} [webOrigin]
  * @returns {string}
  */
-export function buildCoverSheetEditorUrl(patientId, formMeta = null) {
+export function buildCoverSheetEditorUrl(
+  patientId,
+  formMeta = null,
+  webOrigin = HIS_WEB_ORIGIN
+) {
   const normalizedPatientId = normalizeRequiredIdString(patientId, "patientId");
+  const resolvedOrigin = normalizeWebOrigin(webOrigin);
   const maBaoCao = normalizeOptionalText(formMeta?.maBaoCao) ?? COVER_SHEET_REPORT_CODE;
   const maPhieu = normalizeOptionalText(formMeta?.maPhieu) ?? COVER_SHEET_FORM_CODE;
   const baoCaoId = String(formMeta?.baoCaoId ?? COVER_SHEET_REPORT_ID);
@@ -274,7 +340,7 @@ export function buildCoverSheetEditorUrl(patientId, formMeta = null) {
     khongIn,
   });
 
-  return `${HIS_WEB_ORIGIN}/editor/bao-cao/${encodeURIComponent(maBaoCao)}/${encodeURIComponent(normalizedPatientId)}?${query.toString()}`;
+  return `${resolvedOrigin}/editor/bao-cao/${encodeURIComponent(maBaoCao)}/${encodeURIComponent(normalizedPatientId)}?${query.toString()}`;
 }
 
 /**
@@ -416,18 +482,7 @@ export function flattenCoverSheetDuLieu(savedCoverSheetData, { uuidGenerator } =
   }
 
   const duLieu = cloneJsonSafe(savedCoverSheetData);
-
-  for (const [key, value] of Object.entries(savedCoverSheetData)) {
-    if (UNSAFE_OBJECT_KEYS.has(key) || !isPlainObject(value)) {
-      continue;
-    }
-    for (const [childKey, childVal] of Object.entries(value)) {
-      if (UNSAFE_OBJECT_KEYS.has(childKey)) {
-        continue;
-      }
-      duLieu[`${key}_${childKey}`] = cloneJsonSafe(childVal);
-    }
-  }
+  flattenOneLevelPlainObjects(savedCoverSheetData, duLieu);
 
   duLieu.cdTuVong = isPlainObject(savedCoverSheetData.cdTuVong)
     ? cloneJsonSafe(savedCoverSheetData.cdTuVong)
@@ -491,6 +546,312 @@ export function buildTrinhKyPayload({
     khoaChiDinhId: null,
     khoaThucHienId: null,
     duLieu,
+    chuKySo: COVER_SHEET_SIGN_LEVEL,
+    viTri: COVER_SHEET_SIGN_POSITION,
+    nguoiKyId: validatedSignerId,
+  };
+}
+
+/**
+ * Strictly selects Mục B (`P116` / `EMR_BA002.2` / `baoCaoId: 493`) from a `phieu-in/{id}`
+ * response payload while explicitly rejecting decoy `P126` (`EMR_BA005.2` / `349`).
+ *
+ * @param {unknown} phieuInPayload
+ * @returns {{
+ *   baoCaoId: number,
+ *   maBaoCao: string,
+ *   maPhieu: string,
+ *   apiBaoCao: string,
+ *   kySo: boolean,
+ *   khongIn: boolean,
+ *   soPhieu: string | null,
+ *   soCapKy: number | null,
+ *   trangThai: number | null,
+ *   lichSuKyId: number | string | null,
+ *   dsChuKy: Array<object>,
+ *   quyenKyTiepTheoId: number | null
+ * } | null}
+ */
+export function selectMucBForm(phieuInPayload) {
+  if (!isPlainObject(phieuInPayload) || !Array.isArray(phieuInPayload.data)) {
+    return null;
+  }
+
+  const group = phieuInPayload.data.find((item) => {
+    if (!isPlainObject(item)) {
+      return false;
+    }
+    const isExcluded =
+      item.ma === MUC_B_EXCLUDED_FORM_CODE ||
+      item.maPhieu === MUC_B_EXCLUDED_FORM_CODE ||
+      item.maBaoCao === "EMR_BA005.2" ||
+      Number(item.baoCaoId) === 349;
+    if (isExcluded) {
+      return false;
+    }
+    return (
+      item.ma === MUC_B_FORM_CODE ||
+      item.maPhieu === MUC_B_FORM_CODE ||
+      item.maBaoCao === MUC_B_REPORT_CODE ||
+      Number(item.baoCaoId) === MUC_B_REPORT_ID
+    );
+  });
+
+  if (!group) {
+    return null;
+  }
+
+  const latest = selectLatestSoPhieuEntry(group);
+
+  return {
+    baoCaoId: latest?.baoCaoId ?? group.baoCaoId ?? MUC_B_REPORT_ID,
+    maBaoCao: latest?.maBaoCao ?? group.maBaoCao ?? MUC_B_REPORT_CODE,
+    maPhieu: latest?.maPhieu ?? group.ma ?? group.maPhieu ?? MUC_B_FORM_CODE,
+    apiBaoCao: group.apiBaoCao ?? MUC_B_API_PATH,
+    kySo:
+      typeof group.kySo === "boolean"
+        ? group.kySo
+        : typeof latest?.kySo === "boolean"
+          ? latest.kySo
+          : true,
+    khongIn:
+      typeof group.khongIn === "boolean"
+        ? group.khongIn
+        : typeof latest?.khongIn === "boolean"
+          ? latest.khongIn
+          : false,
+    soPhieu: latest?.soPhieu ?? null,
+    soCapKy: latest?.soCapKy ?? null,
+    trangThai: latest?.trangThai ?? null,
+    lichSuKyId: latest?.lichSuKyId ?? null,
+    dsChuKy: Array.isArray(latest?.dsChuKy) ? cloneJsonSafe(latest.dsChuKy) : [],
+    quyenKyTiepTheoId: latest?.quyenKyTiepTheoId ?? null,
+  };
+}
+
+/**
+ * Extracts Level-1 signing status for Mục B (`P116`) from `phieu-in` metadata and/or
+ * `GET /api/his/v1/nb-benh-an-muc-b/{id}` payload.
+ *
+ * @param {object | null} [formMeta]
+ * @param {object | null} [editorRecord]
+ * @returns {{
+ *   signed: boolean,
+ *   trangThai: number | null,
+ *   lichSuKyId: number | string | null,
+ *   signerName: string | null,
+ *   signerId: number | string | null,
+ *   fileTruocKy: string | null,
+ *   fileSauKy: string | null,
+ *   quyenKyTiepTheoId: number | null
+ * }}
+ */
+export function extractMucBSignStatus(formMeta = null, editorRecord = null) {
+  let resolvedFormMeta = formMeta;
+  let resolvedEditorRecord = editorRecord;
+  if (
+    arguments.length === 1 &&
+    isPlainObject(formMeta) &&
+    ("formMeta" in formMeta || "editorRecord" in formMeta)
+  ) {
+    resolvedFormMeta = formMeta.formMeta ?? null;
+    resolvedEditorRecord = formMeta.editorRecord ?? null;
+  }
+
+  const formDsChuKy = Array.isArray(resolvedFormMeta?.dsChuKy) ? resolvedFormMeta.dsChuKy : [];
+  const dataLichSuKy = isPlainObject(resolvedEditorRecord?.lichSuKy)
+    ? resolvedEditorRecord.lichSuKy
+    : null;
+  const dataDsChuKy = Array.isArray(dataLichSuKy?.dsChuKy) ? dataLichSuKy.dsChuKy : [];
+
+  const formLevel1 = findLevel1Signature(formDsChuKy) ?? (isPlainObject(formDsChuKy[0]) ? formDsChuKy[0] : null);
+  const dataLevel1 = findLevel1Signature(dataDsChuKy) ?? (isPlainObject(dataDsChuKy[0]) ? dataDsChuKy[0] : null);
+  const level1Entry = formLevel1 ?? dataLevel1 ?? null;
+
+  const trangThaiRaw =
+    resolvedFormMeta?.trangThai ?? level1Entry?.trangThai ?? dataLichSuKy?.trangThai ?? null;
+  const hasSignedTrangThai =
+    trangThaiRaw !== null &&
+    trangThaiRaw !== undefined &&
+    Number.isFinite(Number(trangThaiRaw)) &&
+    Number(trangThaiRaw) >= 10;
+
+  const lichSuKyId =
+    resolvedFormMeta?.lichSuKyId ??
+    dataLichSuKy?.id ??
+    (isPlainObject(level1Entry?.id) ? level1Entry.id.id : level1Entry?.id) ??
+    null;
+
+  const hasAnyChuKy = formDsChuKy.length > 0 || dataDsChuKy.length > 0;
+  const signed = Boolean(
+    lichSuKyId != null ||
+      hasSignedTrangThai ||
+      hasAnyChuKy ||
+      resolvedEditorRecord?.lichSuKy != null
+  );
+
+  const signerName = normalizeOptionalText(level1Entry?.tenNguoiKy);
+  const signerId =
+    level1Entry?.nguoiKyId ??
+    (Array.isArray(dataLichSuKy?.dsNguoiTrinhKyId)
+      ? dataLichSuKy.dsNguoiTrinhKyId[0] ?? null
+      : null);
+  const fileTruocKy =
+    normalizeOptionalText(level1Entry?.fileTruocKy) ??
+    normalizeOptionalText(dataLichSuKy?.fileTruocKy) ??
+    normalizeOptionalText(dataLichSuKy?.duongDan);
+  const fileSauKy =
+    normalizeOptionalText(level1Entry?.fileSauKy) ??
+    normalizeOptionalText(dataLichSuKy?.fileSauKy);
+
+  return {
+    signed,
+    trangThai: trangThaiRaw ?? null,
+    lichSuKyId,
+    signerName,
+    signerId,
+    fileTruocKy,
+    fileSauKy,
+    quyenKyTiepTheoId:
+      resolvedFormMeta?.quyenKyTiepTheoId ?? dataLichSuKy?.quyenKyTiepTheoId ?? null,
+  };
+}
+
+/**
+ * Builds the exact HIS web Editor URL for Mục B (`P116` / `EMR_BA002.2` / `baoCaoId: 493`).
+ *
+ * @param {string | number} patientId
+ * @param {object | null} [formMeta]
+ * @param {string} [webOrigin]
+ * @returns {string}
+ */
+export function buildMucBEditorUrl(patientId, formMeta = null, webOrigin = HIS_WEB_ORIGIN) {
+  const normalizedPatientId = normalizeRequiredIdString(patientId, "patientId");
+  const resolvedOrigin = normalizeWebOrigin(webOrigin);
+  const maBaoCao = normalizeOptionalText(formMeta?.maBaoCao) ?? MUC_B_REPORT_CODE;
+  const maPhieu = normalizeOptionalText(formMeta?.maPhieu) ?? MUC_B_FORM_CODE;
+  const baoCaoId = String(formMeta?.baoCaoId ?? MUC_B_REPORT_ID);
+  const kySo = String(formMeta?.kySo ?? COVER_SHEET_EDITOR_QUERY_DEFAULTS.kySo);
+  const khongIn = String(formMeta?.khongIn ?? COVER_SHEET_EDITOR_QUERY_DEFAULTS.khongIn);
+
+  const query = new URLSearchParams({
+    baoCaoId,
+    maManHinh: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maManHinh,
+    maViTri: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maViTri,
+    chiDinhTuLoaiDichVu: COVER_SHEET_EDITOR_QUERY_DEFAULTS.chiDinhTuLoaiDichVu,
+    kySo,
+    maPhieuKy: maPhieu,
+    nbDotDieuTriId: normalizedPatientId,
+    khongIn,
+  });
+
+  return `${resolvedOrigin}/editor/bao-cao/${encodeURIComponent(maBaoCao)}/${encodeURIComponent(normalizedPatientId)}?${query.toString()}`;
+}
+
+/**
+ * Builds the `PUT /api/his/v1/nb-benh-an-muc-b/{id}` request body matching HIS Editor serialization.
+ *
+ * @param {Record<string, unknown>} editorRecord
+ * @param {string | number} patientId
+ * @param {object | null} [formMeta]
+ * @returns {Record<string, unknown>}
+ */
+export function buildMucBPutPayload(editorRecord, patientId, formMeta = null) {
+  if (!isPlainObject(editorRecord)) {
+    throw new Error("editorRecord must be a plain object.");
+  }
+  const normalizedPatientId = normalizeRequiredIdString(patientId, "patientId");
+  const payload = cloneJsonSafe(editorRecord);
+  delete payload.id;
+
+  payload.baoCaoId = String(formMeta?.baoCaoId ?? MUC_B_REPORT_ID);
+  payload.nbDotDieuTriId = normalizedPatientId;
+  payload.duLieu1 = isPlainObject(editorRecord.duLieu1)
+    ? cloneJsonSafe(editorRecord.duLieu1)
+    : { thanhTien: null };
+  payload.maManHinh = COVER_SHEET_EDITOR_QUERY_DEFAULTS.maManHinh;
+  payload.maViTri = COVER_SHEET_EDITOR_QUERY_DEFAULTS.maViTri;
+  payload.chiDinhTuLoaiDichVu = COVER_SHEET_EDITOR_QUERY_DEFAULTS.chiDinhTuLoaiDichVu;
+  payload.kySo = String(formMeta?.kySo ?? COVER_SHEET_EDITOR_QUERY_DEFAULTS.kySo);
+  payload.maPhieuKy = normalizeOptionalText(formMeta?.maPhieu) ?? MUC_B_FORM_CODE;
+  payload.khongIn = String(formMeta?.khongIn ?? COVER_SHEET_EDITOR_QUERY_DEFAULTS.khongIn);
+
+  return payload;
+}
+
+/**
+ * Flattens 1-level plain-object properties (`${parentKey}_${childKey}`) into `duLieu`
+ * for Mục B (`P116`) `POST /api/his/v1/nv-lich-su-ky/trinh-ky`, preserving all 7 nested
+ * category objects and arrays while ensuring `duLieu1: { thanhTien: null }` and omitting `cdTuVong`.
+ *
+ * @param {Record<string, unknown>} savedMucBData
+ * @returns {Record<string, unknown>}
+ */
+export function flattenMucBDuLieu(savedMucBData) {
+  if (!isPlainObject(savedMucBData)) {
+    throw new Error("savedMucBData must be a plain object.");
+  }
+
+  const duLieu = cloneJsonSafe(savedMucBData);
+  flattenOneLevelPlainObjects(savedMucBData, duLieu);
+
+  duLieu.duLieu1 = isPlainObject(savedMucBData.duLieu1)
+    ? cloneJsonSafe(savedMucBData.duLieu1)
+    : { thanhTien: null };
+
+  return duLieu;
+}
+
+/**
+ * Builds the `POST /api/his/v1/nv-lich-su-ky/trinh-ky` request payload for Mục B (`P116`).
+ *
+ * @param {{
+ *   duLieu?: Record<string, unknown>,
+ *   savedMucBData?: Record<string, unknown>,
+ *   patientId: string | number,
+ *   formMeta?: object | null,
+ *   nguoiKyId: number | string
+ * }} input
+ * @returns {{
+ *   baoCaoId: number,
+ *   soPhieu: string,
+ *   nbDotDieuTriId: string,
+ *   khoaChiDinhId: null,
+ *   khoaThucHienId: null,
+ *   duLieu: Record<string, unknown>,
+ *   chuKySo: number,
+ *   viTri: number,
+ *   nguoiKyId: number
+ * }}
+ */
+export function buildMucBTrinhKyPayload({
+  duLieu,
+  savedMucBData,
+  patientId,
+  formMeta = null,
+  nguoiKyId,
+} = {}) {
+  const normalizedPatientId = normalizeRequiredIdString(patientId, "patientId");
+  const validatedSignerId = parsePositiveInteger(nguoiKyId);
+  if (validatedSignerId === null) {
+    throw new Error("Invalid nguoiKyId: expected a positive finite integer.");
+  }
+
+  const rawBaoCaoId = Number(formMeta?.baoCaoId ?? MUC_B_REPORT_ID);
+  const baoCaoId = Number.isFinite(rawBaoCaoId) && rawBaoCaoId > 0 ? rawBaoCaoId : MUC_B_REPORT_ID;
+  const soPhieu = normalizeOptionalText(formMeta?.soPhieu) ?? normalizedPatientId;
+
+  const resolvedDuLieu = isPlainObject(duLieu)
+    ? cloneJsonSafe(duLieu)
+    : flattenMucBDuLieu(savedMucBData);
+
+  return {
+    baoCaoId,
+    soPhieu,
+    nbDotDieuTriId: normalizedPatientId,
+    khoaChiDinhId: null,
+    khoaThucHienId: null,
+    duLieu: resolvedDuLieu,
     chuKySo: COVER_SHEET_SIGN_LEVEL,
     viTri: COVER_SHEET_SIGN_POSITION,
     nguoiKyId: validatedSignerId,

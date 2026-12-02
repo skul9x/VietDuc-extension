@@ -71,7 +71,7 @@ const WIDGET_STYLES = `
   }
 
   .card {
-    width: 376px;
+    width: 384px;
     max-width: calc(100vw - 48px);
     max-height: calc(100vh - 220px);
     background: #ffffff;
@@ -96,21 +96,49 @@ const WIDGET_STYLES = `
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     padding: 10px 12px;
     background: #0284c7;
     color: #ffffff;
+  }
+
+  .card-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
   }
 
   .card-title {
     font-size: 13px;
     font-weight: 600;
     margin: 0;
+    white-space: nowrap;
+  }
+
+  .origin-chip {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 600;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .origin-chip[hidden] {
+    display: none;
   }
 
   .header-actions {
     display: flex;
     align-items: center;
     gap: 4px;
+    flex-shrink: 0;
   }
 
   .icon-btn {
@@ -131,6 +159,51 @@ const WIDGET_STYLES = `
 
   .icon-btn:hover {
     background: rgba(255, 255, 255, 0.3);
+  }
+
+  .tab-list {
+    display: flex;
+    gap: 4px;
+    padding: 6px 10px;
+    background: #f1f5f9;
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  .tab-btn {
+    appearance: none;
+    flex: 1;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #475569;
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .tab-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+
+  .tab-btn[aria-selected="true"],
+  .tab-btn-active {
+    background: #ffffff;
+    color: #0369a1;
+    border-color: #cbd5e1;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+
+  .tab-btn:focus-visible {
+    outline: 2px solid #0284c7;
+    outline-offset: 1px;
+  }
+
+  .tab-panel[hidden] {
+    display: none;
   }
 
   .card-body {
@@ -395,6 +468,11 @@ const WIDGET_STYLES = `
     cursor: not-allowed;
   }
 
+  .autofill-hint {
+    font-size: 11px;
+    color: #475569;
+  }
+
   .autofill-status-slot:empty {
     display: none;
   }
@@ -438,16 +516,20 @@ const WIDGET_STYLES = `
     animation: his-fab-slide-up 200ms cubic-bezier(0.4, 0, 0.2, 1) both;
   }
 
-  .fab-bar[data-open="true"] > button:nth-child(3) {
+  .fab-bar[data-open="true"] > button:nth-child(4) {
     animation-delay: 0ms;
   }
 
+  .fab-bar[data-open="true"] > button:nth-child(3) {
+    animation-delay: 25ms;
+  }
+
   .fab-bar[data-open="true"] > button:nth-child(2) {
-    animation-delay: 30ms;
+    animation-delay: 50ms;
   }
 
   .fab-bar[data-open="true"] > button:nth-child(1) {
-    animation-delay: 60ms;
+    animation-delay: 75ms;
   }
 
   .fab-launcher-btn {
@@ -494,10 +576,33 @@ const WIDGET_STYLES = `
 
   @media (prefers-reduced-motion: reduce) {
     .fab-launcher-btn,
-    .fab-bar[data-open="true"] > button {
+    .fab-bar[data-open="true"] > button,
+    .tab-btn {
       animation: none !important;
       transition: none !important;
     }
+  }
+
+  .fab-consult-btn {
+    appearance: none;
+    border: none;
+    background: #0369a1;
+    color: #ffffff;
+    border-radius: 9999px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(3, 105, 161, 0.35);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .fab-consult-btn:hover:not(:disabled) {
+    background: #075985;
   }
 
   .fab-referral-btn {
@@ -604,7 +709,16 @@ const WIDGET_STYLES = `
     gap: 6px;
   }
 
-  .cover-sheet-badge {
+  .cover-sheet-subbadges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cover-sheet-badge,
+  .cover-sheet-p478-badge,
+  .cover-sheet-mucb-badge,
+  .consult-extract-badge {
     display: inline-block;
     padding: 2px 8px;
     border-radius: 9999px;
@@ -627,7 +741,8 @@ const WIDGET_STYLES = `
     color: #92400e;
   }
 
-  .cover-sheet-check-btn {
+  .cover-sheet-check-btn,
+  .consult-extract-check-btn {
     appearance: none;
     border: 1px solid #cbd5e1;
     background: #ffffff;
@@ -639,11 +754,13 @@ const WIDGET_STYLES = `
     cursor: pointer;
   }
 
-  .cover-sheet-check-btn:hover:not(:disabled) {
+  .cover-sheet-check-btn:hover:not(:disabled),
+  .consult-extract-check-btn:hover:not(:disabled) {
     background: #f1f5f9;
   }
 
-  .cover-sheet-check-btn:disabled {
+  .cover-sheet-check-btn:disabled,
+  .consult-extract-check-btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
@@ -714,6 +831,15 @@ const WIDGET_STYLES = `
     flex-direction: column;
     gap: 8px;
     background: #f8fafc;
+  }
+
+  .referral-section-subtle {
+    opacity: 0.88;
+  }
+
+  .referral-section-emphasized {
+    background: #f0fdfa;
+    border-top: 2px solid #0f766e;
   }
 
   .referral-header {
@@ -807,6 +933,104 @@ const WIDGET_STYLES = `
   .referral-status-slot:empty {
     display: none;
   }
+
+  .consultation-autofill-section,
+  .consultation-extract-section {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #ffffff;
+  }
+
+  .consultation-extract-section {
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+
+  .consultation-section-title,
+  .consult-extract-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  .consultation-hint {
+    font-size: 12px;
+    color: #475569;
+  }
+
+  .consult-autofill-btn {
+    appearance: none;
+    width: 100%;
+    border: none;
+    background: #0284c7;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .consult-autofill-btn:hover:not(:disabled) {
+    background: #0369a1;
+  }
+
+  .consult-autofill-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .consult-extract-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .consult-extract-header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .consult-extract-info {
+    font-size: 12px;
+    color: #334155;
+    word-break: break-word;
+  }
+
+  .consult-extract-sign-btn {
+    appearance: none;
+    width: 100%;
+    border: none;
+    background: #4f46e5;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .consult-extract-sign-btn[hidden] {
+    display: none;
+  }
+
+  .consult-extract-sign-btn:hover:not(:disabled) {
+    background: #4338ca;
+  }
+
+  .consult-extract-sign-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .consult-autofill-status-slot:empty,
+  .consult-extract-status-slot:empty {
+    display: none;
+  }
 `;
 
 function createEl(doc, tag, className, text) {
@@ -824,6 +1048,281 @@ function clearElement(el) {
   while (el.firstChild) {
     el.removeChild(el.firstChild);
   }
+}
+
+/**
+ * Formats an allowed HIS web origin into a compact host label (`his.vdug.org` or `10.212.1.100`).
+ *
+ * @param {string | null | undefined} webOrigin
+ * @returns {string}
+ */
+export function formatOriginHostLabel(webOrigin) {
+  if (typeof webOrigin !== "string" || webOrigin.trim() === "") {
+    return "";
+  }
+  try {
+    return new URL(webOrigin.trim()).hostname || "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Normalizes tab names to `"discharge"` or `"consultation"`.
+ *
+ * @param {unknown} tabName
+ * @returns {"discharge" | "consultation"}
+ */
+export function normalizeWidgetTab(tabName) {
+  return tabName === "consultation" ? "consultation" : "discharge";
+}
+
+/**
+ * Wires WAI-ARIA Tabs Pattern (`role="tablist"`, `role="tab"`, `role="tabpanel"`)
+ * with roving `tabindex`, `aria-selected`, and `ArrowLeft`/`ArrowRight`/`Home`/`End` navigation.
+ *
+ * @param {{
+ *   tabList?: Element | null,
+ *   tabs: Array<{ name: string, tabEl: Element | null, panelEl: Element | null }>,
+ *   initialTab?: string,
+ *   onSelect?: (tabName: string, meta: { userInitiated: boolean, changed: boolean }) => void
+ * }} config
+ */
+export function setupAriaTabs({
+  tabList = null,
+  tabs = [],
+  initialTab = "discharge",
+  onSelect = () => {},
+} = {}) {
+  const validTabs = tabs.filter((entry) => entry && entry.tabEl && entry.panelEl);
+  if (validTabs.length === 0) {
+    return {
+      activate: () => {},
+      getActiveTab: () => initialTab,
+    };
+  }
+
+  let currentName = validTabs[0].name;
+  const handledKeyEvents = new WeakSet();
+
+  function applyState(targetName, { moveFocus = false, userInitiated = false } = {}) {
+    const target = validTabs.find((entry) => entry.name === targetName) ?? validTabs[0];
+    const changed = target.name !== currentName;
+    currentName = target.name;
+
+    for (const entry of validTabs) {
+      const isActive = entry.name === target.name;
+      entry.tabEl.setAttribute?.("aria-selected", isActive ? "true" : "false");
+      entry.tabEl.setAttribute?.("tabindex", isActive ? "0" : "-1");
+      entry.tabEl.className = isActive ? "tab-btn tab-btn-active" : "tab-btn";
+      entry.panelEl.hidden = !isActive;
+    }
+
+    if (moveFocus) {
+      target.tabEl.focus?.();
+    }
+
+    onSelect(target.name, { userInitiated, changed });
+  }
+
+  function handleTabKeydown(idx, event) {
+    if (!event || typeof event.key !== "string") {
+      return;
+    }
+    if (typeof event === "object" && handledKeyEvents.has(event)) {
+      return;
+    }
+
+    let nextIdx = -1;
+    if (event.key === "ArrowRight") {
+      nextIdx = (idx + 1) % validTabs.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIdx = (idx - 1 + validTabs.length) % validTabs.length;
+    } else if (event.key === "Home") {
+      nextIdx = 0;
+    } else if (event.key === "End") {
+      nextIdx = validTabs.length - 1;
+    } else {
+      return;
+    }
+
+    if (typeof event === "object") {
+      handledKeyEvents.add(event);
+    }
+    event.preventDefault?.();
+    applyState(validTabs[nextIdx].name, { moveFocus: true, userInitiated: true });
+  }
+
+  validTabs.forEach((entry, idx) => {
+    entry.tabEl.addEventListener?.("click", () => {
+      applyState(entry.name, { moveFocus: false, userInitiated: true });
+    });
+    entry.tabEl.addEventListener?.("keydown", (event) => {
+      handleTabKeydown(idx, event);
+    });
+  });
+
+  if (tabList) {
+    tabList.addEventListener?.("keydown", (event) => {
+      const targetIdx = validTabs.findIndex((entry) => entry.tabEl === event?.target);
+      if (targetIdx >= 0) {
+        handleTabKeydown(targetIdx, event);
+      }
+    });
+  }
+
+  applyState(initialTab, { moveFocus: false, userInitiated: false });
+
+  return {
+    activate: (tabName, options = {}) => applyState(tabName, options),
+    getActiveTab: () => currentName,
+  };
+}
+
+/**
+ * Computes badge/button UI descriptors for combined Cover Sheet (`P478`) + Mục B (`P116`).
+ *
+ * @param {object} state
+ */
+export function computeCoverSheetDisplay(state = {}) {
+  const checked = Boolean(state.checked);
+  const busy = Boolean(state.busy);
+  const partial = Boolean(state.partial);
+  const p478Signed = Boolean(state.coverSheet?.signed ?? state.signed);
+  const hasMucB = Boolean(state.mucB?.exists);
+  const mucBSigned = Boolean(state.mucB?.signed);
+  const allSigned = partial
+    ? false
+    : state.allSigned !== undefined
+      ? Boolean(state.allSigned)
+      : hasMucB
+        ? p478Signed && mucBSigned
+        : p478Signed;
+
+  let badgeText = "Chưa kiểm tra";
+  let badgeTone = "badge-muted";
+  if (allSigned) {
+    badgeText = "Đã gán ký";
+    badgeTone = "badge-ok";
+  } else if (partial || (checked && hasMucB && p478Signed !== mucBSigned)) {
+    badgeText = p478Signed && !mucBSigned ? "Thiếu Mục B (P116)" : "Thiếu P478";
+    badgeTone = "badge-warn";
+  } else if (checked) {
+    badgeText = "Chưa gán ký";
+    badgeTone = "badge-warn";
+  }
+
+  const p478Badge = p478Signed
+    ? { text: "P478: Đã ký", tone: "badge-ok" }
+    : checked
+      ? { text: "P478: Chưa ký", tone: "badge-warn" }
+      : { text: "P478: Chưa kiểm tra", tone: "badge-muted" };
+
+  let mucBBadge;
+  if (mucBSigned) {
+    mucBBadge = { text: "Mục B (P116): Đã ký", tone: "badge-ok" };
+  } else if (checked && !hasMucB) {
+    mucBBadge = { text: "Mục B (P116): Không có", tone: "badge-muted" };
+  } else if (checked) {
+    mucBBadge = { text: "Mục B (P116): Chưa ký", tone: "badge-warn" };
+  } else {
+    mucBBadge = { text: "Mục B (P116): Chưa kiểm tra", tone: "badge-muted" };
+  }
+
+  const buttonText = busy
+    ? "Đang gán ký P478 & P116..."
+    : allSigned
+      ? "Đã gán ký"
+      : "Gán ký Tờ bìa BA + Mục B";
+
+  return {
+    allSigned,
+    badgeText,
+    badgeTone,
+    p478Badge,
+    mucBBadge,
+    buttonText,
+  };
+}
+
+/**
+ * Computes UI descriptors for the conditional `Trích biên bản hội chẩn (P205)` card.
+ *
+ * @param {object} state
+ */
+export function computeConsultationExtractDisplay(state = {}) {
+  const canSign = state.hasUnsignedExtract === true;
+  const busy = Boolean(state.busy);
+
+  if (state.loading) {
+    return {
+      canSign,
+      busy,
+      badgeText: "Đang kiểm tra...",
+      badgeTone: "badge-muted",
+      infoText: "Đang kiểm tra Biên bản hội chẩn...",
+      buttonText: "Gán ký Trích biên bản hội chẩn",
+    };
+  }
+
+  if (state.checked && state.hasConsultations === false) {
+    return {
+      canSign: false,
+      busy,
+      badgeText: "Chưa có BBHC",
+      badgeTone: "badge-muted",
+      infoText: "Chưa có Biên bản hội chẩn",
+      buttonText: "Gán ký Trích biên bản hội chẩn",
+    };
+  }
+
+  if (state.hasConsultations === true && canSign) {
+    const targetId = state.targetConsultation?.id;
+    return {
+      canSign: true,
+      busy,
+      badgeText: "Chưa gán ký",
+      badgeTone: "badge-warn",
+      infoText: targetId
+        ? `Biên bản #${targetId} chưa gán ký Trích BBHC (P205)`
+        : "Có Biên bản chưa gán ký Trích BBHC (P205)",
+      buttonText: busy ? "Đang gán ký P205..." : "Gán ký Trích biên bản hội chẩn",
+    };
+  }
+
+  if (state.hasConsultations === true && state.hasUnsignedExtract === false) {
+    const signer = state.latestConsultation?.signerName || state.signerName || null;
+    return {
+      canSign: false,
+      busy,
+      badgeText: "Đã gán ký",
+      badgeTone: "badge-ok",
+      infoText: signer
+        ? `Đã gán ký Trích BBHC (P205) — ${signer}`
+        : "Đã gán ký Trích BBHC (P205)",
+      buttonText: "Gán ký Trích biên bản hội chẩn",
+    };
+  }
+
+  if (state.checked && state.error) {
+    return {
+      canSign,
+      busy,
+      badgeText: "Lỗi kiểm tra",
+      badgeTone: "badge-warn",
+      infoText: "Không thể kiểm tra trạng thái Biên bản hội chẩn (P205).",
+      buttonText: busy ? "Đang gán ký P205..." : "Gán ký Trích biên bản hội chẩn",
+    };
+  }
+
+  return {
+    canSign,
+    busy,
+    badgeText: "Chưa kiểm tra",
+    badgeTone: "badge-muted",
+    infoText: "Chưa kiểm tra Biên bản hội chẩn (P205)",
+    buttonText: busy ? "Đang gán ký P205..." : "Gán ký Trích biên bản hội chẩn",
+  };
 }
 
 /**
@@ -952,24 +1451,21 @@ export function extractPatientAddressFromDocument(doc = globalThis.document) {
   return null;
 }
 
+function isNodeInside(node, ancestor) {
+  let cursor = node;
+  while (cursor) {
+    if (cursor === ancestor) {
+      return true;
+    }
+    cursor = cursor.parentNode ?? null;
+  }
+  return false;
+}
+
 /**
- * Creates the Shadow DOM floating button and result card widget.
+ * Creates the Shadow DOM floating Speed Dial launcher and 2-Tab WAI-ARIA card widget.
  *
- * @param {{
- *   doc?: Document,
- *   initialTemplateCase?: "lung" | "co",
- *   initialDischargeMode?: "ra_vien" | "chuyen_tuyen",
- *   onFetch?: (patientId: string) => void,
- *   onCopy?: (text: string) => Promise<boolean> | boolean,
- *   onAutofill?: (info: { patientId: string | null, surgeryData: object | null, templateCase: "lung" | "co", dischargeMode: "ra_vien" | "chuyen_tuyen" }) => void,
- *   onTemplateChange?: (templateCase: "lung" | "co") => void,
- *   onDischargeModeChange?: (dischargeMode: "ra_vien" | "chuyen_tuyen") => void,
- *   onSignCoverSheet?: (patientId: string) => void,
- *   onCheckCoverSheetStatus?: (patientId: string) => void,
- *   onOpenCoverSheet?: (url: string) => void,
- *   onCreateAndSignReferral?: (patientId: string) => void,
- *   onCheckReferralStatus?: (patientId: string) => void
- * }} [options]
+ * @param {object} [options]
  */
 export function createFloatingWidget({
   doc = globalThis.document,
@@ -985,6 +1481,11 @@ export function createFloatingWidget({
   onOpenCoverSheet = () => {},
   onCreateAndSignReferral = () => {},
   onCheckReferralStatus = () => {},
+  onOpenWidget = () => {},
+  onTabChange = () => {},
+  onCheckConsultationStatus = () => {},
+  onRunConsultationAutofill = () => {},
+  onSignConsultationExtract = () => {},
 } = {}) {
   const existing = doc.getElementById?.(WIDGET_ROOT_ID);
   if (existing) {
@@ -1006,7 +1507,13 @@ export function createFloatingWidget({
   card.hidden = true;
 
   const header = createEl(doc, "div", "card-header");
-  const title = createEl(doc, "h2", "card-title", "Phiếu phẫu thuật (P114)");
+  const titleWrap = createEl(doc, "div", "card-title-wrap");
+  const title = createEl(doc, "h2", "card-title", "Hỗ trợ HIS");
+  const originChip = createEl(doc, "span", "origin-chip", "");
+  originChip.hidden = true;
+  titleWrap.appendChild(title);
+  titleWrap.appendChild(originChip);
+
   const headerActions = createEl(doc, "div", "header-actions");
 
   const refreshBtn = createEl(doc, "button", "icon-btn", "↻");
@@ -1021,8 +1528,38 @@ export function createFloatingWidget({
 
   headerActions.appendChild(refreshBtn);
   headerActions.appendChild(closeBtn);
-  header.appendChild(title);
+  header.appendChild(titleWrap);
   header.appendChild(headerActions);
+
+  // WAI-ARIA 2-Tab switcher inside the same Shadow Root
+  const tabList = createEl(doc, "div", "tab-list");
+  tabList.setAttribute?.("role", "tablist");
+  tabList.setAttribute?.("aria-label", "Chức năng hỗ trợ HIS");
+
+  const tabDischargeBtn = createEl(doc, "button", "tab-btn", "Ra viện + Chuyển tuyến");
+  tabDischargeBtn.type = "button";
+  tabDischargeBtn.id = "tab-discharge";
+  tabDischargeBtn.setAttribute?.("role", "tab");
+  tabDischargeBtn.setAttribute?.("aria-controls", "panel-discharge");
+  tabDischargeBtn.setAttribute?.("aria-selected", "true");
+  tabDischargeBtn.setAttribute?.("tabindex", "0");
+
+  const tabConsultationBtn = createEl(doc, "button", "tab-btn", "Làm Hội chẩn");
+  tabConsultationBtn.type = "button";
+  tabConsultationBtn.id = "tab-consultation";
+  tabConsultationBtn.setAttribute?.("role", "tab");
+  tabConsultationBtn.setAttribute?.("aria-controls", "panel-consultation");
+  tabConsultationBtn.setAttribute?.("aria-selected", "false");
+  tabConsultationBtn.setAttribute?.("tabindex", "-1");
+
+  tabList.appendChild(tabDischargeBtn);
+  tabList.appendChild(tabConsultationBtn);
+
+  // Tab Panel 1: Ra viện + Chuyển tuyến
+  const panelDischarge = createEl(doc, "section", "tab-panel");
+  panelDischarge.id = "panel-discharge";
+  panelDischarge.setAttribute?.("role", "tabpanel");
+  panelDischarge.setAttribute?.("aria-labelledby", "tab-discharge");
 
   const patientAddressSection = createEl(doc, "div", "patient-address-section");
   const patientAddressHeader = createEl(doc, "div", "patient-address-header");
@@ -1046,7 +1583,12 @@ export function createFloatingWidget({
 
   const coverSheetSection = createEl(doc, "div", "cover-sheet-section");
   const coverSheetHeader = createEl(doc, "div", "cover-sheet-header");
-  const coverSheetTitle = createEl(doc, "span", "cover-sheet-title", "Tờ bìa bệnh án (P478)");
+  const coverSheetTitle = createEl(
+    doc,
+    "span",
+    "cover-sheet-title",
+    "Tờ bìa BA (P478) & Mục B (P116)"
+  );
   const coverSheetHeaderRight = createEl(doc, "div", "cover-sheet-header-right");
   const coverSheetBadge = createEl(doc, "span", "cover-sheet-badge badge-muted", "Chưa kiểm tra");
   const coverSheetCheckBtn = createEl(doc, "button", "cover-sheet-check-btn", "Kiểm tra");
@@ -1056,6 +1598,22 @@ export function createFloatingWidget({
   coverSheetHeader.appendChild(coverSheetTitle);
   coverSheetHeader.appendChild(coverSheetHeaderRight);
 
+  const coverSheetSubBadges = createEl(doc, "div", "cover-sheet-subbadges");
+  const coverSheetP478Badge = createEl(
+    doc,
+    "span",
+    "cover-sheet-p478-badge badge-muted",
+    "P478: Chưa kiểm tra"
+  );
+  const coverSheetMucBBadge = createEl(
+    doc,
+    "span",
+    "cover-sheet-mucb-badge badge-muted",
+    "Mục B (P116): Chưa kiểm tra"
+  );
+  coverSheetSubBadges.appendChild(coverSheetP478Badge);
+  coverSheetSubBadges.appendChild(coverSheetMucBBadge);
+
   const coverSheetSigner = createEl(
     doc,
     "div",
@@ -1064,7 +1622,12 @@ export function createFloatingWidget({
   );
 
   const coverSheetActions = createEl(doc, "div", "cover-sheet-actions");
-  const coverSheetSignBtn = createEl(doc, "button", "cover-sheet-sign-btn", "Gán ký Tờ bìa BA");
+  const coverSheetSignBtn = createEl(
+    doc,
+    "button",
+    "cover-sheet-sign-btn",
+    "Gán ký Tờ bìa BA + Mục B"
+  );
   coverSheetSignBtn.type = "button";
   const coverSheetOpenBtn = createEl(doc, "button", "cover-sheet-open-btn", "Mở Tờ bìa BA");
   coverSheetOpenBtn.type = "button";
@@ -1075,11 +1638,12 @@ export function createFloatingWidget({
   coverSheetStatusSlot.setAttribute?.("aria-live", "polite");
 
   coverSheetSection.appendChild(coverSheetHeader);
+  coverSheetSection.appendChild(coverSheetSubBadges);
   coverSheetSection.appendChild(coverSheetSigner);
   coverSheetSection.appendChild(coverSheetActions);
   coverSheetSection.appendChild(coverSheetStatusSlot);
 
-  const referralSection = createEl(doc, "div", "referral-section");
+  const referralSection = createEl(doc, "div", "referral-section referral-section-subtle");
   const referralHeader = createEl(doc, "div", "referral-header");
   const referralTitle = createEl(doc, "span", "referral-title", "Giấy chuyển tuyến (P054)");
   const referralHeaderRight = createEl(doc, "div", "referral-header-right");
@@ -1116,16 +1680,100 @@ export function createFloatingWidget({
   referralSection.appendChild(referralActions);
   referralSection.appendChild(referralStatusSlot);
 
+  panelDischarge.appendChild(patientAddressSection);
+  panelDischarge.appendChild(cardBody);
+  panelDischarge.appendChild(coverSheetSection);
+  panelDischarge.appendChild(referralSection);
+
+  // Tab Panel 2: Làm Hội chẩn
+  const panelConsultation = createEl(doc, "section", "tab-panel");
+  panelConsultation.id = "panel-consultation";
+  panelConsultation.setAttribute?.("role", "tabpanel");
+  panelConsultation.setAttribute?.("aria-labelledby", "tab-consultation");
+  panelConsultation.hidden = true;
+
+  const consultAutofillSection = createEl(doc, "div", "consultation-autofill-section");
+  consultAutofillSection.appendChild(
+    createEl(doc, "div", "consultation-section-title", "Biên bản Hội chẩn")
+  );
+  consultAutofillSection.appendChild(
+    createEl(
+      doc,
+      "div",
+      "consultation-hint",
+      "Điền thông tin Hội chẩn (không tự bấm Lưu)"
+    )
+  );
+  const consultAutofillBtn = createEl(
+    doc,
+    "button",
+    "consult-autofill-btn",
+    "Điền thông tin Hội chẩn"
+  );
+  consultAutofillBtn.type = "button";
+  const consultAutofillStatusSlot = createEl(doc, "div", "consult-autofill-status-slot");
+  consultAutofillStatusSlot.setAttribute?.("aria-live", "polite");
+  consultAutofillSection.appendChild(consultAutofillBtn);
+  consultAutofillSection.appendChild(consultAutofillStatusSlot);
+
+  const consultExtractSection = createEl(doc, "div", "consultation-extract-section");
+  const consultExtractHeader = createEl(doc, "div", "consult-extract-header");
+  consultExtractHeader.appendChild(
+    createEl(doc, "span", "consult-extract-title", "Trích biên bản hội chẩn (P205)")
+  );
+  const consultExtractHeaderRight = createEl(doc, "div", "consult-extract-header-right");
+  const consultExtractBadge = createEl(
+    doc,
+    "span",
+    "consult-extract-badge badge-muted",
+    "Chưa kiểm tra"
+  );
+  const consultExtractCheckBtn = createEl(doc, "button", "consult-extract-check-btn", "Kiểm tra");
+  consultExtractCheckBtn.type = "button";
+  consultExtractHeaderRight.appendChild(consultExtractBadge);
+  consultExtractHeaderRight.appendChild(consultExtractCheckBtn);
+  consultExtractHeader.appendChild(consultExtractHeaderRight);
+
+  const consultExtractInfo = createEl(
+    doc,
+    "div",
+    "consult-extract-info",
+    "Chưa kiểm tra Biên bản hội chẩn (P205)"
+  );
+  const consultExtractSignBtn = createEl(
+    doc,
+    "button",
+    "consult-extract-sign-btn",
+    "Gán ký Trích biên bản hội chẩn"
+  );
+  consultExtractSignBtn.type = "button";
+  consultExtractSignBtn.hidden = true;
+  consultExtractSignBtn.disabled = true;
+
+  const consultExtractStatusSlot = createEl(doc, "div", "consult-extract-status-slot");
+  consultExtractStatusSlot.setAttribute?.("aria-live", "polite");
+
+  consultExtractSection.appendChild(consultExtractHeader);
+  consultExtractSection.appendChild(consultExtractInfo);
+  consultExtractSection.appendChild(consultExtractSignBtn);
+  consultExtractSection.appendChild(consultExtractStatusSlot);
+
+  panelConsultation.appendChild(consultAutofillSection);
+  panelConsultation.appendChild(consultExtractSection);
+
   card.appendChild(header);
-  card.appendChild(patientAddressSection);
-  card.appendChild(cardBody);
-  card.appendChild(coverSheetSection);
-  card.appendChild(referralSection);
+  card.appendChild(tabList);
+  card.appendChild(panelDischarge);
+  card.appendChild(panelConsultation);
 
   const fabBar = createEl(doc, "div", "fab-bar");
   fabBar.id = "his-fab-speed-dial-menu";
   fabBar.setAttribute?.("role", "menu");
   fabBar.setAttribute?.("aria-label", "Công cụ nhanh HIS");
+
+  const fabConsultBtn = createEl(doc, "button", "fab-consult-btn", "Làm Hội chẩn");
+  fabConsultBtn.type = "button";
+  fabConsultBtn.setAttribute?.("role", "menuitem");
 
   const fabReferralBtn = createEl(doc, "button", "fab-referral-btn", "Tạo & Ký Chuyển tuyến");
   fabReferralBtn.type = "button";
@@ -1139,6 +1787,7 @@ export function createFloatingWidget({
   fabBtn.type = "button";
   fabBtn.setAttribute?.("role", "menuitem");
 
+  fabBar.appendChild(fabConsultBtn);
   fabBar.appendChild(fabReferralBtn);
   fabBar.appendChild(fabCoverBtn);
   fabBar.appendChild(fabBtn);
@@ -1157,6 +1806,11 @@ export function createFloatingWidget({
   container.appendChild(host);
 
   let currentPatientId = null;
+  let currentConsultationId = null;
+  let currentRouteType = null;
+  let currentWebOrigin = null;
+  let routeSessionKey = null;
+  let userPinnedTab = false;
   let currentState = "idle"; // "idle" | "loading" | "success" | "error"
   let currentData = null;
   let patientAddress = null;
@@ -1165,6 +1819,7 @@ export function createFloatingWidget({
   let activeTemplateCase = defaultTemplateCase;
   let activeDischargeMode = normalizeDischargeMode(initialDischargeMode);
   let isAutofillBusy = false;
+  let isConsultationBusy = false;
   let lungToggleBtn = null;
   let coToggleBtn = null;
   let raVienModeBtn = null;
@@ -1178,9 +1833,13 @@ export function createFloatingWidget({
       checked: false,
       busy: false,
       signed: false,
+      allSigned: false,
+      partial: false,
       signerName: null,
       currentSigner: null,
       editorUrl: null,
+      coverSheet: null,
+      mucB: null,
       statusType: null,
       statusMessage: null,
     };
@@ -1200,8 +1859,49 @@ export function createFloatingWidget({
     };
   }
 
+  function createDefaultConsultationExtractState() {
+    return {
+      checked: false,
+      loading: false,
+      busy: false,
+      hasConsultations: false,
+      hasUnsignedExtract: false,
+      allSigned: false,
+      targetConsultation: null,
+      latestConsultation: null,
+      signerName: null,
+      error: null,
+      statusType: null,
+      statusMessage: null,
+    };
+  }
+
   let coverSheetState = createDefaultCoverSheetState();
   let referralState = createDefaultReferralState();
+  let consultationExtractState = createDefaultConsultationExtractState();
+
+  const ariaTabs = setupAriaTabs({
+    tabList,
+    tabs: [
+      { name: "discharge", tabEl: tabDischargeBtn, panelEl: panelDischarge },
+      { name: "consultation", tabEl: tabConsultationBtn, panelEl: panelConsultation },
+    ],
+    initialTab: "discharge",
+    onSelect: (tabName, { userInitiated, changed }) => {
+      if (userInitiated) {
+        userPinnedTab = true;
+      }
+      if (userInitiated || (changed && !card.hidden)) {
+        onTabChange(tabName);
+      }
+    },
+  });
+
+  function syncOriginChipUI() {
+    const label = formatOriginHostLabel(currentWebOrigin);
+    originChip.textContent = label;
+    originChip.hidden = !label;
+  }
 
   function syncSpeedDialUI() {
     fabBar.hidden = !speedDialOpen;
@@ -1212,6 +1912,7 @@ export function createFloatingWidget({
     fabLauncherBtn.title = label;
     fabLauncherBtn.textContent = speedDialOpen ? "✕" : "☰";
     const itemTabIndex = speedDialOpen ? "0" : "-1";
+    fabConsultBtn.setAttribute?.("tabindex", itemTabIndex);
     fabReferralBtn.setAttribute?.("tabindex", itemTabIndex);
     fabCoverBtn.setAttribute?.("tabindex", itemTabIndex);
     fabBtn.setAttribute?.("tabindex", itemTabIndex);
@@ -1240,6 +1941,11 @@ export function createFloatingWidget({
       referralBadge.textContent = "Chưa kiểm tra";
       referralBadge.className = "referral-badge badge-muted";
     }
+
+    referralSection.className =
+      activeDischargeMode === DISCHARGE_MODES.CHUYEN_TUYEN
+        ? "referral-section referral-section-emphasized"
+        : "referral-section referral-section-subtle";
 
     clearElement(referralInfo);
     const hasReferralDetails = Boolean(
@@ -1301,25 +2007,24 @@ export function createFloatingWidget({
   }
 
   function syncCoverSheetUI() {
-    if (coverSheetState.signed) {
-      coverSheetBadge.textContent = "Đã gán ký";
-      coverSheetBadge.className = "cover-sheet-badge badge-ok";
-    } else if (coverSheetState.checked) {
-      coverSheetBadge.textContent = "Chưa gán ký";
-      coverSheetBadge.className = "cover-sheet-badge badge-warn";
-    } else {
-      coverSheetBadge.textContent = "Chưa kiểm tra";
-      coverSheetBadge.className = "cover-sheet-badge badge-muted";
-    }
+    const display = computeCoverSheetDisplay(coverSheetState);
+    coverSheetBadge.textContent = display.badgeText;
+    coverSheetBadge.className = `cover-sheet-badge ${display.badgeTone}`;
+
+    coverSheetP478Badge.textContent = display.p478Badge.text;
+    coverSheetP478Badge.className = `cover-sheet-p478-badge ${display.p478Badge.tone}`;
+
+    coverSheetMucBBadge.textContent = display.mucBBadge.text;
+    coverSheetMucBBadge.className = `cover-sheet-mucb-badge ${display.mucBBadge.tone}`;
 
     const displaySigner =
-      coverSheetState.signed && coverSheetState.signerName
+      display.allSigned && coverSheetState.signerName
         ? coverSheetState.signerName
         : coverSheetState.currentSigner?.displayLabel || "Tài khoản HIS đang đăng nhập";
     coverSheetSigner.textContent = `Người ký: ${displaySigner}`;
 
     const hasPatient = Boolean(currentPatientId);
-    const signDisabled = !hasPatient || coverSheetState.busy || coverSheetState.signed;
+    const signDisabled = !hasPatient || coverSheetState.busy || display.allSigned;
     fabCoverBtn.disabled = signDisabled;
     coverSheetSignBtn.disabled = signDisabled;
     coverSheetCheckBtn.disabled = !hasPatient || coverSheetState.busy;
@@ -1327,14 +2032,12 @@ export function createFloatingWidget({
 
     if (coverSheetState.busy) {
       fabCoverBtn.textContent = "Đang gán ký...";
-      coverSheetSignBtn.textContent = "Đang gán ký...";
-    } else if (coverSheetState.signed) {
+    } else if (display.allSigned) {
       fabCoverBtn.textContent = "Đã gán ký";
-      coverSheetSignBtn.textContent = "Đã gán ký";
     } else {
       fabCoverBtn.textContent = "Gán ký Tờ bìa";
-      coverSheetSignBtn.textContent = "Gán ký Tờ bìa BA";
     }
+    coverSheetSignBtn.textContent = display.buttonText;
 
     renderStatusInto(
       coverSheetStatusSlot,
@@ -1345,6 +2048,42 @@ export function createFloatingWidget({
           }
         : null
     );
+  }
+
+  function syncConsultationUI() {
+    const hasContext = Boolean(currentPatientId || currentConsultationId);
+    consultAutofillBtn.disabled = !hasContext || isConsultationBusy;
+    consultAutofillBtn.textContent = isConsultationBusy
+      ? "Đang điền Hội chẩn..."
+      : "Điền thông tin Hội chẩn";
+  }
+
+  function syncConsultationExtractUI() {
+    const display = computeConsultationExtractDisplay(consultationExtractState);
+    consultExtractBadge.textContent = display.badgeText;
+    consultExtractBadge.className = `consult-extract-badge ${display.badgeTone}`;
+    consultExtractInfo.textContent = display.infoText;
+
+    const hasContext = Boolean(currentPatientId || currentConsultationId);
+    consultExtractCheckBtn.disabled =
+      !hasContext || Boolean(consultationExtractState.loading) || display.busy;
+
+    consultExtractSignBtn.hidden = !display.canSign;
+    consultExtractSignBtn.disabled = !display.canSign || display.busy;
+    consultExtractSignBtn.textContent = display.buttonText;
+
+    const statusPayload = consultationExtractState.statusMessage
+      ? {
+          type: consultationExtractState.statusType || "info",
+          message: consultationExtractState.statusMessage,
+        }
+      : consultationExtractState.error
+        ? {
+            type: "error",
+            message: consultationExtractState.error,
+          }
+        : null;
+    renderStatusInto(consultExtractStatusSlot, statusPayload);
   }
 
   function clearFeedbackTimers() {
@@ -1456,21 +2195,6 @@ export function createFloatingWidget({
     onFetch(currentPatientId);
   }
 
-  fabBtn.addEventListener("click", () => {
-    if (!currentPatientId) {
-      return;
-    }
-    if (currentState === "success" && !card.hidden) {
-      card.hidden = true;
-      return;
-    }
-    if (currentState === "success" && card.hidden) {
-      card.hidden = false;
-      return;
-    }
-    triggerFetch();
-  });
-
   function openCardWithIdleHint() {
     if (!currentPatientId) {
       return;
@@ -1490,12 +2214,48 @@ export function createFloatingWidget({
   }
 
   function openCardForCoverSheet() {
+    ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
     openCardWithIdleHint();
   }
 
   function openCardForReferral() {
+    ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
     openCardWithIdleHint();
   }
+
+  function openCardForConsultation() {
+    if (!currentPatientId && !currentConsultationId) {
+      return;
+    }
+    card.hidden = false;
+    ariaTabs.activate("consultation", { moveFocus: false, userInitiated: true });
+    onOpenWidget("consultation");
+  }
+
+  fabBtn.addEventListener("click", () => {
+    if (!currentPatientId) {
+      return;
+    }
+    const wasConsultation = ariaTabs.getActiveTab() === "consultation";
+    ariaTabs.activate("discharge", { moveFocus: false, userInitiated: true });
+    if (currentState === "success" && !card.hidden && !wasConsultation) {
+      card.hidden = true;
+      return;
+    }
+    if (currentState === "success" && card.hidden) {
+      card.hidden = false;
+      return;
+    }
+    if (currentState === "success" && wasConsultation) {
+      card.hidden = false;
+      return;
+    }
+    triggerFetch();
+  });
+
+  fabConsultBtn.addEventListener("click", () => {
+    openCardForConsultation();
+  });
 
   attachCopyFeedback(addressCopyBtn, () => patientAddress ?? "");
 
@@ -1503,6 +2263,7 @@ export function createFloatingWidget({
     if (!currentPatientId || referralState.busy || referralState.signed) {
       return;
     }
+    userPinnedTab = true;
     openCardForReferral();
     onCreateAndSignReferral(currentPatientId);
   });
@@ -1522,15 +2283,16 @@ export function createFloatingWidget({
   });
 
   fabCoverBtn.addEventListener("click", () => {
-    if (!currentPatientId || coverSheetState.busy || coverSheetState.signed) {
+    if (!currentPatientId || coverSheetState.busy || computeCoverSheetDisplay(coverSheetState).allSigned) {
       return;
     }
+    userPinnedTab = true;
     openCardForCoverSheet();
     onSignCoverSheet(currentPatientId);
   });
 
   coverSheetSignBtn.addEventListener("click", () => {
-    if (!currentPatientId || coverSheetState.busy || coverSheetState.signed) {
+    if (!currentPatientId || coverSheetState.busy || computeCoverSheetDisplay(coverSheetState).allSigned) {
       return;
     }
     onSignCoverSheet(currentPatientId);
@@ -1547,24 +2309,66 @@ export function createFloatingWidget({
     if (!currentPatientId) {
       return;
     }
-    const url = coverSheetState.editorUrl || buildCoverSheetEditorUrl(currentPatientId);
+    const url =
+      coverSheetState.editorUrl ||
+      buildCoverSheetEditorUrl(currentPatientId, null, currentWebOrigin || undefined);
     onOpenCoverSheet(url);
   });
 
+  consultAutofillBtn.addEventListener("click", () => {
+    if (isConsultationBusy || (!currentPatientId && !currentConsultationId)) {
+      return;
+    }
+    onRunConsultationAutofill();
+  });
+
+  consultExtractCheckBtn.addEventListener("click", () => {
+    if (
+      consultationExtractState.loading ||
+      consultationExtractState.busy ||
+      (!currentPatientId && !currentConsultationId)
+    ) {
+      return;
+    }
+    onCheckConsultationStatus(currentPatientId);
+  });
+
+  consultExtractSignBtn.addEventListener("click", () => {
+    if (
+      consultationExtractState.hasUnsignedExtract !== true ||
+      consultationExtractState.busy ||
+      (!currentPatientId && !currentConsultationId)
+    ) {
+      return;
+    }
+    const targetId =
+      consultationExtractState.targetConsultation?.id ?? currentConsultationId ?? null;
+    onSignConsultationExtract(targetId);
+  });
+
   refreshBtn.addEventListener("click", () => {
+    if (ariaTabs.getActiveTab() === "consultation") {
+      onCheckConsultationStatus(currentPatientId);
+      return;
+    }
     triggerFetch();
   });
 
   fabLauncherBtn.addEventListener("click", () => {
     speedDialOpen = !speedDialOpen;
     syncSpeedDialUI();
+    if (speedDialOpen) {
+      onOpenWidget(ariaTabs.getActiveTab());
+    }
   });
 
   shell.addEventListener("keydown", (event) => {
     if (event?.key !== "Escape") {
       return;
     }
-    if (!speedDialOpen && card.hidden) {
+    const path = typeof event?.composedPath === "function" ? event.composedPath() : null;
+    const insideCard = path ? path.includes(card) : isNodeInside(event?.target, card);
+    if (!speedDialOpen && card.hidden && !insideCard) {
       return;
     }
     event.preventDefault?.();
@@ -1575,12 +2379,23 @@ export function createFloatingWidget({
       fabLauncherBtn.focus?.();
       return;
     }
-    card.hidden = true;
+    if (!card.hidden) {
+      card.hidden = true;
+      fabLauncherBtn.focus?.();
+    }
   });
 
   closeBtn.addEventListener("click", () => {
     card.hidden = true;
   });
+
+  function resetConsultationUIState() {
+    isConsultationBusy = false;
+    consultationExtractState = createDefaultConsultationExtractState();
+    renderStatusInto(consultAutofillStatusSlot, null);
+    syncConsultationUI();
+    syncConsultationExtractUI();
+  }
 
   function setPatientId(patientId) {
     const normalized = patientId ? String(patientId) : null;
@@ -1601,18 +2416,76 @@ export function createFloatingWidget({
       referralState = createDefaultReferralState();
       addressCopyBtn.textContent = "Copy";
       refreshBtn.disabled = false;
-      card.hidden = true;
-      clearBody();
+      if (!currentConsultationId) {
+        card.hidden = true;
+        clearBody();
+        resetConsultationUIState();
+      }
+      if (!currentRouteType && !userPinnedTab) {
+        ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
+      }
       syncSpeedDialUI();
       syncPatientAddressUI();
       syncCoverSheetUI();
       syncReferralUI();
+      syncConsultationUI();
+      syncConsultationExtractUI();
     }
     host.hidden = false;
   }
 
+  function setRouteContext(routeContext = {}) {
+    const nextRouteType = routeContext?.routeType ?? null;
+    const nextWebOrigin = routeContext?.webOrigin ?? null;
+    const nextPatientId = routeContext?.patientId ? String(routeContext.patientId) : null;
+    const nextConsultationId = routeContext?.consultationId
+      ? String(routeContext.consultationId)
+      : null;
+
+    currentWebOrigin = nextWebOrigin;
+    currentRouteType = nextRouteType;
+    currentConsultationId = nextConsultationId;
+    syncOriginChipUI();
+
+    const nextSessionKey = nextConsultationId
+      ? `c:${nextConsultationId}`
+      : nextRouteType === "consultation_create"
+        ? `cc:${nextPatientId ?? "none"}`
+        : nextPatientId
+          ? `p:${nextPatientId}`
+          : null;
+
+    const sessionChanged = nextSessionKey !== routeSessionKey;
+    if (sessionChanged) {
+      routeSessionKey = nextSessionKey;
+      userPinnedTab = false;
+      resetConsultationUIState();
+    }
+
+    if (nextRouteType === "consultation_create" || nextRouteType === "consultation_detail") {
+      host.hidden = false;
+      if (!userPinnedTab) {
+        ariaTabs.activate("consultation", { moveFocus: false, userInitiated: false });
+      }
+    } else if (nextRouteType === "patient_detail") {
+      if (!userPinnedTab) {
+        ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
+      }
+    } else if (!nextPatientId && !nextConsultationId) {
+      userPinnedTab = false;
+      ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
+    }
+
+    syncConsultationUI();
+    syncConsultationExtractUI();
+  }
+
   function hide() {
     currentPatientId = null;
+    currentConsultationId = null;
+    currentRouteType = null;
+    routeSessionKey = null;
+    userPinnedTab = false;
     currentState = "idle";
     currentData = null;
     patientAddress = null;
@@ -1627,10 +2500,13 @@ export function createFloatingWidget({
     host.hidden = true;
     card.hidden = true;
     clearBody();
+    ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
+    syncOriginChipUI();
     syncSpeedDialUI();
     syncPatientAddressUI();
     syncCoverSheetUI();
     syncReferralUI();
+    resetConsultationUIState();
   }
 
   function setLoading() {
@@ -1705,7 +2581,7 @@ export function createFloatingWidget({
     attachCopyFeedback(copyAllBtn, () => formatCombinedSurgeryText(currentData));
     cardBody.appendChild(copyAllBtn);
 
-    // Discharge auto-fill controls (Phase 03)
+    // Discharge auto-fill controls
     const dischargeControls = createEl(doc, "div", "discharge-controls");
 
     const modeRow = createEl(doc, "div", "discharge-row");
@@ -1790,6 +2666,14 @@ export function createFloatingWidget({
       });
     });
     dischargeControls.appendChild(autofillBtn);
+    dischargeControls.appendChild(
+      createEl(
+        doc,
+        "div",
+        "autofill-hint",
+        "Điền 14 trường (gồm giờ ra viện 11:00:00) — không tự bấm Lưu."
+      )
+    );
 
     autofillStatusSlot = createEl(doc, "div", "autofill-status-slot");
     dischargeControls.appendChild(autofillStatusSlot);
@@ -1862,6 +2746,7 @@ export function createFloatingWidget({
   function setDischargeMode(nextMode) {
     activeDischargeMode = normalizeDischargeMode(nextMode);
     syncToggleButtons();
+    syncReferralUI();
   }
 
   function getDischargeMode() {
@@ -1912,6 +2797,12 @@ export function createFloatingWidget({
     if ("signed" in nextState) {
       coverSheetState.signed = Boolean(nextState.signed);
     }
+    if ("allSigned" in nextState) {
+      coverSheetState.allSigned = Boolean(nextState.allSigned);
+    }
+    if ("partial" in nextState) {
+      coverSheetState.partial = Boolean(nextState.partial);
+    }
     if ("checked" in nextState) {
       coverSheetState.checked = Boolean(nextState.checked);
     } else if (nextState.signed === true) {
@@ -1928,6 +2819,12 @@ export function createFloatingWidget({
     }
     if ("editorUrl" in nextState) {
       coverSheetState.editorUrl = nextState.editorUrl ?? null;
+    }
+    if ("coverSheet" in nextState) {
+      coverSheetState.coverSheet = nextState.coverSheet ?? null;
+    }
+    if ("mucB" in nextState) {
+      coverSheetState.mucB = nextState.mucB ?? null;
     }
     if ("statusType" in nextState) {
       coverSheetState.statusType = nextState.statusType ?? null;
@@ -1982,21 +2879,95 @@ export function createFloatingWidget({
     syncReferralUI();
   }
 
+  function setActiveTab(tabName, { focus = false } = {}) {
+    ariaTabs.activate(normalizeWidgetTab(tabName), {
+      moveFocus: Boolean(focus),
+      userInitiated: false,
+    });
+  }
+
+  function getActiveTab() {
+    return ariaTabs.getActiveTab();
+  }
+
+  function setConsultationBusy(busy) {
+    isConsultationBusy = Boolean(busy);
+    syncConsultationUI();
+  }
+
+  function setConsultationAutofillStatus(status) {
+    renderStatusInto(consultAutofillStatusSlot, status);
+  }
+
+  function setConsultationExtractBusy(busy) {
+    consultationExtractState.busy = Boolean(busy);
+    syncConsultationExtractUI();
+  }
+
+  function setConsultationExtractState(nextState = {}) {
+    if (!nextState || typeof nextState !== "object") {
+      return;
+    }
+    if ("checked" in nextState) {
+      consultationExtractState.checked = Boolean(nextState.checked);
+    }
+    if ("loading" in nextState) {
+      consultationExtractState.loading = Boolean(nextState.loading);
+    }
+    if ("busy" in nextState) {
+      consultationExtractState.busy = Boolean(nextState.busy);
+    }
+    if ("hasConsultations" in nextState) {
+      consultationExtractState.hasConsultations = Boolean(nextState.hasConsultations);
+    }
+    if ("hasUnsignedExtract" in nextState) {
+      consultationExtractState.hasUnsignedExtract = Boolean(nextState.hasUnsignedExtract);
+    }
+    if ("allSigned" in nextState) {
+      consultationExtractState.allSigned = Boolean(nextState.allSigned);
+    }
+    if ("targetConsultation" in nextState) {
+      consultationExtractState.targetConsultation = nextState.targetConsultation ?? null;
+    }
+    if ("latestConsultation" in nextState) {
+      consultationExtractState.latestConsultation = nextState.latestConsultation ?? null;
+    }
+    if ("signerName" in nextState) {
+      consultationExtractState.signerName = nextState.signerName ?? null;
+    }
+    if ("error" in nextState) {
+      consultationExtractState.error = nextState.error ?? null;
+    }
+    if ("statusType" in nextState) {
+      consultationExtractState.statusType = nextState.statusType ?? null;
+    }
+    if ("statusMessage" in nextState) {
+      consultationExtractState.statusMessage = nextState.statusMessage ?? null;
+    }
+    syncConsultationExtractUI();
+  }
+
   function destroy() {
     clearFeedbackTimers();
     host.remove?.() ?? host.parentNode?.removeChild?.(host);
   }
 
+  syncOriginChipUI();
   syncSpeedDialUI();
   syncPatientAddressUI();
   syncCoverSheetUI();
   syncReferralUI();
+  syncConsultationUI();
+  syncConsultationExtractUI();
 
   return {
     host,
     shadowRoot,
     isSpeedDialOpen: () => speedDialOpen,
     setPatientId,
+    setRouteContext,
+    setActiveTab,
+    getActiveTab,
     hide,
     setLoading,
     setResult,
@@ -2016,6 +2987,11 @@ export function createFloatingWidget({
     setReferralBusy,
     setReferralState,
     openCardForReferral,
+    setConsultationBusy,
+    setConsultationAutofillStatus,
+    setConsultationExtractBusy,
+    setConsultationExtractState,
+    openCardForConsultation,
     destroy,
   };
 }

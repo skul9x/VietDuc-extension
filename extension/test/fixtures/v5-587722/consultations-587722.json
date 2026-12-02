@@ -1,0 +1,26 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 134593,
+      "nbDotDieuTriId": 587722,
+      "thoiGianThucHien": "2026-12-02T18:42:17+07:00",
+      "khoaHoiChanId": 180,
+      "capHoiChan": 10,
+      "loaiHoiChan": 30,
+      "tienLuong": 10,
+      "active": true
+    },
+    {
+      "id": 132074,
+      "nbDotDieuTriId": 587722,
+      "thoiGianThucHien": "2026-11-26T13:35:07+07:00",
+      "khoaHoiChanId": 180,
+      "capHoiChan": 10,
+      "loaiHoiChan": 30,
+      "tienLuong": 10,
+      "active": true
+    }
+  ],
+  "message": null
+}

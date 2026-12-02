@@ -11,7 +11,8 @@
   ],
   "host_permissions": [
     "http://10.212.1.100:2320/*",
-    "http://10.212.1.100:2301/*"
+    "http://10.212.1.100:2301/*",
+    "https://his.vdug.org/*"
   ],
   "background": {
     "service_worker": "src/background/service-worker.js",
@@ -20,7 +21,8 @@
   "content_scripts": [
     {
       "matches": [
-        "http://10.212.1.100:2320/*"
+        "http://10.212.1.100:2320/*",
+        "https://his.vdug.org/*"
       ],
       "js": [
         "src/content/content.js"
@@ -35,7 +37,8 @@
         "src/shared/*.js"
       ],
       "matches": [
-        "http://10.212.1.100:2320/*"
+        "http://10.212.1.100:2320/*",
+        "https://his.vdug.org/*"
       ]
     }
   ],

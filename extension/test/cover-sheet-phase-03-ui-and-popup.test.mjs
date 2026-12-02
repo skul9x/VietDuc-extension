@@ -347,7 +347,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     assert.equal(signBtn.disabled, true);
     assert.equal(checkBtn.disabled, true);
     assert.equal(openBtn.disabled, false);
-    assert.equal(signBtn.textContent, "Đang gán ký...");
+    assert.equal(signBtn.textContent, "Đang gán ký P478 & P116...");
     fabCoverBtn.click();
     signBtn.click();
     assert.equal(sentMessages.length, 1);
@@ -681,7 +681,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     // 1-click sign + duplicate-click guard while busy
     signBtn.click();
     assert.equal(signBtn.disabled, true);
-    assert.equal(signBtn.textContent, "Đang gán ký...");
+    assert.equal(signBtn.textContent, "Đang gán ký P478 & P116...");
     signBtn.click();
     assert.equal(
       runtimeCalls.filter((m) => m.type === MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER).length,

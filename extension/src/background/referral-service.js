@@ -4,6 +4,7 @@ import {
   PHIEU_IN_QUERY,
   REFERRAL_SIGN_PERMISSION_ID,
 } from "../shared/constants.js";
+import { resolveHisOriginContext } from "../shared/url-parser.js";
 import { isPlainObject } from "../shared/cover-sheet-domain.js";
 import { loadDischargeSettings, sanitizeDischargeSettings } from "../shared/discharge-settings.js";
 import {
@@ -57,40 +58,61 @@ function parsePositiveIntegerId(rawValue) {
   return null;
 }
 
-function buildPatientDetailUrl(patientId) {
-  return `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/${encodeURIComponent(patientId)}`;
+function resolveReferralOrigins({ apiOrigin, webOrigin } = {}) {
+  const apiCtx = apiOrigin ? resolveHisOriginContext(apiOrigin) : null;
+  const webCtx = webOrigin ? resolveHisOriginContext(webOrigin) : null;
+  return {
+    apiOrigin:
+      apiCtx?.apiOrigin ??
+      (typeof apiOrigin === "string" && apiOrigin.trim()
+        ? apiOrigin.trim().replace(/\/+$/, "")
+        : null) ??
+      webCtx?.apiOrigin ??
+      HIS_API_ORIGIN,
+    webOrigin:
+      webCtx?.webOrigin ??
+      (typeof webOrigin === "string" && webOrigin.trim()
+        ? webOrigin.trim().replace(/\/+$/, "")
+        : null) ??
+      apiCtx?.webOrigin ??
+      HIS_WEB_ORIGIN,
+  };
 }
 
-function buildNoiTruUrl(patientId) {
-  return `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodeURIComponent(patientId)}`;
+function buildPatientDetailUrl(patientId, webOrigin = HIS_WEB_ORIGIN) {
+  return `${webOrigin}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/${encodeURIComponent(patientId)}`;
 }
 
-function buildChuyenVienListUrl(patientId) {
-  return `${HIS_API_ORIGIN}/api/his/v1/nb-chuyen-vien?nbDotDieuTriId=${encodeURIComponent(patientId)}`;
+function buildNoiTruUrl(patientId, apiOrigin = HIS_API_ORIGIN) {
+  return `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodeURIComponent(patientId)}`;
 }
 
-function buildPhieuInUrl(patientId) {
-  return `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/${encodeURIComponent(patientId)}?${PHIEU_IN_QUERY}`;
+function buildChuyenVienListUrl(patientId, apiOrigin = HIS_API_ORIGIN) {
+  return `${apiOrigin}/api/his/v1/nb-chuyen-vien?nbDotDieuTriId=${encodeURIComponent(patientId)}`;
 }
 
-function buildKcvCatalogUrl() {
-  return `${HIS_API_ORIGIN}/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=${encodeURIComponent(REFERRAL_SIGN_PERMISSION_ID)}`;
+function buildPhieuInUrl(patientId, apiOrigin = HIS_API_ORIGIN) {
+  return `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/phieu-in/${encodeURIComponent(patientId)}?${PHIEU_IN_QUERY}`;
 }
 
-function buildTongKetRaVienUrl(patientId) {
-  return `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/tong-ket-ra-vien/${encodeURIComponent(patientId)}`;
+function buildKcvCatalogUrl(apiOrigin = HIS_API_ORIGIN) {
+  return `${apiOrigin}/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=${encodeURIComponent(REFERRAL_SIGN_PERMISSION_ID)}`;
 }
 
-function buildCreateReferralUrl() {
-  return `${HIS_API_ORIGIN}/api/his/v1/nb-chuyen-vien`;
+function buildTongKetRaVienUrl(patientId, apiOrigin = HIS_API_ORIGIN) {
+  return `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/tong-ket-ra-vien/${encodeURIComponent(patientId)}`;
 }
 
-function buildPrintReferralUrl(chuyenVienId) {
-  return `${HIS_API_ORIGIN}/api/his/v1/nb-chuyen-vien/phieu-chuyen-vien/${encodeURIComponent(chuyenVienId)}`;
+function buildCreateReferralUrl(apiOrigin = HIS_API_ORIGIN) {
+  return `${apiOrigin}/api/his/v1/nb-chuyen-vien`;
 }
 
-function buildTrinhKyUrl() {
-  return `${HIS_API_ORIGIN}/api/his/v1/nv-lich-su-ky/trinh-ky`;
+function buildPrintReferralUrl(chuyenVienId, apiOrigin = HIS_API_ORIGIN) {
+  return `${apiOrigin}/api/his/v1/nb-chuyen-vien/phieu-chuyen-vien/${encodeURIComponent(chuyenVienId)}`;
+}
+
+function buildTrinhKyUrl(apiOrigin = HIS_API_ORIGIN) {
+  return `${apiOrigin}/api/his/v1/nv-lich-su-ky/trinh-ky`;
 }
 
 function pickFirstError(responses) {
@@ -101,13 +123,21 @@ function pickFirstError(responses) {
   return responses.find((res) => !res.ok) ?? null;
 }
 
-async function fetchReferralContext({ fetchImpl, storage, bearerToken, patientId, timeoutMs }) {
+async function fetchReferralContext({
+  fetchImpl,
+  storage,
+  bearerToken,
+  patientId,
+  apiOrigin,
+  timeoutMs,
+}) {
   const [noiTruRes, chuyenVienRes, phieuInRes] = await Promise.all([
     requestHisApi({
       fetchImpl,
       storage,
       bearerToken,
-      url: buildNoiTruUrl(patientId),
+      apiOrigin,
+      url: buildNoiTruUrl(patientId, apiOrigin),
       method: "GET",
       timeoutMs,
       errorLabel: "Lỗi tải thông tin bệnh nhân nội trú",
@@ -116,7 +146,8 @@ async function fetchReferralContext({ fetchImpl, storage, bearerToken, patientId
       fetchImpl,
       storage,
       bearerToken,
-      url: buildChuyenVienListUrl(patientId),
+      apiOrigin,
+      url: buildChuyenVienListUrl(patientId, apiOrigin),
       method: "GET",
       timeoutMs,
       errorLabel: "Lỗi kiểm tra danh sách giấy chuyển tuyến",
@@ -125,7 +156,8 @@ async function fetchReferralContext({ fetchImpl, storage, bearerToken, patientId
       fetchImpl,
       storage,
       bearerToken,
-      url: buildPhieuInUrl(patientId),
+      apiOrigin,
+      url: buildPhieuInUrl(patientId, apiOrigin),
       method: "GET",
       timeoutMs,
       errorLabel: "Lỗi tải danh sách phiếu in",
@@ -195,6 +227,8 @@ async function createReferralSlip({
   fetchImpl,
   storage,
   bearerToken,
+  apiOrigin,
+  webOrigin,
   timeoutMs,
   nowMs,
   fetchLatestSurgeryImpl,
@@ -211,6 +245,8 @@ async function createReferralSlip({
       fetchImpl,
       storage,
       timeoutMs,
+      apiOrigin,
+      webOrigin,
     });
     if (!surgeryRes.ok) {
       return surgeryRes;
@@ -222,7 +258,8 @@ async function createReferralSlip({
     fetchImpl,
     storage,
     bearerToken,
-    url: buildTongKetRaVienUrl(patientId),
+    apiOrigin,
+    url: buildTongKetRaVienUrl(patientId, apiOrigin),
     method: "GET",
     timeoutMs,
     errorLabel: "Lỗi tải thông tin tổng kết ra viện",
@@ -249,12 +286,13 @@ async function createReferralSlip({
     };
   }
 
-  const patientDetailUrl = buildPatientDetailUrl(patientId);
+  const patientDetailUrl = buildPatientDetailUrl(patientId, webOrigin);
   const postRes = await requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
-    url: buildCreateReferralUrl(),
+    apiOrigin,
+    url: buildCreateReferralUrl(apiOrigin),
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -297,13 +335,16 @@ async function signAndVerifyReferral({
   fetchImpl,
   storage,
   bearerToken,
+  apiOrigin,
+  webOrigin,
   timeoutMs,
 }) {
   const printRes = await requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
-    url: buildPrintReferralUrl(chuyenVienId),
+    apiOrigin,
+    url: buildPrintReferralUrl(chuyenVienId, apiOrigin),
     method: "GET",
     timeoutMs,
     errorLabel: "Lỗi xuất phiếu in Giấy chuyển tuyến",
@@ -322,7 +363,7 @@ async function signAndVerifyReferral({
   }
   const pdfPath = normalizeOptionalText(printRes.data?.file?.pdf);
 
-  const patientDetailUrl = buildPatientDetailUrl(patientId);
+  const patientDetailUrl = buildPatientDetailUrl(patientId, webOrigin);
   const trinhKyPayload = buildReferralTrinhKyPayload({
     baoCaoDaInId,
     nguoiKyId: kcvSigner.id,
@@ -332,7 +373,8 @@ async function signAndVerifyReferral({
     fetchImpl,
     storage,
     bearerToken,
-    url: buildTrinhKyUrl(),
+    apiOrigin,
+    url: buildTrinhKyUrl(apiOrigin),
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -354,7 +396,8 @@ async function signAndVerifyReferral({
     fetchImpl,
     storage,
     bearerToken,
-    url: buildPhieuInUrl(patientId),
+    apiOrigin,
+    url: buildPhieuInUrl(patientId, apiOrigin),
     method: "GET",
     timeoutMs,
     errorLabel: "Lỗi kiểm tra lại trạng thái ký Giấy chuyển tuyến",
@@ -459,8 +502,9 @@ export async function getReferralStatus(nbDotDieuTriId, deps = {}) {
     nowMs,
     clockSkewMs,
   } = deps;
+  const { apiOrigin } = resolveReferralOrigins(deps);
 
-  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs });
+  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
   if (!auth.ok) {
     return auth;
   }
@@ -470,6 +514,7 @@ export async function getReferralStatus(nbDotDieuTriId, deps = {}) {
     storage,
     bearerToken: auth.bearerToken,
     patientId,
+    apiOrigin,
     timeoutMs,
   });
   if (!context.ok) {
@@ -497,11 +542,12 @@ async function executeCreateAndSignReferral(patientId, options, deps) {
     clockSkewMs,
     fetchLatestSurgeryImpl = fetchLatestSurgery,
   } = deps;
+  const { apiOrigin, webOrigin } = resolveReferralOrigins(deps);
 
   const safeOptions = isPlainObject(options) ? options : {};
 
   // Step 1: Pre-flight auth & settings
-  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs });
+  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
   if (!auth.ok) {
     return auth;
   }
@@ -516,7 +562,8 @@ async function executeCreateAndSignReferral(patientId, options, deps) {
     fetchImpl,
     storage,
     bearerToken,
-    url: buildKcvCatalogUrl(),
+    apiOrigin,
+    url: buildKcvCatalogUrl(apiOrigin),
     method: "GET",
     timeoutMs,
     errorLabel: "Lỗi kiểm tra danh sách bác sĩ có quyền ký chuyển tuyến (KCV)",
@@ -537,6 +584,7 @@ async function executeCreateAndSignReferral(patientId, options, deps) {
     storage,
     bearerToken,
     patientId,
+    apiOrigin,
     timeoutMs,
   });
   if (!context.ok) {
@@ -569,6 +617,8 @@ async function executeCreateAndSignReferral(patientId, options, deps) {
       fetchImpl,
       storage,
       bearerToken,
+      apiOrigin,
+      webOrigin,
       timeoutMs,
       nowMs,
       fetchLatestSurgeryImpl,
@@ -595,13 +645,15 @@ async function executeCreateAndSignReferral(patientId, options, deps) {
     fetchImpl,
     storage,
     bearerToken,
+    apiOrigin,
+    webOrigin,
     timeoutMs,
   });
 }
 
 /**
  * Executes the guarded 1-click referral creation and `KCV (2202)` signing workflow
- * with per-patient in-flight promise deduplication.
+ * with per-patient (and per-origin) in-flight promise deduplication.
  *
  * @param {string | number} nbDotDieuTriId
  * @param {{ templateCase?: string, surgeryData?: object, settings?: object }} [options]
@@ -613,6 +665,8 @@ async function executeCreateAndSignReferral(patientId, options, deps) {
  *   timeoutMs?: number,
  *   nowMs?: number,
  *   clockSkewMs?: number,
+ *   apiOrigin?: string,
+ *   webOrigin?: string,
  *   inFlightMap?: Map<string, Promise<object>>,
  *   fetchLatestSurgeryImpl?: typeof fetchLatestSurgery
  * }} [deps]
@@ -624,9 +678,11 @@ export function createAndSignReferral(nbDotDieuTriId, options = {}, deps = {}) {
     return Promise.resolve(invalidPatientIdResult());
   }
 
+  const { apiOrigin } = resolveReferralOrigins(deps);
+  const lockKey = apiOrigin === HIS_API_ORIGIN ? patientId : `${apiOrigin}::${patientId}`;
   const lockMap = deps.inFlightMap instanceof Map ? deps.inFlightMap : defaultInFlightMap;
-  if (lockMap.has(patientId)) {
-    return lockMap.get(patientId);
+  if (lockMap.has(lockKey)) {
+    return lockMap.get(lockKey);
   }
 
   const executionPromise = (async () => {
@@ -634,12 +690,12 @@ export function createAndSignReferral(nbDotDieuTriId, options = {}, deps = {}) {
     try {
       return await executeCreateAndSignReferral(patientId, options, deps);
     } finally {
-      if (lockMap.get(patientId) === executionPromise) {
-        lockMap.delete(patientId);
+      if (lockMap.get(lockKey) === executionPromise) {
+        lockMap.delete(lockKey);
       }
     }
   })();
 
-  lockMap.set(patientId, executionPromise);
+  lockMap.set(lockKey, executionPromise);
   return executionPromise;
 }

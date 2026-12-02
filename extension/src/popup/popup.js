@@ -1,5 +1,12 @@
 import { copyTextToClipboard } from "../content/clipboard.js";
-import { formatCombinedSurgeryText } from "../content/floating-widget.js";
+import {
+  computeConsultationExtractDisplay,
+  computeCoverSheetDisplay,
+  formatCombinedSurgeryText,
+  formatOriginHostLabel,
+  normalizeWidgetTab,
+  setupAriaTabs,
+} from "../content/floating-widget.js";
 import {
   DEFAULT_DISCHARGE_SETTINGS,
   DISCHARGE_MODES,
@@ -19,7 +26,7 @@ import {
   observeDischargeSettings,
   updateDischargeSettings,
 } from "../shared/discharge-settings.js";
-import { extractPatientIdFromUrl } from "../shared/url-parser.js";
+import { parseHisRoute } from "../shared/url-parser.js";
 
 const SAVE_DEBOUNCE_MS = 200;
 
@@ -117,26 +124,226 @@ async function sendMessageToTab(tabs, runtime, tabId, message) {
 }
 
 /**
- * Filters staff directory options by code, name, or job title (case-insensitive).
+ * Normalizes Vietnamese text for accent-insensitive, case-insensitive substring matching.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function normalizeVietnameseSearch(value) {
+  if (typeof value !== "string") {
+    return "";
+  }
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Filters staff directory options by code, name, or job title (case- and accent-insensitive).
  *
  * @param {Array<{ ma: string, ten: string, label: string, tenChucVu?: string | null }>} staffList
  * @param {string} query
  */
 export function filterStaffOptions(staffList, query) {
   const list = Array.isArray(staffList) ? staffList : [];
-  const q = typeof query === "string" ? query.trim().toLowerCase() : "";
+  const q = normalizeVietnameseSearch(typeof query === "string" ? query : "");
   if (!q) {
     return list;
   }
   return list.filter((item) => {
-    const haystack = `${item?.ma ?? ""} ${item?.ten ?? ""} ${item?.label ?? ""} ${item?.tenChucVu ?? ""}`.toLowerCase();
+    const haystack = normalizeVietnameseSearch(
+      `${item?.ma ?? ""} ${item?.ten ?? ""} ${item?.label ?? ""} ${item?.tenChucVu ?? ""}`
+    );
     return haystack.includes(q);
   });
 }
 
 /**
- * Initializes the MV3 toolbar popup (surgery quick-view, discharge autofill trigger,
- * quick `[Lưng | Cổ]` switch, and persistent Settings panel).
+ * Reusable parameterized controller for a HIS staff search + select + manual code/name picker.
+ *
+ * @param {{
+ *   codeKey: string,
+ *   nameKey: string,
+ *   defaultCode?: string,
+ *   defaultName?: string,
+ *   emptyLabel?: string,
+ *   currentEl?: Element | null,
+ *   searchInput?: HTMLInputElement | null,
+ *   selectEl?: HTMLSelectElement | null,
+ *   codeInput?: HTMLInputElement | null,
+ *   nameInput?: HTMLInputElement | null
+ * }} config
+ * @param {{
+ *   doc: Document,
+ *   getStaffCatalog: () => Array<object>,
+ *   onChange?: () => void
+ * }} deps
+ */
+export function createStaffPickerController(config, { doc, getStaffCatalog, onChange = () => {} }) {
+  const {
+    codeKey,
+    nameKey,
+    defaultCode = "",
+    defaultName = "",
+    emptyLabel = "",
+    currentEl = null,
+    searchInput = null,
+    selectEl = null,
+    codeInput = null,
+    nameInput = null,
+  } = config;
+
+  let currentCode = defaultCode;
+  let currentName = defaultName;
+
+  function formatDisplay(code, name) {
+    const trimmedCode = String(code ?? "").trim();
+    if (!trimmedCode) {
+      return emptyLabel || "Chưa chọn";
+    }
+    return formatDoctorDisplay(trimmedCode, String(name ?? "").trim());
+  }
+
+  function updateCurrentBanner() {
+    if (currentEl) {
+      currentEl.textContent = formatDisplay(currentCode, currentName);
+    }
+  }
+
+  function renderOptions() {
+    if (!selectEl) {
+      return;
+    }
+    clearElement(selectEl);
+
+    const catalog = getStaffCatalog();
+    const query = searchInput?.value ?? "";
+    const filtered = filterStaffOptions(catalog, query);
+    const optionsToRender = [...filtered];
+
+    if (emptyLabel) {
+      const emptyChoice = createEl(doc, "option", null, emptyLabel);
+      emptyChoice.value = "";
+      if (!currentCode) {
+        emptyChoice.selected = true;
+      }
+      selectEl.appendChild(emptyChoice);
+    }
+
+    if (
+      !query.trim() &&
+      currentCode &&
+      !optionsToRender.some((item) => String(item?.ma ?? "").trim() === currentCode)
+    ) {
+      optionsToRender.unshift({
+        ma: currentCode,
+        ten: currentName,
+        label: formatDoctorDisplay(currentCode, currentName),
+      });
+    }
+
+    if (optionsToRender.length === 0 && !emptyLabel) {
+      const emptyOpt = createEl(doc, "option", null, "Không tìm thấy nhân viên phù hợp");
+      emptyOpt.value = "";
+      emptyOpt.disabled = true;
+      selectEl.appendChild(emptyOpt);
+      return;
+    }
+
+    for (const staff of optionsToRender) {
+      const staffCode = String(staff?.ma ?? "").trim();
+      const staffName = String(staff?.ten ?? "").trim();
+      const label = staff?.label || formatDoctorDisplay(staffCode, staffName);
+      const opt = createEl(doc, "option", null, label);
+      opt.value = staffCode;
+      if (staffCode === currentCode) {
+        opt.selected = true;
+      }
+      selectEl.appendChild(opt);
+    }
+
+    selectEl.value = currentCode;
+  }
+
+  function setValues(code, name, { notify = false } = {}) {
+    currentCode = String(code ?? "").trim();
+    currentName = String(name ?? "").trim();
+    if (codeInput) {
+      codeInput.value = currentCode;
+    }
+    if (nameInput) {
+      nameInput.value = currentName;
+    }
+    updateCurrentBanner();
+    renderOptions();
+    if (notify) {
+      onChange();
+    }
+  }
+
+  function syncFromSettings(settings) {
+    const rawCode = settings?.[codeKey];
+    const rawName = settings?.[nameKey];
+    setValues(
+      typeof rawCode === "string" ? rawCode : defaultCode,
+      typeof rawName === "string" ? rawName : defaultName,
+      { notify: false }
+    );
+  }
+
+  function getValues() {
+    const code = codeInput ? String(codeInput.value ?? "").trim() : currentCode;
+    const name = nameInput ? String(nameInput.value ?? "").trim() : currentName;
+    return {
+      [codeKey]: code,
+      [nameKey]: name,
+    };
+  }
+
+  searchInput?.addEventListener?.("input", () => {
+    renderOptions();
+  });
+
+  selectEl?.addEventListener?.("change", () => {
+    const selectedCode = String(selectEl.value ?? "").trim();
+    if (!selectedCode) {
+      if (emptyLabel) {
+        setValues("", "", { notify: true });
+      }
+      return;
+    }
+    const matched = getStaffCatalog().find((item) => item.ma === selectedCode);
+    const nextName =
+      matched?.ten ?? (selectedCode === currentCode ? currentName : "");
+    setValues(selectedCode, nextName, { notify: true });
+  });
+
+  const handleManualInput = () => {
+    currentCode = String(codeInput?.value ?? "").trim();
+    currentName = String(nameInput?.value ?? "").trim();
+    updateCurrentBanner();
+    onChange();
+  };
+
+  codeInput?.addEventListener?.("input", handleManualInput);
+  nameInput?.addEventListener?.("input", handleManualInput);
+
+  return {
+    syncFromSettings,
+    renderOptions,
+    setValues,
+    getValues,
+    getCode: () => (codeInput ? String(codeInput.value ?? "").trim() : currentCode),
+    getName: () => (nameInput ? String(nameInput.value ?? "").trim() : currentName),
+  };
+}
+
+/**
+ * Initializes the MV3 toolbar popup (2-Tab WAI-ARIA view, multi-origin active tab detection,
+ * consultation autofill & P205 extract signing, and split Settings staff pickers).
  *
  * @param {{
  *   doc?: Document,
@@ -157,6 +364,7 @@ export async function initPopupApp({
   storage = globalThis.chrome?.storage?.local,
   storageOnChanged = globalThis.chrome?.storage?.onChanged,
 } = {}) {
+  const originChipEl = doc.getElementById("origin-chip");
   const authStatusEl = doc.getElementById("auth-status");
   const patientIdEl = doc.getElementById("patient-id");
   const fetchBtn = doc.getElementById("fetch-btn");
@@ -167,6 +375,12 @@ export async function initPopupApp({
   const settingsToggleBtn = doc.getElementById("settings-toggle-btn");
   const settingsSection = doc.getElementById("settings-section");
   const settingsBackBtn = doc.getElementById("settings-back-btn");
+
+  const tabListEl = doc.querySelector?.('[role="tablist"]') ?? null;
+  const tabDischargeBtn = doc.getElementById("tab-discharge");
+  const tabConsultationBtn = doc.getElementById("tab-consultation");
+  const panelDischargeEl = doc.getElementById("panel-discharge");
+  const panelConsultationEl = doc.getElementById("panel-consultation");
 
   const caseLungBtn = doc.getElementById("case-lung-btn");
   const caseCoBtn = doc.getElementById("case-co-btn");
@@ -179,36 +393,57 @@ export async function initPopupApp({
   const copyAddressBtn = doc.getElementById("copy-address-btn");
 
   const coverSheetBadgeEl = doc.getElementById("cover-sheet-badge");
+  const coverSheetP478BadgeEl = doc.getElementById("cover-sheet-p478-badge");
+  const coverSheetMucBBadgeEl = doc.getElementById("cover-sheet-mucb-badge");
   const coverSheetSignerEl = doc.getElementById("cover-sheet-signer");
   const coverSheetSignBtn = doc.getElementById("cover-sheet-sign-btn");
   const coverSheetOpenBtn = doc.getElementById("cover-sheet-open-btn");
   const coverSheetStatusEl = doc.getElementById("cover-sheet-status");
 
+  const referralSectionEl = doc.getElementById("referral-section");
   const referralBadgeEl = doc.getElementById("referral-badge");
   const referralInfoEl = doc.getElementById("referral-info");
   const referralSignBtn = doc.getElementById("referral-sign-btn");
   const referralStatusEl = doc.getElementById("referral-status");
 
+  const consultAutofillBtn = doc.getElementById("consult-autofill-btn");
+  const consultAutofillStatusEl = doc.getElementById("consult-autofill-status");
+  const consultExtractBadgeEl = doc.getElementById("consult-extract-badge");
+  const consultExtractCheckBtn = doc.getElementById("consult-extract-check-btn");
+  const consultExtractInfoEl = doc.getElementById("consult-extract-info");
+  const consultExtractSignBtn = doc.getElementById("consult-extract-sign-btn");
+  const consultExtractStatusEl = doc.getElementById("consult-extract-status");
+
   const settingCaseLungBtn = doc.getElementById("setting-case-lung");
   const settingCaseCoBtn = doc.getElementById("setting-case-co");
-  const settingDoctorCurrentEl = doc.getElementById("setting-doctor-current");
-  const doctorSearchInput = doc.getElementById("doctor-search-input");
-  const doctorSelect = doc.getElementById("doctor-select");
+  const settingModeRaVienBtn = doc.getElementById("setting-mode-ravien");
+  const settingModeChuyenTuyenBtn = doc.getElementById("setting-mode-chuyentuyen");
   const reloadStaffBtn = doc.getElementById("reload-staff-btn");
   const staffStatusEl = doc.getElementById("staff-status");
-  const doctorCodeInput = doc.getElementById("doctor-code-input");
-  const doctorNameInput = doc.getElementById("doctor-name-input");
-  const saveDoctorManualBtn = doc.getElementById("save-doctor-manual-btn");
+  const copyDeptHeadBtn = doc.getElementById("copy-dept-head-btn");
+  const clearSecretaryBtn = doc.getElementById("clear-secretary-btn");
+  const settingsSaveBtn = doc.getElementById("settings-save-btn");
+  const settingsResetBtn = doc.getElementById("settings-reset-btn");
   const settingsSaveStatusEl = doc.getElementById("settings-save-status");
 
   let activePatientId = null;
+  let activeConsultationId = null;
+  let activeRouteType = null;
+  let activeWebOrigin = null;
+  let capturedWebOrigin = null;
   let activeTabId = null;
+  let userPinnedTab = false;
   let isLoading = false;
   let isAutofilling = false;
+  let isConsultationAutofilling = false;
   let isCoverSheetBusy = false;
   let coverSheetChecked = false;
   let coverSheetSigned = false;
+  let coverSheetAllSigned = false;
+  let coverSheetPartial = false;
   let coverSheetSignerName = null;
+  let coverSheetData = null;
+  let coverSheetMucBData = null;
   let currentSigner = null;
   let coverSheetEditorUrl = null;
   let coverSheetActionSeq = 0;
@@ -221,32 +456,94 @@ export async function initPopupApp({
   let referralHospitalName = null;
   let referralSignerName = null;
   let referralActionSeq = 0;
+  let consultationExtractState = {
+    checked: false,
+    loading: false,
+    busy: false,
+    hasConsultations: false,
+    hasUnsignedExtract: false,
+    allSigned: false,
+    targetConsultation: null,
+    latestConsultation: null,
+    signerName: null,
+    error: null,
+  };
+  let consultationStatusSeq = 0;
+  let consultationSignSeq = 0;
   let hasAuthToken = false;
   let currentSurgeryData = null;
   let lastFetchError = null;
   let savedSettings = { ...DEFAULT_DISCHARGE_SETTINGS };
   let activeTemplateCase = savedSettings.templateCase;
-  let activeDischargeMode = DISCHARGE_MODES.RA_VIEN;
+  let activeDischargeMode = savedSettings.dischargeMode;
   let staffCatalog = [];
+  let staffCatalogLoaded = false;
   let saveTimer = null;
 
-  function syncCoverSheetUI() {
-    if (coverSheetBadgeEl) {
-      if (coverSheetSigned) {
-        coverSheetBadgeEl.textContent = "Đã gán ký";
-        coverSheetBadgeEl.className = "badge badge-ok";
-      } else if (coverSheetChecked) {
-        coverSheetBadgeEl.textContent = "Chưa gán ký";
-        coverSheetBadgeEl.className = "badge badge-warn";
-      } else {
-        coverSheetBadgeEl.textContent = "Chưa kiểm tra";
-        coverSheetBadgeEl.className = "badge badge-muted";
+  const ariaTabs = setupAriaTabs({
+    tabList: tabListEl,
+    tabs: [
+      { name: "discharge", tabEl: tabDischargeBtn, panelEl: panelDischargeEl },
+      { name: "consultation", tabEl: tabConsultationBtn, panelEl: panelConsultationEl },
+    ],
+    initialTab: "discharge",
+    onSelect: (_tabName, { userInitiated }) => {
+      if (userInitiated) {
+        userPinnedTab = true;
       }
+    },
+  });
+
+  function sendRuntimeRpc(type, payload = {}) {
+    if (!runtime?.sendMessage) {
+      return Promise.resolve(null);
+    }
+    const targetOrigin = activeWebOrigin || capturedWebOrigin;
+    return runtime.sendMessage({
+      type,
+      ...payload,
+      ...(targetOrigin ? { hisOrigin: targetOrigin } : {}),
+    });
+  }
+
+  function syncOriginChipUI() {
+    if (!originChipEl) {
+      return;
+    }
+    const label = formatOriginHostLabel(activeWebOrigin);
+    originChipEl.textContent = label;
+    originChipEl.hidden = !label;
+  }
+
+  function syncCoverSheetUI() {
+    const display = computeCoverSheetDisplay({
+      checked: coverSheetChecked,
+      busy: isCoverSheetBusy,
+      signed: coverSheetSigned,
+      allSigned: coverSheetAllSigned,
+      partial: coverSheetPartial,
+      signerName: coverSheetSignerName,
+      currentSigner,
+      coverSheet: coverSheetData,
+      mucB: coverSheetMucBData,
+    });
+
+    if (coverSheetBadgeEl) {
+      coverSheetBadgeEl.textContent = display.badgeText;
+      coverSheetBadgeEl.className = `badge ${display.badgeTone}`;
+    }
+    if (coverSheetP478BadgeEl) {
+      coverSheetP478BadgeEl.textContent = display.p478Badge.text;
+      coverSheetP478BadgeEl.className = `badge ${display.p478Badge.tone}`;
+    }
+    if (coverSheetMucBBadgeEl) {
+      coverSheetMucBBadgeEl.textContent = display.mucBBadge.text;
+      coverSheetMucBBadgeEl.className = `badge ${display.mucBBadge.tone}`;
     }
 
     if (coverSheetSignerEl) {
       const displaySigner =
-        coverSheetSigned && coverSheetSignerName
+        display.allSigned && coverSheetSignerName
           ? coverSheetSignerName
           : currentSigner?.displayLabel || "Chưa xác định";
       coverSheetSignerEl.textContent = `Người ký: ${displaySigner}`;
@@ -254,14 +551,8 @@ export async function initPopupApp({
 
     const hasPatient = Boolean(activePatientId);
     if (coverSheetSignBtn) {
-      coverSheetSignBtn.disabled = !hasPatient || isCoverSheetBusy || coverSheetSigned;
-      if (isCoverSheetBusy) {
-        coverSheetSignBtn.textContent = "Đang gán ký...";
-      } else if (coverSheetSigned) {
-        coverSheetSignBtn.textContent = "Đã gán ký";
-      } else {
-        coverSheetSignBtn.textContent = "Gán ký Tờ bìa BA";
-      }
+      coverSheetSignBtn.disabled = !hasPatient || isCoverSheetBusy || display.allSigned;
+      coverSheetSignBtn.textContent = display.buttonText;
     }
 
     if (coverSheetOpenBtn) {
@@ -269,18 +560,30 @@ export async function initPopupApp({
     }
   }
 
-  function applyCoverSheetPayload(payload, { checked = true } = {}) {
+  function applyCoverSheetPayload(payload, { checked = true, partial = false } = {}) {
     if (!payload || typeof payload !== "object") {
       return;
     }
     coverSheetChecked = checked;
-    coverSheetSigned = Boolean(payload.signed);
-    coverSheetSignerName = payload.signerName ?? null;
+    coverSheetPartial = Boolean(partial);
+    coverSheetData = payload.coverSheet ?? null;
+    coverSheetMucBData = payload.mucB ?? null;
+    coverSheetSigned = Boolean(payload.coverSheet?.signed ?? payload.signed);
+    if (partial) {
+      coverSheetAllSigned = false;
+    } else if ("allSigned" in payload) {
+      coverSheetAllSigned = Boolean(payload.allSigned);
+    } else if (coverSheetMucBData?.exists) {
+      coverSheetAllSigned = Boolean(coverSheetSigned && coverSheetMucBData.signed);
+    } else {
+      coverSheetAllSigned = coverSheetSigned;
+    }
+    coverSheetSignerName = payload.signerName ?? payload.coverSheet?.signerName ?? null;
     if (payload.currentSigner) {
       currentSigner = payload.currentSigner;
     }
-    if (payload.editorUrl) {
-      coverSheetEditorUrl = payload.editorUrl;
+    if (payload.editorUrl || payload.coverSheet?.editorUrl) {
+      coverSheetEditorUrl = payload.editorUrl ?? payload.coverSheet?.editorUrl;
     }
     syncCoverSheetUI();
   }
@@ -299,6 +602,13 @@ export async function initPopupApp({
   }
 
   function syncReferralUI() {
+    if (referralSectionEl) {
+      referralSectionEl.className =
+        activeDischargeMode === DISCHARGE_MODES.CHUYEN_TUYEN
+          ? "referral-section referral-section-emphasized"
+          : "referral-section referral-section-subtle";
+    }
+
     if (referralBadgeEl) {
       if (referralSigned) {
         referralBadgeEl.textContent = "Đã gán ký";
@@ -374,6 +684,37 @@ export async function initPopupApp({
     syncReferralUI();
   }
 
+  function syncConsultationUI() {
+    const hasContext = Boolean(activePatientId || activeConsultationId);
+    if (consultAutofillBtn) {
+      consultAutofillBtn.disabled = !hasContext || isConsultationAutofilling;
+      consultAutofillBtn.textContent = isConsultationAutofilling
+        ? "Đang điền Hội chẩn..."
+        : "Điền thông tin Hội chẩn";
+    }
+  }
+
+  function syncConsultationExtractUI() {
+    const display = computeConsultationExtractDisplay(consultationExtractState);
+    if (consultExtractBadgeEl) {
+      consultExtractBadgeEl.textContent = display.badgeText;
+      consultExtractBadgeEl.className = `badge ${display.badgeTone}`;
+    }
+    if (consultExtractInfoEl) {
+      consultExtractInfoEl.textContent = display.infoText;
+    }
+    const hasContext = Boolean(activePatientId || activeConsultationId);
+    if (consultExtractCheckBtn) {
+      consultExtractCheckBtn.disabled =
+        !hasContext || Boolean(consultationExtractState.loading) || display.busy;
+    }
+    if (consultExtractSignBtn) {
+      consultExtractSignBtn.hidden = !display.canSign;
+      consultExtractSignBtn.disabled = !display.canSign || display.busy;
+      consultExtractSignBtn.textContent = display.buttonText;
+    }
+  }
+
   function markAuthDisconnected() {
     hasAuthToken = false;
     currentSigner = null;
@@ -384,6 +725,8 @@ export async function initPopupApp({
     syncCoverSheetUI();
     syncReferralUI();
     syncPatientAddressUI();
+    syncConsultationUI();
+    syncConsultationExtractUI();
   }
 
   function renderStatusBox(targetEl, type, message, details = []) {
@@ -427,6 +770,14 @@ export async function initPopupApp({
     renderStatusBox(referralStatusEl, type, message);
   }
 
+  function renderConsultationAutofillStatus(type, message, details = []) {
+    renderStatusBox(consultAutofillStatusEl, type, message, details);
+  }
+
+  function renderConsultationExtractStatus(type, message) {
+    renderStatusBox(consultExtractStatusEl, type, message);
+  }
+
   function renderSettingsSaveFeedback(ok, message) {
     if (!settingsSaveStatusEl) {
       return;
@@ -441,66 +792,100 @@ export async function initPopupApp({
     settingsSaveStatusEl.textContent = String(message);
   }
 
-  function renderDoctorSelectOptions() {
-    if (!doctorSelect) {
-      return;
-    }
-    clearElement(doctorSelect);
+  const pickerConfigs = [
+    {
+      key: "departmentHead",
+      codeKey: "departmentHeadCode",
+      nameKey: "departmentHeadName",
+      defaultCode: DEFAULT_DISCHARGE_SETTINGS.departmentHeadCode,
+      defaultName: DEFAULT_DISCHARGE_SETTINGS.departmentHeadName,
+      currentEl: doc.getElementById("setting-dept-head-current"),
+      searchInput: doc.getElementById("dept-head-search-input"),
+      selectEl: doc.getElementById("dept-head-select"),
+      codeInput: doc.getElementById("dept-head-code-input"),
+      nameInput: doc.getElementById("dept-head-name-input"),
+    },
+    {
+      key: "hospitalDirector",
+      codeKey: "hospitalDirectorCode",
+      nameKey: "hospitalDirectorName",
+      defaultCode: DEFAULT_DISCHARGE_SETTINGS.hospitalDirectorCode,
+      defaultName: DEFAULT_DISCHARGE_SETTINGS.hospitalDirectorName,
+      currentEl: doc.getElementById("setting-director-current"),
+      searchInput: doc.getElementById("director-search-input"),
+      selectEl: doc.getElementById("director-select"),
+      codeInput: doc.getElementById("director-code-input"),
+      nameInput: doc.getElementById("director-name-input"),
+    },
+    {
+      key: "chair",
+      codeKey: "consultationChairCode",
+      nameKey: "consultationChairName",
+      defaultCode: DEFAULT_DISCHARGE_SETTINGS.consultationChairCode,
+      defaultName: DEFAULT_DISCHARGE_SETTINGS.consultationChairName,
+      currentEl: doc.getElementById("setting-chair-current"),
+      searchInput: doc.getElementById("chair-search-input"),
+      selectEl: doc.getElementById("chair-select"),
+      codeInput: doc.getElementById("chair-code-input"),
+      nameInput: doc.getElementById("chair-name-input"),
+    },
+    {
+      key: "surgeon",
+      codeKey: "consultationSurgeonCode",
+      nameKey: "consultationSurgeonName",
+      defaultCode: DEFAULT_DISCHARGE_SETTINGS.consultationSurgeonCode,
+      defaultName: DEFAULT_DISCHARGE_SETTINGS.consultationSurgeonName,
+      currentEl: doc.getElementById("setting-surgeon-current"),
+      searchInput: doc.getElementById("surgeon-search-input"),
+      selectEl: doc.getElementById("surgeon-select"),
+      codeInput: doc.getElementById("surgeon-code-input"),
+      nameInput: doc.getElementById("surgeon-name-input"),
+    },
+    {
+      key: "secretary",
+      codeKey: "consultationSecretaryCode",
+      nameKey: "consultationSecretaryName",
+      defaultCode: DEFAULT_DISCHARGE_SETTINGS.consultationSecretaryCode,
+      defaultName: DEFAULT_DISCHARGE_SETTINGS.consultationSecretaryName,
+      emptyLabel: "Theo tài khoản đăng nhập",
+      currentEl: doc.getElementById("setting-secretary-current"),
+      searchInput: doc.getElementById("secretary-search-input"),
+      selectEl: doc.getElementById("secretary-select"),
+      codeInput: doc.getElementById("secretary-code-input"),
+      nameInput: doc.getElementById("secretary-name-input"),
+    },
+  ];
 
-    const query = doctorSearchInput?.value ?? "";
-    const filtered = filterStaffOptions(staffCatalog, query);
-    const optionsToRender = [...filtered];
+  const staffPickers = {};
+  for (const cfg of pickerConfigs) {
+    staffPickers[cfg.key] = createStaffPickerController(cfg, {
+      doc,
+      getStaffCatalog: () => staffCatalog,
+      onChange: () => {
+        renderSettingsSaveFeedback(true, "");
+      },
+    });
+  }
 
-    // Ensure currently saved doctor always remains visible & selectable even if not in filtered catalog.
-    if (
-      savedSettings.doctorCode &&
-      !optionsToRender.some((item) => item.ma === savedSettings.doctorCode)
-    ) {
-      optionsToRender.unshift({
-        ma: savedSettings.doctorCode,
-        ten: savedSettings.doctorName,
-        label: formatDoctorDisplay(savedSettings.doctorCode, savedSettings.doctorName),
-      });
+  function renderAllStaffPickerOptions() {
+    for (const picker of Object.values(staffPickers)) {
+      picker.renderOptions();
     }
-
-    if (optionsToRender.length === 0) {
-      const emptyOpt = createEl(doc, "option", null, "Không tìm thấy bác sĩ phù hợp");
-      emptyOpt.value = "";
-      emptyOpt.disabled = true;
-      doctorSelect.appendChild(emptyOpt);
-      return;
-    }
-
-    for (const staff of optionsToRender) {
-      const opt = createEl(doc, "option", null, staff.label);
-      opt.value = staff.ma;
-      if (staff.ma === savedSettings.doctorCode) {
-        opt.selected = true;
-      }
-      doctorSelect.appendChild(opt);
-    }
-    doctorSelect.value = savedSettings.doctorCode;
   }
 
   function syncSettingsUI(settings) {
     savedSettings = settings;
     activeTemplateCase = settings.templateCase;
+    activeDischargeMode = settings.dischargeMode;
     setToggleGroupState(caseLungBtn, caseCoBtn, activeTemplateCase);
     setToggleGroupState(settingCaseLungBtn, settingCaseCoBtn, settings.templateCase);
+    setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
+    setModeToggleState(settingModeRaVienBtn, settingModeChuyenTuyenBtn, settings.dischargeMode);
+    syncReferralUI();
 
-    if (settingDoctorCurrentEl) {
-      settingDoctorCurrentEl.textContent = formatDoctorDisplay(
-        settings.doctorCode,
-        settings.doctorName
-      );
+    for (const picker of Object.values(staffPickers)) {
+      picker.syncFromSettings(settings);
     }
-    if (doctorCodeInput) {
-      doctorCodeInput.value = settings.doctorCode;
-    }
-    if (doctorNameInput) {
-      doctorNameInput.value = settings.doctorName;
-    }
-    renderDoctorSelectOptions();
   }
 
   function setSettingsOpen(open) {
@@ -540,7 +925,7 @@ export async function initPopupApp({
   }
 
   async function loadStaffDirectory() {
-    if (!staffStatusEl && !doctorSelect) {
+    if (!staffStatusEl && !pickerConfigs.some((cfg) => cfg.selectEl)) {
       return;
     }
     if (!runtime?.sendMessage) {
@@ -553,12 +938,11 @@ export async function initPopupApp({
       staffStatusEl.textContent = "Đang tải danh sách bác sĩ từ HIS...";
     }
     try {
-      const res = await runtime.sendMessage({
-        type: MESSAGE_TYPES.GET_STAFF_DIRECTORY,
-      });
+      const res = await sendRuntimeRpc(MESSAGE_TYPES.GET_STAFF_DIRECTORY);
       if (res?.ok && Array.isArray(res.data)) {
         staffCatalog = res.data;
-        renderDoctorSelectOptions();
+        staffCatalogLoaded = true;
+        renderAllStaffPickerOptions();
         if (staffStatusEl) {
           staffStatusEl.textContent = `Đã tải ${staffCatalog.length} nhân viên từ HIS.`;
         }
@@ -569,24 +953,27 @@ export async function initPopupApp({
         if (staffStatusEl) {
           if (res?.code === "UNAUTHORIZED") {
             staffStatusEl.textContent =
-              "Phiên đăng nhập đã hết hạn — hãy F5 trang HIS hoặc nhập mã bác sĩ thủ công.";
+              "Phiên đăng nhập đã hết hạn — hãy F5 trang HIS hoặc nhập mã nhân viên thủ công.";
           } else if (res?.code === "NO_TOKEN") {
-            staffStatusEl.textContent = "Chưa kết nối HIS — có thể nhập mã bác sĩ thủ công.";
+            staffStatusEl.textContent = "Chưa kết nối HIS — có thể nhập mã nhân viên thủ công.";
           } else {
-            staffStatusEl.textContent = res?.message || "Không tải được danh sách bác sĩ.";
+            staffStatusEl.textContent = res?.message || "Không tải được danh sách nhân viên.";
           }
         }
-        renderDoctorSelectOptions();
+        renderAllStaffPickerOptions();
       }
     } catch {
       if (staffStatusEl) {
-        staffStatusEl.textContent = "Không tải được danh sách bác sĩ — dùng nhập thủ công.";
+        staffStatusEl.textContent = "Không tải được danh sách nhân viên — dùng nhập thủ công.";
       }
-      renderDoctorSelectOptions();
+      renderAllStaffPickerOptions();
     }
   }
 
   function renderError(message) {
+    if (!resultSection) {
+      return;
+    }
     resultSection.hidden = false;
     clearElement(resultSection);
     resultSection.appendChild(
@@ -596,6 +983,9 @@ export async function initPopupApp({
 
   function renderResult(data) {
     currentSurgeryData = data ?? null;
+    if (!resultSection) {
+      return;
+    }
     resultSection.hidden = false;
     clearElement(resultSection);
 
@@ -674,16 +1064,19 @@ export async function initPopupApp({
     }
     isLoading = true;
     lastFetchError = null;
-    fetchBtn.disabled = true;
-    resultSection.hidden = false;
-    clearElement(resultSection);
-    resultSection.appendChild(
-      createEl(doc, "div", "status-box status-loading", "Đang tải phiếu phẫu thuật...")
-    );
+    if (fetchBtn) {
+      fetchBtn.disabled = true;
+    }
+    if (resultSection) {
+      resultSection.hidden = false;
+      clearElement(resultSection);
+      resultSection.appendChild(
+        createEl(doc, "div", "status-box status-loading", "Đang tải phiếu phẫu thuật...")
+      );
+    }
 
     try {
-      const response = await runtime.sendMessage({
-        type: MESSAGE_TYPES.GET_LATEST_SURGERY,
+      const response = await sendRuntimeRpc(MESSAGE_TYPES.GET_LATEST_SURGERY, {
         nbDotDieuTriId: activePatientId,
       });
       if (response?.ok && response.data) {
@@ -707,17 +1100,93 @@ export async function initPopupApp({
       return null;
     } finally {
       isLoading = false;
-      fetchBtn.disabled = !activePatientId;
+      if (fetchBtn) {
+        fetchBtn.disabled = !activePatientId;
+      }
     }
   }
 
-  openHisBtn.addEventListener("click", () => {
+  async function checkConsultationStatus() {
+    if ((!activePatientId && !activeConsultationId) || !runtime?.sendMessage) {
+      return null;
+    }
+    const reqSeq = ++consultationStatusSeq;
+    consultationExtractState = {
+      ...consultationExtractState,
+      loading: true,
+      error: null,
+    };
+    syncConsultationExtractUI();
+
+    try {
+      const res = await sendRuntimeRpc(MESSAGE_TYPES.GET_CONSULTATION_STATUS, {
+        ...(activePatientId ? { nbDotDieuTriId: activePatientId } : {}),
+        ...(activeConsultationId ? { consultationId: activeConsultationId } : {}),
+      });
+      if (reqSeq !== consultationStatusSeq) {
+        return null;
+      }
+      if (res?.ok && res.data) {
+        consultationExtractState = {
+          ...consultationExtractState,
+          checked: true,
+          loading: false,
+          error: null,
+          hasConsultations: Boolean(res.data.hasConsultations),
+          hasUnsignedExtract: Boolean(res.data.hasUnsignedExtract),
+          allSigned: Boolean(res.data.allSigned),
+          targetConsultation: res.data.targetConsultation ?? null,
+          latestConsultation: res.data.latestConsultation ?? null,
+          signerName: res.data.latestConsultation?.signerName ?? null,
+        };
+        if (res.data.currentSigner) {
+          currentSigner = res.data.currentSigner;
+        }
+        syncConsultationExtractUI();
+        return res;
+      }
+
+      if (res?.code === "NO_TOKEN" || res?.code === "UNAUTHORIZED") {
+        markAuthDisconnected();
+      }
+      const errMessage = appendReconnectGuidance(
+        res?.message || "Không thể kiểm tra trạng thái Biên bản hội chẩn.",
+        res?.code
+      );
+      consultationExtractState = {
+        ...consultationExtractState,
+        checked: true,
+        loading: false,
+        error: errMessage,
+      };
+      syncConsultationExtractUI();
+      renderConsultationExtractStatus("error", errMessage);
+      return res;
+    } catch (error) {
+      if (reqSeq !== consultationStatusSeq) {
+        return null;
+      }
+      const errMessage = error?.message || "Không thể kiểm tra trạng thái Biên bản hội chẩn.";
+      consultationExtractState = {
+        ...consultationExtractState,
+        checked: true,
+        loading: false,
+        error: errMessage,
+      };
+      syncConsultationExtractUI();
+      renderConsultationExtractStatus("error", errMessage);
+      return null;
+    }
+  }
+
+  openHisBtn?.addEventListener("click", () => {
     if (tabs?.create) {
-      Promise.resolve(tabs.create({ url: HIS_WEB_ORIGIN })).catch(() => {});
+      const targetOrigin = activeWebOrigin || capturedWebOrigin || HIS_WEB_ORIGIN;
+      Promise.resolve(tabs.create({ url: targetOrigin })).catch(() => {});
     }
   });
 
-  fetchBtn.addEventListener("click", () => {
+  fetchBtn?.addEventListener("click", () => {
     fetchCurrentSurgery();
   });
 
@@ -734,11 +1203,13 @@ export async function initPopupApp({
   modeRaVienBtn?.addEventListener("click", () => {
     activeDischargeMode = DISCHARGE_MODES.RA_VIEN;
     setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
+    syncReferralUI();
   });
 
   modeChuyenTuyenBtn?.addEventListener("click", () => {
     activeDischargeMode = DISCHARGE_MODES.CHUYEN_TUYEN;
     setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
+    syncReferralUI();
   });
 
   copyAddressBtn?.addEventListener("click", () => {
@@ -814,23 +1285,33 @@ export async function initPopupApp({
     if (!activePatientId || !tabs?.create) {
       return;
     }
-    const targetUrl = coverSheetEditorUrl || buildCoverSheetEditorUrl(activePatientId);
+    const targetUrl =
+      coverSheetEditorUrl ||
+      buildCoverSheetEditorUrl(activePatientId, null, activeWebOrigin || capturedWebOrigin || HIS_WEB_ORIGIN);
     Promise.resolve(tabs.create({ url: targetUrl })).catch(() => {});
   });
 
   coverSheetSignBtn?.addEventListener("click", async () => {
-    if (!activePatientId || isCoverSheetBusy || coverSheetSigned || !runtime?.sendMessage) {
+    const currentDisplay = computeCoverSheetDisplay({
+      checked: coverSheetChecked,
+      busy: isCoverSheetBusy,
+      signed: coverSheetSigned,
+      allSigned: coverSheetAllSigned,
+      partial: coverSheetPartial,
+      coverSheet: coverSheetData,
+      mucB: coverSheetMucBData,
+    });
+    if (!activePatientId || isCoverSheetBusy || currentDisplay.allSigned || !runtime?.sendMessage) {
       return;
     }
 
     const reqSeq = ++coverSheetActionSeq;
     isCoverSheetBusy = true;
     syncCoverSheetUI();
-    renderCoverSheetStatus("info", "Đang gán ký Tờ bìa bệnh án...");
+    renderCoverSheetStatus("info", "Đang gán ký P478 & Mục B (P116)...");
 
     try {
-      const response = await runtime.sendMessage({
-        type: MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER,
+      const response = await sendRuntimeRpc(MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER, {
         nbDotDieuTriId: activePatientId,
       });
 
@@ -840,18 +1321,35 @@ export async function initPopupApp({
 
       if (response?.ok) {
         const data = response.data ?? {};
-        applyCoverSheetPayload({ ...data, signed: true }, { checked: true });
+        applyCoverSheetPayload(
+          {
+            ...data,
+            signed: true,
+            allSigned: data.allSigned ?? true,
+          },
+          { checked: true, partial: false }
+        );
         if (response.status === "already_signed") {
           renderCoverSheetStatus(
             "info",
-            response.message || "Tờ bìa bệnh án đã được gán ký trước đó."
+            response.message || "Tờ bìa BA (P478) và Mục B (P116) đã được gán ký trước đó."
           );
         } else {
           renderCoverSheetStatus(
             "success",
-            response.message || "Đã gán ký Tờ bìa bệnh án thành công."
+            response.message || "Đã gán ký Tờ bìa BA (P478) + Mục B (P116) thành công."
           );
         }
+        return;
+      }
+
+      if (response?.partial) {
+        applyCoverSheetPayload(response.data ?? {}, { checked: true, partial: true });
+        const partialErr = appendReconnectGuidance(
+          response?.message || "Tờ bìa BA (P478) đã xử lý, Mục B (P116) gặp lỗi.",
+          response?.code
+        );
+        renderCoverSheetStatus("warning", partialErr);
         return;
       }
 
@@ -890,8 +1388,7 @@ export async function initPopupApp({
     renderReferralStatus("info", "Đang tạo & gán ký Giấy chuyển tuyến...");
 
     try {
-      const response = await runtime.sendMessage({
-        type: MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
+      const response = await sendRuntimeRpc(MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL, {
         nbDotDieuTriId: activePatientId,
         templateCase: activeTemplateCase,
         ...(currentSurgeryData ? { surgeryData: currentSurgeryData } : {}),
@@ -946,11 +1443,150 @@ export async function initPopupApp({
     }
   });
 
+  consultAutofillBtn?.addEventListener("click", async () => {
+    if ((!activePatientId && !activeConsultationId) || isConsultationAutofilling) {
+      return;
+    }
+    if (activeTabId == null) {
+      renderConsultationAutofillStatus("error", "Không xác định được tab HIS đang mở.");
+      return;
+    }
+
+    isConsultationAutofilling = true;
+    syncConsultationUI();
+    renderConsultationAutofillStatus("info", "Đang tự động điền Biên bản hội chẩn...");
+
+    try {
+      const response = await sendMessageToTab(tabs, runtime, activeTabId, {
+        type: MESSAGE_TYPES.RUN_CONSULTATION_AUTOFILL_FROM_POPUP,
+        ...(activePatientId ? { nbDotDieuTriId: activePatientId } : {}),
+        ...(activeConsultationId ? { consultationId: activeConsultationId } : {}),
+        source: "popup",
+      });
+
+      if (!response.ok) {
+        renderConsultationAutofillStatus(
+          response.code === "CONSULTATION_NOT_OPEN" ? "warning" : "error",
+          response.message || "Không thể tự động điền Biên bản hội chẩn."
+        );
+        return;
+      }
+      if (response.status === "cancelled") {
+        renderConsultationAutofillStatus("info", response.message || "Đã hủy tự động điền.");
+        return;
+      }
+      if (response.warningCount > 0) {
+        const details = (response.warnings ?? []).map((w) => w?.message || String(w?.label || ""));
+        renderConsultationAutofillStatus("warning", response.message, details);
+        return;
+      }
+      renderConsultationAutofillStatus(
+        "success",
+        response.message || "Đã điền thông tin Hội chẩn (Chưa lưu — vui lòng kiểm tra trước khi Lưu)."
+      );
+    } finally {
+      isConsultationAutofilling = false;
+      syncConsultationUI();
+    }
+  });
+
+  consultExtractCheckBtn?.addEventListener("click", () => {
+    checkConsultationStatus();
+  });
+
+  consultExtractSignBtn?.addEventListener("click", async () => {
+    if (
+      consultationExtractState.hasUnsignedExtract !== true ||
+      consultationExtractState.busy ||
+      (!activePatientId && !activeConsultationId) ||
+      !runtime?.sendMessage
+    ) {
+      return;
+    }
+
+    const reqSeq = ++consultationSignSeq;
+    const targetConsultationId =
+      consultationExtractState.targetConsultation?.id ?? activeConsultationId ?? null;
+
+    consultationExtractState = {
+      ...consultationExtractState,
+      busy: true,
+      error: null,
+    };
+    syncConsultationExtractUI();
+    renderConsultationExtractStatus("info", "Đang gán ký Trích biên bản hội chẩn (P205)...");
+
+    try {
+      const response = await sendRuntimeRpc(MESSAGE_TYPES.SIGN_CONSULTATION_EXTRACT, {
+        ...(activePatientId ? { nbDotDieuTriId: activePatientId } : {}),
+        ...(targetConsultationId ? { consultationId: String(targetConsultationId) } : {}),
+      });
+
+      if (reqSeq !== consultationSignSeq) {
+        return;
+      }
+
+      if (response?.ok) {
+        consultationExtractState = {
+          ...consultationExtractState,
+          checked: true,
+          busy: false,
+          hasConsultations: true,
+          hasUnsignedExtract: false,
+          allSigned: true,
+          signerName: response.data?.signerName ?? consultationExtractState.signerName,
+          latestConsultation: {
+            ...(consultationExtractState.latestConsultation ?? {}),
+            ...(response.data ?? {}),
+            signed: true,
+          },
+          targetConsultation: null,
+          error: null,
+        };
+        syncConsultationExtractUI();
+        renderConsultationExtractStatus(
+          response.status === "already_signed" ? "info" : "success",
+          response.message || "Đã gán ký Trích biên bản hội chẩn (P205) thành công."
+        );
+        return;
+      }
+
+      if (response?.code === "NO_TOKEN" || response?.code === "UNAUTHORIZED") {
+        markAuthDisconnected();
+      }
+      const errMessage = appendReconnectGuidance(
+        response?.message || "Không thể gán ký Trích biên bản hội chẩn.",
+        response?.code
+      );
+      consultationExtractState = {
+        ...consultationExtractState,
+        busy: false,
+        error: errMessage,
+      };
+      syncConsultationExtractUI();
+      renderConsultationExtractStatus("error", errMessage);
+    } catch (error) {
+      if (reqSeq !== consultationSignSeq) {
+        return;
+      }
+      const errMessage = /Extension context invalidated/i.test(error?.message || "")
+        ? "Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS."
+        : error?.message || "Lỗi giao tiếp với Service Worker.";
+      consultationExtractState = {
+        ...consultationExtractState,
+        busy: false,
+        error: errMessage,
+      };
+      syncConsultationExtractUI();
+      renderConsultationExtractStatus("error", errMessage);
+    }
+  });
+
   // Settings panel listeners
   settingsToggleBtn?.addEventListener("click", () => {
     const isCurrentlyHidden = Boolean(settingsSection?.hidden);
     setSettingsOpen(isCurrentlyHidden);
-    if (isCurrentlyHidden && hasAuthToken && staffCatalog.length === 0) {
+    if (isCurrentlyHidden && hasAuthToken && !staffCatalogLoaded) {
       loadStaffDirectory();
     }
   });
@@ -967,30 +1603,43 @@ export async function initPopupApp({
     persistSettingsPatch({ templateCase: TEMPLATE_CASES.CO }, true);
   });
 
-  doctorSearchInput?.addEventListener("input", () => {
-    renderDoctorSelectOptions();
+  settingModeRaVienBtn?.addEventListener("click", () => {
+    persistSettingsPatch({ dischargeMode: DISCHARGE_MODES.RA_VIEN }, true);
   });
 
-  doctorSelect?.addEventListener("change", () => {
-    const selectedCode = String(doctorSelect.value ?? "").trim();
-    if (!selectedCode) {
-      return;
-    }
-    const matched = staffCatalog.find((item) => item.ma === selectedCode);
-    const nextName =
-      matched?.ten ??
-      (selectedCode === savedSettings.doctorCode ? savedSettings.doctorName : "");
-    persistSettingsPatch({ doctorCode: selectedCode, doctorName: nextName }, true);
+  settingModeChuyenTuyenBtn?.addEventListener("click", () => {
+    persistSettingsPatch({ dischargeMode: DISCHARGE_MODES.CHUYEN_TUYEN }, true);
   });
 
   reloadStaffBtn?.addEventListener("click", () => {
     loadStaffDirectory();
   });
 
-  saveDoctorManualBtn?.addEventListener("click", () => {
-    const doctorCode = String(doctorCodeInput?.value ?? "").trim();
-    const doctorName = String(doctorNameInput?.value ?? "").trim();
-    persistSettingsPatch({ doctorCode, doctorName }, true);
+  copyDeptHeadBtn?.addEventListener("click", () => {
+    const code = staffPickers.departmentHead.getCode();
+    const name = staffPickers.departmentHead.getName();
+    staffPickers.hospitalDirector.setValues(code, name, { notify: true });
+  });
+
+  clearSecretaryBtn?.addEventListener("click", () => {
+    staffPickers.secretary.setValues("", "", { notify: true });
+  });
+
+  settingsSaveBtn?.addEventListener("click", () => {
+    const patch = {
+      templateCase: savedSettings.templateCase,
+      dischargeMode: savedSettings.dischargeMode,
+      ...staffPickers.departmentHead.getValues(),
+      ...staffPickers.hospitalDirector.getValues(),
+      ...staffPickers.chair.getValues(),
+      ...staffPickers.surgeon.getValues(),
+      ...staffPickers.secretary.getValues(),
+    };
+    persistSettingsPatch(patch, true);
+  });
+
+  settingsResetBtn?.addEventListener("click", () => {
+    persistSettingsPatch({ ...DEFAULT_DISCHARGE_SETTINGS }, true);
   });
 
   // Load persisted discharge settings and keep synced via chrome.storage.onChanged
@@ -1008,69 +1657,131 @@ export async function initPopupApp({
     stopObservingSettings();
   });
 
-  // Load auth status from Service Worker
-  try {
-    if (runtime?.sendMessage) {
-      const auth = await runtime.sendMessage({ type: MESSAGE_TYPES.GET_AUTH_STATUS });
-      if (auth?.ok && auth.hasToken && !auth.signer?.isExpired) {
-        hasAuthToken = true;
-        currentSigner = auth.signer ?? null;
-        authStatusEl.textContent = "Đã kết nối HIS";
-        authStatusEl.className = "badge badge-ok";
-      } else {
-        hasAuthToken = false;
-        currentSigner = null;
-        authStatusEl.textContent = "Chưa có token — hãy F5 trang HIS";
-        authStatusEl.className = "badge badge-warn";
-      }
-    }
-  } catch {
-    hasAuthToken = false;
-    currentSigner = null;
-    authStatusEl.textContent = "Không thể kiểm tra trạng thái";
-    authStatusEl.className = "badge badge-warn";
-  }
-  syncCoverSheetUI();
-
-  if (hasAuthToken && (doctorSelect || staffStatusEl)) {
-    await loadStaffDirectory();
-  } else if (staffStatusEl) {
-    staffStatusEl.textContent = "Chưa kết nối HIS — có thể nhập mã bác sĩ thủ công.";
-  }
-
-  // Inspect active tab via activeTab permission
+  // Inspect active tab via activeTab permission (supports both LAN & his.vdug.org + consultation routes)
   try {
     if (tabs?.query) {
       const queried = await tabs.query({ active: true, currentWindow: true });
       const activeTab = queried?.[0] ?? null;
       const activeUrl = activeTab?.url ?? "";
+      const route = parseHisRoute(activeUrl);
       activeTabId = activeTab?.id ?? null;
-      activePatientId = extractPatientIdFromUrl(activeUrl);
+      activeWebOrigin = route.webOrigin;
+      activeRouteType = route.routeType;
+      activePatientId = route.patientId;
+      activeConsultationId = route.consultationId;
     }
   } catch {
     activeTabId = null;
+    activeWebOrigin = null;
+    activeRouteType = null;
     activePatientId = null;
+    activeConsultationId = null;
+  }
+
+  syncOriginChipUI();
+  if (
+    !userPinnedTab &&
+    (activeRouteType === "consultation_create" || activeRouteType === "consultation_detail")
+  ) {
+    ariaTabs.activate("consultation", { moveFocus: false, userInitiated: false });
+  } else if (!userPinnedTab) {
+    ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
+  }
+
+  // Load auth status from Service Worker scoped to active tab origin (or multi-origin snapshot on non-HIS tabs)
+  try {
+    if (runtime?.sendMessage) {
+      const auth = await sendRuntimeRpc(MESSAGE_TYPES.GET_AUTH_STATUS);
+      if (auth?.webOrigin) {
+        capturedWebOrigin = auth.webOrigin;
+      }
+      if (auth?.ok && auth.hasToken && !auth.signer?.isExpired) {
+        hasAuthToken = true;
+        currentSigner = auth.signer ?? null;
+        if (authStatusEl) {
+          authStatusEl.textContent = "Đã kết nối HIS";
+          authStatusEl.className = "badge badge-ok";
+        }
+      } else {
+        hasAuthToken = false;
+        currentSigner = null;
+        if (authStatusEl) {
+          authStatusEl.textContent = "Chưa có token — hãy F5 trang HIS";
+          authStatusEl.className = "badge badge-warn";
+        }
+      }
+    }
+  } catch {
+    hasAuthToken = false;
+    currentSigner = null;
+    if (authStatusEl) {
+      authStatusEl.textContent = "Không thể kiểm tra trạng thái";
+      authStatusEl.className = "badge badge-warn";
+    }
+  }
+  syncCoverSheetUI();
+
+  if (staffStatusEl && !hasAuthToken) {
+    staffStatusEl.textContent = "Chưa kết nối HIS — có thể nhập mã nhân viên thủ công.";
+  }
+
+  // Resolve patientId on /bien-ban-hoi-chan/chi-tiet/{id} routes when nbDotDieuTriId is absent in URL
+  if (
+    activeWebOrigin &&
+    !activePatientId &&
+    activeConsultationId &&
+    hasAuthToken &&
+    runtime?.sendMessage
+  ) {
+    if (patientIdEl) {
+      patientIdEl.textContent = "Đang xác định...";
+    }
+    try {
+      const resolvedRes = await sendRuntimeRpc(MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT, {
+        consultationId: activeConsultationId,
+      });
+      if (resolvedRes?.ok && resolvedRes.data?.patientId) {
+        activePatientId = String(resolvedRes.data.patientId);
+      } else if (resolvedRes?.code === "NO_TOKEN" || resolvedRes?.code === "UNAUTHORIZED") {
+        markAuthDisconnected();
+      }
+    } catch {
+      // Fall back to consultationId-only context if patient resolution fails transiently.
+    }
   }
 
   if (activePatientId) {
-    patientIdEl.textContent = activePatientId;
-    fetchBtn.disabled = false;
+    if (patientIdEl) {
+      patientIdEl.textContent = activePatientId;
+    }
+    if (fetchBtn) {
+      fetchBtn.disabled = false;
+    }
     if (autofillBtn) {
       autofillBtn.disabled = false;
     }
   } else {
-    patientIdEl.textContent = "Chưa mở trang bệnh nhân";
-    fetchBtn.disabled = true;
+    if (patientIdEl) {
+      patientIdEl.textContent = activeConsultationId
+        ? `BBHC #${activeConsultationId}`
+        : "Chưa mở trang bệnh nhân";
+    }
+    if (fetchBtn) {
+      fetchBtn.disabled = true;
+    }
     if (autofillBtn) {
       autofillBtn.disabled = true;
     }
   }
+
   syncCoverSheetUI();
   syncPatientAddressUI();
   syncReferralUI();
+  syncConsultationUI();
+  syncConsultationExtractUI();
   setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
 
-  // Check initial cover sheet signing status cleanly without blocking UI wiring.
+  // Hydrate Tab 1 (Cover Sheet P478 + Mục B P116 & Referral P054) and Tab 2 (Trích BBHC P205) cleanly
   if (
     activePatientId &&
     hasAuthToken &&
@@ -1079,36 +1790,48 @@ export async function initPopupApp({
   ) {
     const reqSeq = ++coverSheetActionSeq;
     try {
-      const statusRes = await runtime.sendMessage({
-        type: MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
+      const statusRes = await sendRuntimeRpc(MESSAGE_TYPES.GET_COVER_SHEET_STATUS, {
         nbDotDieuTriId: activePatientId,
       });
-      if (reqSeq !== coverSheetActionSeq) {
-        return;
-      }
-      if (statusRes?.ok && statusRes.data) {
-        applyCoverSheetPayload(statusRes.data, { checked: true });
-        if (statusRes.data.signed) {
+      if (reqSeq === coverSheetActionSeq) {
+        if (statusRes?.ok && statusRes.data) {
+          applyCoverSheetPayload(statusRes.data, { checked: true, partial: false });
+          const display = computeCoverSheetDisplay({
+            checked: true,
+            signed: coverSheetSigned,
+            allSigned: coverSheetAllSigned,
+            coverSheet: coverSheetData,
+            mucB: coverSheetMucBData,
+          });
+          if (display.allSigned) {
+            const label = coverSheetMucBData?.exists
+              ? "Tờ bìa BA (P478) và Mục B (P116) đã được gán ký"
+              : "Tờ bìa bệnh án đã được gán ký";
+            renderCoverSheetStatus(
+              "success",
+              statusRes.data.signerName ? `${label} (${statusRes.data.signerName}).` : `${label}.`
+            );
+          } else if (coverSheetMucBData?.exists && coverSheetSigned !== Boolean(coverSheetMucBData.signed)) {
+            renderCoverSheetStatus(
+              "warning",
+              coverSheetSigned
+                ? "Tờ bìa BA (P478) đã ký — Mục B (P116) chưa được gán ký."
+                : "Tờ bìa BA (P478) chưa gán ký — Mục B (P116) đã ký."
+            );
+          }
+        } else if (statusRes?.code === "NO_TOKEN" || statusRes?.code === "UNAUTHORIZED") {
+          markAuthDisconnected();
           renderCoverSheetStatus(
-            "success",
-            statusRes.data.signerName
-              ? `Tờ bìa bệnh án đã được gán ký (${statusRes.data.signerName}).`
-              : "Tờ bìa bệnh án đã được gán ký."
+            "error",
+            statusRes.message || "Phiên đăng nhập đã hết hạn. Vui lòng F5 tải lại trang HIS."
           );
         }
-      } else if (statusRes?.code === "NO_TOKEN" || statusRes?.code === "UNAUTHORIZED") {
-        markAuthDisconnected();
-        renderCoverSheetStatus(
-          "error",
-          statusRes.message || "Phiên đăng nhập đã hết hạn. Vui lòng F5 tải lại trang HIS."
-        );
       }
     } catch {
-      // Ignore transient initial status failures; user can still click 1-click sign directly.
+      // Ignore transient initial status failures.
     }
   }
 
-  // Check initial referral status & hydrate patient address (diaChi).
   if (
     activePatientId &&
     hasAuthToken &&
@@ -1117,41 +1840,54 @@ export async function initPopupApp({
   ) {
     const reqSeq = ++referralActionSeq;
     try {
-      const refStatusRes = await runtime.sendMessage({
-        type: MESSAGE_TYPES.GET_REFERRAL_STATUS,
+      const refStatusRes = await sendRuntimeRpc(MESSAGE_TYPES.GET_REFERRAL_STATUS, {
         nbDotDieuTriId: activePatientId,
       });
-      if (reqSeq !== referralActionSeq) {
-        return;
-      }
-      if (refStatusRes?.ok && refStatusRes.data) {
-        applyReferralPayload(refStatusRes.data, { checked: true });
-        if (refStatusRes.data.signed) {
+      if (reqSeq === referralActionSeq) {
+        if (refStatusRes?.ok && refStatusRes.data) {
+          applyReferralPayload(refStatusRes.data, { checked: true });
+          if (refStatusRes.data.signed) {
+            renderReferralStatus(
+              "success",
+              refStatusRes.data.soPhieu
+                ? `Giấy chuyển tuyến (${refStatusRes.data.soPhieu}) đã được gán ký.`
+                : "Giấy chuyển tuyến đã được gán ký."
+            );
+          } else if (refStatusRes.data.hasExistingReferral) {
+            renderReferralStatus(
+              "warning",
+              refStatusRes.data.soPhieu
+                ? `Đã có Giấy chuyển tuyến (${refStatusRes.data.soPhieu}) — chưa gán ký.`
+                : "Đã có Giấy chuyển tuyến nhưng chưa gán ký."
+            );
+          }
+        } else if (refStatusRes?.code === "NO_TOKEN" || refStatusRes?.code === "UNAUTHORIZED") {
+          markAuthDisconnected();
           renderReferralStatus(
-            "success",
-            refStatusRes.data.soPhieu
-              ? `Giấy chuyển tuyến (${refStatusRes.data.soPhieu}) đã được gán ký.`
-              : "Giấy chuyển tuyến đã được gán ký."
-          );
-        } else if (refStatusRes.data.hasExistingReferral) {
-          renderReferralStatus(
-            "warning",
-            refStatusRes.data.soPhieu
-              ? `Đã có Giấy chuyển tuyến (${refStatusRes.data.soPhieu}) — chưa gán ký.`
-              : "Đã có Giấy chuyển tuyến nhưng chưa gán ký."
+            "error",
+            refStatusRes.message || "Phiên đăng nhập đã hết hạn. Vui lòng F5 tải lại trang HIS."
           );
         }
-      } else if (refStatusRes?.code === "NO_TOKEN" || refStatusRes?.code === "UNAUTHORIZED") {
-        markAuthDisconnected();
-        renderReferralStatus(
-          "error",
-          refStatusRes.message || "Phiên đăng nhập đã hết hạn. Vui lòng F5 tải lại trang HIS."
-        );
       }
     } catch {
-      // Ignore transient initial status failures; user can still click 1-click referral button directly.
+      // Ignore transient initial status failures.
     }
   }
+
+  if (
+    (activePatientId || activeConsultationId) &&
+    hasAuthToken &&
+    runtime?.sendMessage &&
+    (consultExtractSignBtn || consultExtractBadgeEl)
+  ) {
+    await checkConsultationStatus();
+  }
+
+  return {
+    getActiveTab: () => ariaTabs.getActiveTab(),
+    setActiveTab: (tabName, options) => ariaTabs.activate(normalizeWidgetTab(tabName), options),
+    getStaffPickers: () => staffPickers,
+  };
 }
 
 if (typeof document !== "undefined" && typeof window !== "undefined") {

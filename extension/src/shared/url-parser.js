@@ -1,29 +1,171 @@
-import { HIS_WEB_ORIGIN, PATIENT_ROUTE_REGEX } from "./constants.js";
+import {
+  CONSULTATION_CREATE_ROUTE_REGEX,
+  CONSULTATION_DETAIL_ROUTE_REGEX,
+  HIS_ORIGIN_PAIRS,
+} from "./constants.js";
 
-/**
- * Extracts the numeric inpatient treatment ID (`nbDotDieuTriId`) from a HIS SPA URL.
- * Returns the ID string if the URL belongs to HIS_WEB_ORIGIN and matches the patient detail route,
- * or `null` otherwise.
- *
- * @param {string} urlString
- * @returns {string | null}
- */
-export function extractPatientIdFromUrl(urlString) {
-  if (typeof urlString !== "string" || urlString.trim() === "") {
+const STRICT_PATIENT_DETAIL_REGEX =
+  /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/(\d+)$/;
+
+const EMPTY_ROUTE = Object.freeze({
+  webOrigin: null,
+  apiOrigin: null,
+  routeType: null,
+  patientId: null,
+  consultationId: null,
+});
+
+function parseHttpUrl(urlOrOrigin) {
+  if (typeof urlOrOrigin !== "string" || urlOrOrigin.trim() === "") {
     return null;
   }
 
   let parsed;
   try {
-    parsed = new URL(urlString);
+    parsed = new URL(urlOrOrigin.trim());
   } catch {
     return null;
   }
 
-  if (parsed.origin !== HIS_WEB_ORIGIN) {
+  if (parsed.username || parsed.password) {
     return null;
   }
 
-  const match = parsed.pathname.match(PATIENT_ROUTE_REGEX);
-  return match ? match[1] : null;
+  return parsed;
+}
+
+function parsePositiveIntegerString(rawValue) {
+  if (typeof rawValue !== "string") {
+    return null;
+  }
+  const trimmed = rawValue.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const num = Number(trimmed);
+  return Number.isSafeInteger(num) && num > 0 ? trimmed : null;
+}
+
+function normalizePathname(pathname) {
+  if (typeof pathname !== "string" || pathname === "") {
+    return "/";
+  }
+  return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+}
+
+/**
+ * Resolves a HIS URL or origin (matching either web or API origin in `HIS_ORIGIN_PAIRS`)
+ * to its `{ id, webOrigin, apiOrigin }` pair, or returns `null` for disallowed/malformed inputs.
+ *
+ * @param {string} urlOrOrigin
+ * @returns {{ id: string, webOrigin: string, apiOrigin: string } | null}
+ */
+export function resolveHisOriginContext(urlOrOrigin) {
+  const parsed = parseHttpUrl(urlOrOrigin);
+  if (!parsed) {
+    return null;
+  }
+
+  const pair = HIS_ORIGIN_PAIRS.find(
+    (entry) => entry.webOrigin === parsed.origin || entry.apiOrigin === parsed.origin
+  );
+
+  return pair ? { id: pair.id, webOrigin: pair.webOrigin, apiOrigin: pair.apiOrigin } : null;
+}
+
+/**
+ * Checks whether a URL or origin belongs to an allowed HIS web (or optionally API) origin.
+ *
+ * @param {string} urlOrOrigin
+ * @param {{ allowApiOrigins?: boolean }} [options]
+ * @returns {boolean}
+ */
+export function isAllowedHisOrigin(urlOrOrigin, { allowApiOrigins = false } = {}) {
+  const parsed = parseHttpUrl(urlOrOrigin);
+  if (!parsed) {
+    return false;
+  }
+
+  return HIS_ORIGIN_PAIRS.some(
+    (pair) =>
+      pair.webOrigin === parsed.origin || (allowApiOrigins && pair.apiOrigin === parsed.origin)
+  );
+}
+
+/**
+ * Parses a HIS SPA URL into its origin pair, route type, `nbDotDieuTriId` (`patientId`),
+ * and `bienBanHoiChanId` (`consultationId`).
+ *
+ * @param {string} urlString
+ * @returns {{
+ *   webOrigin: string | null,
+ *   apiOrigin: string | null,
+ *   routeType: "patient_detail" | "consultation_create" | "consultation_detail" | "other" | null,
+ *   patientId: string | null,
+ *   consultationId: string | null
+ * }}
+ */
+export function parseHisRoute(urlString) {
+  const parsed = parseHttpUrl(urlString);
+  if (!parsed) {
+    return { ...EMPTY_ROUTE };
+  }
+
+  const originContext = HIS_ORIGIN_PAIRS.find((pair) => pair.webOrigin === parsed.origin);
+  if (!originContext) {
+    return { ...EMPTY_ROUTE };
+  }
+
+  const pathname = normalizePathname(parsed.pathname);
+
+  const patientMatch = pathname.match(STRICT_PATIENT_DETAIL_REGEX);
+  if (patientMatch) {
+    return {
+      webOrigin: originContext.webOrigin,
+      apiOrigin: originContext.apiOrigin,
+      routeType: "patient_detail",
+      patientId: patientMatch[1],
+      consultationId: null,
+    };
+  }
+
+  if (CONSULTATION_CREATE_ROUTE_REGEX.test(pathname)) {
+    return {
+      webOrigin: originContext.webOrigin,
+      apiOrigin: originContext.apiOrigin,
+      routeType: "consultation_create",
+      patientId: parsePositiveIntegerString(parsed.searchParams.get("nbDotDieuTriId")),
+      consultationId: null,
+    };
+  }
+
+  const consultDetailMatch = pathname.match(CONSULTATION_DETAIL_ROUTE_REGEX);
+  if (consultDetailMatch) {
+    return {
+      webOrigin: originContext.webOrigin,
+      apiOrigin: originContext.apiOrigin,
+      routeType: "consultation_detail",
+      patientId: parsePositiveIntegerString(parsed.searchParams.get("nbDotDieuTriId")),
+      consultationId: consultDetailMatch[1],
+    };
+  }
+
+  return {
+    webOrigin: originContext.webOrigin,
+    apiOrigin: originContext.apiOrigin,
+    routeType: "other",
+    patientId: null,
+    consultationId: null,
+  };
+}
+
+/**
+ * Extracts the numeric inpatient treatment ID (`nbDotDieuTriId`) from a HIS SPA URL.
+ * Supports all allowed HIS web origins, patient detail routes, and consultation routes with `?nbDotDieuTriId=`.
+ *
+ * @param {string} urlString
+ * @returns {string | null}
+ */
+export function extractPatientIdFromUrl(urlString) {
+  return parseHisRoute(urlString)?.patientId ?? null;
 }

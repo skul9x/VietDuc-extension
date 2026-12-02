@@ -1181,7 +1181,8 @@ describe("Discharge Phase 02: HIS Modal Locator, Occupancy Inspector & Autofill 
     assert.equal(result.ok, true);
     assert.equal(result.filledCount, 13);
     assert.equal(result.skippedCount, 0);
-    assert.equal(result.warningCount, 0);
+    assert.equal(result.warningCount, 1);
+    assert.equal(result.warnings[0].key, DISCHARGE_FIELD_KEYS.THOI_GIAN_RA_VIEN);
 
     // 1. Collapsed "Thông tin khác" was expanded
     assert.equal(fixture.collapseHeader.getAttribute("aria-expanded"), "true");
@@ -1392,9 +1393,12 @@ describe("Discharge Phase 02: HIS Modal Locator, Occupancy Inspector & Autofill 
 
     assert.equal(res.ok, true);
     assert.equal(res.filledCount, 12);
-    assert.equal(res.warningCount, 1);
-    assert.equal(res.warnings[0].key, DISCHARGE_FIELD_KEYS.THU_TRUONG_DON_VI);
-    assert.equal(res.warnings[0].code, "MISSING_OPTION");
+    assert.equal(res.warningCount, 2);
+    const directorWarning = res.warnings.find(
+      (w) => w.key === DISCHARGE_FIELD_KEYS.THU_TRUONG_DON_VI
+    );
+    assert.ok(directorWarning);
+    assert.equal(directorWarning.code, "MISSING_OPTION");
 
     // Tên trưởng khoa* selected VD01772 accurately
     assert.deepEqual(fixture.reactState.selects[DISCHARGE_FIELD_KEYS.TEN_TRUONG_KHOA].selected, [

@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "data": {
+    "id": 582732,
+    "vienChuyenDenId": 1264,
+    "vienChuyenDen": {
+      "id": 1264,
+      "ten": "Bệnh viện Đa khoa khu vực Phú Thọ"
+    },
+    "dsCdChinhId": [15353],
+    "dsCdKemTheoId": [],
+    "thoiGianRaVien": "2026-11-27T00:09:57+07:00"
+  },
+  "message": null
+}

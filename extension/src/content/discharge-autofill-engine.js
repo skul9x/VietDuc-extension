@@ -1,11 +1,26 @@
 import { buildDischargePayload } from "../shared/discharge-domain.js";
 import {
+  DEFAULT_POLL_INTERVAL_MS,
+  DEFAULT_WAIT_TIMEOUT_MS,
+  blurElement,
+  createDomEvent,
+  defaultSleep,
+  dispatchSafe,
+  hasClass,
+  isElementVisible,
+  normalizeDomText,
+  queryAllSafe,
+  setNativeControlValue,
+  triggerOptionClick,
+  writeMultiSelectField,
+  writeSingleSelectField,
+  writeTextControl,
+} from "./antd-dom-helpers.js";
+import {
   ensureSectionExpanded,
   findDischargeModal,
   inspectDischargeModalOccupancy,
-  isElementVisible,
   locateFieldControl,
-  normalizeDomText,
   readControlOccupancy,
 } from "./discharge-modal-locator.js";
 
@@ -14,127 +29,8 @@ export const AUTOFILL_MODES = Object.freeze({
   OVERWRITE_ALL: "overwrite_all",
 });
 
-const DEFAULT_WAIT_TIMEOUT_MS = 1800;
-const DEFAULT_POLL_INTERVAL_MS = 25;
-
-function defaultSleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function hasClass(el, className) {
-  if (!el) {
-    return false;
-  }
-  if (el.classList && typeof el.classList.contains === "function") {
-    return el.classList.contains(className);
-  }
-  const raw = typeof el.className === "string" ? el.className : "";
-  return raw.split(/\s+/).includes(className);
-}
-
-function queryAllSafe(root, selector) {
-  if (!root || typeof root.querySelectorAll !== "function") {
-    return [];
-  }
-  return Array.from(root.querySelectorAll(selector));
-}
-
-function createDomEvent(win, EventCtorName, type, init) {
-  const Ctor = win?.[EventCtorName] ?? globalThis[EventCtorName];
-  if (typeof Ctor === "function") {
-    try {
-      return new Ctor(type, init);
-    } catch {
-      // Fallback to base Event below.
-    }
-  }
-  const BaseEvent = win?.Event ?? globalThis.Event;
-  if (typeof BaseEvent === "function") {
-    return new BaseEvent(type, init);
-  }
-  return { type, ...init };
-}
-
-function dispatchSafe(el, event) {
-  if (!el || typeof el.dispatchEvent !== "function") {
-    return true;
-  }
-  return el.dispatchEvent(event);
-}
-
-function setNativeInputOrTextareaValue(el, value, win, prototypeName) {
-  const Proto = win?.[prototypeName]?.prototype ?? globalThis[prototypeName]?.prototype;
-  const setter =
-    Object.getOwnPropertyDescriptor(el, "value")?.set ??
-    (Proto ? Object.getOwnPropertyDescriptor(Proto, "value")?.set : null);
-
-  if (typeof setter === "function") {
-    setter.call(el, value);
-  } else {
-    el.value = value;
-  }
-
-  dispatchSafe(
-    el,
-    createDomEvent(win, "InputEvent", "input", {
-      bubbles: true,
-      composed: true,
-      cancelable: true,
-      inputType: "insertText",
-      data: value,
-    })
-  );
-  dispatchSafe(
-    el,
-    createDomEvent(win, "Event", "change", {
-      bubbles: true,
-      composed: true,
-    })
-  );
-}
-
-function blurElement(el, win) {
-  if (!el) {
-    return;
-  }
-  if (typeof el.blur === "function") {
-    el.blur();
-  } else {
-    dispatchSafe(
-      el,
-      createDomEvent(win, "FocusEvent", "blur", {
-        bubbles: false,
-      })
-    );
-  }
-  dispatchSafe(
-    el,
-    createDomEvent(win, "FocusEvent", "focusout", {
-      bubbles: true,
-    })
-  );
-}
-
 function writeTextareaField(control, field, deps) {
-  const { win = globalThis.window } = deps;
-  control.focus?.();
-  setNativeInputOrTextareaValue(control, field.value, win, "HTMLTextAreaElement");
-
-  if (field.controlType === "autocomplete-textarea") {
-    // Blur closes any AntD AutoComplete popup without bubbling Escape to the parent Modal.
-    blurElement(control, win);
-  }
-
-  return {
-    key: field.key,
-    label: field.label,
-    status: "filled",
-    value: field.value,
-  };
+  return writeTextControl(control, field, deps);
 }
 
 function selectAllContentEditable(el, doc, win) {
@@ -297,482 +193,104 @@ function writeContentEditableField(control, field, deps) {
   };
 }
 
-function isHiddenListboxAncestor(el, dropdownRoot) {
-  let cur = el.parentElement ?? el.parentNode ?? null;
-  while (cur && cur !== dropdownRoot) {
-    if (
-      cur.style?.display === "none" ||
-      cur.style?.height === "0px" ||
-      cur.style?.height === "0" ||
-      cur.getAttribute?.("aria-hidden") === "true"
-    ) {
-      return true;
-    }
-    cur = cur.parentElement ?? cur.parentNode ?? null;
-  }
-  return false;
-}
-
-function findActiveDropdown(doc, win, searchInput) {
-  const dropdowns = queryAllSafe(doc.body ?? doc.documentElement, ".ant-select-dropdown");
-  const visible = dropdowns.filter((dd) => isElementVisible(dd, win));
-  if (visible.length === 0) {
+function findActivePickerDropdown(doc, win) {
+  const container = doc?.body ?? doc?.documentElement;
+  if (!container) {
     return null;
   }
-
-  const listboxId = searchInput?.getAttribute?.("aria-controls") || searchInput?.getAttribute?.("aria-owns");
-  if (listboxId) {
-    const matched = visible.find((dd) =>
-      queryAllSafe(dd, "[id]").some((node) => node.id === listboxId)
-    );
-    if (matched) {
-      return matched;
-    }
-  }
-
-  return visible[visible.length - 1];
+  const dropdowns = queryAllSafe(container, ".ant-picker-dropdown");
+  const visible = dropdowns.filter(
+    (dd) => !hasClass(dd, "ant-picker-dropdown-hidden") && isElementVisible(dd, win)
+  );
+  return visible.length > 0 ? visible[visible.length - 1] : null;
 }
 
-function getVisibleVirtualOptions(dropdown, win) {
+function findEnabledPickerOkButton(dropdown) {
   if (!dropdown) {
-    return [];
-  }
-  const virtualOptions = queryAllSafe(dropdown, ".rc-virtual-list .ant-select-item-option");
-  const candidates =
-    virtualOptions.length > 0
-      ? virtualOptions
-      : queryAllSafe(dropdown, ".ant-select-item-option");
-
-  return candidates.filter(
-    (opt) =>
-      !hasClass(opt, "ant-select-item-option-disabled") &&
-      isElementVisible(opt, win) &&
-      !isHiddenListboxAncestor(opt, dropdown)
-  );
-}
-
-function getOptionLabel(opt) {
-  const contentEl = opt.querySelector?.(".ant-select-item-option-content");
-  return normalizeDomText(
-    contentEl?.textContent || opt.getAttribute?.("title") || opt.textContent || ""
-  );
-}
-
-function matchSelectOption(options, field) {
-  const targetValue = normalizeDomText(field.value);
-  if (!targetValue || options.length === 0) {
     return null;
   }
-
-  // 1. Doctor / code-bound exact disambiguation (e.g. VD01207 vs VD01772).
-  if (field.matchCode) {
-    const code = normalizeDomText(field.matchCode);
-    const exactLabelMatch = options.find((opt) => getOptionLabel(opt) === targetValue);
-    if (exactLabelMatch) {
-      return exactLabelMatch;
-    }
-
-    const codePrefixRegex = new RegExp(`^${escapeRegExp(code)}(?:\\s*-\\s*|\\s|$)`, "i");
-    const codeMatch = options.find((opt) => codePrefixRegex.test(getOptionLabel(opt)));
-    if (codeMatch) {
-      return codeMatch;
-    }
-
-    // Do NOT fall back to partial name match when code-based options exist,
-    // preventing "VD01207 - Vũ Văn Cường" from resolving to "VD01772 - Vũ Văn Cường (B)".
-    const anyCodedOption = options.some((opt) => /^[A-Z0-9]+\s*-/i.test(getOptionLabel(opt)));
-    if (anyCodedOption) {
-      return null;
-    }
-  }
-
-  // 2. Exact match on normalized option text or title attribute.
-  const exact = options.find((opt) => {
-    const label = getOptionLabel(opt);
-    const title = normalizeDomText(opt.getAttribute?.("title") || "");
-    return label === targetValue || (title && title === targetValue);
-  });
-  if (exact) {
-    return exact;
-  }
-
-  // 3. Case-insensitive exact match.
-  const targetLower = targetValue.toLowerCase();
-  const ciExact = options.find((opt) => getOptionLabel(opt).toLowerCase() === targetLower);
-  if (ciExact) {
-    return ciExact;
-  }
-
-  // 4. Optional fallback labels (e.g. shortened referral status option if HIS truncates label).
-  if (Array.isArray(field.fallbackValues)) {
-    for (const rawFallback of field.fallbackValues) {
-      const fallback = normalizeDomText(rawFallback);
-      if (!fallback) {
-        continue;
-      }
-      const fallbackLower = fallback.toLowerCase();
-      const matchedFallback =
-        options.find((opt) => getOptionLabel(opt) === fallback) ??
-        options.find((opt) => getOptionLabel(opt).toLowerCase() === fallbackLower);
-      if (matchedFallback) {
-        return matchedFallback;
-      }
-    }
-  }
-
-  return null;
+  const okButtons = queryAllSafe(dropdown, ".ant-picker-ok > button");
+  return (
+    okButtons.find(
+      (btn) => !btn.disabled && btn.getAttribute?.("disabled") === null
+    ) ?? null
+  );
 }
 
-async function waitUntil(predicate, { sleep, timeoutMs, pollIntervalMs, signal }) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() <= deadline) {
-    if (signal?.aborted) {
-      return { ok: false, aborted: true };
-    }
-    const result = predicate();
-    if (result) {
-      return { ok: true, value: result };
-    }
-    await sleep(pollIntervalMs);
-  }
-  return { ok: false, aborted: false };
-}
-
-function closeSelectDropdown(selectEl, searchInput, win) {
-  const target = searchInput ?? selectEl;
-  // Blur/focusout closes AntD Select portals without bubbling Escape to close the parent Modal.
-  blurElement(target, win);
-  const modalBody = selectEl?.closest?.(".ant-modal-body") ?? selectEl?.ownerDocument?.body;
-  if (modalBody) {
-    dispatchSafe(
-      modalBody,
-      createDomEvent(win, "MouseEvent", "mousedown", {
-        bubbles: true,
-        cancelable: true,
-      })
-    );
-  }
-}
-
-async function openSelectAndFilter(selectEl, searchQuery, deps) {
+/**
+ * Programmatically fills and commits an Ant Design v4 `DatePicker` (`rc-picker`) input
+ * without ever dispatching a bubbling `Escape` event that could close the parent Modal.
+ *
+ * @param {HTMLInputElement} control
+ * @param {{ key: string, label: string, value: string }} field
+ * @param {{ doc?: Document, win?: Window, sleep?: (ms: number) => Promise<void>, pollIntervalMs?: number }} [deps]
+ */
+export async function writeDateTimePickerField(control, field, deps = {}) {
   const {
     doc = globalThis.document,
     win = globalThis.window,
     sleep = defaultSleep,
-    timeoutMs = DEFAULT_WAIT_TIMEOUT_MS,
     pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
-    signal,
   } = deps;
 
-  const selectorEl = selectEl.querySelector?.(".ant-select-selector") ?? selectEl;
-  const searchInput = selectEl.querySelector?.(".ant-select-selection-search-input") ?? null;
-
-  searchInput?.focus?.();
+  control.scrollIntoView?.({ block: "nearest" });
+  control.focus?.();
   dispatchSafe(
-    selectorEl,
+    control,
     createDomEvent(win, "MouseEvent", "mousedown", {
       bubbles: true,
       cancelable: true,
     })
   );
-
-  let dropdownRes = await waitUntil(() => findActiveDropdown(doc, win, searchInput), {
-    sleep,
-    timeoutMs: Math.min(300, timeoutMs),
-    pollIntervalMs,
-    signal,
-  });
-
-  if (dropdownRes.aborted) {
-    return { aborted: true };
-  }
-
-  if (!dropdownRes.ok) {
-    dispatchSafe(
-      searchInput ?? selectorEl,
-      createDomEvent(win, "KeyboardEvent", "keydown", {
-        key: "ArrowDown",
-        code: "ArrowDown",
-        keyCode: 40,
-        bubbles: true,
-        cancelable: true,
-      })
-    );
-    dropdownRes = await waitUntil(() => findActiveDropdown(doc, win, searchInput), {
-      sleep,
-      timeoutMs,
-      pollIntervalMs,
-      signal,
-    });
-  }
-
-  if (dropdownRes.aborted) {
-    return { aborted: true };
-  }
-  if (!dropdownRes.ok) {
-    return { dropdown: null, searchInput };
-  }
-
-  const dropdown = dropdownRes.value;
-  if (searchInput && !searchInput.readOnly && !searchInput.disabled && searchQuery) {
-    setNativeInputOrTextareaValue(searchInput, searchQuery, win, "HTMLInputElement");
-    // Allow React / rc-virtual-list microtask or render tick to filter items.
-    await sleep(pollIntervalMs);
-  }
-
-  return { dropdown, searchInput, aborted: Boolean(signal?.aborted) };
-}
-
-function triggerOptionClick(optionEl, win) {
-  dispatchSafe(
-    optionEl,
-    createDomEvent(win, "MouseEvent", "mousedown", {
-      bubbles: true,
-      cancelable: true,
-    })
-  );
-  dispatchSafe(
-    optionEl,
-    createDomEvent(win, "MouseEvent", "mouseup", {
-      bubbles: true,
-      cancelable: true,
-    })
-  );
-  if (typeof optionEl.click === "function") {
-    optionEl.click();
+  if (typeof control.click === "function") {
+    control.click();
   } else {
     dispatchSafe(
-      optionEl,
+      control,
       createDomEvent(win, "MouseEvent", "click", {
         bubbles: true,
         cancelable: true,
       })
     );
   }
-}
 
-async function writeSingleSelectField(selectEl, field, deps) {
-  const {
-    doc = globalThis.document,
-    win = globalThis.window,
-    sleep = defaultSleep,
-    timeoutMs = DEFAULT_WAIT_TIMEOUT_MS,
-    pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
-    signal,
-  } = deps;
+  setNativeControlValue(control, field.value, win, "HTMLInputElement");
 
-  const query = field.searchQuery || field.value;
-  const opened = await openSelectAndFilter(selectEl, query, deps);
-  if (opened.aborted) {
-    return { key: field.key, label: field.label, status: "aborted" };
-  }
-  if (!opened.dropdown) {
-    return {
-      key: field.key,
-      label: field.label,
-      status: "warning",
-      code: "DROPDOWN_NOT_OPENED",
-      message: `Không mở được danh sách chọn cho "${field.label}".`,
-    };
-  }
-
-  const matchedRes = await waitUntil(
-    () => {
-      const dd = findActiveDropdown(doc, win, opened.searchInput) ?? opened.dropdown;
-      const options = getVisibleVirtualOptions(dd, win);
-      return matchSelectOption(options, field);
-    },
-    { sleep, timeoutMs, pollIntervalMs, signal }
-  );
-
-  if (matchedRes.aborted) {
-    closeSelectDropdown(selectEl, opened.searchInput, win);
-    return { key: field.key, label: field.label, status: "aborted" };
-  }
-
-  if (!matchedRes.ok) {
-    closeSelectDropdown(selectEl, opened.searchInput, win);
-    return {
-      key: field.key,
-      label: field.label,
-      status: "warning",
-      code: "MISSING_OPTION",
-      message: `Không tìm thấy lựa chọn "${field.value}" trong mục "${field.label}".`,
-    };
-  }
-
-  const matchedOption = matchedRes.value;
-  const selectedText = getOptionLabel(matchedOption);
-  triggerOptionClick(matchedOption, win);
-
-  await waitUntil(
-    () => {
-      const dd = findActiveDropdown(doc, win, opened.searchInput);
-      const current = readControlOccupancy(selectEl, "select-single");
-      return !dd || current.text === selectedText;
-    },
-    { sleep, timeoutMs: Math.min(500, timeoutMs), pollIntervalMs, signal }
-  );
-
-  if (findActiveDropdown(doc, win, opened.searchInput)) {
-    closeSelectDropdown(selectEl, opened.searchInput, win);
-  }
-
-  return {
-    key: field.key,
-    label: field.label,
-    status: "filled",
-    value: selectedText,
+  const enterInit = {
+    key: "Enter",
+    code: "Enter",
+    keyCode: 13,
+    which: 13,
+    bubbles: true,
+    cancelable: true,
   };
-}
-
-function getMultiTagItems(selectEl) {
-  const selectorEl = selectEl.querySelector?.(".ant-select-selector") ?? selectEl;
-  return queryAllSafe(selectorEl, ".ant-select-selection-item").map((itemEl) => {
-    const contentEl = itemEl.querySelector?.(".ant-select-selection-item-content");
-    const text = normalizeDomText(
-      contentEl?.textContent || itemEl.getAttribute?.("title") || itemEl.textContent || ""
-    );
-    const removeBtn = itemEl.querySelector?.(".ant-select-selection-item-remove") ?? null;
-    return { itemEl, text, removeBtn };
-  });
-}
-
-async function writeMultiSelectField(selectEl, field, mode, deps) {
-  const {
-    doc = globalThis.document,
-    win = globalThis.window,
-    sleep = defaultSleep,
-    timeoutMs = DEFAULT_WAIT_TIMEOUT_MS,
-    pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
-    signal,
-  } = deps;
-
-  const targetValue = normalizeDomText(field.value);
-  let tags = getMultiTagItems(selectEl);
-
-  if (mode === AUTOFILL_MODES.FILL_EMPTY_ONLY && tags.length > 0) {
-    return {
-      key: field.key,
-      label: field.label,
-      status: "skipped",
-      reason: "occupied",
-    };
+  for (const eventType of ["keydown", "keypress", "keyup"]) {
+    dispatchSafe(control, createDomEvent(win, "KeyboardEvent", eventType, enterInit));
   }
 
-  if (mode === AUTOFILL_MODES.OVERWRITE_ALL) {
-    let keptTargetTag = false;
-    const staleTags = tags.filter((tag) => {
-      if (tag.text === targetValue && !keptTargetTag) {
-        keptTargetTag = true;
-        return false;
-      }
-      return true;
-    });
-    for (const stale of staleTags) {
-      if (signal?.aborted) {
-        return { key: field.key, label: field.label, status: "aborted" };
-      }
-      if (!stale.removeBtn) {
-        continue;
-      }
-      dispatchSafe(
-        stale.removeBtn,
-        createDomEvent(win, "MouseEvent", "mousedown", {
-          bubbles: true,
-          cancelable: true,
-        })
-      );
-      if (typeof stale.removeBtn.click === "function") {
-        stale.removeBtn.click();
-      } else {
-        dispatchSafe(
-          stale.removeBtn,
-          createDomEvent(win, "MouseEvent", "click", {
-            bubbles: true,
-            cancelable: true,
-          })
-        );
-      }
+  await sleep(pollIntervalMs);
 
-      const removedRes = await waitUntil(
-        () => !getMultiTagItems(selectEl).some((cur) => cur.itemEl === stale.itemEl),
-        { sleep, timeoutMs: Math.min(800, timeoutMs), pollIntervalMs, signal }
-      );
-      if (removedRes.aborted) {
-        return { key: field.key, label: field.label, status: "aborted" };
-      }
-    }
-
-    tags = getMultiTagItems(selectEl);
-    if (tags.some((tag) => tag.text === targetValue)) {
-      return {
-        key: field.key,
-        label: field.label,
-        status: "filled",
-        value: targetValue,
-        keptExisting: true,
-      };
-    }
+  const dropdown = findActivePickerDropdown(doc, win);
+  const okBtn = findEnabledPickerOkButton(dropdown);
+  if (okBtn) {
+    triggerOptionClick(okBtn, win);
+    await sleep(pollIntervalMs);
   }
 
-  const query = field.searchQuery || field.value;
-  const opened = await openSelectAndFilter(selectEl, query, deps);
-  if (opened.aborted) {
-    return { key: field.key, label: field.label, status: "aborted" };
-  }
-  if (!opened.dropdown) {
-    return {
-      key: field.key,
-      label: field.label,
-      status: "warning",
-      code: "DROPDOWN_NOT_OPENED",
-      message: `Không mở được danh sách chọn cho "${field.label}".`,
-    };
-  }
+  // Blur commits rc-picker input value cleanly without ever dispatching Escape to the modal.
+  blurElement(control, win);
 
-  const matchedRes = await waitUntil(
-    () => {
-      const dd = findActiveDropdown(doc, win, opened.searchInput) ?? opened.dropdown;
-      const options = getVisibleVirtualOptions(dd, win);
-      return matchSelectOption(options, field);
-    },
-    { sleep, timeoutMs, pollIntervalMs, signal }
-  );
-
-  if (matchedRes.aborted) {
-    closeSelectDropdown(selectEl, opened.searchInput, win);
-    return { key: field.key, label: field.label, status: "aborted" };
-  }
-
-  if (!matchedRes.ok) {
-    closeSelectDropdown(selectEl, opened.searchInput, win);
-    return {
-      key: field.key,
-      label: field.label,
-      status: "warning",
-      code: "MISSING_OPTION",
-      message: `Không tìm thấy lựa chọn "${field.value}" trong mục "${field.label}".`,
-    };
-  }
-
-  const matchedOption = matchedRes.value;
-  const selectedText = getOptionLabel(matchedOption);
-  triggerOptionClick(matchedOption, win);
-
-  await waitUntil(
-    () => getMultiTagItems(selectEl).some((tag) => tag.text === selectedText),
-    { sleep, timeoutMs: Math.min(600, timeoutMs), pollIntervalMs, signal }
-  );
-
-  // AntD multi-select keeps dropdown open after picking an item; close it before moving on.
-  closeSelectDropdown(selectEl, opened.searchInput, win);
+  const currentValue = normalizeDomText(String(control.value ?? ""));
+  const expectedValue = normalizeDomText(field.value);
+  const verification =
+    currentValue === expectedValue ? "verified" : "unverified_dom_value";
 
   return {
     key: field.key,
     label: field.label,
     status: "filled",
-    value: selectedText,
+    value: field.value,
+    verification,
   };
 }
 
@@ -801,6 +319,7 @@ export async function autofillDischargeModal(options = {}) {
     settings,
     templateCase,
     dischargeMode,
+    nowMs,
     mode = AUTOFILL_MODES.OVERWRITE_ALL,
     inspection: precomputedInspection,
     doc = globalThis.document,
@@ -815,6 +334,7 @@ export async function autofillDischargeModal(options = {}) {
     settings,
     templateCase: templateCase ?? settings?.templateCase,
     dischargeMode,
+    nowMs,
   });
   if (!payload.ok) {
     return {
@@ -959,6 +479,8 @@ export async function autofillDischargeModal(options = {}) {
       fieldResult = await writeSingleSelectField(control, field, deps);
     } else if (field.controlType === "select-multiple") {
       fieldResult = await writeMultiSelectField(control, field, mode, deps);
+    } else if (field.controlType === "dateTime") {
+      fieldResult = await writeDateTimePickerField(control, field, deps);
     } else {
       fieldResult = {
         key: field.key,

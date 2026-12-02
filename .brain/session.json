@@ -1,19 +1,25 @@
 {
-  "updated_at": "2026-11-27T05:36:40+07:00",
+  "updated_at": "2026-12-02T21:17:15+07:00",
   "working_on": {
-    "feature": "Bottom-Left Vertical Speed Dial Floating Widget (v4.1)",
-    "task": "Completed Phase 02 (Viewport Hardening, Content-App Integration & E2E Verification); 4/4 tests passing in speed-dial-phase-02-e2e-verification.test.mjs",
-    "status": "completed",
+    "feature": "v5.0 Multi-Domain, Discharge Time (11:00:00), Split Signers, Mục B (P116), Hội chẩn & Trích BBHC (P205), and 2-Tab UI/UX",
+    "task": "Completed Phase 06 (E2E Replay Verification, Legacy Regression Alignment, Security Hardening & Live QA Checklist); all v5.0 phases complete",
+    "status": "phase_06_completed",
     "files": [
       "extension/src/content/floating-widget.js",
-      "docs/CHECKLIST-speed-dial-manual-verification.md",
-      "extension/test/speed-dial-phase-02-e2e-verification.test.mjs",
-      "plans/261127-0527-floating-speed-dial/phase-02-integration-viewport-hardening-and-e2e-verification.md"
+      "extension/test/v5-phase-06-e2e-verification.test.mjs",
+      "extension/test/fixtures/",
+      "docs/CHECKLIST-v5-manual-verification.md",
+      "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-06-e2e-verification-regression-and-hardening.md"
     ],
     "blockers": [],
-    "notes": "Phase 02 verified (4/4 passing via node --test --import ./extension/test/setup.mjs extension/test/speed-dial-phase-02-e2e-verification.test.mjs). Ready for live-HIS manual checklist."
+    "notes": "Phase 06 verified 4/4 tests passing via `node --test --import ./extension/test/setup.mjs ./extension/test/v5-phase-06-e2e-verification.test.mjs` after fixing zero-mount-traffic onTabChange guard in floating-widget.js. All 23 existing test files also verified 135/135 passing after legacy alignment & self-contained fixtures."
   },
   "pending_tasks": [
+    {
+      "task": "Run manual live-HIS v5.0 QA checklist (docs/CHECKLIST-v5-manual-verification.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
+      "priority": "high",
+      "notes": "Verify live multi-domain isolation, split Tên trưởng khoa* vs Thủ trưởng đơn vị*, AntD DatePicker Thời gian ra viện (11:00:00) persistence, P478 + P116 Mục B signing, Hội chẩn two-phase swap + manual Lưu [F4], and conditional P205 Trích BBHC hide-on-sign."
+    },
     {
       "task": "Run manual live-HIS visual/interaction checklist (docs/CHECKLIST-speed-dial-manual-verification.md) on Chrome Load unpacked",
       "priority": "high",
@@ -36,6 +42,122 @@
     }
   ],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-02T21:17:15+07:00",
+      "type": "feature",
+      "description": "Completed v5.0 Phase 06: created self-contained anonymized fixtures under extension/test/fixtures/ (all-flow-phieu-in-571534.json, discharge-582732/, cover-sheet-582732/, referral-582732/, v5-587722/) eliminating external gitignored Flows/ and all-flow/ dependencies; aligned superseded v1-v4 test assertions across 15 legacy test files (verified 135/135 across existing 23 test files); fixed zero-mount-traffic bug in extension/src/content/floating-widget.js where route auto-switch fired onTabChange while .card was collapsed; created docs/CHECKLIST-v5-manual-verification.md; created extension/test/v5-phase-06-e2e-verification.test.mjs and verified 4/4 tests passing (dual-origin session isolation, Tab 1 full journey, Tab 2 full journey, and static MV3/WAR/XSS/module-graph audit).",
+      "files": [
+        "extension/src/content/floating-widget.js",
+        "extension/test/fixtures/",
+        "extension/test/v5-phase-06-e2e-verification.test.mjs",
+        "docs/CHECKLIST-v5-manual-verification.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-06-e2e-verification-regression-and-hardening.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-02T20:56:20+07:00",
+      "type": "feature",
+      "description": "Completed v5.0 Phase 05: redesigned extension/src/content/floating-widget.js with WAI-ARIA 2-Tab switcher (Ra viện + Chuyển tuyến | Làm Hội chẩn) inside ShadowRoot, .origin-chip, .fab-consult-btn, combined P478+P116 sub-badges & retry-safe partial UI, emphasized/subtle Referral styling, Consultation autofill & strictly conditional P205 signing card, composedPath() 2-step Escape isolation, and routeSessionKey auto-switch vs manual tab pin; updated content-main.js for lazy Tab 1 consultation_detail resolution and dischargeMode settings sync; redesigned extension/src/popup/popup.{html,css,js} with origin-aware parseHisRoute + hisOrigin RPC forwarding, RESOLVE_CONSULTATION_PATIENT hydration, identical 2-Tab Main View, and scrollable Settings subview with sticky Save/Reset footer and shared createStaffPickerController driving 5 NFD-accent-insensitive staff pickers (Tên trưởng khoa*, Thủ trưởng đơn vị*, Chủ trì, PTV chính, Thư ký); verified 5/5 tests passing in extension/test/v5-phase-05-two-tab-ui-and-popup.test.mjs.",
+      "files": [
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/content-main.js",
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/test/v5-phase-05-two-tab-ui-and-popup.test.mjs",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-05-two-tab-ui-ux-floating-widget-and-popup.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-02T20:45:31+07:00",
+      "type": "feature",
+      "description": "Completed v5.0 Phase 04: extracted shared AntD v4 & React DOM helpers into extension/src/content/antd-dom-helpers.js and refactored discharge-modal-locator.js and discharge-autofill-engine.js to reuse them cleanly; parameterized title/subtitle/button copy in discharge-conflict-modal.js; created extension/src/content/consultation-modal-locator.js (dual-mode modal/page detection ignoring extension Shadow hosts, N.-prefixed label normalization, placeholder-aware occupancy inspection); created extension/src/content/consultation-autofill-engine.js (DOM Gender+Age fallback scanner, MutationObserver+polling+AbortSignal swap waiter, ordered Phase A triggers -> post-swap conflict check -> Phase B multi/single selects & surgical textareas with 0 Lưu [F4] clicks); upgraded extension/src/content/content-main.js (hisOrigin forwarding, zero-mount-traffic lazy RESOLVE_CONSULTATION_PATIENT on consultation_detail, Consultation status/autofill/P205 signing handlers, RUN_CONSULTATION_AUTOFILL_FROM_POPUP, and P478+P116 combined/partial status formatting); verified 4/4 tests passing in extension/test/v5-phase-04-consultation-autofill-and-content-wiring.test.mjs.",
+      "files": [
+        "extension/src/content/antd-dom-helpers.js",
+        "extension/src/content/discharge-modal-locator.js",
+        "extension/src/content/discharge-autofill-engine.js",
+        "extension/src/content/discharge-conflict-modal.js",
+        "extension/src/content/consultation-modal-locator.js",
+        "extension/src/content/consultation-autofill-engine.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v5-phase-04-consultation-autofill-and-content-wiring.test.mjs",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-04-consultation-autofill-and-content-wiring.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-02T20:34:18+07:00",
+      "type": "feature",
+      "description": "Completed v5.0 Phase 03: created pure extension/src/shared/consultation-domain.js (CONSULTATION_SELECT_DEFAULTS, CONSULTATION_TEXT_TEMPLATES, CONSULTATION_FIELD_SPECS with ordered Phase A triggers and Phase B 2-column surgical + optional Hội chẩn thường specs, EXTRACT_MINUTES_SPEC, extractPatientDemographics with +07:00 age math, extractPatientDepartment, resolveConsultationStaff with dynamic JWT/catalog Thư ký fallback, buildConsultationAutofillPayload with typo-clean medical text, sortConsultationsLatestFirst, selectExtractMinutesForm for P205/41, extractExtractMinutesSignStatus, extractBaoCaoDaInIdFromTrichBienBan, buildExtractTrinhKyPayload); created extension/src/background/consultation-service.js (resolveConsultationPatientId, getConsultationContext with lazy nb-dot-dieu-tri and best-effort staff catalog lookup, getConsultationExtractStatus sequential up to 5 records, signConsultationExtract with per-origin/entity lock, P205 idempotency, QK003 error handling, and post-check); wired RESOLVE_CONSULTATION_PATIENT, GET_CONSULTATION_CONTEXT, GET_CONSULTATION_STATUS, and SIGN_CONSULTATION_EXTRACT in extension/src/background/his-api-service.js; verified 5/5 tests passing in extension/test/v5-phase-03-consultation-and-extract-signing.test.mjs.",
+      "files": [
+        "extension/src/shared/consultation-domain.js",
+        "extension/src/background/consultation-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/v5-phase-03-consultation-and-extract-signing.test.mjs",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-03-consultation-domain-and-extract-signing-service.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-02T20:27:41+07:00",
+      "type": "feature",
+      "description": "Completed v5.0 Phase 02: added buildTodayDischargeDateTimeText (+07:00 DD/MM/YYYY 11:00:00), 14th DISCHARGE_FIELD_SPECS entry thoiGianRaVien, and split departmentHead/hospitalDirector resolution in discharge-domain.js; updated resolveReferralSignerFromCatalog in referral-domain.js to prioritize hospitalDirectorCode; added dateTime DatePicker locator & occupancy support in discharge-modal-locator.js and writeDateTimePickerField (prototype setter + _valueTracker bypass + input/change + Enter + .ant-picker-ok click + blur, zero Escape) in discharge-autofill-engine.js; added origin-aware buildCoverSheetEditorUrl and Mục B (P116) helpers (selectMucBForm rejecting P126, extractMucBSignStatus, buildMucBEditorUrl, buildMucBPutPayload, flattenMucBDuLieu preserving 7 nested objects + 74 flattened keys, buildMucBTrinhKyPayload) in cover-sheet-domain.js; upgraded cover-sheet-service.js, referral-service.js, and his-api-service.js for dual-origin { apiOrigin, webOrigin } routing, 200->201 phieu-in fallback, and sequential P478 + P116 idempotent signing with partial-failure retry safety; verified 5/5 tests passing in extension/test/v5-phase-02-discharge-time-and-muc-b-signing.test.mjs.",
+      "files": [
+        "extension/src/shared/discharge-domain.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/src/shared/cover-sheet-domain.js",
+        "extension/src/content/discharge-modal-locator.js",
+        "extension/src/content/discharge-autofill-engine.js",
+        "extension/src/background/cover-sheet-service.js",
+        "extension/src/background/referral-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/v5-phase-02-discharge-time-and-muc-b-signing.test.mjs",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-02-discharge-time-and-cover-sheet-muc-b-signing.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-02T20:17:59+07:00",
+      "type": "feature",
+      "description": "Completed v5.0 Phase 01: expanded extension/manifest.json for dual-origin least-privilege access (10.212.1.100:2320/:2301 + https://his.vdug.org); added HIS_VDUG_ORIGIN, HIS_ORIGIN_PAIRS, HIS_ALLOWED_WEB_ORIGINS/API_ORIGINS, Mục B/Hội chẩn/Trích BBHC constants, split DEFAULT_DISCHARGE_SETTINGS, and consultation MESSAGE_TYPES in extension/src/shared/constants.js; added resolveHisOriginContext, isAllowedHisOrigin, parseHisRoute, and multi-domain extractPatientIdFromUrl in extension/src/shared/url-parser.js; upgraded observeSpaRouteChanges in extension/src/content/spa-router.js; split departmentHead*/hospitalDirector* and added consultation staff defaults + lossless legacy doctorCode/doctorName migration in extension/src/shared/discharge-settings.js; updated webRequest dual-API URL filters in extension/src/background/service-worker.js; implemented WeakMap mutex-guarded per-origin Bearer storage helpers, resolveRequestOrigins, hardened isAuthorizedSender, and origin-aware fetchLatestSurgery/fetchStaffDirectory/GET_AUTH_STATUS in extension/src/background/his-api-service.js; verified 6/6 tests passing in extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs.",
+      "files": [
+        "extension/manifest.json",
+        "extension/src/shared/constants.js",
+        "extension/src/shared/url-parser.js",
+        "extension/src/content/spa-router.js",
+        "extension/src/shared/discharge-settings.js",
+        "extension/src/background/service-worker.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-01-multi-domain-routes-and-split-settings.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-02T20:06:00+07:00",
+      "type": "plan",
+      "description": "Audited & refined all 7 v5.0 plan files against gan-ki-muc-B/, Hoi chan/, Ki-Trich-Bien-Ban-HC/, existing codebase contracts, and live Chrome HIS UI verification (http://10.212.1.100:2320/.../bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722): switched to per-apiOrigin bearer keys + mutex, fixed Mục B duLieu (7 nested + 74 flattened keys) & webOrigin Editor URL, fixed DatePicker controlType & rc-picker commit, preserved zero-mount-traffic & Shadow DOM conventions, and aligned Consultation autofill to live 2-phase DOM swap (Cấp hội chẩn='Hội chẩn khoa' -> Tiên lượng='Nặng' (10) -> Loại hội chẩn='Hội chẩn thông qua mổ' -> Mời khoa hội chẩn * auto-selected from patient department -> 12. Loại PT *='Theo yêu cầu' -> 13. Phẫu thuật viên chính * -> surgical <textarea> fields).",
+      "files": [
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/plan.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-01-multi-domain-routes-and-split-settings.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-02-discharge-time-and-cover-sheet-muc-b-signing.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-03-consultation-domain-and-extract-signing-service.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-04-consultation-autofill-and-content-wiring.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-05-two-tab-ui-ux-floating-widget-and-popup.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-06-e2e-verification-regression-and-hardening.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-02T19:18:52+07:00",
+      "type": "plan",
+      "description": "Completed v5.0 Brainstorm Brief and full 6-Phase Implementation Plan covering https://his.vdug.org + LAN multi-origin auth/routing, Discharge Time 11:00:00 AntD DatePicker autofill, split Tên trưởng khoa* vs Thủ trưởng đơn vị* settings, combined Cover Sheet (P478) + Mục B (P116 / gan-ki-muc-B/) signing, Hội chẩn (Hoi chan/) DOM autofill without auto-save, conditional Gán ký Trích biên bản hội chẩn (P205 / Ki-Trich-Bien-Ban-HC/), and 2-Tab WAI-ARIA Floating Widget + Popup UI.",
+      "files": [
+        "docs/BRIEF-v5-multi-domain-muc-b-hoi-chan-tabs.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/plan.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-01-multi-domain-routes-and-split-settings.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-02-discharge-time-and-cover-sheet-muc-b-signing.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-03-consultation-domain-and-extract-signing-service.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-04-consultation-autofill-and-content-wiring.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-05-two-tab-ui-ux-floating-widget-and-popup.md",
+        "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-06-e2e-verification-regression-and-hardening.md"
+      ]
+    },
     {
       "timestamp": "2026-11-27T05:36:40+07:00",
       "type": "feature",
@@ -249,6 +371,18 @@
       "solution": "Updated phase-02-background-service.test.mjs expected object to include signer: null, passed deterministic nowMs: 1795689000_000 in discharge-phase-04-e2e-verification.test.mjs test 1, and hardened popup.js to treat auth.signer?.isExpired as disconnected immediately.",
       "resolved": true,
       "file": "extension/test/discharge-phase-04-e2e-verification.test.mjs"
+    },
+    {
+      "error": "Initial v5.0 Consultation plan assumed labels ('Hội chẩn phẫu thuật', 'Cấp 1', 'Loại PTTT', 'PTV chính', 'Tóm tắt trước phẫu thuật', 'Kết quả XQ, CLVT ngực', 'Kết quả lâm sàng') and single-phase fill without awaiting DOM swap",
+      "solution": "Verified live Chrome HIS UI at /bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722 and updated plan.md, phase-03, phase-04, phase-05, phase-06 with exact two-phase sequence (Cấp hội chẩn -> Tiên lượng -> Loại hội chẩn='Hội chẩn thông qua mổ' -> await DOM swap -> Mời khoa hội chẩn * + 12. Loại PT *='Theo yêu cầu' + 13. Phẫu thuật viên chính * + 2. Tóm tắt tình trạng trước mổ * + 4. Hình ảnh X-quang, CT-Scanner *).",
+      "resolved": true,
+      "file": "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-04-consultation-autofill-and-content-wiring.md"
+    },
+    {
+      "error": "Floating Widget fired GET_CONSULTATION_STATUS on initial mount of consultation_create route because setRouteContext -> ariaTabs.activate triggered onTabChange while .card was still hidden",
+      "solution": "Gated onTabChange in extension/src/content/floating-widget.js on (userInitiated || (changed && !card.hidden)) so collapsed auto-tab switches keep zero mount network traffic.",
+      "resolved": true,
+      "file": "extension/src/content/floating-widget.js"
     }
   ],
   "decisions_made": [
@@ -327,6 +461,54 @@
     {
       "decision": "Support field.fallbackValues in matchSelectOption (discharge-autofill-engine.js) and share binary toggle + reconnect guidance helpers across Widget and Popup",
       "reason": "Honors chuyen_tuyen fallback status labels cleanly without affecting ra_vien matches and avoids duplicating ARIA toggle and NO_TOKEN/UNAUTHORIZED UI formatting."
+    },
+    {
+      "decision": "v5.0 Multi-origin bearer tokens stored per apiOrigin (HIS_ORIGIN_PAIRS mapping LAN :2320/:2301 and same-origin https://his.vdug.org) with explicit manifest host_permissions (no <all_urls>)",
+      "reason": "Prevents token cross-talk when LAN and his.vdug.org sessions are open concurrently while maintaining MV3 least-privilege boundaries."
+    },
+    {
+      "decision": "v5.0 Split departmentHead* and hospitalDirector* settings defaulting to VD01207 - Vũ Văn Cường with migration from legacy doctorCode/doctorName, plus configurable Consultation Chair/Surgeon and logged-in JWT Thư ký default",
+      "reason": "Accommodates distinct Department Head and Hospital Director signers in Discharge/Referral flows while keeping upgrade seamless."
+    },
+    {
+      "decision": "v5.0 Combine P478 Cover Sheet + P116 Mục B signing sequentially with 2-layer per-form idempotency, and render Gán ký Trích biên bản hội chẩn (P205) strictly conditionally when an unsigned consultation exists",
+      "reason": "Reduces clinician clicks without duplicating signed forms or showing stale actions when consultations are missing or already signed."
+    },
+    {
+      "decision": "v5.0 Organize Floating Widget (Shadow Root) and Popup into 2 WAI-ARIA Tabs (Ra viện + Chuyển tuyến | Làm Hội chẩn) and keep Consultation autofill strictly zero-auto-save",
+      "reason": "Maintains Shadow DOM ARIA ID validity, clean workflow separation, and clinician review safety."
+    },
+    {
+      "decision": "v5.0 Consultation autofill runs in two phases: Cấp hội chẩn ('Hội chẩn khoa') -> Tiên lượng ('Nặng' = 10) -> Loại hội chẩn ('Hội chẩn thông qua mổ') + await DOM swap -> post-swap occupancy inspection -> Phase B with auto-selected patient department in Mời khoa hội chẩn * and 12. Loại PT * = 'Theo yêu cầu'",
+      "reason": "Confirmed via live Chrome HIS inspection and user confirmation: HIS unmounts 'Hội chẩn thường' and mounts the 2-column surgical layout asynchronously on Loại hội chẩn=30, leaves Mời khoa hội chẩn * and Thư ký * empty, and requires Mời khoa hội chẩn * and 12. Loại PT *."
+    },
+    {
+      "decision": "v5.0 Phase 01: Serialize per-origin session storage writes/clears with a WeakMap<StorageArea, Promise> mutex and enforce strict frame-level sender checks in isAuthorizedSender",
+      "reason": "Prevents concurrent onSendHeaders/401 race conditions across test and Chrome storage instances without memory leaks, and blocks untrusted iframes inside allowed HIS tabs."
+    },
+    {
+      "decision": "v5.0 Phase 02: Prefer HTMLInputElement.prototype.value setter over instance-own React value wrapper and update _valueTracker before dispatching input/change in setNativeInputOrTextareaValue",
+      "reason": "React attaches an own 'value' descriptor on controlled inputs that updates _valueTracker prematurely if invoked directly; using the prototype setter first ensures rc-picker/AntD DatePicker detects value changes reliably."
+    },
+    {
+      "decision": "v5.0 Phase 02: Propagate auth errors on 201 phieu-in fallback while treating non-auth fallback errors as absent Mục B, and scope inFlightMap keys by apiOrigin only for non-default origins",
+      "reason": "Supports Mục B (P116) discovery on live HIS without breaking legacy P478-only 200 mocks or inFlightMap tests keyed by patientId."
+    },
+    {
+      "decision": "v5.0 Phase 03: Fetch nb-dot-dieu-tri/{id} lazily only when noi-tru/{id} lacks gender, age, or department, and fetch dm-nhan-vien/tong-hop?active=true best-effort when consultationSecretaryCode is blank",
+      "reason": "Avoids redundant HTTP requests on standard HIS responses while ensuring complete demographic/department/staff resolution and resilient fallback to JWT claims."
+    },
+    {
+      "decision": "v5.0 Phase 04: Extract shared AntD v4 helpers into extension/src/content/antd-dom-helpers.js and wire content-main.js to an optional widget contract (setRouteContext, onOpenWidget, onTabChange, setConsultation*)",
+      "reason": "Eliminates DOM helper duplication between Discharge and Consultation engines under MV3 web_accessible_resources ('src/content/*.js') while keeping Phase 04 decoupled from Phase 05 floating-widget.js 2-Tab UI redesign."
+    },
+    {
+      "decision": "v5.0 Phase 05: Export shared WAI-ARIA tab, origin-label, P478+P116 badge, and P205 display helpers from floating-widget.js for reuse in popup.js, and hide saved-doctor fallback in staff picker dropdowns while user types a non-empty search query",
+      "reason": "Keeps Widget and Popup 2-Tab UI behavior synchronized without duplicating ARIA keyboard or status matrix logic, and ensures accent-insensitive staff search displays only matching catalog entries."
+    },
+    {
+      "decision": "v5.0 Phase 06: Replace external gitignored Flows/ and all-flow/ test disk reads with self-contained anonymized JSON fixtures in extension/test/fixtures/, and gate widget onTabChange on (userInitiated || (changed && !card.hidden))",
+      "reason": "Guarantees deterministic offline test execution on clean clones while preserving the zero-mount-traffic invariant when Consultation routes auto-activate Tab 2 in a collapsed widget."
     }
   ]
 }

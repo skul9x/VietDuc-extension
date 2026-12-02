@@ -688,6 +688,19 @@ function mountDischargeModal(doc) {
       ctrl = doc.createElement("div");
       ctrl.className = "input_custom";
       ctrl.setAttribute("contenteditable", "true");
+    } else if (spec.controlType === "dateTime") {
+      const picker = doc.createElement("div");
+      picker.className = "ant-picker";
+      const pickerInputWrap = doc.createElement("div");
+      pickerInputWrap.className = "ant-picker-input";
+      ctrl = doc.createElement("input");
+      ctrl.value = "";
+      pickerInputWrap.appendChild(ctrl);
+      picker.appendChild(pickerInputWrap);
+      row.appendChild(picker);
+      controls[spec.key] = ctrl;
+      body.appendChild(row);
+      continue;
     } else {
       ctrl = makeSelect(spec);
     }

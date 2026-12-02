@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { HIS_WEB_ORIGIN } from "../src/shared/constants.js";
+import { HIS_API_ORIGIN, HIS_VDUG_ORIGIN, HIS_WEB_ORIGIN } from "../src/shared/constants.js";
 import { copyTextToClipboard } from "../src/content/clipboard.js";
 import { observeSpaRouteChanges } from "../src/content/spa-router.js";
 import {
@@ -237,7 +237,7 @@ test("manifest.json declares scoped web_accessible_resources and content.js entr
   assert.deepEqual(manifest.web_accessible_resources, [
     {
       resources: ["src/content/*.js", "src/shared/*.js"],
-      matches: [`${HIS_WEB_ORIGIN}/*`],
+      matches: [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`],
     },
   ]);
 });
@@ -276,6 +276,10 @@ test("observeSpaRouteChanges emits initial patientId, tracks SPA transitions, an
     {
       url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534`,
       patientId: "571534",
+      consultationId: null,
+      routeType: "patient_detail",
+      webOrigin: HIS_WEB_ORIGIN,
+      apiOrigin: HIS_API_ORIGIN,
     },
   ]);
 

@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 29863046,
+      "baoCaoId": 41,
+      "maBaoCao": "trich_bien_ban",
+      "nbDotDieuTriId": 587722,
+      "soPhieu": "134593",
+      "tenBaoCao": "Trích biên bản hội chẩn",
+      "kySo": true
+    }
+  ],
+  "message": null
+}

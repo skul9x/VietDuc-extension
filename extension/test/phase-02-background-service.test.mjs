@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { HIS_API_ORIGIN, HIS_WEB_ORIGIN, PHIEU_IN_QUERY, STORAGE_KEYS } from "../src/shared/constants.js";
+import {
+  HIS_API_ORIGIN,
+  HIS_VDUG_ORIGIN,
+  HIS_WEB_ORIGIN,
+  PHIEU_IN_QUERY,
+  STORAGE_KEYS,
+} from "../src/shared/constants.js";
 import {
   captureBearerFromHeaders,
   createMessageHandler,
@@ -283,8 +289,28 @@ test("createMessageHandler returns true for async actions, validates sender, and
   assert.deepEqual(authStatus, {
     ok: true,
     hasToken: true,
+    apiOrigin: HIS_API_ORIGIN,
+    webOrigin: HIS_WEB_ORIGIN,
     tokenCapturedAt: 123456789,
     signer: null,
+    origins: [
+      {
+        id: "lan",
+        webOrigin: HIS_WEB_ORIGIN,
+        apiOrigin: HIS_API_ORIGIN,
+        hasToken: true,
+        tokenCapturedAt: 123456789,
+        signer: null,
+      },
+      {
+        id: "vdug",
+        webOrigin: HIS_VDUG_ORIGIN,
+        apiOrigin: HIS_VDUG_ORIGIN,
+        hasToken: false,
+        tokenCapturedAt: null,
+        signer: null,
+      },
+    ],
   });
 
   // 3. GET_LATEST_SURGERY from HIS_WEB_ORIGIN returns true and resolves async

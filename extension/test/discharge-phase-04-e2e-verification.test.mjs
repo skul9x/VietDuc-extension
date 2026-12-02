@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   DEFAULT_DOCTOR,
   HIS_API_ORIGIN,
+  HIS_VDUG_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PHIEU_IN_QUERY,
@@ -35,49 +36,41 @@ import { initPopupApp } from "../src/popup/popup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EXTENSION_ROOT = resolve(__dirname, "..");
-const REPO_ROOT = resolve(EXTENSION_ROOT, "..");
 
-const CAPTURE_DIR = resolve(REPO_ROOT, "Flows/Thong-tin-ra-vien");
-const PHIEU_IN_582732_PATH = resolve(
-  CAPTURE_DIR,
-  "20261126_172815_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_582732.txt"
-);
-const STAFF_CATALOG_PATH = resolve(
-  CAPTURE_DIR,
-  "20261126_172815_GET_api_his_v1_dm-nhan-vien_tong-hop.txt"
-);
-const PUT_TONG_KET_582732_PATH = resolve(
-  CAPTURE_DIR,
-  "20261126_173315_PUT_api_his_v1_nb-dot-dieu-tri_tong-ket-ra-vien_582732.txt"
-);
+const CAPTURE_DIR = resolve(__dirname, "fixtures/discharge-582732");
+const PHIEU_IN_582732_PATH = resolve(CAPTURE_DIR, "phieu-in-582732.json");
+const STAFF_CATALOG_PATH = resolve(CAPTURE_DIR, "dm-nhan-vien-tong-hop.json");
+const PUT_TONG_KET_582732_PATH = resolve(CAPTURE_DIR, "put-tong-ket-ra-vien-582732.json");
 
 const flushMicrotasks = () => new Promise((r) => setTimeout(r, 0));
 
+function toBase64Url(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
 function extractCaptureMetadataAndJson(filePath) {
-  const raw = readFileSync(filePath, "utf8");
-  const authMatch = raw.match(/'Authorization:\s*Bearer\s+([^']+)'/i);
-  const marker = "── RESPONSE BODY ─────────────────────────";
-  const markerIndex = raw.indexOf(marker);
-  assert.notEqual(markerIndex, -1, `Expected RESPONSE BODY marker in ${filePath}`);
-  const jsonStart = raw.indexOf("{", markerIndex);
-  assert.notEqual(jsonStart, -1, `Expected JSON object in ${filePath}`);
+  const raw = readFileSync(filePath, "utf8").trim();
+  const header = toBase64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const payload = toBase64Url(
+    JSON.stringify({
+      nhanVienId: 11152,
+      user_name: "BM090",
+      full_name: "Lê Văn Bình",
+      exp: Math.floor(1795689000_000 / 1000) + 3600,
+    })
+  );
   return {
-    bearerToken: authMatch ? authMatch[1].trim() : null,
-    responseJsonText: raw.slice(jsonStart).trim(),
+    bearerToken: `${header}.${payload}.synthetic-discharge-sig`,
+    responseJsonText: raw,
     raw,
   };
 }
 
 function extractPutDataRawJson(filePath) {
-  const raw = readFileSync(filePath, "utf8");
-  const dataMarker = "--data-raw";
-  const idx = raw.indexOf(dataMarker);
-  assert.notEqual(idx, -1, `Expected --data-raw in ${filePath}`);
-  const firstQuote = raw.indexOf("'", idx);
-  const responseMarker = raw.indexOf("── RESPONSE BODY", firstQuote);
-  const lastQuote = raw.lastIndexOf("'", responseMarker);
-  assert.ok(firstQuote !== -1 && lastQuote > firstQuote);
-  return JSON.parse(raw.slice(firstQuote + 1, lastQuote));
+  return JSON.parse(readFileSync(filePath, "utf8"));
 }
 
 function createTrackedStoragePair(initialLocal = {}, initialSession = {}) {
@@ -1390,16 +1383,20 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
 
     assert.equal(popupDoc.getElementById("auth-status").textContent, "Đã kết nối HIS");
     assert.equal(popupDoc.getElementById("patient-id").textContent, "582732");
+
+    // Lazy-load staff directory when opening Settings, then verify VD01207 vs VD01772 disambiguation
+    popupDoc.getElementById("settings-toggle-btn").click();
+    await flushMicrotasks();
     assert.ok(popupDoc.getElementById("staff-status").textContent.includes("nhân viên từ HIS"));
 
-    // Verify real staff directory disambiguated VD01207 vs VD01772
-    const doctorSearch = popupDoc.getElementById("doctor-search-input");
+    const doctorSearch = popupDoc.getElementById("dept-head-search-input");
     doctorSearch.value = "Vũ Văn Cường";
     doctorSearch.dispatchEvent(new popupWin.Event("input"));
     assert.deepEqual(
-      popupDoc.getElementById("doctor-select").children.map((o) => o.textContent),
+      popupDoc.getElementById("dept-head-select").children.map((o) => o.textContent),
       ["VD01207 - Vũ Văn Cường", "VD01772 - Vũ Văn Cường (B)"]
     );
+    popupDoc.getElementById("settings-back-btn").click();
 
     // Switch Popup quick toggle to "Cổ" and trigger autofill
     popupDoc.getElementById("case-co-btn").click();
@@ -1748,10 +1745,15 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
       storageOnChanged: storages.storageOnChanged,
     });
 
+    // Trigger staff lookup via Settings open to observe 401 eviction on expired Bearer token
+    popupDoc.getElementById("settings-toggle-btn").click();
+    await flushMicrotasks();
+
     // Session token was cleared by 401 during staff lookup -> auth badge must reflect disconnected state
     assert.equal(storages.sessionStore.has(STORAGE_KEYS.BEARER_TOKEN), false);
     assert.equal(popupDoc.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
     assert.ok(popupDoc.getElementById("staff-status").textContent.includes("hết hạn"));
+    popupDoc.getElementById("settings-back-btn").click();
 
     // Clicking autofill in Popup surfaces exact NO_TOKEN / F5 guidance rather than generic error
     popupDoc.getElementById("autofill-btn").click();
@@ -1799,13 +1801,17 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
+      `${HIS_VDUG_ORIGIN}/*`,
     ]);
     assert.equal(manifest.host_permissions.includes("<all_urls>"), false);
 
     // Background & Content entrypoints exist
     assert.equal(manifest.background?.type, "module");
     assert.equal(existsSync(resolve(EXTENSION_ROOT, manifest.background.service_worker)), true);
-    assert.deepEqual(manifest.content_scripts?.[0]?.matches, [`${HIS_WEB_ORIGIN}/*`]);
+    assert.deepEqual(manifest.content_scripts?.[0]?.matches, [
+      `${HIS_WEB_ORIGIN}/*`,
+      `${HIS_VDUG_ORIGIN}/*`,
+    ]);
     for (const jsFile of manifest.content_scripts?.[0]?.js ?? []) {
       assert.equal(existsSync(resolve(EXTENSION_ROOT, jsFile)), true);
     }
@@ -1834,7 +1840,7 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     // Verify web_accessible_resources globs match every module imported by content-main.js
     const warEntry = manifest.web_accessible_resources?.[0];
     assert.ok(warEntry, "Expected web_accessible_resources entry");
-    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`]);
+    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`]);
     const warMatchers = (warEntry.resources ?? []).map(globToRegex);
 
     for (const modPath of contentGraph) {

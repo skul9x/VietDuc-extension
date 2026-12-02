@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "data": {
+    "id": 47055,
+    "soPhieu": "25733/2026/GCT",
+    "nbDotDieuTriId": 582732,
+    "vienChuyenDenId": 1264,
+    "vienChuyenDen": {
+      "id": 1264,
+      "ten": "Bệnh viện Đa khoa khu vực Phú Thọ"
+    }
+  },
+  "message": null
+}

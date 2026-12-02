@@ -1,0 +1,34 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 114,
+      "ma": "P114",
+      "maBaoCao": "phieu_phau_thuat",
+      "baoCaoId": 114,
+      "ten": "Phiếu phẫu thuật",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 114,
+          "maBaoCao": "phieu_phau_thuat",
+          "maPhieu": "P114",
+          "soPhieu": "20071234",
+          "thoiGianThucHien": "2026-11-17T09:04:00+07:00",
+          "ten2": "[VD2.T]Cố định cột sống và hàn khớp liên thân đốt cột sống thắt lưng - cùng đường sau qua lỗ liên hợp (TLIF)",
+          "dsDuongDan": [
+            "ky/2026-11-17/da-ky/36f26df7-a837-4cf7-b57b-a4fad71f86ad/phieu_phau_thuat09.04.xml"
+          ],
+          "dsChuKy": [
+            {
+              "chuKySo": 1,
+              "viTri": 1,
+              "nguoiKyId": 4586,
+              "tenNguoiKy": "Bác sĩ Phẫu thuật"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "message": null
+}
