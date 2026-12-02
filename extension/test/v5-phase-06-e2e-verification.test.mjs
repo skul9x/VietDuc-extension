@@ -1316,8 +1316,15 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     const mucBRecord = readJsonFixture(resolve(V5_FIXTURES_DIR, "muc-b-587722.json"));
     const noiTru587722 = readJsonFixture(resolve(V5_FIXTURES_DIR, "noi-tru-587722.json"));
     const coverGet = readJsonFixture(resolve(COVER_FIXTURES_DIR, "pre-sign-to-bia-get.json"));
-    const tongKet587722 = readJsonFixture(resolve(REFERRAL_FIXTURES_DIR, "tong-ket-ra-vien-582732.json"));
     const kcvCatalog = readJsonFixture(resolve(REFERRAL_FIXTURES_DIR, "kcv-catalog.json"));
+    const ki4ToFixturesDir = resolve(FIXTURES_DIR, "ki-4-to-587722");
+    const fourFormPhieuInPre = readJsonFixture(resolve(ki4ToFixturesDir, "phieu-in-001-pre-sign.json"));
+    const quyenKy3 = readJsonFixture(resolve(ki4ToFixturesDir, "quyen-ky-3.json"));
+    const phieuRaVien587722 = readJsonFixture(resolve(ki4ToFixturesDir, "phieu-ra-vien-587722.json"));
+    const gcnPt20119758 = readJsonFixture(resolve(ki4ToFixturesDir, "giay-chung-nhan-pt-tt-20119758.json"));
+    const phieuHenKham587722 = readJsonFixture(resolve(ki4ToFixturesDir, "phieu-hen-kham-587722.json"));
+    const phieuChuyenVien47780 = readJsonFixture(resolve(ki4ToFixturesDir, "phieu-chuyen-vien-47780.json"));
+    const nbChuyenVien587722 = readJsonFixture(resolve(ki4ToFixturesDir, "nb-chuyen-vien-587722.json"));
 
     const storages = createTrackedStoragePair({
       [STORAGE_KEYS.DISCHARGE_SETTINGS]: {
@@ -1337,7 +1344,9 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     const serverState = {
       p478Signed: false,
       mucBSigned: false,
-      referralCreated: false,
+      p036Signed: false,
+      p060Signed: false,
+      p1324Signed: false,
       referralSigned: false,
       mucBPutBodies: [],
       trinhKyPosts: [],
@@ -1355,6 +1364,31 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       networkLog.push({ method, url, pathname: parsed.pathname, headers: options.headers ?? {}, body });
 
       if (parsed.pathname === "/api/his/v1/nb-dot-dieu-tri/phieu-in/587722") {
+        if (parsed.searchParams.get("maManHinh") === "001") {
+          const cloned = structuredClone(fourFormPhieuInPre);
+          if (serverState.p036Signed) {
+            const p036 = cloned.data.find((x) => x.ma === "P036");
+            p036.dsSoPhieu[0].trangThai = 10;
+            p036.dsSoPhieu[0].lichSuKyId = 3391468;
+          }
+          if (serverState.p060Signed) {
+            const p060 = cloned.data.find((x) => x.ma === "P060");
+            p060.dsSoPhieu[0].trangThai = 10;
+            p060.dsSoPhieu[0].lichSuKyId = 3391469;
+          }
+          if (serverState.p1324Signed) {
+            const p1324 = cloned.data.find((x) => x.ma === "P1324");
+            p1324.dsSoPhieu[0].trangThai = 10;
+            p1324.dsSoPhieu[0].lichSuKyId = 3391441;
+          }
+          if (serverState.referralSigned) {
+            const p054 = cloned.data.find((x) => x.ma === "P054");
+            p054.dsSoPhieu[0].trangThai = 10;
+            p054.dsSoPhieu[0].lichSuKyId = 3391394;
+            p054.dsSoPhieu[0].dsChuKy = [{ chuKySo: 1, viTri: 1, lichSuKyId: 3391394, nguoiKyId: 4584, tenNguoiKy: "Vũ Văn Cường" }];
+          }
+          return new Response(JSON.stringify(cloned), { status: 200 });
+        }
         const loai = parsed.searchParams.get("chiDinhTuLoaiDichVu");
         if (loai === "201") {
           const cloned = structuredClone(phieuIn201Pre);
@@ -1372,27 +1406,6 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
           p478.dsSoPhieu[0].trangThai = 10;
           p478.dsSoPhieu[0].lichSuKyId = 3235452;
           p478.dsSoPhieu[0].dsChuKy = [{ chuKySo: 1, viTri: 1, lichSuKyId: 3235452, nguoiKyId: 4586, tenNguoiKy: "Bùi Hải Nam" }];
-        }
-        if (serverState.referralCreated) {
-          cloned.data.push({
-            id: 7,
-            ma: "P054",
-            maBaoCao: "EMR_BA072",
-            baoCaoId: 7,
-            dsSoPhieu: [
-              {
-                baoCaoId: 7,
-                maBaoCao: "EMR_BA072",
-                maPhieu: "P054",
-                soPhieu: "47055",
-                trangThai: serverState.referralSigned ? 10 : 0,
-                lichSuKyId: serverState.referralSigned ? 3236151 : null,
-                dsChuKy: serverState.referralSigned
-                  ? [{ chuKySo: 1, viTri: 1, lichSuKyId: 3236151, nguoiKyId: 4584, tenNguoiKy: "Vũ Văn Cường" }]
-                  : [],
-              },
-            ],
-          });
         }
         return new Response(JSON.stringify(cloned), { status: 200 });
       }
@@ -1424,44 +1437,39 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
         serverState.trinhKyPosts.push({ headers: options.headers ?? {}, body });
         if (body.baoCaoId === 1002) serverState.p478Signed = true;
         else if (body.baoCaoId === 493) serverState.mucBSigned = true;
-        else if (body.baoCaoDaInId === 29365502) serverState.referralSigned = true;
+        else if (body.baoCaoDaInId === 29871410) serverState.p036Signed = true;
+        else if (body.baoCaoDaInId === 29871413) serverState.p060Signed = true;
+        else if (body.baoCaoDaInId === 29871334) serverState.p1324Signed = true;
+        else if (body.baoCaoDaInId === 29871415) serverState.referralSigned = true;
         return new Response("", { status: 200 });
       }
       if (parsed.pathname === "/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien") {
+        if (parsed.searchParams.get("dsQuyenKyId") === "3") {
+          return new Response(JSON.stringify(quyenKy3), { status: 200 });
+        }
         return new Response(JSON.stringify(kcvCatalog), { status: 200 });
       }
       if (parsed.pathname === "/api/his/v1/nb-dot-dieu-tri/noi-tru/587722") {
         return new Response(JSON.stringify(noiTru587722), { status: 200 });
       }
-      if (parsed.pathname === "/api/his/v1/nb-dot-dieu-tri/tong-ket-ra-vien/587722") {
-        return new Response(JSON.stringify(tongKet587722), { status: 200 });
-      }
       if (method === "GET" && parsed.pathname === "/api/his/v1/nb-chuyen-vien") {
-        return new Response(
-          JSON.stringify({
-            code: 0,
-            data: serverState.referralCreated
-              ? [{ id: 47055, soPhieu: "25733/2026/GCT", vienChuyenDen: { ten: "Bệnh viện Đa khoa khu vực Phú Thọ" } }]
-              : [],
-          }),
-          { status: 200 }
-        );
+        return new Response(JSON.stringify(nbChuyenVien587722), { status: 200 });
       }
       if (method === "POST" && parsed.pathname === "/api/his/v1/nb-chuyen-vien") {
-        serverState.referralCreated = true;
         serverState.referralPostBodies.push(body);
-        return new Response(
-          JSON.stringify({
-            code: 0,
-            data: { id: 47055, soPhieu: "25733/2026/GCT", vienChuyenDen: { ten: "Bệnh viện Đa khoa khu vực Phú Thọ" } },
-          }),
-          { status: 200 }
-        );
+        return new Response("Unexpected POST /nb-chuyen-vien", { status: 500 });
       }
-      if (parsed.pathname === "/api/his/v1/nb-chuyen-vien/phieu-chuyen-vien/47055") {
-        return new Response(JSON.stringify({ code: 0, data: { id: 29365502, file: { pdf: "p054.pdf" } } }), {
-          status: 200,
-        });
+      if (parsed.pathname === "/api/his/v1/nb-dot-dieu-tri/phieu-ra-vien/587722") {
+        return new Response(JSON.stringify(phieuRaVien587722), { status: 200 });
+      }
+      if (parsed.pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/pt-tt/giay-chung-nhan-pt-tt") {
+        return new Response(JSON.stringify(gcnPt20119758), { status: 200 });
+      }
+      if (parsed.pathname === "/api/his/v1/nb-dot-dieu-tri/phieu-hen-kham/587722") {
+        return new Response(JSON.stringify(phieuHenKham587722), { status: 200 });
+      }
+      if (parsed.pathname === "/api/his/v1/nb-chuyen-vien/phieu-chuyen-vien/47780") {
+        return new Response(JSON.stringify(phieuChuyenVien47780), { status: 200 });
       }
       return new Response("Not Found", { status: 404 });
     };
@@ -1497,15 +1505,12 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     const fabLauncher = host.shadowRoot.querySelector(".fab-launcher-btn");
     fabLauncher.click();
 
-    // Step A: P114 Surgery preview & copy
+    // Step A: Opening Tab 1 ("Ra viện / Chuyển tuyến") emits 0 RPCs
     host.shadowRoot.querySelector(".fab-btn").click();
     await flushMicrotasks();
-    host.shadowRoot.querySelector(".copy-all-btn").click();
-    await flushMicrotasks();
-    assert.ok(dom.clipboardWrites[0].includes("Xẹp đốt sống T11, T7, T8/ loãng xương"));
-    assert.ok(dom.clipboardWrites[0].includes("Cố định cột sống (TLIF)"));
+    assert.equal(networkLog.length, 0);
 
-    // Step B: 14-Field Discharge autofill (DatePicker 11:00:00 + Split Signers)
+    // Step B: 14-Field Discharge autofill (silently fetches P114 + DatePicker 11:00:00 + Split Signers)
     host.shadowRoot.querySelector(".autofill-btn").click();
     await flushMicrotasks();
     await flushMicrotasks();
@@ -1560,19 +1565,23 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     await flushMicrotasks();
     assert.equal(serverState.trinhKyPosts.length + serverState.mucBPutBodies.length, txBeforeRepeat);
 
-    // Step D: P054 Referral create-and-sign honoring split hospitalDirectorCode (VD01207 -> 4584)
+    // Step D: 4-Form Referral signing honoring JWT (4586) for Group 1 & split hospitalDirectorCode (VD01207 -> 4584) for P054
     host.shadowRoot.querySelector(".fab-referral-btn").click();
-    await flushMicrotasks();
-    await flushMicrotasks();
-    await flushMicrotasks();
+    for (let i = 0; i < 10; i += 1) {
+      await flushMicrotasks();
+    }
 
-    assert.equal(serverState.referralPostBodies.length, 1);
-    const referralSignPost = serverState.trinhKyPosts[2];
-    assert.deepEqual(referralSignPost.body, {
-      baoCaoDaInId: 29365502,
-      trinhKyVaiTroId: null,
-      nguoiKyId: 4584,
-    });
+    assert.equal(serverState.referralPostBodies.length, 0);
+    assert.equal(serverState.trinhKyPosts.length, 6);
+    assert.deepEqual(
+      serverState.trinhKyPosts.slice(2).map((p) => p.body),
+      [
+        { baoCaoDaInId: 29871410, trinhKyVaiTroId: null, nguoiKyId: 4586 },
+        { baoCaoDaInId: 29871413, trinhKyVaiTroId: null, nguoiKyId: 4586 },
+        { baoCaoDaInId: 29871334, trinhKyVaiTroId: null, nguoiKyId: 4586 },
+        { baoCaoDaInId: 29871415, trinhKyVaiTroId: null, nguoiKyId: 4584 },
+      ]
+    );
 
     cleanup();
   });

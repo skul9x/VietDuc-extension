@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "data": {
+    "id": 29871415,
+    "baoCaoId": 7,
+    "maBaoCao": "EMR_BA072",
+    "nbDotDieuTriId": 587722,
+    "soPhieu": "47780",
+    "kySo": true,
+    "tenBaoCao": "Giấy chuyển tuyến (HC)",
+    "file": {
+      "pdf": "bao-cao/2026-12-02/p054/emr_ba072.pdf"
+    }
+  },
+  "message": null
+}

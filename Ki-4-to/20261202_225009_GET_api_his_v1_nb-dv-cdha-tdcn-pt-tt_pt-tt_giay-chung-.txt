@@ -1,0 +1,67 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/nb-dv-cdha-tdcn-pt-tt/pt-tt/giay-chung-nhan-pt-tt?nbDotDieuTriId=587722&soPhieu=20119758
+TIME: 12/2/2026, 10:50:09 PM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/nb-dv-cdha-tdcn-pt-tt/pt-tt/giay-chung-nhan-pt-tt?nbDotDieuTriId=587722&soPhieu=20119758' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6NTI4MSwiY2xpZW50X2lkIjoiaXNvZmgiLCJ1c2VyX25hbWUiOiJWRDAxMjYzIiwiZnVsbF9uYW1lIjoiQsO5aSBI4bqjaSBOYW0iLCJhdXRob3JpdGllcyI6WyJST0xFX0JBQ19TSV9OT0lfVFJVIiwiQXV0aGVudGljYXRlZCIsIlVuYXV0aGVudGljYXRlZCIsIlJPTEVfVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9BdXRoZW50aWNhdGVkIiwiUk9MRV9Bbm9ueW1vdXMiLCJST0xFX0tIQU1fQkVOSCIsIkFub255bW91cyIsIlJPTEVfUFRUVCJdLCJpZ25vcmVJcCI6ZmFsc2UsImp0aSI6ImI1MDgzZDkyLWI0YWYtNGEwYy04NTBiLWJlOGUwY2EwZThjOCIsInZhbkJhbmdJZCI6MSwiY29Tb0tjYklkIjoxLCJ0aG9pR2lhblhhY1RodWMiOjE3OTYyMjU4NDcsImRzVmFpVHJvSWQiOlszMjEsMjYwLDI4M10sImRldmljZUlkIjoiZGQwNDZlZTktYmJmOS1mY2UwLTMzMDUtZThmYTM0NzJmNWE3IiwiZHNUb2FOaGFJZCI6WzEwMywxMDQsMTA1LDEwNiwxMDcsMTA4LDEwOSwxMTAsMTExLDExMiwxMTMsMTE0LDExNSwxMTYsMTE3LDExOCwxMTksMTIwXSwibmhhblZpZW5JZCI6NDU4Niwia2hvYUlkIjoxODAsIm1hRG9uVmlLY2IiOiIwMTkwMSIsImNodWNWdUlkIjo3LCJkc0NvU29LY2JJZCI6WzFdLCJ5ZXVDYXVEb2lNYXRLaGF1IjpmYWxzZSwiZHNLaG9hUGh1VHJhY2hJZCI6WzE4MCwxODcsMTkxLDE5NSwxODgsMTkyLDE5MywxOTQsMTk2LDE5NywxOTgsMTk5LDIwMCwyMDEsMjAyLDIwMywyMDQsMjA1LDIwNiwyMDcsMjA4LDIwOSwyMTAsMjEzLDE1MiwyMTksMTY2LDE3MCwxNzEsMTcyLDE3MywxNzQsMTc1LDE3NiwxNzcsMTc4LDE3OSwxODEsMTgyLDE4MywxODQsMTg1LDI1MiwxODksMTkwXSwiZHNQaG9uZ1BodVRyYWNoSWQiOlsyNTYxLDIyNDYsMjQzOSwyNDQwLDI3MDYsMjM5MCwyMzkxLDI1MjQsMjUyNSwyMTQyLDI1MzAsMjQ2NiwyNDY3LDIwODQsMjIxMiwyNDcxLDIwMjksMjM1MiwyNDE2LDIzNTMsMjQ5MywyNTU3LDI0OTQsMjU1OCwyMTExLDIwMTYsMjcyMCwyMDQ5LDIwMTcsMjAxOCwyMDUwLDIwMTksMjU2NCwyNzI5LDIxMjksMjE5MywyNzA1LDIxMzAsMjAzNSwyMDk5LDIxMzEsMjEwMCwyMTY1LDIwNzIsMjA3MywyMjM2LDIzMDAsMjcxOCwyNzE5LDIwNTEsMjA1MiwyMDUzLDI1NjUsMjEzMiwyMTMzLDIxMzQsMjA3NCwyMDc1LDIwNzYsMjE0NywyMDIwLDIxNDgsMjAyMSwyMDIyLDIyODMsMjE2MywyMTAxLDIxMDIsMjEwMywyMTA0LDIxMDUsMjEwNiwyMTE0LDIzMTAsMjM0MiwyNTcwLDIxMjIsMjQ0MiwyMDkyLDI1NzQsMjE5MSwyMzU1LDIwNjgsMjA0NCwyMzMzLDIyMDVdLCJpYXQiOjE3OTYyMjU4NDcsImV4cCI6MTc5NjIyNzY0N30.ejw94JqTkju4dGpACzS2MS2_RTRWn66Rj5xtxq-E1kwrLbhkZFLu5rHotzJdPzoE85MQ_IdzvbMt3m2mkfY1PM_ZAyqHFWMk1kzsmiXwQhIsZgqM6qtpSSIXwF9mO5urvRKYe0W83n58OSloKFdbrKIxbsNqoTND_BoigNwL0Gtpp7B-Xcpm5vLhSDoLMZ0ye5YFTh2kNIOoVtxqLG4-Kj6GHIQptGmPcZLOmg3Xc4qpyCjldEFbVvhCI8Gyj9Fkkma2Rl7DrAxpJwlFojr5sE2rKKiMN_AwoxiE-f_67eEAn_6mKXLoTanlG24IeqH8c1anIttpIwwLY85vF42IzQ' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:576d42a1-2483-537a-6610-21ef5631eb48' \
+  -H \
+  'uri: http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722?tab=0'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": [
+    {
+      "baoCaoId": 130,
+      "chieuDoc": 148,
+      "chieuNgang": 210,
+      "dinhDang": 20,
+      "file": {
+        "doc": "bao-cao/2026-12-02/c7fd71c3-a184-47f0-9af5-9344e01abf75/emr_ba072_06.04.20261.docx",
+        "pageCount": 1,
+        "pdf": "bao-cao/2026-12-02/c7fd71c3-a184-47f0-9af5-9344e01abf75/emr_ba072_06.04.20261.pdf"
+      },
+      "fileDuLieu": "dl-bao-cao/2026-12-02/7c92726b-cc57-4df7-ba78-090ed665a19c.gz",
+      "hinhThucIn": null,
+      "huongGiay": 20,
+      "id": 29871411,
+      "khoGiay": 20,
+      "khoaChiDinhId": null,
+      "khoaThucHienId": null,
+      "kySo": true,
+      "loaiIn": null,
+      "maBaoCao": "giay_chung_nhan_phau_thuat",
+      "maHoSo": "2611251930",
+      "mauBaoCao": "mau-bao-cao/2026-09-07/e529c4fd-a780-4d27-a33a-62cf211ef57c/emr_ba072_06.04.20261.docx",
+      "nbDotDieuTriId": 587722,
+      "soLanIn": null,
+      "soPhieu": "20119758",
+      "tenBaoCao": "Giấy chứng nhận phẫu thuật (HC)"
+    }
+  ],
+  "message": null,
+  "trace": "VD-HIS-APP-01-201:2329-6b103e31fd325834b234cabc951b4353-2026-12-02 22:50:09"
+}

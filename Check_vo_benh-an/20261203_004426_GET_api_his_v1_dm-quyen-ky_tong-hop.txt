@@ -1,0 +1,381 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/dm-quyen-ky/tong-hop?active=true
+TIME: 12/3/2026, 12:44:26 AM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/dm-quyen-ky/tong-hop?active=true' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6NTI4MSwiY2xpZW50X2lkIjoiaXNvZmgiLCJ1c2VyX25hbWUiOiJWRDAxMjYzIiwiZnVsbF9uYW1lIjoiQsO5aSBI4bqjaSBOYW0iLCJhdXRob3JpdGllcyI6WyJST0xFX0JBQ19TSV9OT0lfVFJVIiwiQXV0aGVudGljYXRlZCIsIlVuYXV0aGVudGljYXRlZCIsIlJPTEVfVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9BdXRoZW50aWNhdGVkIiwiUk9MRV9Bbm9ueW1vdXMiLCJST0xFX0tIQU1fQkVOSCIsIkFub255bW91cyIsIlJPTEVfUFRUVCJdLCJpZ25vcmVJcCI6ZmFsc2UsImp0aSI6IjAzYmViZTIzLWVhM2EtNDYyZi04YmFkLWJmNjEyMWQyYmUwMyIsInZhbkJhbmdJZCI6MSwiY29Tb0tjYklkIjoxLCJ0aG9pR2lhblhhY1RodWMiOjE3OTYyMzI4MzUsImRzVmFpVHJvSWQiOlszMjEsMjYwLDI4M10sImRldmljZUlkIjoiZGQwNDZlZTktYmJmOS1mY2UwLTMzMDUtZThmYTM0NzJmNWE3IiwiZHNUb2FOaGFJZCI6WzEwMywxMDQsMTA1LDEwNiwxMDcsMTA4LDEwOSwxMTAsMTExLDExMiwxMTMsMTE0LDExNSwxMTYsMTE3LDExOCwxMTksMTIwXSwibmhhblZpZW5JZCI6NDU4Niwia2hvYUlkIjoxODAsIm1hRG9uVmlLY2IiOiIwMTkwMSIsImNodWNWdUlkIjo3LCJkc0NvU29LY2JJZCI6WzFdLCJ5ZXVDYXVEb2lNYXRLaGF1IjpmYWxzZSwiZHNLaG9hUGh1VHJhY2hJZCI6WzE4MCwxODcsMTkxLDE5NSwxODgsMTkyLDE5MywxOTQsMTk2LDE5NywxOTgsMTk5LDIwMCwyMDEsMjAyLDIwMywyMDQsMjA1LDIwNiwyMDcsMjA4LDIwOSwyMTAsMjEzLDE1MiwyMTksMTY2LDE3MCwxNzEsMTcyLDE3MywxNzQsMTc1LDE3NiwxNzcsMTc4LDE3OSwxODEsMTgyLDE4MywxODQsMTg1LDI1MiwxODksMTkwXSwiZHNQaG9uZ1BodVRyYWNoSWQiOlsyNTYxLDIyNDYsMjQzOSwyNDQwLDI3MDYsMjM5MCwyMzkxLDI1MjQsMjUyNSwyMTQyLDI1MzAsMjQ2NiwyNDY3LDIwODQsMjIxMiwyNDcxLDIwMjksMjM1MiwyNDE2LDIzNTMsMjQ5MywyNTU3LDI0OTQsMjU1OCwyMTExLDIwMTYsMjcyMCwyMDQ5LDIwMTcsMjAxOCwyMDUwLDIwMTksMjU2NCwyNzI5LDIxMjksMjE5MywyNzA1LDIxMzAsMjAzNSwyMDk5LDIxMzEsMjEwMCwyMTY1LDIwNzIsMjA3MywyMjM2LDIzMDAsMjcxOCwyNzE5LDIwNTEsMjA1MiwyMDUzLDI1NjUsMjEzMiwyMTMzLDIxMzQsMjA3NCwyMDc1LDIwNzYsMjE0NywyMDIwLDIxNDgsMjAyMSwyMDIyLDIyODMsMjE2MywyMTAxLDIxMDIsMjEwMywyMTA0LDIxMDUsMjEwNiwyMTE0LDIzMTAsMjM0MiwyNTcwLDIxMjIsMjQ0MiwyMDkyLDI1NzQsMjE5MSwyMzU1LDIwNjgsMjA0NCwyMzMzLDIyMDVdLCJpYXQiOjE3OTYyMzI4MzUsImV4cCI6MTc5NjIzNDYzNX0.aYutfJk7xXQUXRaNDG1YtjBpurWuce91D72jIYeomsf2oR5PgjjUs2OBvNHkQAF0V7c9tJWefGcCELLyDzTmgTbw__1ZQM7aJfqYpo5uGX9djrgENMMc7fgDDRWZkV9f1Byxkn6NC1ASouFgdx0_a1LyEW3zwOwmPeOaQmxhr5axJMGCOMjZMFn-62EBHehWZou1_B_tWNQdzqcQIUWGKOAabzcvk4AhZLixWsG6XRsFeHe0ub4jPlZh1TZA_eCB0455mBhWPsaHC9K2Jm95Urw3hD5FjOjnwG7Krl0Sw72_OI9_OrGGIu7WkOkoCLwi1C14-puwCPrEMP8GoBKD8g' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:0423c989-7451-8b26-8ad0-70290cfaf9a3' \
+  -H \
+  'uri: http://10.212.1.100:2320/editor/bao-cao/EMR_BA012/587722?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=587722&baoCaoId=463&khongIn=false'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": [
+    {
+      "active": true,
+      "id": 52,
+      "ma": "QK004",
+      "ten": "Bác sĩ chỉ định"
+    },
+    {
+      "active": true,
+      "id": 3,
+      "ma": "QK003",
+      "ten": "Bác sĩ điều trị"
+    },
+    {
+      "active": true,
+      "id": 252,
+      "ma": "QK040",
+      "ten": "Bác sĩ đọc kết quả GPB"
+    },
+    {
+      "active": true,
+      "id": 205,
+      "ma": "QK034",
+      "ten": "Bác sĩ Gây mê Hồi sức"
+    },
+    {
+      "active": true,
+      "id": 115,
+      "ma": "QK026",
+      "ten": "Bác sĩ hẹn nội soi/ sinh thiết"
+    },
+    {
+      "active": true,
+      "id": 353,
+      "ma": "QK042",
+      "ten": "Bác sĩ Hội chẩn Ngoại viện"
+    },
+    {
+      "active": true,
+      "id": 209,
+      "ma": "QK038",
+      "ten": "Bác sĩ kết luận"
+    },
+    {
+      "active": true,
+      "id": 2,
+      "ma": "QK002",
+      "ten": "Bác sĩ khám"
+    },
+    {
+      "active": true,
+      "id": 207,
+      "ma": "QK036",
+      "ten": "Bác sĩ khám mê"
+    },
+    {
+      "active": true,
+      "id": 53,
+      "ma": "QK005",
+      "ten": "Bác sĩ làm bệnh án"
+    },
+    {
+      "active": true,
+      "id": 152,
+      "ma": "QK028",
+      "ten": "Bác sĩ tư vấn"
+    },
+    {
+      "active": true,
+      "id": 210,
+      "ma": "QK039",
+      "ten": "Bàn giao NB tử vong"
+    },
+    {
+      "active": true,
+      "id": 113,
+      "ma": "QK024",
+      "ten": "Ban QL sử dụng Kháng sinh"
+    },
+    {
+      "active": true,
+      "id": 203,
+      "ma": "CTK",
+      "ten": "Chủ tài khoản (Ký file Chuyển tiền - Hoàn tiền Ngân hàng tự động)"
+    },
+    {
+      "active": true,
+      "id": 105,
+      "ma": "QK016",
+      "ten": "Chủ tọa - Hội chẩn"
+    },
+    {
+      "active": true,
+      "id": 116,
+      "ma": "QK027",
+      "ten": "Đại diện Đơn vị mời hội chẩn"
+    },
+    {
+      "active": true,
+      "id": 452,
+      "ma": "QK048",
+      "ten": "Đại diện Khoa Dược/ VT"
+    },
+    {
+      "active": true,
+      "id": 102,
+      "ma": "QK013",
+      "ten": "Điều dưỡng"
+    },
+    {
+      "active": true,
+      "id": 2252,
+      "ma": "DDT",
+      "ten": "Điều dưỡng trưởng"
+    },
+    {
+      "active": true,
+      "id": 154,
+      "ma": "QK030",
+      "ten": "Dụng cụ viên"
+    },
+    {
+      "active": true,
+      "id": 453,
+      "ma": "QK049",
+      "ten": "Duyệt chuyển DV CLS sang CS khác"
+    },
+    {
+      "active": true,
+      "id": 57,
+      "ma": "QK009",
+      "ten": "Giám đốc"
+    },
+    {
+      "active": true,
+      "id": 355,
+      "ma": "QK046",
+      "ten": "Giám sát viên 1"
+    },
+    {
+      "active": true,
+      "id": 402,
+      "ma": "QK047",
+      "ten": "Giám sát viên 2"
+    },
+    {
+      "active": true,
+      "id": 111,
+      "ma": "QK022",
+      "ten": "Kế toán thanh toán"
+    },
+    {
+      "active": true,
+      "id": 110,
+      "ma": "QK021",
+      "ten": "Kế toán trưởng"
+    },
+    {
+      "active": true,
+      "id": 202,
+      "ma": "KTT",
+      "ten": "Kế toán trưởng (Ký file Chuyển tiền - Hoàn tiền Ngân hàng tự động)"
+    },
+    {
+      "active": true,
+      "id": 2202,
+      "ma": "KCV",
+      "ten": "Ký Chuyển viện"
+    },
+    {
+      "active": true,
+      "id": 303,
+      "ma": "QK043",
+      "ten": "Kỹ thuật viên"
+    },
+    {
+      "active": true,
+      "id": 206,
+      "ma": "QK035",
+      "ten": "Lãnh đạo duyệt mổ/ KHTH"
+    },
+    {
+      "active": true,
+      "id": 112,
+      "ma": "QK023",
+      "ten": "Lãnh đạo Khoa lâm sàng"
+    },
+    {
+      "active": true,
+      "id": 60,
+      "ma": "QK012",
+      "ten": "Người bệnh"
+    },
+    {
+      "active": true,
+      "id": 114,
+      "ma": "QK025",
+      "ten": "Người ghi Giấy báo tử"
+    },
+    {
+      "active": true,
+      "id": 107,
+      "ma": "QK018",
+      "ten": "Người giao Hồ sơ Bệnh án"
+    },
+    {
+      "active": true,
+      "id": 59,
+      "ma": "QK011",
+      "ten": "Người lập phiếu - Bảng kê KCB"
+    },
+    {
+      "active": true,
+      "id": 108,
+      "ma": "QK019",
+      "ten": "Người nhận Hồ sơ bệnh án"
+    },
+    {
+      "active": true,
+      "id": 155,
+      "ma": "QK031",
+      "ten": "Người phát máu"
+    },
+    {
+      "active": true,
+      "id": 302,
+      "ma": "QK045",
+      "ten": "Nhận lại thuốc GN, HT"
+    },
+    {
+      "active": true,
+      "id": 153,
+      "ma": "QK029",
+      "ten": "Nhân viên gây mê"
+    },
+    {
+      "active": true,
+      "id": 204,
+      "ma": "QK033",
+      "ten": "Nhân viên y tế (Bác sĩ/ Điều dưỡng)"
+    },
+    {
+      "active": true,
+      "id": 352,
+      "ma": "QK041",
+      "ten": "NVYT hướng dẫn chế độ Dinh dưỡng"
+    },
+    {
+      "active": true,
+      "id": 55,
+      "ma": "QK007",
+      "ten": "Phẫu thuật viên"
+    },
+    {
+      "active": true,
+      "id": 2102,
+      "ma": "CNTT",
+      "ten": "Phòng CNTT"
+    },
+    {
+      "active": true,
+      "id": 58,
+      "ma": "QK010",
+      "ten": "Phòng KHTH"
+    },
+    {
+      "active": true,
+      "id": 2152,
+      "ma": "PTK",
+      "ten": "Phó Trưởng Khoa"
+    },
+    {
+      "active": true,
+      "id": 103,
+      "ma": "QK014",
+      "ten": "Thành viên - Hội chẩn"
+    },
+    {
+      "active": true,
+      "id": 104,
+      "ma": "QK015",
+      "ten": "Thư ký - Hội chẩn"
+    },
+    {
+      "active": true,
+      "id": 109,
+      "ma": "QK020",
+      "ten": "Thủ quỹ"
+    },
+    {
+      "active": true,
+      "id": 54,
+      "ma": "QK006",
+      "ten": "Thủ thuật viên"
+    },
+    {
+      "active": true,
+      "id": 354,
+      "ma": "QK044",
+      "ten": "Thủ trưởng Đơn vị"
+    },
+    {
+      "active": true,
+      "id": 156,
+      "ma": "QK032",
+      "ten": "Thủ trưởng Đơn vị (Ký Giấy chứng sinh, Giấy ra viện, Giấy chuyển viện, Giấy KSK đẩy Cổng GĐ BHYT)"
+    },
+    {
+      "active": true,
+      "id": 1,
+      "ma": "QK001",
+      "ten": "Tiếp đón"
+    },
+    {
+      "active": true,
+      "id": 304,
+      "ma": "QK009.1",
+      "ten": "TL. Giám đốc - Phòng KHTH"
+    },
+    {
+      "active": true,
+      "id": 56,
+      "ma": "QK008",
+      "ten": "Trưởng khoa"
+    },
+    {
+      "active": true,
+      "id": 106,
+      "ma": "QK017",
+      "ten": "Trưởng phòng KHTH"
+    },
+    {
+      "active": true,
+      "id": 208,
+      "ma": "QK037",
+      "ten": "Tư vấn dinh dưỡng"
+    }
+  ],
+  "message": null,
+  "numberOfElements": 56,
+  "pageNumber": 0,
+  "pageSize": 56,
+  "totalElements": 56,
+  "totalPages": 1,
+  "trace": "VD-HIS-APP-03-203:2329-6b1058facb8fcb523d4f2ad8b506e38f-2026-12-03 00:44:26"
+}

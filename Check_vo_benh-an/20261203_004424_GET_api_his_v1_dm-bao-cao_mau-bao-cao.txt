@@ -1,0 +1,2927 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/dm-bao-cao/mau-bao-cao?ma=EMR_BA012
+TIME: 12/3/2026, 12:44:24 AM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/dm-bao-cao/mau-bao-cao?ma=EMR_BA012' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6NTI4MSwiY2xpZW50X2lkIjoiaXNvZmgiLCJ1c2VyX25hbWUiOiJWRDAxMjYzIiwiZnVsbF9uYW1lIjoiQsO5aSBI4bqjaSBOYW0iLCJhdXRob3JpdGllcyI6WyJST0xFX0JBQ19TSV9OT0lfVFJVIiwiQXV0aGVudGljYXRlZCIsIlVuYXV0aGVudGljYXRlZCIsIlJPTEVfVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9BdXRoZW50aWNhdGVkIiwiUk9MRV9Bbm9ueW1vdXMiLCJST0xFX0tIQU1fQkVOSCIsIkFub255bW91cyIsIlJPTEVfUFRUVCJdLCJpZ25vcmVJcCI6ZmFsc2UsImp0aSI6IjAzYmViZTIzLWVhM2EtNDYyZi04YmFkLWJmNjEyMWQyYmUwMyIsInZhbkJhbmdJZCI6MSwiY29Tb0tjYklkIjoxLCJ0aG9pR2lhblhhY1RodWMiOjE3OTYyMzI4MzUsImRzVmFpVHJvSWQiOlszMjEsMjYwLDI4M10sImRldmljZUlkIjoiZGQwNDZlZTktYmJmOS1mY2UwLTMzMDUtZThmYTM0NzJmNWE3IiwiZHNUb2FOaGFJZCI6WzEwMywxMDQsMTA1LDEwNiwxMDcsMTA4LDEwOSwxMTAsMTExLDExMiwxMTMsMTE0LDExNSwxMTYsMTE3LDExOCwxMTksMTIwXSwibmhhblZpZW5JZCI6NDU4Niwia2hvYUlkIjoxODAsIm1hRG9uVmlLY2IiOiIwMTkwMSIsImNodWNWdUlkIjo3LCJkc0NvU29LY2JJZCI6WzFdLCJ5ZXVDYXVEb2lNYXRLaGF1IjpmYWxzZSwiZHNLaG9hUGh1VHJhY2hJZCI6WzE4MCwxODcsMTkxLDE5NSwxODgsMTkyLDE5MywxOTQsMTk2LDE5NywxOTgsMTk5LDIwMCwyMDEsMjAyLDIwMywyMDQsMjA1LDIwNiwyMDcsMjA4LDIwOSwyMTAsMjEzLDE1MiwyMTksMTY2LDE3MCwxNzEsMTcyLDE3MywxNzQsMTc1LDE3NiwxNzcsMTc4LDE3OSwxODEsMTgyLDE4MywxODQsMTg1LDI1MiwxODksMTkwXSwiZHNQaG9uZ1BodVRyYWNoSWQiOlsyNTYxLDIyNDYsMjQzOSwyNDQwLDI3MDYsMjM5MCwyMzkxLDI1MjQsMjUyNSwyMTQyLDI1MzAsMjQ2NiwyNDY3LDIwODQsMjIxMiwyNDcxLDIwMjksMjM1MiwyNDE2LDIzNTMsMjQ5MywyNTU3LDI0OTQsMjU1OCwyMTExLDIwMTYsMjcyMCwyMDQ5LDIwMTcsMjAxOCwyMDUwLDIwMTksMjU2NCwyNzI5LDIxMjksMjE5MywyNzA1LDIxMzAsMjAzNSwyMDk5LDIxMzEsMjEwMCwyMTY1LDIwNzIsMjA3MywyMjM2LDIzMDAsMjcxOCwyNzE5LDIwNTEsMjA1MiwyMDUzLDI1NjUsMjEzMiwyMTMzLDIxMzQsMjA3NCwyMDc1LDIwNzYsMjE0NywyMDIwLDIxNDgsMjAyMSwyMDIyLDIyODMsMjE2MywyMTAxLDIxMDIsMjEwMywyMTA0LDIxMDUsMjEwNiwyMTE0LDIzMTAsMjM0MiwyNTcwLDIxMjIsMjQ0MiwyMDkyLDI1NzQsMjE5MSwyMzU1LDIwNjgsMjA0NCwyMzMzLDIyMDVdLCJpYXQiOjE3OTYyMzI4MzUsImV4cCI6MTc5NjIzNDYzNX0.aYutfJk7xXQUXRaNDG1YtjBpurWuce91D72jIYeomsf2oR5PgjjUs2OBvNHkQAF0V7c9tJWefGcCELLyDzTmgTbw__1ZQM7aJfqYpo5uGX9djrgENMMc7fgDDRWZkV9f1Byxkn6NC1ASouFgdx0_a1LyEW3zwOwmPeOaQmxhr5axJMGCOMjZMFn-62EBHehWZou1_B_tWNQdzqcQIUWGKOAabzcvk4AhZLixWsG6XRsFeHe0ub4jPlZh1TZA_eCB0455mBhWPsaHC9K2Jm95Urw3hD5FjOjnwG7Krl0Sw72_OI9_OrGGIu7WkOkoCLwi1C14-puwCPrEMP8GoBKD8g' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:0423c989-7451-8b26-8ad0-70290cfaf9a3' \
+  -H \
+  'uri: http://10.212.1.100:2320/editor/bao-cao/EMR_BA012/587722?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=587722&baoCaoId=463&khongIn=false'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": {
+    "api": "api/his/v1/nb-benh-an-muc-a",
+    "apiTemplate": "api/his/v1/nb-benh-an-muc-a",
+    "cauHinh": {
+      "fontSize": "3",
+      "layoutType": "default",
+      "pageType": "A4",
+      "notEditHtml": false,
+      "choPhepXoa": false,
+      "hienThiDuLieuTaiThoiDiemKy": false,
+      "choPhepChinhSuaDuLieu": true,
+      "showBackgroundImage": false,
+      "backgroundPositionX": 0,
+      "backgroundPositionY": 0,
+      "backgroundOpacity": 100,
+      "backgroundScale": 100,
+      "footerLastPageOnly": false,
+      "showFooterPageNumber": true,
+      "footerAlign": "left",
+      "footerSegments": [],
+      "dieuChinhGiaoDienBangKe": false,
+      "choPhepXuatFileTxt": false
+    },
+    "components": [
+      {
+        "key": 1618453532936,
+        "lineKey": 1618453529098,
+        "parent": 1618453529099,
+        "width": 838,
+        "name": "Page",
+        "type": "page",
+        "props": {
+          "defaultData": {},
+          "lines": [
+            {
+              "key": 1618453534434,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453534434,
+                  "key": 1618453534434
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453535161,
+              "items": [
+                {
+                  "width": 384.66667,
+                  "parent": 1618453535161,
+                  "key": 1618453535161
+                },
+                {
+                  "width": 246.66667,
+                  "parent": 1618453535161,
+                  "key": 1735749423677
+                },
+                {
+                  "width": 106.66667,
+                  "parent": 1618453535161,
+                  "key": 1735749440370
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453535545,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453535545,
+                  "key": 1618453535545
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453601299,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453601299,
+                  "key": 1618453601299
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453601738,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453601738,
+                  "key": 1618453601738
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453603054,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453603054,
+                  "key": 1618453603054
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453603473,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453603473,
+                  "key": 1618453603473
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453603917,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453603917,
+                  "key": 1618453603917
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453604305,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453604305,
+                  "key": 1618453604305
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453604658,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453604658,
+                  "key": 1618453604658
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453605058,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453605058,
+                  "key": 1618453605058
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453819417,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453819417,
+                  "key": 1618453819417
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453819877,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453819877,
+                  "key": 1618453819877
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453820291,
+              "items": [
+                {
+                  "width": 538,
+                  "parent": 1618453820291,
+                  "key": 1618453820291
+                },
+                {
+                  "width": 200,
+                  "parent": 1618453820291,
+                  "key": 1618453865721
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453821364,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453821364,
+                  "key": 1618453821364
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453821931,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453821931,
+                  "key": 1618453821931
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453822401,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453822401,
+                  "key": 1618453822401
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1618453822830,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1618453822830,
+                  "key": 1618453822830
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796700888,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796700888,
+                  "key": 1735796700889
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796701815,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796701815,
+                  "key": 1735796701815
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796709791,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796709791,
+                  "key": 1735796709791
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796711593,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796711593,
+                  "key": 1735796711593
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796739218,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796739218,
+                  "key": 1735796739218
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796740136,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796740136,
+                  "key": 1735796740136
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796740956,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796740956,
+                  "key": 1735796740956
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796770068,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796770068,
+                  "key": 1735796770068
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796780219,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796780219,
+                  "key": 1735796780219
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796781483,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796781483,
+                  "key": 1735796781483
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796794439,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796794439,
+                  "key": 1735796794439
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796795489,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796795489,
+                  "key": 1735796795489
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796813804,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796813804,
+                  "key": 1735796813804
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796815042,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796815042,
+                  "key": 1735796815042
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796845914,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796845914,
+                  "key": 1735796845914
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796859502,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796859502,
+                  "key": 1735796859502
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796860456,
+              "items": [
+                {
+                  "width": 738,
+                  "parent": 1735796860456,
+                  "key": 1735796860456
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796885751,
+              "items": [
+                {
+                  "width": 379,
+                  "parent": 1735796885751,
+                  "key": 1735796885751
+                },
+                {
+                  "width": 359,
+                  "parent": 1735796885751,
+                  "key": 1735796887694
+                }
+              ],
+              "height": 24
+            }
+          ],
+          "checkList": [],
+          "paddingTop": "20",
+          "paddingRight": "30",
+          "paddingLeft": "70",
+          "paddingBottom": "20",
+          "rowHeight": 24,
+          "lineHeightText": 1.5,
+          "id": 463,
+          "key": 1618453532936,
+          "fontSize": 12
+        }
+      },
+      {
+        "key": 1618453551969,
+        "oldKey": 1591676140198,
+        "lineKey": 1618453534434,
+        "parent": 1618453534434,
+        "width": 758,
+        "name": "Label",
+        "type": "label",
+        "value": "<b><font size=\"3\">A - BỆNH ÁN</font></b>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 554,
+          "key": 1618453551969,
+          "defaultData": {}
+        }
+      },
+      {
+        "key": 1618453560920,
+        "oldKey": 1599469803746,
+        "lineKey": 1618453535161,
+        "parent": 1618453535161,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "<span style=\"font-weight: bolder;\"><font size=\"3\">I. Lý do vào viện:&nbsp;</font></span>",
+          "checkList": [],
+          "id": 463,
+          "key": 1618453560920,
+          "disabled": false,
+          "size": 100,
+          "line": 1,
+          "fieldName": "lyDoDenKham",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "cheDoHienThi": 0,
+          "contentColor": "blue"
+        }
+      },
+      {
+        "key": 1735749429382,
+        "oldKey": 1618453571882,
+        "lineKey": 1618453535161,
+        "parent": 1735749423677,
+        "width": 252.66667,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "<font size=\"3\">Vào viện ngày thứ:</font>",
+          "checkList": [],
+          "id": 463,
+          "key": 1735749429382,
+          "fieldName": "vaoVienNgayThu",
+          "disabled": false,
+          "contentAlign": "center",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735749444254,
+        "lineKey": 1618453535161,
+        "parent": 1735749440370,
+        "width": 252.66667,
+        "name": "Label",
+        "type": "label",
+        "value": "của bệnh",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1618457227159,
+        "lineKey": 1618453535545,
+        "parent": 1618453535545,
+        "width": 758,
+        "name": "Label",
+        "type": "label",
+        "value": "<span style=\"font-size: medium; font-weight: 700;\">II. Hỏi bệnh:&nbsp;</span>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 554,
+          "key": 1618457227159
+        }
+      },
+      {
+        "key": 1618453612272,
+        "oldKey": 1599471114170,
+        "lineKey": 1618453601299,
+        "parent": 1618453601299,
+        "width": 758,
+        "name": "Label",
+        "type": "label",
+        "value": "<font size=\"3\"><span style=\"font-weight: bolder;\">1. Quá trình bệnh lý:</span>&nbsp;<i style=\"\">(khởi phát, diễn biến, chẩn đoán, điều trị tuyến dưới v.v...)</i></font>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 554,
+          "key": 1618453612272
+        }
+      },
+      {
+        "key": 1618453630137,
+        "oldKey": 1599471052638,
+        "lineKey": 1618453601738,
+        "parent": 1618453601738,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "id": 463,
+          "key": 1618453630137,
+          "size": 1000,
+          "line": 2,
+          "disabled": false,
+          "noLabel": true,
+          "fieldName": "quaTrinhBenhLy",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1618453726657,
+        "oldKey": 1591677060225,
+        "lineKey": 1618453603054,
+        "parent": 1618453603054,
+        "width": 758,
+        "name": "Label",
+        "type": "label",
+        "value": "<b><font size=\"3\">2. Tiền sử bệnh:</font></b><div><font size=\"3\">+ Bản thân:</font><font style=\"font-size: 11pt;\"></font><font style=\"font-size: 10pt;\"><font style=\"font-size: 11pt;\">​</font></font><font style=\"font-size: 10pt;\">​</font><i style=\"\"><font style=\"font-size: 11pt;\">(phát triển thể lực từ nhỏ tới lớn, những bệnh đã mắc, phương pháp ĐTr, tiêm phòng, ăn uống, sinh hoạt v.v)</font></i><i style=\"\"></i></div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "id": 463,
+          "key": 1618453726657,
+          "defaultData": {}
+        }
+      },
+      {
+        "key": 1618453752704,
+        "oldKey": 1599471852818,
+        "lineKey": 1618453603473,
+        "parent": 1618453603473,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "size": 1000,
+          "noLabel": true,
+          "line": 2,
+          "id": 463,
+          "key": 1618453752704,
+          "disabled": false,
+          "fieldName": "tienSuBanThan",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1618453798640,
+        "oldKey": 1591677465941,
+        "lineKey": 1618453603917,
+        "parent": 1618453603917,
+        "width": 758,
+        "name": "Label",
+        "type": "label",
+        "value": "Đặc điểm liên quan đến bệnh:",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 1001901,
+          "key": 1591677465941,
+          "defaultData": {}
+        }
+      },
+      {
+        "key": 1618453809314,
+        "oldKey": 1591757487593,
+        "lineKey": 1618453604305,
+        "parent": 1618453604305,
+        "width": 758,
+        "name": "Table",
+        "type": "table",
+        "props": {
+          "cols": [
+            {
+              "key": 1,
+              "width": 71
+            },
+            {
+              "key": 2,
+              "width": 137
+            },
+            {
+              "key": 3,
+              "width": 184
+            },
+            {
+              "key": 4,
+              "width": 54
+            },
+            {
+              "key": 5,
+              "width": 120
+            },
+            {
+              "key": 6,
+              "width": 190
+            }
+          ],
+          "rows": [
+            {
+              "key": 1
+            },
+            {
+              "key": 2
+            },
+            {
+              "key": 3
+            },
+            {
+              "key": 4
+            }
+          ],
+          "lines": [],
+          "checkList": [],
+          "defaultData": {}
+        }
+      },
+      {
+        "key": 1618453809322,
+        "parent": "1618453809314_1_1",
+        "width": 73,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\"><span style=\"font-size: 12pt;\">TT</span></div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {}
+        },
+        "oldKey": 1591757538408,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809323,
+        "parent": "1618453809314_1_2",
+        "width": 152,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\"><i style=\"font-size: 12pt;\">&nbsp;Ký hiệu</i></div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 1001901,
+          "key": 1591757592537,
+          "defaultData": {}
+        },
+        "oldKey": 1591757592537,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809324,
+        "parent": "1618453809314_1_3",
+        "width": 150,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\"><span style=\"font-size: 12pt;\">&nbsp;Thời gian (tính theo tháng)</span></div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {}
+        },
+        "oldKey": 1591757709897,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809325,
+        "parent": "1618453809314_1_4",
+        "width": 62,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\">TT</div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {}
+        },
+        "oldKey": 1591757767618,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809326,
+        "parent": "1618453809314_1_5",
+        "width": 150,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\"><i style=\"font-size: 12pt;\">&nbsp; Ký hiệu</i></div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {}
+        },
+        "oldKey": 1591757816582,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809327,
+        "parent": "1618453809314_1_6",
+        "width": 150,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: left;\"><span style=\"text-align: center; font-size: 12pt;\">&nbsp;Thời gian (tính theo tháng)</span></div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 1001312,
+          "key": 1591757850564,
+          "defaultData": {}
+        },
+        "oldKey": 1591757850564,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809328,
+        "parent": "1618453809314_2_1",
+        "width": 73,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\"><span style=\"font-size: 12pt;\">01</span></div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {}
+        },
+        "oldKey": 1591757544433,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809329,
+        "parent": "1618453809314_2_2",
+        "width": 133,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "props": {
+          "checkList": [
+            {
+              "value": 1,
+              "key": 1591765331957,
+              "labelValue": "<span style=\"background-color: rgb(255, 255, 255);\">- Dị ứng&nbsp; &nbsp;&nbsp;</span>",
+              "label": "<span style=\"background-color: rgb(255, 255, 255);\">- Dị ứng&nbsp; &nbsp;&nbsp;</span>",
+              "width": "90"
+            }
+          ],
+          "direction": "rtl",
+          "lines": [],
+          "type": "multiple",
+          "id": 463,
+          "key": 1618453809329,
+          "defaultData": {},
+          "fieldName": "dacDiemLienQuanBenh_diUng",
+          "disabled": true,
+          "readOnly": false,
+          "defaultFromHIS": false,
+          "xuatFileTxt": false
+        },
+        "oldKey": 1591765324330,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809330,
+        "parent": "1618453809314_2_3",
+        "width": 180,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "<em>(dị nguyên)</em>",
+          "checkList": [],
+          "id": 463,
+          "key": 1618453809330,
+          "disabled": false,
+          "fieldName": "dacDiemLienQuanBenh_diNguyen",
+          "noLabel": false,
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        },
+        "oldKey": 1605250362819,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809331,
+        "parent": "1618453809314_2_4",
+        "width": 62,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\">04</div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {}
+        },
+        "oldKey": 1591757770036,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809332,
+        "parent": "1618453809314_2_5",
+        "width": 116,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "props": {
+          "checkList": [
+            {
+              "value": 1,
+              "key": 1591768001440,
+              "labelValue": "<span style=\"background-color: rgb(255, 255, 255);\">- Thuốc lá&nbsp;</span>",
+              "label": "<span style=\"background-color: rgb(255, 255, 255);\">- Thuốc lá&nbsp;</span>",
+              "width": "90"
+            }
+          ],
+          "direction": "rtl",
+          "lines": [],
+          "type": "onlyOne",
+          "id": 463,
+          "key": 1618453809332,
+          "defaultData": {},
+          "fieldName": "dacDiemLienQuanBenh_thuocLa",
+          "disabled": true,
+          "readOnly": false,
+          "defaultFromHIS": false,
+          "xuatFileTxt": false
+        },
+        "oldKey": 1591768062296,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809333,
+        "parent": "1618453809314_2_6",
+        "width": 150,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "lines": [],
+          "label": "&nbsp;",
+          "checkList": [],
+          "noLabel": false,
+          "id": 463,
+          "key": 1618453809333,
+          "defaultData": {},
+          "size": 15,
+          "disabled": false,
+          "fieldName": "dacDiemLienQuanBenh_thoiGianThuocLa",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        },
+        "oldKey": 1591757886064,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809334,
+        "parent": "1618453809314_3_1",
+        "width": 73,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\"><span style=\"font-size: 12pt;\">02</span></div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {}
+        },
+        "oldKey": 1591757549168,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809335,
+        "parent": "1618453809314_3_2",
+        "width": 133,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "props": {
+          "checkList": [
+            {
+              "value": 1,
+              "key": 1591768001440,
+              "labelValue": "<span style=\"background-color: rgb(255, 255, 255);\">- Ma túy&nbsp;</span>",
+              "label": "<span style=\"background-color: rgb(255, 255, 255);\">- Ma túy&nbsp;</span>",
+              "width": "90"
+            }
+          ],
+          "direction": "rtl",
+          "lines": [],
+          "type": "multiple",
+          "id": 463,
+          "key": 1618453809335,
+          "defaultData": {},
+          "fieldName": "dacDiemLienQuanBenh_maTuy",
+          "disabled": true,
+          "readOnly": false,
+          "defaultFromHIS": false,
+          "xuatFileTxt": false
+        },
+        "oldKey": 1591767996570,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809336,
+        "parent": "1618453809314_3_3",
+        "width": 180,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "&nbsp;",
+          "checkList": [],
+          "size": 15,
+          "noLabel": false,
+          "id": 463,
+          "key": 1618453809336,
+          "disabled": false,
+          "fieldName": "dacDiemLienQuanBenh_thoiGianMaTuy",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        },
+        "oldKey": 1599473113062,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809337,
+        "parent": "1618453809314_3_4",
+        "width": 62,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\">05</div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {}
+        },
+        "oldKey": 1591757771891,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809338,
+        "parent": "1618453809314_3_5",
+        "width": 116,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "props": {
+          "checkList": [
+            {
+              "value": 1,
+              "key": 1591768001440,
+              "labelValue": "<span style=\"background-color: rgb(255, 255, 255);\">-&nbsp;</span>Thuốc lào",
+              "label": "<span style=\"background-color: rgb(255, 255, 255);\">-&nbsp;</span>Thuốc lào",
+              "width": "90"
+            }
+          ],
+          "direction": "rtl",
+          "lines": [],
+          "type": "onlyOne",
+          "id": 463,
+          "key": 1618453809338,
+          "defaultData": {},
+          "fieldName": "dacDiemLienQuanBenh_thuocLao",
+          "disabled": true,
+          "readOnly": false,
+          "defaultFromHIS": false,
+          "xuatFileTxt": false
+        },
+        "oldKey": 1591768080928,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809339,
+        "parent": "1618453809314_3_6",
+        "width": 150,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "lines": [],
+          "label": "&nbsp;",
+          "checkList": [],
+          "noLabel": false,
+          "id": 463,
+          "key": 1618453809339,
+          "defaultData": {},
+          "size": 15,
+          "disabled": false,
+          "fieldName": "dacDiemLienQuanBenh_thoiGianThuocLao",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        },
+        "oldKey": 1591757863728,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809340,
+        "parent": "1618453809314_4_1",
+        "width": 73,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\"><span style=\"font-size: 12pt;\">03</span></div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 1001312,
+          "key": 1591757553864,
+          "defaultData": {}
+        },
+        "oldKey": 1591757553864,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809341,
+        "parent": "1618453809314_4_2",
+        "width": 133,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "props": {
+          "checkList": [
+            {
+              "value": 1,
+              "key": 1591768001440,
+              "labelValue": "<span style=\"background-color: rgb(255, 255, 255);\">-&nbsp;</span>Rượu bia&nbsp;",
+              "label": "<span style=\"background-color: rgb(255, 255, 255);\">-&nbsp;</span>Rượu bia&nbsp;",
+              "width": "90"
+            }
+          ],
+          "direction": "rtl",
+          "lines": [],
+          "type": "multiple",
+          "id": 463,
+          "key": 1618453809341,
+          "defaultData": {},
+          "fieldName": "dacDiemLienQuanBenh_ruouBia",
+          "disabled": true,
+          "readOnly": false,
+          "defaultFromHIS": false,
+          "xuatFileTxt": false
+        },
+        "oldKey": 1591768044091,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809342,
+        "parent": "1618453809314_4_3",
+        "width": 180,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "&nbsp;",
+          "checkList": [],
+          "size": 15,
+          "noLabel": false,
+          "id": 463,
+          "key": 1618453809342,
+          "disabled": false,
+          "fieldName": "dacDiemLienQuanBenh_thoiGianRuouBia",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        },
+        "oldKey": 1599473119589,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809344,
+        "parent": "1618453809314_4_4",
+        "width": 62,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\">06</div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {}
+        },
+        "oldKey": 1591757773924,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809345,
+        "parent": "1618453809314_4_5",
+        "width": 116,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "props": {
+          "checkList": [
+            {
+              "value": 1,
+              "key": 1591768001440,
+              "labelValue": "<span style=\"background-color: rgb(255, 255, 255);\">&nbsp; &nbsp;</span>Khác&nbsp; &nbsp; &nbsp;&nbsp;<span style=\"background-color: rgb(255, 255, 255);\">&nbsp;</span>",
+              "label": "<span style=\"background-color: rgb(255, 255, 255);\">&nbsp; &nbsp;</span>Khác&nbsp; &nbsp; &nbsp;&nbsp;<span style=\"background-color: rgb(255, 255, 255);\">&nbsp;</span>",
+              "width": "90"
+            }
+          ],
+          "direction": "rtl",
+          "lines": [],
+          "type": "onlyOne",
+          "id": 463,
+          "key": 1618453809345,
+          "defaultData": {},
+          "fieldName": "dacDiemLienQuanBenh_khac",
+          "disabled": true,
+          "readOnly": false,
+          "defaultFromHIS": false,
+          "xuatFileTxt": false
+        },
+        "oldKey": 1591768123253,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453809346,
+        "parent": "1618453809314_4_6",
+        "width": 150,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "lines": [],
+          "label": "&nbsp;",
+          "checkList": [],
+          "id": 463,
+          "key": 1618453809346,
+          "noLabel": false,
+          "defaultData": {},
+          "size": 15,
+          "disabled": false,
+          "fieldName": "dacDiemLienQuanBenh_thoiGianKhac",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        },
+        "oldKey": 1591757893091,
+        "lineKey": 1618453604305
+      },
+      {
+        "key": 1618453818487,
+        "oldKey": 1591677696757,
+        "lineKey": 1618453604658,
+        "parent": 1618453604658,
+        "width": 758,
+        "name": "Label",
+        "type": "label",
+        "value": "<font size=\"3\">+ Gia đình: <i style=\"\">(Những người trong gia đình: bệnh đã mắc, đời sống, tinh thần, vật chất v.v..)</i></font>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 554,
+          "key": 1618453818487,
+          "defaultData": {}
+        }
+      },
+      {
+        "key": 1618453829952,
+        "oldKey": 1599471852818,
+        "lineKey": 1618453605058,
+        "parent": 1618453605058,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "size": 1000,
+          "noLabel": true,
+          "id": 463,
+          "key": 1618453829952,
+          "disabled": false,
+          "fieldName": "tienSuGiaDinh",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "line": 1,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1618453838794,
+        "oldKey": 1591678192887,
+        "lineKey": 1618453819417,
+        "parent": 1618453819417,
+        "width": 758,
+        "name": "Label",
+        "type": "label",
+        "value": "<b><font size=\"3\">III. Khám bệnh:</font></b>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 554,
+          "key": 1618453838794,
+          "defaultData": {}
+        }
+      },
+      {
+        "key": 1618453848088,
+        "oldKey": 1591702266335,
+        "lineKey": 1618453819877,
+        "parent": 1618453819877,
+        "width": 758,
+        "name": "Label",
+        "type": "label",
+        "value": "<font size=\"3\"><b style=\"\">1. Toàn thân: </b><i style=\"\">(ý thức, da niêm mạc, hệ thống hạch, tuyến giáp, vị trí, kích thước, số lượng, di động v.v...)</i></font>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 554,
+          "key": 1618453848088,
+          "defaultData": {}
+        }
+      },
+      {
+        "key": 1618453863914,
+        "oldKey": 1591702288303,
+        "lineKey": 1618453820291,
+        "parent": 1618453820291,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "noLabel": true,
+          "id": 463,
+          "key": 1618453863914,
+          "line": 6,
+          "defaultData": {},
+          "size": 1500,
+          "disabled": false,
+          "fieldName": "toanThan",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1618453884109,
+        "oldKey": 1591757133401,
+        "lineKey": 1618453820291,
+        "parent": 1618453865721,
+        "width": 254,
+        "name": "Layout",
+        "type": "layout",
+        "props": {
+          "lines": [
+            {
+              "key": 1618453884118,
+              "items": [
+                {
+                  "width": 69,
+                  "parent": 1618453884118,
+                  "key": 1618453884118,
+                  "lineKey": 1618453884118
+                },
+                {
+                  "width": 89,
+                  "parent": 1618453884118,
+                  "key": 1618453884119,
+                  "lineKey": 1618453884118
+                },
+                {
+                  "width": 42,
+                  "parent": 1618453884118,
+                  "key": 1618453884121,
+                  "lineKey": 1618453884118
+                }
+              ],
+              "height": 34
+            },
+            {
+              "key": 1618453884122,
+              "items": [
+                {
+                  "width": 69,
+                  "parent": 1618453884122,
+                  "key": 1618453884122,
+                  "lineKey": 1618453884122
+                },
+                {
+                  "width": 89,
+                  "parent": 1618453884122,
+                  "key": 1618453884123,
+                  "lineKey": 1618453884122
+                },
+                {
+                  "width": 42,
+                  "parent": 1618453884122,
+                  "key": 1618453884124,
+                  "lineKey": 1618453884122
+                }
+              ],
+              "height": 34
+            },
+            {
+              "key": 1618453884125,
+              "items": [
+                {
+                  "width": 69,
+                  "parent": 1618453884125,
+                  "key": 1618453884125,
+                  "lineKey": 1618453884125
+                },
+                {
+                  "width": 45,
+                  "parent": 1618453884125,
+                  "key": 1618453884126,
+                  "lineKey": 1618453884125
+                },
+                {
+                  "width": 46,
+                  "parent": 1618453884125,
+                  "key": 1676867707965
+                },
+                {
+                  "width": 40,
+                  "parent": 1618453884125,
+                  "key": 1618453884127,
+                  "lineKey": 1618453884125
+                }
+              ],
+              "height": 34
+            },
+            {
+              "key": 1618453884128,
+              "items": [
+                {
+                  "width": 69,
+                  "parent": 1618453884128,
+                  "key": 1618453884128,
+                  "lineKey": 1618453884128
+                },
+                {
+                  "width": 91,
+                  "parent": 1618453884128,
+                  "key": 1618453884129,
+                  "lineKey": 1618453884128
+                },
+                {
+                  "width": 40,
+                  "parent": 1618453884128,
+                  "key": 1618453884130,
+                  "lineKey": 1618453884128
+                }
+              ],
+              "height": 34
+            },
+            {
+              "key": 1618453884131,
+              "items": [
+                {
+                  "width": 69,
+                  "parent": 1618453884131,
+                  "key": 1618453884131,
+                  "lineKey": 1618453884131
+                },
+                {
+                  "width": 92,
+                  "parent": 1618453884131,
+                  "key": 1618453884132,
+                  "lineKey": 1618453884131
+                },
+                {
+                  "width": 39,
+                  "parent": 1618453884131,
+                  "key": 1618453884133,
+                  "lineKey": 1618453884131
+                }
+              ],
+              "height": 34
+            }
+          ],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 554,
+          "key": 1618453884109,
+          "defaultData": {},
+          "border": false,
+          "borderTop": {
+            "size": 1,
+            "color": "#000",
+            "type": "solid"
+          },
+          "borderBottom": {
+            "size": 1,
+            "color": "#000",
+            "type": "solid"
+          },
+          "borderLeft": {
+            "size": 1,
+            "color": "#000",
+            "type": "solid"
+          },
+          "borderRight": {
+            "size": 1,
+            "color": "#000",
+            "type": "solid"
+          }
+        }
+      },
+      {
+        "key": 1618453884118,
+        "lineKey": 1618453884118,
+        "parent": 1618453884118,
+        "width": 69,
+        "name": "Label",
+        "type": "label",
+        "value": "<i style=\"\"><font size=\"3\">Mạch</font></i>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 406,
+          "key": 1617333818104
+        }
+      },
+      {
+        "key": 1618453884119,
+        "lineKey": 1618453884118,
+        "parent": 1618453884119,
+        "width": 69,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "noLabel": true,
+          "id": 463,
+          "key": 1618453884119,
+          "disabled": false,
+          "fieldName": "chiSoSong_mach",
+          "contentAlign": "center",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": true,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1618453884121,
+        "lineKey": 1618453884118,
+        "parent": 1618453884121,
+        "width": 69,
+        "name": "Label",
+        "type": "label",
+        "value": "<i><font size=\"3\">lần/phút</font></i>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1618453884122,
+        "lineKey": 1618453884122,
+        "parent": 1618453884122,
+        "width": 69,
+        "name": "Label",
+        "type": "label",
+        "value": "<i><font size=\"3\">Nhiệt độ</font></i>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 1001901,
+          "key": 1606189318409
+        }
+      },
+      {
+        "key": 1618453884123,
+        "lineKey": 1618453884122,
+        "parent": 1618453884123,
+        "width": 69,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "noLabel": true,
+          "id": 463,
+          "key": 1618453884123,
+          "disabled": false,
+          "fieldName": "chiSoSong_nhietDo",
+          "contentAlign": "center",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": true,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1618453884124,
+        "lineKey": 1618453884122,
+        "parent": 1618453884124,
+        "width": 69,
+        "name": "Label",
+        "type": "label",
+        "value": "<i style=\"color: rgb(32, 33, 36); font-family: arial, sans-serif;\"><font size=\"3\">°C</font></i>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1618453884125,
+        "lineKey": 1618453884125,
+        "parent": 1618453884125,
+        "width": 69,
+        "name": "Label",
+        "type": "label",
+        "value": "<i><font size=\"3\">Huyết áp</font></i>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1618453884126,
+        "lineKey": 1618453884125,
+        "parent": 1618453884126,
+        "width": 69,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "noLabel": true,
+          "disabled": false,
+          "id": 463,
+          "key": 1618453884126,
+          "fieldName": "chiSoSong_huyetApTamThu",
+          "contentAlign": "right",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": true,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1678762400254,
+        "lineKey": 1618453884125,
+        "parent": 1676867707965,
+        "width": 46,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "/",
+          "checkList": [],
+          "fieldName": "chiSoSong_huyetApTamTruong",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "id": 463,
+          "key": 1678762400254,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1618453884127,
+        "lineKey": 1618453884125,
+        "parent": 1618453884127,
+        "width": 69,
+        "name": "Label",
+        "type": "label",
+        "value": "<i><font size=\"3\">mmHg</font></i>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1618453884128,
+        "lineKey": 1618453884128,
+        "parent": 1618453884128,
+        "width": 69,
+        "name": "Label",
+        "type": "label",
+        "value": "<i><font size=\"3\">Nhịp thở</font></i>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1618453884129,
+        "lineKey": 1618453884128,
+        "parent": 1618453884129,
+        "width": 69,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "noLabel": true,
+          "id": 463,
+          "key": 1618453884129,
+          "disabled": false,
+          "fieldName": "chiSoSong_nhipTho",
+          "contentAlign": "center",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": true,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1618453884130,
+        "lineKey": 1618453884128,
+        "parent": 1618453884130,
+        "width": 69,
+        "name": "Label",
+        "type": "label",
+        "value": "<i><font size=\"3\">lần/ph</font></i>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1618453884131,
+        "lineKey": 1618453884131,
+        "parent": 1618453884131,
+        "width": 69,
+        "name": "Label",
+        "type": "label",
+        "value": "<i><font size=\"3\">Cân nặng</font></i>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 1001901,
+          "key": 1606189450211
+        }
+      },
+      {
+        "key": 1618453884132,
+        "lineKey": 1618453884131,
+        "parent": 1618453884132,
+        "width": 69,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "noLabel": true,
+          "id": 463,
+          "key": 1618453884132,
+          "disabled": false,
+          "fieldName": "chiSoSong_canNang",
+          "contentAlign": "center",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": true,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1618453884133,
+        "lineKey": 1618453884131,
+        "parent": 1618453884133,
+        "width": 69,
+        "name": "Label",
+        "type": "label",
+        "value": "<i><font size=\"3\">kg</font></i>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 554,
+          "key": 1618453884133
+        }
+      },
+      {
+        "key": 1618454007117,
+        "oldKey": 1606629979665,
+        "lineKey": 1618453821364,
+        "parent": 1618453821364,
+        "width": 758,
+        "name": "Label",
+        "type": "label",
+        "value": "<span style=\"font-weight: bolder;\"><span lang=\"NL\" style=\"font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif;\">2.Bệnh ngoại khoa:</span></span>",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "description": "<p></p>",
+          "id": 1001901,
+          "key": 1606629979665
+        }
+      },
+      {
+        "key": 1618454045087,
+        "oldKey": 1606629995292,
+        "lineKey": 1618453821931,
+        "parent": 1618453821931,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "contentAlign": "left",
+          "id": 463,
+          "key": 1618454045087,
+          "size": 2000,
+          "fieldName": "ngoaiKhoa",
+          "noLabel": true,
+          "line": 2,
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "disabled": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1618454052855,
+        "oldKey": 1591702314062,
+        "lineKey": 1618453822401,
+        "parent": 1618453822401,
+        "width": 758,
+        "name": "Label",
+        "type": "label",
+        "value": "<b><font size=\"3\">3. Các cơ quan:</font></b>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {},
+          "description": "<p></p>",
+          "id": 554,
+          "key": 1618454052855
+        }
+      },
+      {
+        "key": 1618454060639,
+        "oldKey": 1605251515205,
+        "lineKey": 1618453822830,
+        "parent": 1618453822830,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "<font size=\"3\">+ Tuần hoàn:&nbsp;</font>",
+          "checkList": [],
+          "size": 1000,
+          "line": 1,
+          "id": 463,
+          "key": 1618454060639,
+          "disabled": false,
+          "fieldName": "tuanHoan",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796704128,
+        "oldKey": 1626842934454,
+        "lineKey": 1735796700888,
+        "parent": 1735796700889,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "<font size=\"3\">+Hô hấp:&nbsp;</font>",
+          "checkList": [],
+          "size": 1000,
+          "line": 1,
+          "id": 463,
+          "key": 1735796704128,
+          "disabled": false,
+          "fieldName": "hoHap",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796714529,
+        "oldKey": 1626842927918,
+        "lineKey": 1735796701815,
+        "parent": 1735796701815,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "+Tiêu hoá:&nbsp;",
+          "checkList": [],
+          "size": 1000,
+          "line": 1,
+          "id": 463,
+          "key": 1735796714529,
+          "disabled": false,
+          "fieldName": "tieuHoa",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796722491,
+        "oldKey": 1621566997401,
+        "lineKey": 1735796709791,
+        "parent": 1735796709791,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "+ Thận- Tiết niệu- Sinh dục:",
+          "checkList": [],
+          "size": 1000,
+          "line": 1,
+          "id": 463,
+          "key": 1735796722491,
+          "disabled": false,
+          "fieldName": "thanTietNieu",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796730198,
+        "oldKey": 1618454504487,
+        "lineKey": 1735796711593,
+        "parent": 1735796711593,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "+ Thần kinh:&nbsp;",
+          "checkList": [],
+          "size": 1000,
+          "line": 1,
+          "id": 463,
+          "key": 1735796730198,
+          "disabled": false,
+          "fieldName": "thanKinh",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796743418,
+        "oldKey": 1618454520431,
+        "lineKey": 1735796739218,
+        "parent": 1735796739218,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "+ Cơ- Xương- Khớp:&nbsp;",
+          "checkList": [],
+          "size": 1000,
+          "line": 1,
+          "id": 463,
+          "key": 1735796743418,
+          "disabled": false,
+          "fieldName": "coXuongKhop",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796753373,
+        "oldKey": 1618454528279,
+        "lineKey": 1735796740136,
+        "parent": 1735796740136,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "+ Tai- Mũi - Họng:&nbsp;",
+          "checkList": [],
+          "size": 300,
+          "line": 1,
+          "id": 463,
+          "key": 1735796753373,
+          "disabled": false,
+          "fieldName": "taiMuiHong",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796762297,
+        "oldKey": 1618454537654,
+        "lineKey": 1735796740956,
+        "parent": 1735796740956,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "+ Răng- Hàm- Mặt:",
+          "checkList": [],
+          "size": 300,
+          "line": 1,
+          "id": 463,
+          "key": 1735796762297,
+          "disabled": false,
+          "fieldName": "rangHamMat",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796771924,
+        "oldKey": 1618454547118,
+        "lineKey": 1735796770068,
+        "parent": 1735796770068,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "+ Mắt:",
+          "checkList": [],
+          "id": 463,
+          "key": 1735796771924,
+          "disabled": false,
+          "fieldName": "mat",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "line": 1,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796783864,
+        "oldKey": 1618454555463,
+        "lineKey": 1735796780219,
+        "parent": 1735796780219,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "+ Nội tiết, dinh dưỡng và các bệnh lý khác:&nbsp;",
+          "checkList": [],
+          "disabled": false,
+          "id": 463,
+          "key": 1735796783864,
+          "fieldName": "noiTiet",
+          "contentAlign": "left",
+          "line": 1,
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796792698,
+        "oldKey": 1618454565446,
+        "lineKey": 1735796781483,
+        "parent": 1735796781483,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "lines": [],
+          "label": "<b>4. Các xét nghiệm cận lâm sàng cần làm</b>:&nbsp;",
+          "checkList": [],
+          "defaultData": {},
+          "size": 500,
+          "line": 1,
+          "id": 463,
+          "key": 1735796792698,
+          "disabled": false,
+          "fieldName": "xetNghiemCanLam",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796805217,
+        "oldKey": 1618454574490,
+        "lineKey": 1735796794439,
+        "parent": 1735796794439,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "lines": [],
+          "label": "<b>5. Tóm tắt bệnh án:&nbsp;</b>",
+          "checkList": [],
+          "id": 463,
+          "key": 1735796805217,
+          "defaultData": {},
+          "size": 1500,
+          "line": 2,
+          "disabled": false,
+          "fieldName": "tomTatBenhAn",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796817419,
+        "oldKey": 1618454582879,
+        "lineKey": 1735796795489,
+        "parent": 1735796795489,
+        "width": 758,
+        "name": "Label",
+        "type": "label",
+        "value": "<b><font size=\"3\">IV. Chẩn đoán khi vào khoa điều trị:</font></b>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {},
+          "description": "<p></p>",
+          "id": 554,
+          "key": 1618454582879
+        }
+      },
+      {
+        "key": 1735796829056,
+        "oldKey": 1618454608513,
+        "lineKey": 1735796813804,
+        "parent": 1735796813804,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "lines": [],
+          "label": "+ Bệnh chính:&nbsp;",
+          "checkList": [],
+          "defaultData": {},
+          "id": 463,
+          "key": 1735796829056,
+          "disabled": false,
+          "fieldName": "cdChinh",
+          "contentAlign": "left",
+          "readOnly": true,
+          "blockSignLevel": 0,
+          "defaultFromHIS": true,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796838302,
+        "oldKey": 1618454616976,
+        "lineKey": 1735796815042,
+        "parent": 1735796815042,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "lines": [],
+          "label": "+ Bệnh kèm theo (<i>nếu có</i>):&nbsp;",
+          "checkList": [],
+          "defaultData": {},
+          "id": 463,
+          "key": 1735796838302,
+          "disabled": false,
+          "fieldName": "cdKemTheo",
+          "contentAlign": "left",
+          "readOnly": true,
+          "blockSignLevel": 0,
+          "defaultFromHIS": true,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796848277,
+        "oldKey": 1618454628491,
+        "lineKey": 1735796845914,
+        "parent": 1735796845914,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "lines": [],
+          "label": "+ Phân biệt:&nbsp;",
+          "checkList": [],
+          "defaultData": {},
+          "id": 463,
+          "key": 1735796848277,
+          "fieldName": "phanBiet",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796863024,
+        "oldKey": 1618454636680,
+        "lineKey": 1735796859502,
+        "parent": 1735796859502,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "lines": [],
+          "label": "<b><font size=\"3\">V. Tiên lượng:&nbsp;</font></b>",
+          "checkList": [],
+          "defaultData": {},
+          "id": 463,
+          "key": 1735796863024,
+          "size": 300,
+          "line": 2,
+          "disabled": false,
+          "fieldName": "tienLuong",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "key": 1735796874950,
+        "oldKey": 1618454643929,
+        "lineKey": 1735796860456,
+        "parent": 1735796860456,
+        "width": 758,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "lines": [],
+          "label": "<b style=\"\"><font size=\"3\">VI. Hướng điều trị:&nbsp;</font></b>",
+          "checkList": [],
+          "id": 463,
+          "key": 1735796874950,
+          "defaultData": {},
+          "size": 300,
+          "line": 2,
+          "disabled": false,
+          "fieldName": "huongDieuTriMoTa",
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "contentColor": "blue",
+          "cheDoHienThi": 0
+        }
+      },
+      {
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1735796890842,
+        "oldKey": 1618454664463,
+        "lineKey": 1735796885751,
+        "parent": 1735796887694,
+        "width": 379,
+        "name": "Layout",
+        "type": "layout",
+        "props": {
+          "defaultData": {},
+          "lines": [
+            {
+              "key": 1735796890843,
+              "items": [
+                {
+                  "width": 359,
+                  "parent": 1735796890843,
+                  "key": 1735796890843,
+                  "lineKey": 1735796890843
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796890844,
+              "items": [
+                {
+                  "width": 359,
+                  "parent": 1735796890844,
+                  "key": 1735796890844,
+                  "lineKey": 1735796890844
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796890845,
+              "items": [
+                {
+                  "width": 56.66667,
+                  "parent": 1735796890845,
+                  "key": 1735796890845,
+                  "lineKey": 1735796890845
+                },
+                {
+                  "width": 206.66667,
+                  "parent": 1735796890845,
+                  "key": 1735796890846,
+                  "lineKey": 1735796890845
+                },
+                {
+                  "width": 95.66667,
+                  "parent": 1735796890845,
+                  "key": 1735796890847,
+                  "lineKey": 1735796890845
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796890848,
+              "items": [
+                {
+                  "width": 359,
+                  "parent": 1735796890848,
+                  "key": 1735796890848,
+                  "lineKey": 1735796890848
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796890849,
+              "items": [
+                {
+                  "width": 359,
+                  "parent": 1735796890849,
+                  "key": 1735796890849,
+                  "lineKey": 1735796890849
+                }
+              ],
+              "height": 24
+            },
+            {
+              "key": 1735796890850,
+              "items": [
+                {
+                  "width": 359,
+                  "parent": 1735796890850,
+                  "key": 1735796890850,
+                  "lineKey": 1735796890850
+                }
+              ],
+              "height": 24
+            }
+          ],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1735796890843,
+        "oldKey": 1605254383886,
+        "lineKey": 1735796890843,
+        "parent": 1735796890843,
+        "width": 379,
+        "name": "Date",
+        "type": "date",
+        "props": {
+          "dateTimeFormat": "D...m...y...",
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "id": 463,
+          "key": 1735796890843,
+          "fieldName": "thoiGianTao",
+          "contentAlign": "center",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "fontSize": 12,
+          "bold": false,
+          "italic": true,
+          "underline": false,
+          "isDenNgayBHXH": false,
+          "hidePrint": false,
+          "duLieuSo": false,
+          "loaiDuLieu": 0,
+          "fieldName2": "thoiGianLapBenhAn"
+        }
+      },
+      {
+        "key": 1735796890844,
+        "oldKey": 1591702593048,
+        "lineKey": 1735796890844,
+        "parent": 1735796890844,
+        "width": 379,
+        "name": "Label",
+        "type": "label",
+        "value": "<div style=\"text-align: center;\"><b style=\"font-size: 12pt;\">BÁC SĨ LÀM BỆNH ÁN</b><b style=\"\"><sup style=\"\"><span style=\"line-height: 107%; font-family: Calibri, sans-serif; background-image: initial; background-position: initial; background-size: initial; background-repeat: initial; background-attachment: initial; background-origin: initial; background-clip: initial;\"><font size=\"2\">(1)</font></span></sup></b></div>",
+        "props": {
+          "lines": [],
+          "checkList": [],
+          "defaultData": {},
+          "id": 463,
+          "key": 1735796890844,
+          "textRotation": 0
+        }
+      },
+      {
+        "key": 1735796890845,
+        "parent": 1735796890845,
+        "lineKey": 1735796890845,
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1735796890846,
+        "lineKey": 1735796890845,
+        "parent": 1735796890846,
+        "width": 271.5,
+        "name": "ImageSign",
+        "type": "imageSign",
+        "props": {
+          "loaiKy": 0,
+          "defaultData": {},
+          "lines": [],
+          "checkList": [],
+          "fontSize": 12,
+          "fieldName": "chuKy1",
+          "width": 200,
+          "height": 50,
+          "contentAlign": "center",
+          "showPatientSign": true,
+          "capKy": 1,
+          "canLeNguoiKy": "left",
+          "canLeCa": "center",
+          "id": 463,
+          "key": 1735796890846,
+          "showCa": true,
+          "viTriAnhCa": "top",
+          "disableIfSigned": true,
+          "allowReset": true,
+          "widthCa": 100,
+          "viTriCa": "top",
+          "huyTrinhKy": true
+        }
+      },
+      {
+        "key": 1735796890847,
+        "parent": 1735796890847,
+        "lineKey": 1735796890845,
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1735796890848,
+        "lineKey": 1735796890848,
+        "parent": 1735796890848,
+        "width": 395,
+        "name": "Label",
+        "type": "label",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1735796890849,
+        "lineKey": 1735796890849,
+        "parent": 1735796890849,
+        "width": 395,
+        "name": "Label",
+        "type": "label",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "checkList": []
+        }
+      },
+      {
+        "key": 1735796890850,
+        "lineKey": 1735796890850,
+        "parent": 1735796890850,
+        "width": 395,
+        "name": "Text field",
+        "type": "textField",
+        "props": {
+          "defaultData": {},
+          "lines": [],
+          "label": "&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; Họ và tên:&nbsp;",
+          "checkList": [],
+          "contentAlign": "left",
+          "readOnly": false,
+          "blockSignLevel": 0,
+          "defaultFromHIS": false,
+          "markSpanRow": false,
+          "fontSize": 12,
+          "typeNumber": "int",
+          "fontWeight": false,
+          "isDataArray": false,
+          "toUpperCaseText": false,
+          "id": 463,
+          "key": 1735796890850,
+          "fieldName": "tenNguoiIn",
+          "cheDoHienThi": 0
+        }
+      }
+    ],
+    "dsTenChanKy1": null,
+    "dsTenChanKy10": null,
+    "dsTenChanKy11": null,
+    "dsTenChanKy12": null,
+    "dsTenChanKy13": null,
+    "dsTenChanKy14": null,
+    "dsTenChanKy15": null,
+    "dsTenChanKy16": null,
+    "dsTenChanKy17": null,
+    "dsTenChanKy18": null,
+    "dsTenChanKy19": null,
+    "dsTenChanKy2": null,
+    "dsTenChanKy20": null,
+    "dsTenChanKy21": null,
+    "dsTenChanKy22": null,
+    "dsTenChanKy23": null,
+    "dsTenChanKy24": null,
+    "dsTenChanKy25": null,
+    "dsTenChanKy26": null,
+    "dsTenChanKy27": null,
+    "dsTenChanKy28": null,
+    "dsTenChanKy29": null,
+    "dsTenChanKy3": null,
+    "dsTenChanKy30": null,
+    "dsTenChanKy4": null,
+    "dsTenChanKy5": null,
+    "dsTenChanKy6": null,
+    "dsTenChanKy7": null,
+    "dsTenChanKy8": null,
+    "dsTenChanKy9": null,
+    "hinhThucIn": null,
+    "huongGiay": null,
+    "id": 463,
+    "khoGiay": null,
+    "kySo": true,
+    "layout": [
+      {
+        "key": 1618453529098,
+        "items": [
+          {
+            "width": 838,
+            "parent": 1618453529098,
+            "key": 1618453529099
+          }
+        ],
+        "height": 24
+      }
+    ],
+    "loaiIn": null,
+    "ma": "EMR_BA012",
+    "ngonNgu": 10
+  },
+  "message": null,
+  "trace": "VD-HIS-APP-03-203:2329-6b1058f8b98ddeb8f27963211f449c59-2026-12-03 00:44:24"
+}

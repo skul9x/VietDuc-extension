@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { HIS_API_ORIGIN, HIS_WEB_ORIGIN, PHIEU_IN_QUERY, STORAGE_KEYS } from "../src/shared/constants.js";
+import { HIS_API_ORIGIN, HIS_WEB_ORIGIN, MESSAGE_TYPES, PHIEU_IN_QUERY, STORAGE_KEYS } from "../src/shared/constants.js";
 import {
   captureBearerFromHeaders,
   createMessageHandler,
@@ -198,15 +198,16 @@ function createPopupDocument() {
   const ids = [
     ["auth-status", "span"],
     ["patient-id", "span"],
-    ["fetch-btn", "button"],
-    ["open-his-btn", "button"],
-    ["result-section", "section"],
+    ["patient-address-value", "div"],
+    ["copy-address-btn", "button"],
+    ["autofill-btn", "button"],
+    ["autofill-status", "div"],
   ];
   for (const [id, tag] of ids) {
     const el = doc.createElement(tag);
     el.id = id;
-    if (id === "fetch-btn") el.disabled = true;
-    if (id === "result-section") el.hidden = true;
+    if (id === "autofill-btn" || id === "copy-address-btn") el.disabled = true;
+    if (id === "autofill-status") el.hidden = true;
     doc.body.appendChild(el);
   }
   return doc;
@@ -318,7 +319,7 @@ test("Phase 04 E2E: full pipeline replays real all-flow phieu-in JSON + phieu_ph
   });
   const runtime = createRuntimeBridge(messageHandler, { origin: HIS_WEB_ORIGIN });
 
-  // 3. Simulate SPA navigation to patient 571534 & click FAB
+  // 3. Verify GET_LATEST_SURGERY pipeline on 571534 and simulate SPA navigation to 571535
   const doc = createStubDocument();
   const win = createStubWindow(`${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534`);
   const cleanup = initContentApp({ doc, win, nav: {}, runtime });
@@ -328,64 +329,55 @@ test("Phase 04 E2E: full pipeline replays real all-flow phieu-in JSON + phieu_ph
   assert.equal(host.hidden, false);
 
   const fabBtn = host.shadowRoot.queryAll((el) => el.className === "fab-btn")[0];
+  const autofillBtn = host.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
+  const card = host.shadowRoot.queryAll((el) => el.className === "card")[0];
+  const statusSlot = host.shadowRoot.queryAll((el) => el.className === "autofill-status-slot")[0];
+
+  // .fab-btn opens Tab 1 with 0 RPCs
   fabBtn.click();
   await flushMicrotasks();
+  assert.equal(card.hidden, false);
+  assert.equal(fetchedUrls.length, 0);
 
-  const values = host.shadowRoot
-    .queryAll((el) => el.className === "field-value" || el.className === "field-value field-muted")
-    .map((el) => el.textContent);
-  assert.deepEqual(values, [
-    "Trượt đốt sống L5S1",
-    "Cố định cột sống và hàn khớp liên thân đốt cột sống thắt lưng - cùng đường sau qua lỗ liên hợp (TLIF)",
-  ]);
-
-  const copyAllBtn = host.shadowRoot.queryAll((el) => el.className === "copy-all-btn")[0];
-  copyAllBtn.click();
+  // Silent P114 fetch via autofillBtn replays real all-flow + XML with Bearer token
+  autofillBtn.click();
   await flushMicrotasks();
-
-  assert.equal(
-    doc._execCalls[0].value,
-    "Sau phẫu thuật: Trượt đốt sống L5S1\nTên phẫu thuật: Cố định cột sống và hàn khớp liên thân đốt cột sống thắt lưng - cùng đường sau qua lỗ liên hợp (TLIF)"
-  );
   assert.equal(fetchedUrls[0].auth, "Bearer real-e2e-jwt-token");
 
-  // 4. Navigate to second patient (571535) and verify old widget data is cleared
+  const direct571534 = await runtime.sendMessage({
+    type: MESSAGE_TYPES.GET_LATEST_SURGERY,
+    nbDotDieuTriId: "571534",
+  });
+  assert.equal(direct571534.ok, true);
+  assert.equal(direct571534.data.chanDoan, "Trượt đốt sống L5S1");
+  assert.equal(
+    direct571534.data.tenDichVu,
+    "Cố định cột sống và hàn khớp liên thân đốt cột sống thắt lưng - cùng đường sau qua lỗ liên hợp (TLIF)"
+  );
+
+  // 4. Navigate to second patient (571535) and verify old widget card collapses & resets
   win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571535`;
   win.navigation.dispatch("navigatesuccess");
 
-  const card = host.shadowRoot.queryAll((el) => el.className === "card")[0];
   assert.equal(card.hidden, true, "Card must collapse and clear old patient data on SPA switch");
-  assert.equal(
-    host.shadowRoot.queryAll((el) => el.className === "field-value").length,
-    0,
-    "Old field values must be cleared before new patient data loads"
-  );
+  assert.equal(statusSlot.textContent, "");
 
-  // Trigger fetch for patient 571535 (phieu_in_fallback)
+  // Trigger silent fetch for patient 571535 (phieu_in_fallback without XML chanDoan)
   fabBtn.click();
+  autofillBtn.click();
   await flushMicrotasks();
 
-  const patient2Values = host.shadowRoot
-    .queryAll((el) => el.className.startsWith("field-value"))
-    .map((el) => el.textContent);
-  assert.deepEqual(patient2Values, [
-    "Chưa có XML chữ ký (chỉ lấy được tên phẫu thuật)",
-    "Phẫu thuật bệnh nhân thứ hai",
-  ]);
+  assert.ok(statusSlot.textContent.includes("Thiếu Chẩn đoán sau phẫu thuật"));
   assert.equal(
-    patient2Values.some((v) => v.includes("null")),
+    statusSlot.textContent.includes("null"),
     false,
     "Fallback UI must never render literal 'null'"
   );
 
-  const copyBtns = host.shadowRoot.queryAll((el) => el.className === "copy-btn");
-  assert.equal(copyBtns[0].disabled, true, "Diagnosis copy disabled when XML missing");
-  assert.equal(copyBtns[1].disabled, false, "Service copy enabled in phieu_in_fallback");
-
   cleanup();
 });
 
-test("Phase 04: Floating widget shows F5 guidance on NO_TOKEN/UNAUTHORIZED and guards duplicate Retry clicks", async () => {
+test("Phase 04: Floating widget shows F5 guidance on NO_TOKEN/UNAUTHORIZED and guards duplicate clicks", async () => {
   const storage = createMemoryStorageArea();
   const messageHandler = createMessageHandler({
     fetchImpl: async () => new Response("{}", { status: 200 }),
@@ -408,24 +400,25 @@ test("Phase 04: Floating widget shows F5 guidance on NO_TOKEN/UNAUTHORIZED and g
 
   const host = doc.getElementById("his-surgery-helper-root");
   const fabBtn = host.shadowRoot.queryAll((el) => el.className === "fab-btn")[0];
+  const autofillBtn = host.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
   fabBtn.click();
+  autofillBtn.click();
   await flushMicrotasks();
 
   const errorBox = host.shadowRoot.queryAll((el) => el.className === "status-box status-error")[0];
   assert.ok(errorBox.textContent.includes("Vui lòng F5 tải lại trang HIS để lấy phiên đăng nhập mới"));
 
-  // Now store token and test Retry + duplicate click guard
+  // Now store token and test duplicate autofill click guard while in-flight
   await storage.set({ [STORAGE_KEYS.BEARER_TOKEN]: "fresh-token" });
-  const retryBtn = host.shadowRoot.queryAll((el) => el.className === "retry-btn")[0];
-  retryBtn.click();
-  retryBtn.click(); // duplicate click while loading must be ignored
+  autofillBtn.click();
+  autofillBtn.click(); // duplicate click while busy must be ignored
   assert.equal(sendCount, 2);
 
   await flushMicrotasks();
   cleanup();
 });
 
-test("Phase 04: Toolbar popup reports auth status, active patient ID, and fetches surgery info", async () => {
+test("Phase 04: Toolbar popup reports auth status, active patient ID, and disables actions off-patient", async () => {
   const storage = createMemoryStorageArea();
   await storage.set({
     [STORAGE_KEYS.BEARER_TOKEN]: "popup-token",
@@ -460,29 +453,26 @@ test("Phase 04: Toolbar popup reports auth status, active patient ID, and fetche
       async query() {
         return [{ url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534` }];
       },
+      async sendMessage() {
+        return { ok: true, message: "Đã điền thành công 14 trường." };
+      },
     },
   });
 
   assert.equal(docA.getElementById("auth-status").textContent, "Đã kết nối HIS");
   assert.equal(docA.getElementById("patient-id").textContent, "571534");
-  assert.equal(docA.getElementById("fetch-btn").disabled, false);
+  assert.equal(docA.getElementById("autofill-btn").disabled, false);
 
-  docA.getElementById("fetch-btn").click();
+  docA.getElementById("autofill-btn").click();
   await flushMicrotasks();
+  assert.ok(docA.getElementById("autofill-status").textContent.includes("Đã điền thành công 14 trường"));
 
-  const popupValues = docA
-    .getElementById("result-section")
-    .queryAll((el) => el.className === "field-value")
-    .map((el) => el.textContent);
-  assert.deepEqual(popupValues, ["Trượt đốt sống L5S1", "TLIF"]);
-
-  // Case B: No token + unrelated tab -> disabled fetch + open HIS action
+  // Case B: No token + unrelated tab -> disabled autofill
   const emptyStorage = createMemoryStorageArea();
   const emptyRuntime = createRuntimeBridge(
     createMessageHandler({ storage: emptyStorage, runtimeId: "ext-e2e-id" }),
     { id: "ext-e2e-id" }
   );
-  const createdTabs = [];
   const docB = createPopupDocument();
   await initPopupApp({
     doc: docB,
@@ -493,14 +483,9 @@ test("Phase 04: Toolbar popup reports auth status, active patient ID, and fetche
       async query() {
         return [{ url: "https://example.com" }];
       },
-      async create(opts) {
-        createdTabs.push(opts.url);
-      },
     },
   });
 
   assert.equal(docB.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
-  assert.equal(docB.getElementById("fetch-btn").disabled, true);
-  docB.getElementById("open-his-btn").click();
-  assert.deepEqual(createdTabs, [HIS_WEB_ORIGIN]);
+  assert.equal(docB.getElementById("autofill-btn").disabled, true);
 });

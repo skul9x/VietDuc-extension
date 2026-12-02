@@ -22,7 +22,7 @@ import {
   resolveConsultationPatientId,
   signConsultationExtract,
 } from "./consultation-service.js";
-import { createAndSignReferral, getReferralStatus } from "./referral-service.js";
+import { getReferralStatus, signReferralFourForms } from "./referral-service.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const storageMutexes = new WeakMap();
@@ -777,13 +777,14 @@ export function createMessageHandler(deps = {}) {
       );
     }
 
-    if (message.type === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL) {
+    if (
+      message.type === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS ||
+      message.type === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL
+    ) {
       return respondWithPromise(
-        createAndSignReferral(
+        signReferralFourForms(
           message.nbDotDieuTriId,
           {
-            templateCase: message.templateCase,
-            surgeryData: message.surgeryData,
             settings: message.settings,
           },
           {

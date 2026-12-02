@@ -1,0 +1,796 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/nv-thiet-lap
+TIME: 12/3/2026, 12:44:24 AM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/nv-thiet-lap' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6NTI4MSwiY2xpZW50X2lkIjoiaXNvZmgiLCJ1c2VyX25hbWUiOiJWRDAxMjYzIiwiZnVsbF9uYW1lIjoiQsO5aSBI4bqjaSBOYW0iLCJhdXRob3JpdGllcyI6WyJST0xFX0JBQ19TSV9OT0lfVFJVIiwiQXV0aGVudGljYXRlZCIsIlVuYXV0aGVudGljYXRlZCIsIlJPTEVfVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9BdXRoZW50aWNhdGVkIiwiUk9MRV9Bbm9ueW1vdXMiLCJST0xFX0tIQU1fQkVOSCIsIkFub255bW91cyIsIlJPTEVfUFRUVCJdLCJpZ25vcmVJcCI6ZmFsc2UsImp0aSI6IjAzYmViZTIzLWVhM2EtNDYyZi04YmFkLWJmNjEyMWQyYmUwMyIsInZhbkJhbmdJZCI6MSwiY29Tb0tjYklkIjoxLCJ0aG9pR2lhblhhY1RodWMiOjE3OTYyMzI4MzUsImRzVmFpVHJvSWQiOlszMjEsMjYwLDI4M10sImRldmljZUlkIjoiZGQwNDZlZTktYmJmOS1mY2UwLTMzMDUtZThmYTM0NzJmNWE3IiwiZHNUb2FOaGFJZCI6WzEwMywxMDQsMTA1LDEwNiwxMDcsMTA4LDEwOSwxMTAsMTExLDExMiwxMTMsMTE0LDExNSwxMTYsMTE3LDExOCwxMTksMTIwXSwibmhhblZpZW5JZCI6NDU4Niwia2hvYUlkIjoxODAsIm1hRG9uVmlLY2IiOiIwMTkwMSIsImNodWNWdUlkIjo3LCJkc0NvU29LY2JJZCI6WzFdLCJ5ZXVDYXVEb2lNYXRLaGF1IjpmYWxzZSwiZHNLaG9hUGh1VHJhY2hJZCI6WzE4MCwxODcsMTkxLDE5NSwxODgsMTkyLDE5MywxOTQsMTk2LDE5NywxOTgsMTk5LDIwMCwyMDEsMjAyLDIwMywyMDQsMjA1LDIwNiwyMDcsMjA4LDIwOSwyMTAsMjEzLDE1MiwyMTksMTY2LDE3MCwxNzEsMTcyLDE3MywxNzQsMTc1LDE3NiwxNzcsMTc4LDE3OSwxODEsMTgyLDE4MywxODQsMTg1LDI1MiwxODksMTkwXSwiZHNQaG9uZ1BodVRyYWNoSWQiOlsyNTYxLDIyNDYsMjQzOSwyNDQwLDI3MDYsMjM5MCwyMzkxLDI1MjQsMjUyNSwyMTQyLDI1MzAsMjQ2NiwyNDY3LDIwODQsMjIxMiwyNDcxLDIwMjksMjM1MiwyNDE2LDIzNTMsMjQ5MywyNTU3LDI0OTQsMjU1OCwyMTExLDIwMTYsMjcyMCwyMDQ5LDIwMTcsMjAxOCwyMDUwLDIwMTksMjU2NCwyNzI5LDIxMjksMjE5MywyNzA1LDIxMzAsMjAzNSwyMDk5LDIxMzEsMjEwMCwyMTY1LDIwNzIsMjA3MywyMjM2LDIzMDAsMjcxOCwyNzE5LDIwNTEsMjA1MiwyMDUzLDI1NjUsMjEzMiwyMTMzLDIxMzQsMjA3NCwyMDc1LDIwNzYsMjE0NywyMDIwLDIxNDgsMjAyMSwyMDIyLDIyODMsMjE2MywyMTAxLDIxMDIsMjEwMywyMTA0LDIxMDUsMjEwNiwyMTE0LDIzMTAsMjM0MiwyNTcwLDIxMjIsMjQ0MiwyMDkyLDI1NzQsMjE5MSwyMzU1LDIwNjgsMjA0NCwyMzMzLDIyMDVdLCJpYXQiOjE3OTYyMzI4MzUsImV4cCI6MTc5NjIzNDYzNX0.aYutfJk7xXQUXRaNDG1YtjBpurWuce91D72jIYeomsf2oR5PgjjUs2OBvNHkQAF0V7c9tJWefGcCELLyDzTmgTbw__1ZQM7aJfqYpo5uGX9djrgENMMc7fgDDRWZkV9f1Byxkn6NC1ASouFgdx0_a1LyEW3zwOwmPeOaQmxhr5axJMGCOMjZMFn-62EBHehWZou1_B_tWNQdzqcQIUWGKOAabzcvk4AhZLixWsG6XRsFeHe0ub4jPlZh1TZA_eCB0455mBhWPsaHC9K2Jm95Urw3hD5FjOjnwG7Krl0Sw72_OI9_OrGGIu7WkOkoCLwi1C14-puwCPrEMP8GoBKD8g' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:0423c989-7451-8b26-8ad0-70290cfaf9a3' \
+  -H \
+  'uri: http://10.212.1.100:2320/editor/bao-cao/EMR_BA012/587722?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=587722&baoCaoId=463&khongIn=false'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": {
+    "active": true,
+    "createdAt": "2026-01-26T09:33:07.568405+07:00",
+    "createdBy": 5281,
+    "dashboard": null,
+    "dashboardCu": null,
+    "id": 5281,
+    "khamBenh": {
+      "right": true,
+      "left": true
+    },
+    "thietLap": {
+      "dataCustomizeColumn": {
+        "table_QLNT_NguoiBenhNoiTru": [
+          {
+            "key": "khoaNbId",
+            "columnName": "Khoa đang điều trị",
+            "show": false,
+            "index": 0,
+            "i18Name": "cdha.khoaDangDieuTri",
+            "cannotHide": false,
+            "width": 137.979164
+          },
+          {
+            "key": "thoiGianVaoKhoa",
+            "columnName": "Thời gian vào khoa",
+            "show": true,
+            "index": 1,
+            "i18Name": "cdha.thoiGianVaoKhoa",
+            "cannotHide": false,
+            "width": 160
+          },
+          {
+            "key": "tenDenKhoa",
+            "columnName": "Khoa chuyển đến",
+            "show": false,
+            "index": 2,
+            "i18Name": "quanLyNoiTru.khoaChuyenDen",
+            "cannotHide": false,
+            "width": "300px"
+          },
+          {
+            "key": "tenChuyenKhoa",
+            "columnName": "Chuyên khoa",
+            "show": true,
+            "index": 3,
+            "i18Name": "common.chuyenKhoa",
+            "cannotHide": false,
+            "width": 152
+          },
+          {
+            "key": "tenNb",
+            "columnName": "Họ tên NB",
+            "show": true,
+            "index": 4,
+            "i18Name": "thuNgan.hoTenNb",
+            "cannotHide": false,
+            "width": "300px"
+          },
+          {
+            "key": "tuoi2",
+            "columnName": "Tuổi",
+            "show": true,
+            "index": 5,
+            "i18Name": "hsba.tuoi",
+            "cannotHide": false,
+            "width": "80px"
+          },
+          {
+            "key": "cdha.chanDoanBenhHienTai",
+            "columnName": "Chẩn đoán bệnh hiện tại",
+            "show": true,
+            "index": 6,
+            "i18Name": "cdha.chanDoanBenhHienTai",
+            "cannotHide": false,
+            "width": "300px"
+          },
+          {
+            "key": "thoiGianRaVien",
+            "columnName": "Ngày ra viện",
+            "show": true,
+            "index": 7,
+            "i18Name": "phacDoDieuTri.ngayRaVien",
+            "cannotHide": false,
+            "width": "170px"
+          },
+          {
+            "key": "dsPhanLoaiNbId",
+            "columnName": "Phân loại NB",
+            "show": false,
+            "index": 8,
+            "i18Name": "common.phanLoaiNb",
+            "cannotHide": false,
+            "width": "150px"
+          },
+          {
+            "key": "phongGiuong",
+            "columnName": "Giường - Phòng",
+            "show": true,
+            "index": 9,
+            "i18Name": "quanLyNoiTru.giuongPhong",
+            "cannotHide": false,
+            "width": "200px"
+          },
+          {
+            "key": "soDienThoai",
+            "columnName": "Số điện thoại",
+            "show": false,
+            "index": 10,
+            "i18Name": "common.soDienThoai",
+            "cannotHide": false,
+            "width": "120px"
+          },
+          {
+            "key": "soNgayDieuTri",
+            "columnName": "Số ngày ĐT",
+            "show": true,
+            "index": 11,
+            "i18Name": "common.soNgayDT",
+            "cannotHide": false,
+            "width": "100px"
+          },
+          {
+            "key": "ngaySinh",
+            "columnName": "Ngày sinh",
+            "show": false,
+            "index": 12,
+            "i18Name": "common.ngaySinh",
+            "cannotHide": false,
+            "width": "100px"
+          },
+          {
+            "key": "tienConLai",
+            "columnName": "Tiền còn lại",
+            "show": true,
+            "index": 13,
+            "i18Name": "cdha.tienConLai",
+            "cannotHide": false,
+            "width": "130px"
+          },
+          {
+            "key": "maHoSo",
+            "columnName": "Mã hồ sơ",
+            "show": false,
+            "index": 14,
+            "i18Name": "common.maHoSo",
+            "cannotHide": false,
+            "width": "110px"
+          },
+          {
+            "key": "maBenhAn",
+            "columnName": "Mã BA",
+            "show": false,
+            "index": 15,
+            "i18Name": "common.maBa",
+            "cannotHide": false,
+            "width": "80px"
+          },
+          {
+            "key": "trangThaiTheBhyt",
+            "columnName": "Trạng thái thẻ BHYT",
+            "show": true,
+            "index": 16,
+            "i18Name": "common.trangThaiTheBhyt",
+            "cannotHide": false,
+            "width": "180px"
+          },
+          {
+            "key": "tenCheDoChamSoc",
+            "columnName": "Chế độ chăm sóc",
+            "show": true,
+            "index": 17,
+            "i18Name": "quanLyNoiTru.toDieuTri.cheDoChamSoc",
+            "cannotHide": false,
+            "width": 120
+          },
+          {
+            "key": "tenKhoaNhapVien",
+            "columnName": "Khoa nhập viện",
+            "show": false,
+            "index": 18,
+            "i18Name": "common.khoaNhapVien",
+            "cannotHide": false,
+            "width": "300px"
+          },
+          {
+            "key": "dsCdKemTheo",
+            "columnName": "Chẩn đoán kèm theo",
+            "show": false,
+            "index": 19,
+            "i18Name": "quanLyNoiTru.chanDoanKemTheo",
+            "cannotHide": false,
+            "width": "300px"
+          },
+          {
+            "key": "moTa",
+            "columnName": "Chẩn đoán (mô tả chi tiết)",
+            "show": false,
+            "index": 20,
+            "i18Name": "quanLyNoiTru.chanDoanMoTaChiTiet",
+            "cannotHide": false,
+            "width": "300px"
+          },
+          {
+            "key": "diUng",
+            "columnName": "Dị ứng",
+            "show": true,
+            "index": 21,
+            "i18Name": "quanLyNoiTru.diUng",
+            "cannotHide": false,
+            "width": "80px"
+          },
+          {
+            "key": "thoiGianVaoKhoaNhapVien",
+            "columnName": "Thời gian nhập viện",
+            "show": true,
+            "index": 22,
+            "i18Name": "cdha.thoiGianNhapVien",
+            "cannotHide": false,
+            "width": "170px"
+          },
+          {
+            "key": "mucHuongTheBhyt",
+            "columnName": "Mức hưởng thẻ BHYT",
+            "show": true,
+            "index": 23,
+            "i18Name": "quanLyNoiTru.mucHuongTheBhyt",
+            "cannotHide": false,
+            "width": 80
+          },
+          {
+            "key": "tienTamUng",
+            "columnName": "Tiền tạm ứng",
+            "show": true,
+            "index": 24,
+            "i18Name": "thuNgan.tienTamUng",
+            "cannotHide": false,
+            "width": "130px"
+          },
+          {
+            "key": "trangThai",
+            "columnName": "Trạng thái NB",
+            "show": true,
+            "index": 25,
+            "i18Name": "cdha.trangThaiNb",
+            "cannotHide": false,
+            "width": "180px"
+          },
+          {
+            "key": "tenBacSiDieuTri",
+            "columnName": "Bác sĩ điều trị",
+            "show": true,
+            "index": 26,
+            "i18Name": "cdha.bacSiDieuTri",
+            "cannotHide": false,
+            "width": "250px"
+          },
+          {
+            "key": "tenBsChiDinhNhapVien",
+            "columnName": "Bác sĩ chỉ định nhập viện",
+            "show": false,
+            "index": 27,
+            "i18Name": "quanLyNoiTru.bacSiChiDinhNhapVien",
+            "cannotHide": false,
+            "width": "250px"
+          },
+          {
+            "key": "tenDieuDuongPhuTrach",
+            "columnName": "Điều dưỡng phụ trách",
+            "show": false,
+            "index": 28,
+            "i18Name": "quanLyNoiTru.dieuDuongPhuTrach",
+            "cannotHide": false,
+            "width": "250px"
+          },
+          {
+            "key": "maNb",
+            "columnName": "Mã người bệnh",
+            "show": false,
+            "index": 29,
+            "i18Name": "common.maNguoiBenh",
+            "cannotHide": false,
+            "width": "130px"
+          },
+          {
+            "key": "diaChi",
+            "columnName": "Địa chỉ",
+            "show": true,
+            "index": 30,
+            "i18Name": "common.diaChi",
+            "cannotHide": false,
+            "width": "250px"
+          },
+          {
+            "key": "doiTuong",
+            "columnName": "Đối tượng",
+            "show": true,
+            "index": 31,
+            "i18Name": "common.doiTuong",
+            "cannotHide": false,
+            "width": 120
+          },
+          {
+            "key": "phanLoaiNbCapCuu",
+            "columnName": "Phân loại NB cấp cứu",
+            "show": false,
+            "index": 32,
+            "i18Name": "khamBenh.chanDoan.phanLoaiNguoiBenhCapCuu",
+            "cannotHide": false,
+            "width": 140
+          },
+          {
+            "key": "maTheBhyt",
+            "columnName": "Số thẻ BHYT",
+            "show": false,
+            "index": 33,
+            "i18Name": "quanLyNoiTru.soTheBHYT",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "huongDieuTri",
+            "columnName": "Hướng điều trị",
+            "show": false,
+            "index": 34,
+            "i18Name": "tenTruong.huongDieuTri",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "ketQuaDieuTri",
+            "columnName": "Kết quả điều trị",
+            "show": false,
+            "index": 35,
+            "i18Name": "tenTruong.ketQuaDieuTri",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "thoiGianChungTu",
+            "columnName": "Thời gian chứng từ",
+            "show": false,
+            "index": 36,
+            "i18Name": "tenTruong.thoiGianChungTu",
+            "cannotHide": false,
+            "width": "200px"
+          },
+          {
+            "key": "dsPhanLoaiPhcnId",
+            "columnName": "Phân loại PHCN",
+            "show": false,
+            "index": 37,
+            "i18Name": "danhMuc.phanLoaiPHCN",
+            "cannotHide": false,
+            "width": "200px"
+          },
+          {
+            "key": "trangThaiTuVanThuoc",
+            "columnName": "Trạng thái tư vấn thuốc",
+            "show": false,
+            "index": 38,
+            "i18Name": "kho.tuVanThuoc.trangThaiTuVanThuoc",
+            "cannotHide": false,
+            "width": "160px"
+          },
+          {
+            "key": "trangThaiThanhToan",
+            "columnName": "Trạng thái thanh toán tại ngân hàng",
+            "show": false,
+            "index": 39,
+            "i18Name": "quanLyNoiTru.trangThaiThanhToanTaiNganHang",
+            "cannotHide": false,
+            "width": "200px"
+          },
+          {
+            "key": "duyetChiPhi",
+            "columnName": "Lý do từ chối duyệt",
+            "show": false,
+            "index": 40,
+            "i18Name": "quanLyNoiTru.lyDoTuChoiDuyet",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "nguyCoNgaMorse",
+            "columnName": "Nguy cơ té ngã",
+            "show": false,
+            "index": 41,
+            "i18Name": "quanLyNoiTru.nguyCoTeNga",
+            "cannotHide": false,
+            "width": "120px"
+          },
+          {
+            "key": "canhBaoSom",
+            "columnName": "Cảnh báo sớm",
+            "show": false,
+            "index": 42,
+            "i18Name": "quanLyNoiTru.canhBaoSom",
+            "cannotHide": false,
+            "width": "120px"
+          },
+          {
+            "key": "gioiTinh",
+            "columnName": "Giới tính",
+            "show": false,
+            "index": 43,
+            "i18Name": "common.gioiTinh",
+            "cannotHide": false,
+            "width": 110
+          },
+          {
+            "key": "thoiGianHenKham",
+            "columnName": "Ngày hẹn khám",
+            "show": false,
+            "index": 44,
+            "i18Name": "tiepDon.ngayHenKham",
+            "cannotHide": false,
+            "width": "170px"
+          },
+          {
+            "key": "trangThaiDuyetBh",
+            "columnName": "Trạng thái duyệt BH",
+            "show": true,
+            "index": 45,
+            "i18Name": "khth.trangThaiDuyetBH",
+            "cannotHide": false,
+            "width": 110
+          },
+          {
+            "key": "lyDoTuChoiDuyetBh",
+            "columnName": "Lý do xác nhận lưu trữ",
+            "show": false,
+            "index": 46,
+            "i18Name": "khth.lyDoXacNhanLuuTru",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "trangThaiBenhAn",
+            "columnName": "Trạng thái bệnh án",
+            "show": false,
+            "index": 47,
+            "i18Name": "hsba.trangThaiBenhAn",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "lyDoVaoVien",
+            "columnName": "Lý do vào viện",
+            "show": true,
+            "index": 48,
+            "i18Name": "danhMuc.lyDoVaoVien",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "quaHanHenKham",
+            "columnName": "Quá thời gian hẹn khám",
+            "show": true,
+            "index": 49,
+            "i18Name": "quanLyNoiTru.quaThoiGianHenKham",
+            "cannotHide": false,
+            "width": "110px"
+          }
+        ],
+        "table_KHAMBENH_ModalDsBenhNhan": [
+          {
+            "key": "thongTin",
+            "columnName": "Tên - Năm sinh - Tuổi - Địa chỉ",
+            "show": true,
+            "index": 0,
+            "i18Name": "khamBenh.dsBenhNhan.tenNamSinhTuoiDiaChi",
+            "cannotHide": false,
+            "width": 220
+          },
+          {
+            "key": "thoiGianVaoVien",
+            "columnName": "Ngày đăng ký",
+            "show": true,
+            "index": 1,
+            "i18Name": "common.ngayDangKy",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "thoiGianThucHien",
+            "columnName": "Ngày thực hiện khám",
+            "show": true,
+            "index": 2,
+            "i18Name": "khamBenh.ngayThucHienKham",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "stt2",
+            "columnName": "Số khám",
+            "show": false,
+            "index": 3,
+            "i18Name": "khamBenh.dsBenhNhan.soKham",
+            "cannotHide": false,
+            "width": 100
+          },
+          {
+            "key": "maNb",
+            "columnName": "Mã NB",
+            "show": false,
+            "index": 4,
+            "i18Name": "common.maNb",
+            "cannotHide": false,
+            "width": 164
+          },
+          {
+            "key": "maHoSo",
+            "columnName": "Mã hồ sơ",
+            "show": false,
+            "index": 5,
+            "i18Name": "common.maHoSo",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "diaChi",
+            "columnName": "Địa chỉ",
+            "show": true,
+            "index": 6,
+            "i18Name": "common.diaChi",
+            "cannotHide": false,
+            "width": 200
+          },
+          {
+            "key": "dsPhanLoaiNbId",
+            "columnName": "Phân loại NB",
+            "show": false,
+            "index": 7,
+            "i18Name": "common.phanLoaiNb",
+            "cannotHide": false,
+            "width": 100
+          },
+          {
+            "key": "doiTuongKcb",
+            "columnName": "Đối tượng KCB",
+            "show": true,
+            "index": 8,
+            "i18Name": "khamBenh.hanhChinh.doiTuongKcb",
+            "cannotHide": false,
+            "width": 120
+          },
+          {
+            "key": "doiTuong",
+            "columnName": "Đối tượng",
+            "show": true,
+            "index": 9,
+            "i18Name": "khamBenh.dsBenhNhan.doiTuong",
+            "cannotHide": false,
+            "width": 100
+          },
+          {
+            "key": "tenDichVu",
+            "columnName": "Tên dịch vụ",
+            "show": true,
+            "index": 10,
+            "i18Name": "common.tenDichVu",
+            "cannotHide": false,
+            "width": 120
+          },
+          {
+            "key": "tenBacSiKham",
+            "columnName": "BS khám",
+            "show": true,
+            "index": 11,
+            "i18Name": "khamBenh.dsBenhNhan.tenBacSiKham",
+            "cannotHide": false,
+            "width": 120
+          },
+          {
+            "key": "trangThai",
+            "columnName": "Trạng thái",
+            "show": false,
+            "index": 12,
+            "i18Name": "common.trangThai",
+            "cannotHide": false,
+            "width": 120
+          },
+          {
+            "key": "huongDieuTri",
+            "columnName": "Hướng điều trị",
+            "show": false,
+            "index": 13,
+            "i18Name": "khamBenh.dsBenhNhan.huongDieuTri",
+            "cannotHide": false,
+            "width": 120
+          },
+          {
+            "key": "phongThucHienId",
+            "columnName": "Phòng thực hiện",
+            "show": true,
+            "index": 14,
+            "i18Name": "khamBenh.dsBenhNhan.phongThucHien",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "khoaNhapVienId",
+            "columnName": "Khoa nhập viện",
+            "show": true,
+            "index": 15,
+            "i18Name": "khamBenh.dsBenhNhan.khoaNhapVien",
+            "cannotHide": false,
+            "width": 324
+          },
+          {
+            "key": "uuTien",
+            "columnName": "Ưu tiên",
+            "show": false,
+            "index": 16,
+            "i18Name": "khamBenh.dsBenhNhan.uuTien",
+            "cannotHide": false,
+            "width": 100
+          },
+          {
+            "key": "phanLoaiDoiTuong",
+            "columnName": "Phân loại đối tượng",
+            "show": false,
+            "index": 17,
+            "i18Name": "tiepDon.phanLoaiDoiTuong",
+            "cannotHide": false,
+            "width": 120
+          },
+          {
+            "key": "phanLoaiNbCapCuu",
+            "columnName": "Phân loại NB cấp cứu",
+            "show": false,
+            "index": 18,
+            "i18Name": "khamBenh.chanDoan.phanLoaiNguoiBenhCapCuu",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "daKyPhieuChiDinhTongHop",
+            "columnName": "Trạng thái ký Phiếu.CĐTH",
+            "show": true,
+            "index": 19,
+            "i18Name": "khamBenh.dsBenhNhan.trangThaiKyPhieuCdth",
+            "cannotHide": false,
+            "width": 140
+          },
+          {
+            "key": "cdChinh",
+            "columnName": "Chẩn đoán chính",
+            "show": true,
+            "index": 20,
+            "i18Name": "hsba.chanDoanChinh",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "cdKemTheo",
+            "columnName": "Chẩn đoán kèm theo",
+            "show": true,
+            "index": 21,
+            "i18Name": "hsba.chanDoanKemTheo",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "cdSoBo",
+            "columnName": "Chẩn đoán sơ bộ",
+            "show": true,
+            "index": 22,
+            "i18Name": "khamBenh.chanDoan.chanDoanSoBo",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "moTa",
+            "columnName": "Mô tả chi tiết",
+            "show": true,
+            "index": 23,
+            "i18Name": "khamBenh.chanDoan.moTaChiTiet",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "tonTaiThuocChuaLinh",
+            "columnName": "Chưa lĩnh thuốc",
+            "show": true,
+            "index": 24,
+            "i18Name": "khamBenh.chuaLinhThuoc",
+            "cannotHide": false,
+            "width": 120
+          },
+          {
+            "key": "trangThaiXacNhanBh",
+            "columnName": "Xác nhận BHYT",
+            "show": false,
+            "index": 25,
+            "i18Name": "thuNgan.xacNhanBhyt",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "tenNguoiXacNhan",
+            "columnName": "Người xác nhận BHYT",
+            "show": false,
+            "index": 26,
+            "i18Name": "khamBenh.nguoiXacNhanBhyt",
+            "cannotHide": false,
+            "width": 150
+          },
+          {
+            "key": "chuaKetThuc",
+            "columnName": "NB cấp cứu chưa kết thúc",
+            "show": false,
+            "index": 27,
+            "i18Name": "khamBenh.dsBenhNhan.nbCapCuuChuaKetThuc",
+            "cannotHide": false,
+            "width": 120
+          },
+          {
+            "key": "ngaySinh",
+            "columnName": "Ngày sinh",
+            "show": false,
+            "index": 28,
+            "i18Name": "common.ngaySinh",
+            "cannotHide": false,
+            "width": 120
+          },
+          {
+            "key": "thanhToan",
+            "columnName": "Thanh toán",
+            "show": true,
+            "index": 29,
+            "i18Name": "Thanh toán",
+            "cannotHide": false,
+            "width": 100
+          },
+          {
+            "key": "tenBacSiKetLuan",
+            "columnName": "Bác sĩ kết luận",
+            "show": true,
+            "index": 30,
+            "i18Name": "khamBenh.hanhTrinhKham.bacSiKetLuan",
+            "cannotHide": false,
+            "width": 160
+          }
+        ]
+      },
+      "toiUuTraiNghiem": {
+        "goiY": {
+          "soLan": 1,
+          "khongNhacLai": false
+        }
+      }
+    },
+    "trangChu": null,
+    "updatedAt": "2026-12-02T12:32:58.611718+07:00",
+    "updatedBy": 5281
+  },
+  "message": null,
+  "trace": "VD-HIS-APP-02-202:2329-6b1058f820a747f2a07e6a6b7e4b779c-2026-12-03 00:44:24"
+}

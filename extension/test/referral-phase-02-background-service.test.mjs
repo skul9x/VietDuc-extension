@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 
 import {
   DISCHARGE_MODES,
+  FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
   HIS_WEB_ORIGIN,
+  LOGIN_SIGN_PERMISSION_ID,
   MESSAGE_TYPES,
-  PHIEU_IN_QUERY,
   REFERRAL_FORM_CODE,
   REFERRAL_REPORT_CODE,
   REFERRAL_REPORT_ID,
@@ -19,6 +20,7 @@ import { requestHisApi } from "../src/background/cover-sheet-service.js";
 import {
   createAndSignReferral,
   getReferralStatus,
+  signReferralFourForms,
 } from "../src/background/referral-service.js";
 import { createMessageHandler } from "../src/background/his-api-service.js";
 
@@ -82,6 +84,11 @@ const VALID_TOKEN = createFakeJwt({
   exp: VALID_EXP_SEC,
 });
 
+const LOGIN_PERM_CATALOG = [
+  { id: 11152, ma: "BM090", ten: "Lê Văn Bình" },
+  { id: 4584, ma: "VD01207", ten: "Vũ Văn Cường" },
+];
+
 const KCV_CATALOG = [
   { id: 9999, ma: "VD01772", ten: "Vũ Văn Cường (B)" },
   { id: 4584, ma: "VD01207", ten: "Vũ Văn Cường" },
@@ -136,8 +143,8 @@ function createChuyenVienRecord(overrides = {}) {
 function createPhieuInPayload({
   includeP054 = true,
   signedP054 = false,
-  includeP114 = true,
-  p114HasXml = true,
+  includeGroup1 = false,
+  signedGroup1 = false,
 } = {}) {
   const data = [
     {
@@ -165,21 +172,66 @@ function createPhieuInPayload({
     },
   ];
 
-  if (includeP114) {
-    data.push({
-      id: 55,
-      ma: "P114",
-      baoCaoId: 55,
-      maBaoCao: "phieu_phau_thuat",
-      dsSoPhieu: [
-        {
-          soPhieu: "PT-001",
-          thoiGianThucHien: "2026-11-26T12:20:26+07:00",
-          ten2: "[VD2.T] Tạo hình thân đốt sống bằng bơm cement sinh học qua cuống",
-          ...(p114HasXml ? { dsDuongDan: ["ky/2026-11-26/p114.xml"] } : {}),
-        },
-      ],
-    });
+  if (includeGroup1) {
+    data.push(
+      {
+        id: 155,
+        ma: "P036",
+        baoCaoId: 128,
+        maBaoCao: "EMR_BA070",
+        dsSoPhieu: [
+          {
+            baoCaoId: 128,
+            maBaoCao: "EMR_BA070",
+            maPhieu: "P036",
+            soPhieu: "582732",
+            trangThai: signedGroup1 ? 10 : 0,
+            lichSuKyId: signedGroup1 ? 330001 : null,
+            dsChuKy: signedGroup1
+              ? [{ chuKySo: 1, viTri: 1, id: 330001, nguoiKyId: 11152, tenNguoiKy: "Lê Văn Bình", trangThai: 10 }]
+              : [],
+          },
+        ],
+      },
+      {
+        id: 130,
+        ma: "P060",
+        baoCaoId: 130,
+        maBaoCao: "giay_chung_nhan_phau_thuat",
+        dsSoPhieu: [
+          {
+            baoCaoId: 130,
+            maBaoCao: "giay_chung_nhan_phau_thuat",
+            maPhieu: "P060",
+            soPhieu: "20077517",
+            trangThai: signedGroup1 ? 10 : 0,
+            lichSuKyId: signedGroup1 ? 330002 : null,
+            dsChuKy: signedGroup1
+              ? [{ chuKySo: 1, viTri: 1, id: 330002, nguoiKyId: 11152, tenNguoiKy: "Lê Văn Bình", trangThai: 10 }]
+              : [],
+          },
+        ],
+      },
+      {
+        id: 148,
+        ma: "P1324",
+        baoCaoId: 53,
+        maBaoCao: "EMR_BA125",
+        dsSoPhieu: [
+          {
+            baoCaoId: 53,
+            maBaoCao: "EMR_BA125",
+            maPhieu: "P1324",
+            soPhieu: "582732",
+            trangThai: signedGroup1 ? 10 : 0,
+            lichSuKyId: signedGroup1 ? 330003 : null,
+            dsChuKy: signedGroup1
+              ? [{ chuKySo: 1, viTri: 1, id: 330003, nguoiKyId: 11152, tenNguoiKy: "Lê Văn Bình", trangThai: 10 }]
+              : [],
+          },
+        ],
+      }
+    );
   }
 
   if (includeP054) {
@@ -283,7 +335,7 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
         }
         if (
           url ===
-          `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/582732?${PHIEU_IN_QUERY}`
+          `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/582732?${FOUR_FORM_PHIEU_IN_QUERY}`
         ) {
           return new Response(
             JSON.stringify(createPhieuInPayload({ includeP054: false })),
@@ -294,19 +346,24 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
       },
     });
     assert.equal(emptyRes.ok, true);
-    assert.deepEqual(emptyRes.data, {
-      patientId: "582732",
-      patientAddress: "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam",
-      hasExistingReferral: false,
-      chuyenVienId: null,
-      soPhieu: null,
-      hospitalName: null,
-      signed: false,
-      trangThai: null,
-      lichSuKyId: null,
-      signerName: null,
-      signerId: null,
-    });
+    assert.equal(emptyRes.data.patientId, "582732");
+    assert.equal(emptyRes.data.patientAddress, "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam");
+    assert.equal(emptyRes.data.hasExistingReferral, false);
+    assert.equal(emptyRes.data.chuyenVienId, null);
+    assert.equal(emptyRes.data.soPhieu, null);
+    assert.equal(emptyRes.data.hospitalName, null);
+    assert.equal(emptyRes.data.signed, false);
+    assert.equal(emptyRes.data.trangThai, null);
+    assert.equal(emptyRes.data.lichSuKyId, null);
+    assert.equal(emptyRes.data.signerName, null);
+    assert.equal(emptyRes.data.signerId, null);
+    assert.equal(emptyRes.data.signedFormsCount, 0);
+    assert.equal(emptyRes.data.existingFormsCount, 0);
+    assert.equal(emptyRes.data.allFourSigned, false);
+    assert.equal(emptyRes.data.forms.P036.exists, false);
+    assert.equal(emptyRes.data.forms.P060.exists, false);
+    assert.equal(emptyRes.data.forms.P1324.exists, false);
+    assert.equal(emptyRes.data.forms.P054.exists, false);
 
     // 5. Existing unsigned vs signed states
     for (const signedP054 of [false, true]) {
@@ -373,7 +430,7 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     assert.deepEqual(await authFailStorage.get(null), {});
   });
 
-  it("createAndSignReferral happy path: KCV 2202 check, P114 fallback, UTC+7 fallback timestamp, POST create, print, trinh-ky, and P054 post-check", async () => {
+  it("signReferralFourForms happy path: dsQuyenKyId=3 for Group 1, dsQuyenKyId=2202 before P054, render, trinh-ky, and 4/4 post-check", async () => {
     const storage = createTrackedStorage({ [STORAGE_KEYS.BEARER_TOKEN]: VALID_TOKEN });
     const settingsStorage = createTrackedStorage({
       [STORAGE_KEYS.DISCHARGE_SETTINGS]: {
@@ -384,17 +441,25 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     });
 
     const requests = [];
-    let isSignedOnServer = false;
+    let isGroup1Signed = false;
+    let isP054Signed = false;
     const expectedDetailUrl = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`;
 
     const fetchImpl = async (url, options = {}) => {
+      const body = options.body ? JSON.parse(options.body) : null;
       requests.push({
         method: options.method || "GET",
         url,
         headers: options.headers || {},
-        body: options.body ? JSON.parse(options.body) : null,
+        body,
       });
 
+      if (
+        url ===
+        `${HIS_API_ORIGIN}/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=${LOGIN_SIGN_PERMISSION_ID}`
+      ) {
+        return new Response(JSON.stringify({ code: 0, data: LOGIN_PERM_CATALOG }), { status: 200 });
+      }
       if (
         url ===
         `${HIS_API_ORIGIN}/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=${REFERRAL_SIGN_PERMISSION_ID}`
@@ -407,36 +472,32 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
         });
       }
       if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-chuyen-vien?nbDotDieuTriId=582732`) {
-        return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
+        return new Response(JSON.stringify({ code: 0, data: [createChuyenVienRecord()] }), { status: 200 });
       }
       if (
         url ===
-        `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/582732?${PHIEU_IN_QUERY}`
+        `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/582732?${FOUR_FORM_PHIEU_IN_QUERY}`
       ) {
         return new Response(
           JSON.stringify(
-            createPhieuInPayload({ includeP054: isSignedOnServer, signedP054: isSignedOnServer })
+            createPhieuInPayload({
+              includeGroup1: true,
+              signedGroup1: isGroup1Signed,
+              includeP054: true,
+              signedP054: isP054Signed,
+            })
           ),
           { status: 200 }
         );
       }
-      if (url === `${HIS_API_ORIGIN}/api/his/v1/files/ky/2026-11-26/p114.xml`) {
-        return new Response(
-          `<root><duLieuKy><![CDATA[{"chanDoan":"Thoát vị đĩa đệm C5-C6","tenDichVu":"[VD2.T] Giải ép cổ trước"}]]></duLieuKy></root>`,
-          { status: 200 }
-        );
+      if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-ra-vien/582732`) {
+        return new Response(JSON.stringify({ code: 0, data: { id: 29871410, baoCaoId: 128 } }), { status: 200 });
       }
-      if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/tong-ket-ra-vien/582732`) {
-        return new Response(
-          JSON.stringify({ code: 0, data: createTongKetRecord({ thoiGianRaVien: null }) }),
-          { status: 200 }
-        );
+      if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-dv-cdha-tdcn-pt-tt/pt-tt/giay-chung-nhan-pt-tt?nbDotDieuTriId=582732&soPhieu=20077517`) {
+        return new Response(JSON.stringify({ code: 0, data: [{ id: 29871413, baoCaoId: 130 }] }), { status: 200 });
       }
-      if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-chuyen-vien` && options.method === "POST") {
-        return new Response(
-          JSON.stringify({ code: 0, data: createChuyenVienRecord() }),
-          { status: 200 }
-        );
+      if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-hen-kham/582732`) {
+        return new Response(JSON.stringify({ code: 0, data: { id: 29871334, baoCaoId: 53 } }), { status: 200 });
       }
       if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-chuyen-vien/phieu-chuyen-vien/47055`) {
         return new Response(
@@ -455,7 +516,8 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
         );
       }
       if (url === `${HIS_API_ORIGIN}/api/his/v1/nv-lich-su-ky/trinh-ky` && options.method === "POST") {
-        isSignedOnServer = true;
+        if (body?.baoCaoDaInId === 29871334) isGroup1Signed = true;
+        if (body?.baoCaoDaInId === 29365502) isP054Signed = true;
         return new Response(
           JSON.stringify({ code: 0, data: { id: 3236151, trangThai: 10 } }),
           { status: 200 }
@@ -465,7 +527,7 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
       return new Response("Not Found", { status: 404 });
     };
 
-    const result = await createAndSignReferral(
+    const result = await signReferralFourForms(
       "582732",
       {},
       {
@@ -477,66 +539,41 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     );
 
     assert.equal(result.ok, true);
-    assert.equal(result.status, "created_and_signed");
+    assert.equal(result.status, "signed_all");
     assert.equal(result.verified, true);
-    assert.deepEqual(result.data, {
-      patientId: "582732",
-      patientAddress: "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam",
-      hasExistingReferral: true,
-      chuyenVienId: 47055,
-      soPhieu: "25733/2026/GCT",
-      hospitalName: "Bệnh viện Đa khoa khu vực Phú Thọ",
-      pdfPath: "bao-cao/2026-11-27/ref/emr_ba072.pdf",
-      signed: true,
-      trangThai: 10,
-      lichSuKyId: 3236151,
-      signerName: "Vũ Văn Cường",
-      signerId: 4584,
-      assignedSigner: {
-        id: 4584,
-        ma: "VD01207",
-        ten: "Vũ Văn Cường",
-        display: "VD01207 - Vũ Văn Cường",
-      },
-    });
+    assert.equal(result.data.allFourSigned, true);
+    assert.equal(result.data.signedFormsCount, 4);
+    assert.equal(result.data.chuyenVienId, 47055);
+    assert.equal(result.data.soPhieu, "25733/2026/GCT");
+    assert.equal(result.data.signerName, "Vũ Văn Cường");
+    assert.equal(result.data.assignedDirectorSigner.ma, "VD01207");
     assert.equal(JSON.stringify(result).includes(VALID_TOKEN), false);
+    assert.equal(requests.some((r) => r.method === "POST" && r.url.endsWith("/nb-chuyen-vien")), false);
 
-    // Verify KCV check ran first and full POST -> print -> trinh-ky -> post-check executed
-    assert.equal(
-      requests[0].url,
-      `${HIS_API_ORIGIN}/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=2202`
-    );
+    const perm3Idx = requests.findIndex((r) => r.url.includes("dsQuyenKyId=3"));
+    const perm2202Idx = requests.findIndex((r) => r.url.includes("dsQuyenKyId=2202"));
+    assert.ok(perm3Idx >= 0 && perm2202Idx > perm3Idx);
 
-    const postCreateReq = requests.find(
-      (r) => r.method === "POST" && r.url.endsWith("/api/his/v1/nb-chuyen-vien")
-    );
-    assert.ok(postCreateReq);
-    assert.equal(postCreateReq.headers.uri, expectedDetailUrl);
-    assert.equal(postCreateReq.headers["Content-Type"], "application/json");
-    assert.equal(postCreateReq.body.tinhTrangChuyenVien, "Ổn định");
-    assert.equal(postCreateReq.body.thoiGianChuyenTuyen, "2026-11-27 00:30:05");
-    assert.equal(postCreateReq.body.thoiGianRaVien, "2026-11-27T00:30:05+07:00");
-    assert.equal(postCreateReq.body.dieuTriTuNgay1, "2026-11-21");
-    assert.equal(postCreateReq.body.dieuTriDenNgay1, "2026-11-27");
-    assert.ok(postCreateReq.body.dauHieuLamSang.includes("đỡ đau cổ"));
-
-    const trinhKyReq = requests.find(
+    const trinhKyReqs = requests.filter(
       (r) => r.method === "POST" && r.url.endsWith("/api/his/v1/nv-lich-su-ky/trinh-ky")
     );
-    assert.ok(trinhKyReq);
-    assert.equal(trinhKyReq.headers.uri, expectedDetailUrl);
-    assert.equal(trinhKyReq.headers["Content-Type"], "application/json");
-    assert.deepEqual(trinhKyReq.body, {
-      baoCaoDaInId: 29365502,
-      trinhKyVaiTroId: null,
-      nguoiKyId: 4584,
-    });
+    assert.equal(trinhKyReqs.length, 4);
+    assert.ok(trinhKyReqs.every((r) => r.headers.uri === expectedDetailUrl));
+    assert.deepEqual(
+      trinhKyReqs.map((r) => r.body),
+      [
+        { baoCaoDaInId: 29871410, trinhKyVaiTroId: null, nguoiKyId: 11152 },
+        { baoCaoDaInId: 29871413, trinhKyVaiTroId: null, nguoiKyId: 11152 },
+        { baoCaoDaInId: 29871334, trinhKyVaiTroId: null, nguoiKyId: 11152 },
+        { baoCaoDaInId: 29365502, trinhKyVaiTroId: null, nguoiKyId: 4584 },
+      ]
+    );
   });
 
-  it("enforces idempotency & duplicate prevention for existing unsigned (signed_existing) and signed (already_signed) referrals", async () => {
+  it("enforces idempotency & zero POST /nb-chuyen-vien for existing unsigned P054 and already_signed 4/4", async () => {
     const storage = createTrackedStorage({ [STORAGE_KEYS.BEARER_TOKEN]: VALID_TOKEN });
 
-    // 1. Existing unsigned referral: zero POST /nb-chuyen-vien, signs existing chuyenVienId -> signed_existing
+    // 1. Group 1 already signed, P054 unsigned -> skips Group 1 & dsQuyenKyId=3, signs only P054
     const unsignedCalls = [];
     let serverSigned = false;
     const signedExistingRes = await createAndSignReferral(
@@ -551,7 +588,7 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
           const method = options.method || "GET";
           unsignedCalls.push(`${method} ${new URL(url).pathname}`);
 
-          if (url.includes("/dm-nhan-vien-quyen-ky/")) {
+          if (url.includes("dsQuyenKyId=2202")) {
             return new Response(JSON.stringify({ code: 0, data: KCV_CATALOG }), { status: 200 });
           }
           if (url.includes("/noi-tru/")) {
@@ -567,7 +604,14 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
           }
           if (url.includes("/phieu-in/")) {
             return new Response(
-              JSON.stringify(createPhieuInPayload({ includeP054: true, signedP054: serverSigned })),
+              JSON.stringify(
+                createPhieuInPayload({
+                  includeGroup1: true,
+                  signedGroup1: true,
+                  includeP054: true,
+                  signedP054: serverSigned,
+                })
+              ),
               { status: 200 }
             );
           }
@@ -591,23 +635,23 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     );
 
     assert.equal(signedExistingRes.ok, true);
-    assert.equal(signedExistingRes.status, "signed_existing");
+    assert.equal(signedExistingRes.status, "signed_all");
     assert.equal(signedExistingRes.verified, true);
+    assert.equal(signedExistingRes.data.allFourSigned, true);
     assert.equal(signedExistingRes.data.chuyenVienId, 47055);
     assert.equal(signedExistingRes.data.soPhieu, "25733/2026/GCT");
-    assert.equal(signedExistingRes.data.pdfPath, "bao-cao/existing.pdf");
     assert.equal(
       unsignedCalls.some((c) => c === "POST /api/his/v1/nb-chuyen-vien"),
       false
     );
     assert.equal(
-      unsignedCalls.some((c) => c.includes("/tong-ket-ra-vien/")),
-      false
+      unsignedCalls.filter((c) => c === "POST /api/his/v1/nv-lich-su-ky/trinh-ky").length,
+      1
     );
 
-    // 2. Existing signed referral: zero POSTs and skips GET /phieu-chuyen-vien/{id} -> already_signed
+    // 2. All 4 forms already signed -> already_signed with zero POSTs and zero print renders
     const alreadySignedCalls = [];
-    const alreadySignedRes = await createAndSignReferral(
+    const alreadySignedRes = await signReferralFourForms(
       "582732",
       {
         settings: { templateCase: "lung", doctorCode: "VD01207", doctorName: "Vũ Văn Cường" },
@@ -619,9 +663,6 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
           const method = options.method || "GET";
           alreadySignedCalls.push(`${method} ${new URL(url).pathname}`);
 
-          if (url.includes("/dm-nhan-vien-quyen-ky/")) {
-            return new Response(JSON.stringify({ code: 0, data: KCV_CATALOG }), { status: 200 });
-          }
           if (url.includes("/noi-tru/")) {
             return new Response(JSON.stringify({ code: 0, data: createNoiTruRecord() }), {
               status: 200,
@@ -635,7 +676,14 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
           }
           if (url.includes("/phieu-in/")) {
             return new Response(
-              JSON.stringify(createPhieuInPayload({ includeP054: true, signedP054: true })),
+              JSON.stringify(
+                createPhieuInPayload({
+                  includeGroup1: true,
+                  signedGroup1: true,
+                  includeP054: true,
+                  signedP054: true,
+                })
+              ),
               { status: 200 }
             );
           }
@@ -646,10 +694,9 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
 
     assert.equal(alreadySignedRes.ok, true);
     assert.equal(alreadySignedRes.status, "already_signed");
+    assert.equal(alreadySignedRes.data.allFourSigned, true);
     assert.equal(alreadySignedRes.data.soPhieu, "25733/2026/GCT");
     assert.equal(alreadySignedRes.data.signerName, "Vũ Văn Cường");
-    assert.match(alreadySignedRes.message, /25733\/2026\/GCT/);
-    assert.match(alreadySignedRes.message, /Vũ Văn Cường/);
     assert.equal(
       alreadySignedCalls.some((c) => c.startsWith("POST ")),
       false
@@ -660,12 +707,12 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     );
   });
 
-  it("enforces KCV guard, MISSING_TARGET_HOSPITAL, MISSING_DIAGNOSIS, concurrent inFlightMap lock, 401 eviction, HIS code!==0, TIMEOUT, and transient post-check failure", async () => {
+  it("enforces KCV guard, REFERRAL_NOT_CREATED, concurrent inFlightMap lock, 401 eviction, HIS code!==0, TIMEOUT, and transient post-check failure", async () => {
     const storage = createTrackedStorage({ [STORAGE_KEYS.BEARER_TOKEN]: VALID_TOKEN });
 
-    // 1. SIGNER_MISSING_KCV_PERMISSION (BM090 not in KCV 2202) -> aborts before ANY other endpoint
+    // 1. SIGNER_MISSING_KCV_PERMISSION (BM090 not in KCV 2202) -> aborts before P054 trinh-ky
     const kcvGuardCalls = [];
-    const missingKcv = await createAndSignReferral(
+    const missingKcv = await signReferralFourForms(
       "582732",
       { settings: { doctorCode: "BM090", doctorName: "Lê Văn Bình" } },
       {
@@ -673,48 +720,18 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
         nowMs: VALID_NOW_MS,
         fetchImpl: async (url, options = {}) => {
           kcvGuardCalls.push(`${options.method || "GET"} ${new URL(url).pathname}`);
-          return new Response(JSON.stringify({ code: 0, data: KCV_CATALOG }), { status: 200 });
-        },
-      }
-    );
-    assert.equal(missingKcv.ok, false);
-    assert.equal(missingKcv.code, "SIGNER_MISSING_KCV_PERMISSION");
-    assert.deepEqual(kcvGuardCalls, ["GET /api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien"]);
-
-    // 2. MISSING_TARGET_HOSPITAL (vienChuyenDenId: null) -> aborts before POST /nb-chuyen-vien
-    const missingHospCalls = [];
-    const missingHospital = await createAndSignReferral(
-      "582732",
-      {
-        surgeryData: { chanDoan: "Xẹp đốt sống T11" },
-        settings: { doctorCode: "VD01207", doctorName: "Vũ Văn Cường" },
-      },
-      {
-        storage,
-        nowMs: VALID_NOW_MS,
-        fetchImpl: async (url, options = {}) => {
-          missingHospCalls.push(`${options.method || "GET"} ${new URL(url).pathname}`);
-          if (url.includes("/dm-nhan-vien-quyen-ky/")) {
+          if (url.includes("dsQuyenKyId=2202")) {
             return new Response(JSON.stringify({ code: 0, data: KCV_CATALOG }), { status: 200 });
           }
           if (url.includes("/noi-tru/")) {
-            return new Response(
-              JSON.stringify({ code: 0, data: createNoiTruRecord({ vienChuyenDenId: null }) }),
-              { status: 200 }
-            );
+            return new Response(JSON.stringify({ code: 0, data: createNoiTruRecord() }), { status: 200 });
           }
           if (url.includes("/nb-chuyen-vien?")) {
-            return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
+            return new Response(JSON.stringify({ code: 0, data: [createChuyenVienRecord()] }), { status: 200 });
           }
           if (url.includes("/phieu-in/")) {
             return new Response(
-              JSON.stringify(createPhieuInPayload({ includeP054: false })),
-              { status: 200 }
-            );
-          }
-          if (url.includes("/tong-ket-ra-vien/")) {
-            return new Response(
-              JSON.stringify({ code: 0, data: createTongKetRecord({ vienChuyenDenId: null }) }),
+              JSON.stringify(createPhieuInPayload({ includeGroup1: true, signedGroup1: true, includeP054: true, signedP054: false })),
               { status: 200 }
             );
           }
@@ -722,64 +739,49 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
         },
       }
     );
-    assert.equal(missingHospital.ok, false);
-    assert.equal(missingHospital.code, "MISSING_TARGET_HOSPITAL");
-    assert.equal(missingHospital.patientAddress, "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam");
-    assert.equal(
-      missingHospCalls.some((c) => c.startsWith("POST ")),
-      false
-    );
+    assert.equal(missingKcv.ok, false);
+    assert.equal(missingKcv.code, "SIGNER_MISSING_KCV_PERMISSION");
+    assert.equal(missingKcv.failedForm, REFERRAL_FORM_CODE);
+    assert.equal(kcvGuardCalls.some((c) => c.startsWith("POST ")), false);
 
-    // 3. MISSING_DIAGNOSIS (unsigned P114 XML) -> aborts before POST /nb-chuyen-vien
-    const missingDiagCalls = [];
-    const missingDiag = await createAndSignReferral(
+    // 2. REFERRAL_NOT_CREATED when nb-chuyen-vien returns [] -> 0 POST /nb-chuyen-vien
+    const notCreatedCalls = [];
+    const notCreated = await signReferralFourForms(
       "582732",
       { settings: { doctorCode: "VD01207", doctorName: "Vũ Văn Cường" } },
       {
         storage,
         nowMs: VALID_NOW_MS,
         fetchImpl: async (url, options = {}) => {
-          missingDiagCalls.push(`${options.method || "GET"} ${new URL(url).pathname}`);
-          if (url.includes("/dm-nhan-vien-quyen-ky/")) {
-            return new Response(JSON.stringify({ code: 0, data: KCV_CATALOG }), { status: 200 });
-          }
+          notCreatedCalls.push(`${options.method || "GET"} ${new URL(url).pathname}`);
           if (url.includes("/noi-tru/")) {
-            return new Response(JSON.stringify({ code: 0, data: createNoiTruRecord() }), {
-              status: 200,
-            });
+            return new Response(JSON.stringify({ code: 0, data: createNoiTruRecord() }), { status: 200 });
           }
           if (url.includes("/nb-chuyen-vien?")) {
             return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
           }
           if (url.includes("/phieu-in/")) {
             return new Response(
-              JSON.stringify(createPhieuInPayload({ includeP054: false, p114HasXml: false })),
+              JSON.stringify(createPhieuInPayload({ includeGroup1: true, signedGroup1: true, includeP054: false })),
               { status: 200 }
             );
-          }
-          if (url.includes("/tong-ket-ra-vien/")) {
-            return new Response(JSON.stringify({ code: 0, data: createTongKetRecord() }), {
-              status: 200,
-            });
           }
           throw new Error(`Unexpected call: ${url}`);
         },
       }
     );
-    assert.equal(missingDiag.ok, false);
-    assert.equal(missingDiag.code, "MISSING_DIAGNOSIS");
-    assert.equal(
-      missingDiagCalls.some((c) => c.startsWith("POST ")),
-      false
-    );
+    assert.equal(notCreated.ok, false);
+    assert.equal(notCreated.code, "REFERRAL_NOT_CREATED");
+    assert.equal(notCreated.failedForm, REFERRAL_FORM_CODE);
+    assert.equal(notCreated.data.patientAddress, "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam");
+    assert.equal(notCreatedCalls.some((c) => c.startsWith("POST ")), false);
 
-    // 4. Concurrent inFlightMap deduplication -> only 1 POST /nb-chuyen-vien & 1 POST /trinh-ky
+    // 3. Concurrent inFlightMap deduplication -> only 1 POST /trinh-ky
     const inFlightMap = new Map();
     let releaseKcv;
     const kcvGate = new Promise((resolve) => {
       releaseKcv = resolve;
     });
-    let createPosts = 0;
     let trinhKyPosts = 0;
     let isSigned = false;
 
@@ -794,24 +796,13 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
         });
       }
       if (url.includes("/nb-chuyen-vien?")) {
-        return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
+        return new Response(JSON.stringify({ code: 0, data: [createChuyenVienRecord()] }), { status: 200 });
       }
       if (url.includes("/phieu-in/")) {
         return new Response(
-          JSON.stringify(createPhieuInPayload({ includeP054: isSigned, signedP054: isSigned })),
+          JSON.stringify(createPhieuInPayload({ includeGroup1: true, signedGroup1: true, includeP054: true, signedP054: isSigned })),
           { status: 200 }
         );
-      }
-      if (url.includes("/tong-ket-ra-vien/")) {
-        return new Response(JSON.stringify({ code: 0, data: createTongKetRecord() }), {
-          status: 200,
-        });
-      }
-      if (url.endsWith("/nb-chuyen-vien") && options.method === "POST") {
-        createPosts += 1;
-        return new Response(JSON.stringify({ code: 0, data: createChuyenVienRecord() }), {
-          status: 200,
-        });
       }
       if (url.includes("/phieu-chuyen-vien/")) {
         return new Response(
@@ -827,18 +818,16 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
       return new Response("Not Found", { status: 404 });
     };
 
-    const p1 = createAndSignReferral(
+    const p1 = signReferralFourForms(
       "582732",
       {
-        surgeryData: { chanDoan: "Xẹp đốt sống T11" },
         settings: { doctorCode: "VD01207", doctorName: "Vũ Văn Cường" },
       },
       { storage, nowMs: VALID_NOW_MS, fetchImpl: slowFetch, inFlightMap }
     );
-    const p2 = createAndSignReferral(
+    const p2 = signReferralFourForms(
       "582732",
       {
-        surgeryData: { chanDoan: "Xẹp đốt sống T11" },
         settings: { doctorCode: "VD01207", doctorName: "Vũ Văn Cường" },
       },
       { storage, nowMs: VALID_NOW_MS, fetchImpl: slowFetch, inFlightMap }
@@ -850,12 +839,11 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     const [resA, resB] = await Promise.all([p1, p2]);
     assert.deepEqual(resA, resB);
     assert.equal(resA.ok, true);
-    assert.equal(createPosts, 1);
     assert.equal(trinhKyPosts, 1);
     assert.equal(inFlightMap.size, 0);
 
     // Cleanup on rejection/error allows subsequent retry
-    const failedTry = await createAndSignReferral(
+    const failedTry = await signReferralFourForms(
       "582732",
       { settings: { doctorCode: "VD01207" } },
       {
@@ -871,12 +859,12 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     assert.equal(failedTry.code, "FETCH_ERROR");
     assert.equal(inFlightMap.size, 0);
 
-    // 5. HTTP 401 eviction
+    // 4. HTTP 401 eviction
     const authStorage = createTrackedStorage({
       [STORAGE_KEYS.BEARER_TOKEN]: VALID_TOKEN,
       [STORAGE_KEYS.TOKEN_CAPTURED_AT]: 888,
     });
-    const authErr = await createAndSignReferral(
+    const authErr = await signReferralFourForms(
       "582732",
       {},
       {
@@ -889,7 +877,7 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     assert.equal(authErr.code, "UNAUTHORIZED");
     assert.deepEqual(await authStorage.get(null), {});
 
-    // 6. HIS code !== 0 on POST trinh-ky uses referral defaultPermissionMessage when message is empty,
+    // 5. HIS code !== 0 on POST trinh-ky uses referral defaultPermissionMessage when message is empty,
     //    while requestHisApi default remains QK003 when defaultPermissionMessage is omitted.
     const qk003Default = await requestHisApi({
       storage,
@@ -900,7 +888,7 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     assert.equal(qk003Default.code, "SIGNING_PERMISSION_DENIED");
     assert.match(qk003Default.message, /QK003/);
 
-    const kcvDenied = await createAndSignReferral(
+    const kcvDenied = await signReferralFourForms(
       "582732",
       { settings: { doctorCode: "VD01207", doctorName: "Vũ Văn Cường" } },
       {
@@ -923,7 +911,7 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
           }
           if (url.includes("/phieu-in/")) {
             return new Response(
-              JSON.stringify(createPhieuInPayload({ includeP054: true, signedP054: false })),
+              JSON.stringify(createPhieuInPayload({ includeGroup1: true, signedGroup1: true, includeP054: true, signedP054: false })),
               { status: 200 }
             );
           }
@@ -944,8 +932,8 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     assert.match(kcvDenied.message, /KCV/);
     assert.equal(kcvDenied.message.includes("QK003"), false);
 
-    // 7. AbortController TIMEOUT
-    const timeoutErr = await createAndSignReferral(
+    // 6. AbortController TIMEOUT
+    const timeoutErr = await signReferralFourForms(
       "582732",
       {},
       {
@@ -969,12 +957,11 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     assert.equal(timeoutErr.ok, false);
     assert.equal(timeoutErr.code, "TIMEOUT");
 
-    // 8. Transient post-check failure (502 on Step 6 after trinh-ky succeeded -> verified: false)
+    // 7. Transient post-check failure (502 after trinh-ky succeeded -> verified: false)
     let phieuInCalls = 0;
-    const transientPostCheck = await createAndSignReferral(
+    const transientPostCheck = await signReferralFourForms(
       "582732",
       {
-        surgeryData: { chanDoan: "Xẹp đốt sống T11" },
         settings: { doctorCode: "VD01207", doctorName: "Vũ Văn Cường" },
       },
       {
@@ -990,27 +977,17 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
             });
           }
           if (url.includes("/nb-chuyen-vien?")) {
-            return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
+            return new Response(JSON.stringify({ code: 0, data: [createChuyenVienRecord()] }), { status: 200 });
           }
           if (url.includes("/phieu-in/")) {
             phieuInCalls += 1;
             if (phieuInCalls === 1) {
               return new Response(
-                JSON.stringify(createPhieuInPayload({ includeP054: false })),
+                JSON.stringify(createPhieuInPayload({ includeGroup1: true, signedGroup1: true, includeP054: true, signedP054: false })),
                 { status: 200 }
               );
             }
             return new Response("Bad Gateway", { status: 502 });
-          }
-          if (url.includes("/tong-ket-ra-vien/")) {
-            return new Response(JSON.stringify({ code: 0, data: createTongKetRecord() }), {
-              status: 200,
-            });
-          }
-          if (url.endsWith("/nb-chuyen-vien") && options.method === "POST") {
-            return new Response(JSON.stringify({ code: 0, data: createChuyenVienRecord() }), {
-              status: 200,
-            });
           }
           if (url.includes("/phieu-chuyen-vien/")) {
             return new Response(
@@ -1026,20 +1003,17 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
       }
     );
     assert.equal(transientPostCheck.ok, true);
-    assert.equal(transientPostCheck.status, "created_and_signed");
+    assert.equal(transientPostCheck.status, "signed_all");
     assert.equal(transientPostCheck.verified, false);
     assert.equal(transientPostCheck.data.signed, true);
-    assert.equal(transientPostCheck.data.trangThai, 10);
     assert.equal(transientPostCheck.data.signerName, "Vũ Văn Cường");
-    assert.equal(transientPostCheck.data.signerId, 4584);
   });
 
-  it("createMessageHandler routes GET_REFERRAL_STATUS, CREATE_AND_SIGN_REFERRAL with referralInFlightMap, and rejects FORBIDDEN senders", async () => {
+  it("createMessageHandler routes GET_REFERRAL_STATUS, SIGN_REFERRAL_FOUR_FORMS / CREATE_AND_SIGN_REFERRAL with referralInFlightMap, and rejects FORBIDDEN senders", async () => {
     const storage = createTrackedStorage({ [STORAGE_KEYS.BEARER_TOKEN]: VALID_TOKEN });
     const referralInFlightMap = new Map();
     const coverSheetInFlightMap = new Map();
 
-    let createCalls = 0;
     let signCalls = 0;
     let isSigned = false;
 
@@ -1060,26 +1034,15 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
         }
         if (url.includes("/nb-chuyen-vien?")) {
           return new Response(
-            JSON.stringify({ code: 0, data: isSigned ? [createChuyenVienRecord()] : [] }),
+            JSON.stringify({ code: 0, data: [createChuyenVienRecord()] }),
             { status: 200 }
           );
         }
         if (url.includes("/phieu-in/")) {
           return new Response(
-            JSON.stringify(createPhieuInPayload({ includeP054: isSigned, signedP054: isSigned })),
+            JSON.stringify(createPhieuInPayload({ includeGroup1: true, signedGroup1: true, includeP054: true, signedP054: isSigned })),
             { status: 200 }
           );
-        }
-        if (url.includes("/tong-ket-ra-vien/")) {
-          return new Response(JSON.stringify({ code: 0, data: createTongKetRecord() }), {
-            status: 200,
-          });
-        }
-        if (url.endsWith("/nb-chuyen-vien") && options.method === "POST") {
-          createCalls += 1;
-          return new Response(JSON.stringify({ code: 0, data: createChuyenVienRecord() }), {
-            status: 200,
-          });
         }
         if (url.includes("/phieu-chuyen-vien/")) {
           return new Response(
@@ -1117,20 +1080,17 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     });
     assert.equal(statusRes.ok, true);
     assert.equal(statusRes.data.patientAddress, "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam");
-    assert.equal(statusRes.data.hasExistingReferral, false);
+    assert.equal(statusRes.data.hasExistingReferral, true);
 
-    // 3. Concurrent CREATE_AND_SIGN_REFERRAL via message handler deduplicates on referralInFlightMap
-    //    without colliding with coverSheetInFlightMap
+    // 3. Concurrent SIGN_REFERRAL_FOUR_FORMS & CREATE_AND_SIGN_REFERRAL alias deduplicate on referralInFlightMap
     coverSheetInFlightMap.set("582732", Promise.resolve({ sentinel: "cover-sheet" }));
 
     const [res1, res2] = await Promise.all([
       new Promise((resolve) => {
         const keepOpen = handler(
           {
-            type: MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
+            type: MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
             nbDotDieuTriId: "582732",
-            templateCase: TEMPLATE_CASES.LUNG,
-            surgeryData: { chanDoan: "Xẹp đốt sống T11, T7, T8/ loãng xương" },
             settings: { doctorCode: "VD01207", doctorName: "Vũ Văn Cường" },
           },
           { id: "ext-referral" },
@@ -1143,8 +1103,6 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
           {
             type: MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
             nbDotDieuTriId: "582732",
-            templateCase: TEMPLATE_CASES.LUNG,
-            surgeryData: { chanDoan: "Xẹp đốt sống T11, T7, T8/ loãng xương" },
             settings: { doctorCode: "VD01207", doctorName: "Vũ Văn Cường" },
           },
           { origin: HIS_WEB_ORIGIN },
@@ -1155,9 +1113,8 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     ]);
 
     assert.equal(res1.ok, true);
-    assert.equal(res1.status, "created_and_signed");
+    assert.equal(res1.status, "signed_all");
     assert.deepEqual(res1, res2);
-    assert.equal(createCalls, 1);
     assert.equal(signCalls, 1);
     assert.equal(referralInFlightMap.size, 0);
     assert.equal(coverSheetInFlightMap.size, 1);

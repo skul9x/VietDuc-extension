@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "v5_0_completed"
+    "status": "v5_1_completed"
   },
   "tech_stack": {
     "extension": {
@@ -66,9 +66,9 @@
       "explained": "Fetch saved discharge summary for vienChuyenDenId, dsCdChinhId/dsCdKemTheoId, and thoiGianRaVien."
     },
     {
-      "method": "GET/POST",
-      "path": "http://10.212.1.100:2301/api/his/v1/nb-chuyen-vien",
-      "explained": "Query existing referral slips (?nbDotDieuTriId={id}) for duplicate prevention and create a new referral slip (POST) when none exists."
+      "method": "GET",
+      "path": "http://10.212.1.100:2301/api/his/v1/nb-chuyen-vien?nbDotDieuTriId={id}",
+      "explained": "v5.1 Read-Only: Query existing referral slips (P054) without POST auto-creation; clinicians create P054 directly on HIS first."
     },
     {
       "method": "GET",
@@ -104,6 +104,31 @@
       "method": "GET",
       "path": "/api/his/v1/nb-bien-ban-hoi-chan/trich-bien-ban?id={bienBanHoiChanId}&maBaoCao=trich_bien_ban",
       "explained": "v5.0 Implemented (Phase 03): Retrieve baoCaoDaInId (data[0].id) for P205 / baoCaoId 41 prior to POST /nv-lich-su-ky/trinh-ky Cap 1 THƯ KÝ signature."
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/nb-dot-dieu-tri/phieu-in/{nbDotDieuTriId}?maManHinh=001&maViTri=00101",
+      "explained": "v5.1 Ki-4-to Verified: Fetch all 66 inpatient medical record print groups including P036 (EMR_BA070/128), P060 (giay_chung_nhan_phau_thuat/130), P1324 (EMR_BA125/53), and P054 (EMR_BA072/7)."
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=3",
+      "explained": "v5.1 Ki-4-to Verified: Pre-flight permission check for logged-in JWT nhanVienId before signing Group 1 forms (P036, P060, P1324)."
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/nb-dot-dieu-tri/phieu-ra-vien/{nbDotDieuTriId}",
+      "explained": "v5.1 Ki-4-to Verified: Render P036 (Giấy ra viện) returning object data.id as baoCaoDaInId."
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/pt-tt/giay-chung-nhan-pt-tt?nbDotDieuTriId={id}&soPhieu={soPhieu}",
+      "explained": "v5.1 Ki-4-to Verified: Render P060 (Giấy chứng nhận Phẫu thuật) returning Array data[0].id as baoCaoDaInId."
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/nb-dot-dieu-tri/phieu-hen-kham/{nbDotDieuTriId}",
+      "explained": "v5.1 Ki-4-to Verified: Render P1324 (Giấy Hẹn khám nội trú) returning object data.id as baoCaoDaInId."
     }
   ],
   "business_rules": [
@@ -115,7 +140,8 @@
     "v2 Discharge Auto-Fill: Support 'Lưng' (default) and 'Cổ' clinical course templates, keeping Quá trình bệnh lý and Hướng điều trị bold, and using 1 unified doctor setting (default VD01207 - Vũ Văn Cường) for both Tên trưởng khoa* and Thủ trưởng đơn vị*.",
     "v3 Cover Sheet Signing: Target strictly P478 / EMR_BA001.1 / baoCaoId 1002 (never P035 / EMR_BA254 / 331), assign Level-1 signer (chuKySo: 1, viTri: 1) from logged-in HIS JWT nhanVienId, enforce 2-layer idempotency (phieu-in + nb-benh-an-to-bia.lichSuKy), and only fill empty cdTruocPhauThuatId/cdSauPhauThuatId from fallback ICD chain.",
     "v4 Referral Flow: Support 'chuyen_tuyen' discharge mode in buildDischargePayload (updating loiDanBacSi, bold huongDieuTri, and tinhTrangRaVien='Chuyển tuyến/Chuyển cơ sở KBCB theo yêu cầu chuyên môn' while keeping follow-up fields and omitting Viện chuyển đến) and standalone P054 / EMR_BA072 / baoCaoId 7 referral creation + KCV (2202) trinh-ky payload assembly with all-or-nothing P114 chanDoan and vienChuyenDenId guards.",
-    "v5.0 Consultation (Hội chẩn thông qua mổ) Live-Verified Order: Trigger Cấp hội chẩn ('Hội chẩn khoa') -> Tiên lượng ('Nặng' = 10) -> Loại hội chẩn ('Hội chẩn thông qua mổ'), wait for DOM swap, then inspect occupancy and fill Mời khoa hội chẩn * (patient department tenKhoaNb/khoaNbVietTat), Chủ trì *, Thư ký *, 13. Phẫu thuật viên chính *, 12. Loại PT * ('Theo yêu cầu'), and <textarea> surgical fields without ever clicking Lưu [F4]."
+    "v5.0 Consultation (Hội chẩn thông qua mổ) Live-Verified Order: Trigger Cấp hội chẩn ('Hội chẩn khoa') -> Tiên lượng ('Nặng' = 10) -> Loại hội chẩn ('Hội chẩn thông qua mổ'), wait for DOM swap, then inspect occupancy and fill Mời khoa hội chẩn * (patient department tenKhoaNb/khoaNbVietTat), Chủ trì *, Thư ký *, 13. Phẫu thuật viên chính *, 12. Loại PT * ('Theo yêu cầu'), and <textarea> surgical fields without ever clicking Lưu [F4].",
+    "v5.1 4-Form Referral Signing (Ki-4-to): Sequential fail-fast signing P036 -> all unsigned P060 -> P1324 (JWT nhanVienId, dsQuyenKyId=3, Cap 1 trinhKyVaiTroId=null) -> P054 (hospitalDirectorCode, dsQuyenKyId=2202 checked right before P054). Never auto-create P054 via POST /nb-chuyen-vien; empty dsSoPhieu on P036/P060/P1324 skips silently as Không có; button locks only when 4/4 exist and are signed."
   ],
   "features": [
     "Extension MV3 bootstrap & pure URL/HIS/XML parsers (Phase 01 - Completed)",
@@ -141,7 +167,11 @@
     "v5.0 Phase 03: Consultation (Hội chẩn) Pure Domain Builders & Trích Biên bản (P205) Signing Service (Completed)",
     "v5.0 Phase 04: Consultation DOM Autofill Engine, Shared AntD Helpers & Content Controller Wiring (Completed)",
     "v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX Redesign (Floating Widget & Popup Settings) (Completed)",
-    "v5.0 Phase 06: E2E Verification, Legacy Test Alignment & Hardening (Completed)"
+    "v5.0 Phase 06: E2E Verification, Legacy Test Alignment & Hardening (Completed)",
+    "v5.1 Phase 01: 4-Form Constants, Pure Domain Selectors & Shared UI View-Model (Completed)",
+    "v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service (Completed)",
+    "v5.1 Phase 03: Extension-Wide UI/UX Optimization, Obsolete Button Removal & 4-Badge Signing UI (Completed)",
+    "v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Legacy Test Alignment, Static Security Audit & Live QA Checklist (Completed)"
   ],
   "knowledge_items": {
     "patterns": [
@@ -178,7 +208,11 @@
       "v5.0 Phase 03 Consultation Domain & P205 Signing Patterns: Keep consultation-domain.js 100% pure (zero window/document/chrome), check female/nu regex before male/nam to avoid substring collisions, compute ngaySinh age against Asia/Bangkok (+07:00) calendar date, resolve thuKy dynamically from staffCatalog by jwtSigner.nhanVienId or fallback to jwtSigner userName/fullName when consultationSecretaryCode is blank, scan up to 5 consultations sequentially newest-first stopping at first unsigned P205, and reuse requestHisApi/readValidatedSigner in consultation-service.js with consultationInFlightMap deduplication and uri header targeting /bien-ban-hoi-chan/chi-tiet/{id}.",
       "v5.0 Phase 04 Consultation DOM & Content Wiring Patterns: Centralize AntD v4 / React DOM helpers in extension/src/content/antd-dom-helpers.js (reused by both Discharge and Consultation locators/engines without duplicating rc-virtual-list or _valueTracker logic); detect Consultation containers in modal-first then page-workspace order while excluding #his-surgery-helper-root and #his-discharge-conflict-root; strip leading 'N. ' numbering and diacritics in normalizeConsultationLabel; wait for 'Hội chẩn thường' -> 'Hội chẩn thông qua mổ' DOM swap via MutationObserver + polling + AbortSignal cleanup before inspecting occupancy; preserve pre-filled 1. Chẩn đoán / 3. Bệnh kèm theo / disabled 5. Nhóm máu and never click Lưu [F4]; and wire routeGeneration-guarded RESOLVE_CONSULTATION_PATIENT + hisOrigin forwarding + P478/P116 combined status formatting in content-main.js.",
       "v5.0 Phase 05 2-Tab WAI-ARIA UI/UX & Parameterized Staff Picker Patterns: Share setupAriaTabs, computeCoverSheetDisplay, computeConsultationExtractDisplay, and formatOriginHostLabel from extension/src/content/floating-widget.js into extension/src/popup/popup.js without duplicating ARIA keyboard or badge logic; keep tablist/tab/tabpanel IDs inside the same root (ShadowRoot for Widget, document for Popup) with roving tabindex and ArrowLeft/ArrowRight/Home/End wrapping; guard Shadow DOM Escape via composedPath() + stopPropagation() so 1st Escape collapses Speed Dial and 2nd Escape closes .card while restoring focus to .fab-launcher-btn; strictly hide Gán ký Trích biên bản hội chẩn (P205) unless hasUnsignedExtract === true; preserve manual tab pins across consultation_detail patientId resolution; and drive all 5 Popup Settings staff selectors via createStaffPickerController with NFD Vietnamese accent-insensitive filtering and lazy one-time GET_STAFF_DIRECTORY loading.",
-      "v5.0 Phase 06 Self-Contained Fixtures, Zero-Mount-Traffic Guard & Static Audit: Store anonymized schema-faithful HTTP/DOM fixtures under extension/test/fixtures/ (all-flow-phieu-in-571534.json, discharge-582732/, cover-sheet-582732/, referral-582732/, v5-587722/) so offline tests never depend on gitignored Flows/ or all-flow/ folders; gate Floating Widget onTabChange in floating-widget.js on (userInitiated || (changed && !card.hidden)) so route auto-switching while collapsed never triggers background consultation API calls; and verify manifest permissions/host_permissions/WAR coverage, XSS sinks, shared module purity, and clean ES module imports programmatically."
+      "v5.0 Phase 06 Self-Contained Fixtures, Zero-Mount-Traffic Guard & Static Audit: Store anonymized schema-faithful HTTP/DOM fixtures under extension/test/fixtures/ (all-flow-phieu-in-571534.json, discharge-582732/, cover-sheet-582732/, referral-582732/, v5-587722/) so offline tests never depend on gitignored Flows/ or all-flow/ folders; gate Floating Widget onTabChange in floating-widget.js on (userInitiated || (changed && !card.hidden)) so route auto-switching while collapsed never triggers background consultation API calls; and verify manifest permissions/host_permissions/WAR coverage, XSS sinks, shared module purity, and clean ES module imports programmatically.",
+      "v5.1 Phase 01 4-Form Referral Domain & View-Model: Define frozen REFERRAL_FOUR_FORM_SPECS (P036 -> P060 -> P1324 -> P054) in constants.js; treat Level-1 signatures (trangThai >= 10 || lichSuKyId != null || dsChuKy.length > 0) as signed even on soCapKy=2 forms; keep forms.P054.exists === hasExistingReferral strictly consistent across referralList and phieu-in; validate dsQuyenKyId=3 via resolveLoggedInSignerFromPermissionCatalog and both object/array print shapes via extractPrintReportId; and drive Widget + Popup identically via pure computeReferralFourFormsDisplay locking the action button strictly on 4/4 signed.",
+      "v5.1 Phase 02 4-Form Background Signing Service: Execute P036 -> all unsigned P060 -> P1324 (dsQuyenKyId=3, jwt.nhanVienId) -> P054 (Option A dsQuyenKyId=2202 checked immediately before P054, hospitalDirectorCode) sequentially via parameterized signSingleFormStep in referral-service.js without POST /nb-chuyen-vien; skip empty Group 1 forms silently; halt fail-fast on any error or uncreated P054 (REFERRAL_NOT_CREATED) with best-effort phieu-in + nb-chuyen-vien refresh (skipped on auth eviction); and wire SIGN_REFERRAL_FOUR_FORMS (+ CREATE_AND_SIGN_REFERRAL alias) via createMessageHandler with referralInFlightMap.",
+      "v5.1 Phase 03 UI/UX Cleanup & 4-Badge Signing UI: Unify --his-* CSS design tokens, .badge-error (#fee2e2/#b91c1c), and 2x2 .referral-subbadges grid across popup.css (:root) and floating-widget.js Shadow DOM (:host); prune #fetch-btn/#open-his-btn/#result-section and P114 preview DOM while keeping silent GET_LATEST_SURGERY inside 'Điền thông tin ra viện' (caching surgery data ONLY when normalizeDiagnosis(data?.chanDoan) is truthy for unsigned-P114 retry safety); mount Discharge Autofill permanently on Widget Tab 1; rename Speed Dial actions ('Ra viện / Chuyển tuyến' with 0 mount/toggle RPCs, 'Gán kí 4 tờ chuyển tuyến'); drive 4 sub-badges (P036, P060, P1324, P054) + strict 4/4 lock via computeReferralFourFormsDisplay; and unify 1500ms 'Đã copy!' feedback with pagehide/unload/destroy timer cleanup.",
+      "v5.1 Phase 04 Ki-4-to Replay & Audit: Store anonymized 4-form HTTP fixtures under extension/test/fixtures/ki-4-to-587722/ (resetting P036 to unsigned in phieu-in-001-pre-sign.json), align superseded legacy test assertions to v5.1 contracts while keeping all security/XSS/idempotency invariants intact, publish docs/CHECKLIST-v51-four-form-and-ui-verification.md, and verify full dual-origin stateful replay, failure/recovery, streamlined Tab 1 UX, and MV3/WAR/dead-code/XSS audit in extension/test/v51-phase-04-e2e-verification.test.mjs."
     ],
     "gotchas": [
       "MV3 Service Workers lack DOMParser; XML <duLieuKy> extraction must use pure JS string/regex parsing.",
@@ -192,7 +226,8 @@
       "Replay tests using captured real JWTs from Flows/ fail once wall-clock Date.now() passes the token's 30-minute exp because popup.js triggers GET_COVER_SHEET_STATUS on open and readValidatedSigner evicts expired JWTs; use synthetic future-exp JWTs or pass deterministic nowMs matching the capture window.",
       "Live HIS Consultation /them-moi defaults to 'Hội chẩn thường'; switching Loại hội chẩn to 'Hội chẩn thông qua mổ' unmounts Mục A fields (Kết quả lâm sàng, Tiền sử*, Toàn thân, Các bộ phận) and mounts 2-column surgical <textarea> fields (2. Tóm tắt tình trạng trước mổ *, 4. Hình ảnh X-quang, CT-Scanner *, 12. Loại PT *, 13. Phẫu thuật viên chính *), leaving Mời khoa hội chẩn * and Thư ký * empty. Also Tiên lượng assigns Tốt=40 and Nặng=10 (must match by text, never code 10).",
       "Mục B (P116) POST /trinh-ky requires duLieu to retain all 7 original nested category objects alongside the 74 flattened ${parentKey}_${childKey} keys; Editor URLs use webOrigin; unsigned HIS editor records return lichSuKy: null (never [], which extractCoverSheetSignStatus/extractMucBSignStatus treat as non-null signed); and external Flows/all-flow dependencies were replaced in Phase 06 with self-contained extension/test/fixtures/.",
-      "JS \\b word boundaries fail after non-ASCII Vietnamese letters like 'Nữ' (ữ is \\W), and minimal Node DOM stubs store leaf text on element.textContent without child Text nodes; use Unicode-letter boundary regexes (/(?:^|[^\\p{L}\\p{N}_])(Nam|Nữ)(?=$|[^\\p{L}\\p{N}_])/u) and handle leaf element textContent alongside nodeType===3 in DOM demographic walkers."
+      "JS \\b word boundaries fail after non-ASCII Vietnamese letters like 'Nữ' (ữ is \\W), and minimal Node DOM stubs store leaf text on element.textContent without child Text nodes; use Unicode-letter boundary regexes (/(?:^|[^\\p{L}\\p{N}_])(Nam|Nữ)(?=$|[^\\p{L}\\p{N}_])/u) and handle leaf element textContent alongside nodeType===3 in DOM demographic walkers.",
+      "In phieu-in?maManHinh=001&maViTri=00101, P060 (baoCaoId 130, giay_chung_nhan_phau_thuat) render endpoint returns data as an Array ([{ id }]) unlike P036/P1324/P054 which return data as an Object ({ id }); also reject P065 (giay_chung_nhan_thu_thuat, 131)."
     ],
     "conventions": [
       "Zero external npm runtime dependencies; strict ES Modules ('type': 'module').",

@@ -8,13 +8,13 @@ import { fileURLToPath } from "node:url";
 import {
   DEFAULT_DOCTOR,
   DISCHARGE_MODES,
+  FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
   HIS_VDUG_ORIGIN,
   HIS_WEB_ORIGIN,
+  LOGIN_SIGN_PERMISSION_ID,
   MESSAGE_TYPES,
   PHIEU_IN_QUERY,
-  REFERRAL_DEFAULT_HOSPITAL_ID,
-  REFERRAL_DEFAULTS,
   REFERRAL_SIGN_PERMISSION_ID,
   STAFF_DIRECTORY_QUERY,
   STORAGE_KEYS,
@@ -54,6 +54,14 @@ const KCV_CATALOG_PATH = resolve(REFERRAL_FIXTURES_DIR, "kcv-catalog.json");
 const PRINT_CHUYEN_VIEN_47055_PATH = resolve(REFERRAL_FIXTURES_DIR, "print-chuyen-vien-47055.json");
 const POST_TRINH_KY_PATH = resolve(REFERRAL_FIXTURES_DIR, "post-trinh-ky-req.json");
 const POST_SIGN_PHIEU_IN_PATH = resolve(REFERRAL_FIXTURES_DIR, "post-sign-phieu-in.json");
+
+const LOGIN_PERM_CATALOG = {
+  code: 0,
+  data: [
+    { id: 11152, ma: "BM090", ten: "Lê Văn Bình" },
+    { id: 4584, ma: "VD01207", ten: "Vũ Văn Cường" },
+  ],
+};
 
 // Matches the 2026-11-27 00:12 +07:00 capture window deterministically regardless of wall clock.
 const CAPTURE_NOW_MS = 1795713000_000;
@@ -1294,12 +1302,15 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
     await flushMicrotasks();
     assert.equal(sim.execCalls.length, 1);
     assert.equal(sim.execCalls[0].value, expectedAddress);
-    assert.equal(widgetAddrCopyBtn.textContent, "Đã copy");
+    assert.equal(widgetAddrCopyBtn.textContent, "Đã copy!");
 
-    // 1B. Floating Widget: fetch surgery -> switch [Chuyển tuyến] -> autofill 13 fields
+    // 1B. Floating Widget: open Tab 1 (0 RPCs) -> switch [Chuyển tuyến] -> silent P114 fetch + autofill 14 fields
     host.shadowRoot.querySelectorByClass("fab-btn").click();
     await flushMicrotasks();
-    await flushMicrotasks();
+    assert.equal(
+      sim.doc.getElementById("his-surgery-helper-root").shadowRoot.querySelectorAll(".field-value").length,
+      0
+    );
 
     const chuyenTuyenBtn = host.shadowRoot.querySelector(
       'button[data-mode="chuyen_tuyen"]'
@@ -1363,6 +1374,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
     popupSim.doc.getElementById("copy-address-btn").click();
     await flushMicrotasks();
     assert.equal(popupSim.execCalls[0].value, expectedAddress);
+    assert.equal(popupSim.doc.getElementById("copy-address-btn").textContent, "Đã copy!");
 
     popupSim.doc.getElementById("mode-chuyentuyen-btn").click();
     popupSim.doc.getElementById("case-co-btn").click();
@@ -1445,11 +1457,8 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
     fallbackCleanup();
   });
 
-  it("2. Real-fixture E2E (582732 Flows/Chuyen-tuyen/ + Flows/Gan-ky-Chuyen-tuyen-2/): Widget & Popup 1-click referral creation + KCV 2202 signing parity", async () => {
+  it("2. Real-fixture E2E (582732): Widget & Popup 1-click 4-form referral signing with KCV 2202 parity & zero POST /nb-chuyen-vien", async () => {
     const noiTruCapture = extractCurlResponseJson(NOI_TRU_582732_PATH);
-    const tongKetCapture = extractCurlResponseJson(TONG_KET_582732_PATH);
-    const preChuyenVienList = extractCurlResponseJson(PRE_CHUYEN_VIEN_LIST_PATH);
-    const expectedPostReferralReq = extractCurlRequestJson(POST_CHUYEN_VIEN_PATH);
     const postReferralResp = extractCurlResponseJson(POST_CHUYEN_VIEN_PATH);
     const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
     const kcvCatalog = extractCurlResponseJson(KCV_CATALOG_PATH);
@@ -1458,21 +1467,9 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
     const postTrinhKyResp = extractCurlResponseJson(POST_TRINH_KY_PATH);
     const postSignPhieuIn = extractCurlResponseJson(POST_SIGN_PHIEU_IN_PATH);
 
-    const realXml582732 = `<?xml version="1.0" encoding="UTF-8"?>
-<root>
-  <duLieuKy>${JSON.stringify({
-    chanDoan: "Xẹp đốt sống T11, T7, T8/ loãng xương",
-    tenDichVu: "[VD2.T]Tạo hình thân đốt sống bằng bơm cement sinh học qua cuống",
-  })}</duLieuKy>
-</root>`;
+    const existingSlipList = { code: 0, data: [postReferralResp.data] };
 
-    // Strip pre-existing P054 entry for pre-create phieu-in state
-    const preCreatePhieuIn = {
-      ...preSignPhieuIn,
-      data: preSignPhieuIn.data.filter((item) => item.ma !== "P054" && item.maBaoCao !== "EMR_BA072"),
-    };
-
-    // Part A: Floating Widget 1-click .fab-referral-btn E2E
+    // Part A: Floating Widget 1-click .fab-referral-btn E2E (existing unsigned P054 47055)
     {
       const storages = createTrackedStoragePair();
       const captured = await captureBearerFromHeaders(
@@ -1505,22 +1502,13 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
             return new Response(JSON.stringify(noiTruCapture), { status: 200 });
           }
           if (method === "GET" && url === `${HIS_API_ORIGIN}/api/his/v1/nb-chuyen-vien?nbDotDieuTriId=582732`) {
-            return new Response(JSON.stringify(preChuyenVienList), { status: 200 });
+            return new Response(JSON.stringify(existingSlipList), { status: 200 });
           }
-          if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/582732?${PHIEU_IN_QUERY}`) {
+          if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/582732?${FOUR_FORM_PHIEU_IN_QUERY}`) {
             return new Response(
-              JSON.stringify(signedOnServer ? postSignPhieuIn : preCreatePhieuIn),
+              JSON.stringify(signedOnServer ? postSignPhieuIn : preSignPhieuIn),
               { status: 200 }
             );
-          }
-          if (url.includes("/api/his/v1/files/")) {
-            return new Response(realXml582732, { status: 200 });
-          }
-          if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/tong-ket-ra-vien/582732`) {
-            return new Response(JSON.stringify(tongKetCapture), { status: 200 });
-          }
-          if (method === "POST" && url === `${HIS_API_ORIGIN}/api/his/v1/nb-chuyen-vien`) {
-            return new Response(JSON.stringify(postReferralResp), { status: 200 });
           }
           if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-chuyen-vien/phieu-chuyen-vien/47055`) {
             return new Response(JSON.stringify(printChuyenVienResp), { status: 200 });
@@ -1568,43 +1556,14 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       const postTrinhKyReq = networkLog.find(
         (r) => r.method === "POST" && r.url.endsWith("/api/his/v1/nv-lich-su-ky/trinh-ky")
       );
-      assert.ok(postCreateReq);
+      assert.equal(postCreateReq, undefined, "v5.1 must never POST /nb-chuyen-vien");
       assert.ok(postTrinhKyReq);
 
-      // Structural parity against captured POST /nb-chuyen-vien (with intentional clean overrides)
+      // Exact 1:1 parity on POST /nv-lich-su-ky/trinh-ky
       assert.equal(
-        postCreateReq.headers.uri,
+        postTrinhKyReq.headers.uri,
         `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
       );
-      assert.deepEqual(Object.keys(postCreateReq.body).sort(), Object.keys(expectedPostReferralReq).sort());
-      for (const omittedKey of [
-        "ketQuaXnCls",
-        "phuongPhapDaSuDung",
-        "kyThuatSuDung",
-        "phauThuat",
-        "nguoiUyQuyenId",
-      ]) {
-        assert.equal(omittedKey in postCreateReq.body, false, `Must omit ${omittedKey}`);
-      }
-      for (const [key, expectedVal] of Object.entries(expectedPostReferralReq)) {
-        if (key === "tinhTrangChuyenVien") {
-          assert.equal(postCreateReq.body[key], REFERRAL_DEFAULTS.tinhTrangChuyenVien);
-        } else if (key === "dauHieuLamSang") {
-          assert.equal(
-            postCreateReq.body[key],
-            wrapBoldHtml(
-              buildClinicalCourseText("Xẹp đốt sống T11, T7, T8/ loãng xương", TEMPLATE_CASES.LUNG)
-            )
-          );
-        } else if (key === "huongDieuTri") {
-          assert.equal(postCreateReq.body[key], wrapBoldHtml(REFERRAL_ADVICE_TEXT));
-        } else {
-          assert.deepStrictEqual(postCreateReq.body[key], expectedVal, `Mismatch on key ${key}`);
-        }
-      }
-      assert.equal(postCreateReq.body.dieuTriTai1Id, REFERRAL_DEFAULT_HOSPITAL_ID);
-
-      // Exact 1:1 parity on POST /nv-lich-su-ky/trinh-ky
       assert.deepEqual(postTrinhKyReq.body, expectedTrinhKyReq);
       assert.deepEqual(postTrinhKyReq.body, {
         baoCaoDaInId: 29365502,
@@ -1612,16 +1571,16 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
         nguoiKyId: 4584,
       });
 
-      // Verify UI hydrated address, 47055 / 25733/2026/GCT, and Vũ Văn Cường
+      // Verify UI hydrated address, 47055 / 25733/2026/GCT, Vũ Văn Cường, and button remains unlocked if <4/4 exist
       assert.equal(addrValueEl.textContent, noiTruCapture.data.diaChi);
-      assert.equal(referralBadge.textContent, "Đã gán ký");
-      assert.equal(referralBadge.className, "referral-badge badge-ok");
+      assert.equal(referralBadge.textContent, "1/4 đã ký");
+      assert.equal(referralBadge.className, "referral-badge badge-warn");
       assert.ok(referralInfo.textContent.includes("25733/2026/GCT"));
       assert.ok(referralInfo.textContent.includes("Bệnh viện Đa khoa khu vực Phú Thọ"));
       assert.ok(referralInfo.textContent.includes("Vũ Văn Cường"));
-      assert.equal(fabReferralBtn.disabled, true);
-      assert.equal(referralActionBtn.disabled, true);
-      assert.ok(referralStatusSlot.textContent.includes("25733/2026/GCT"));
+      assert.equal(fabReferralBtn.disabled, false);
+      assert.equal(referralActionBtn.disabled, false);
+      assert.ok(referralStatusSlot.textContent.includes("thành công"));
 
       cleanup();
     }
@@ -1655,22 +1614,13 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
             return new Response(JSON.stringify(noiTruCapture), { status: 200 });
           }
           if (method === "GET" && url.includes("/nb-chuyen-vien?nbDotDieuTriId=582732")) {
-            return new Response(JSON.stringify(preChuyenVienList), { status: 200 });
+            return new Response(JSON.stringify(existingSlipList), { status: 200 });
           }
           if (url.includes("/nb-dot-dieu-tri/phieu-in/582732")) {
             return new Response(
-              JSON.stringify(signedOnServer ? postSignPhieuIn : preCreatePhieuIn),
+              JSON.stringify(signedOnServer ? postSignPhieuIn : preSignPhieuIn),
               { status: 200 }
             );
-          }
-          if (url.includes("/api/his/v1/files/")) {
-            return new Response(realXml582732, { status: 200 });
-          }
-          if (url.includes("/nb-dot-dieu-tri/tong-ket-ra-vien/582732")) {
-            return new Response(JSON.stringify(tongKetCapture), { status: 200 });
-          }
-          if (method === "POST" && url.endsWith("/nb-chuyen-vien")) {
-            return new Response(JSON.stringify(postReferralResp), { status: 200 });
           }
           if (url.includes("/nb-chuyen-vien/phieu-chuyen-vien/47055")) {
             return new Response(JSON.stringify(printChuyenVienResp), { status: 200 });
@@ -1699,7 +1649,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       });
 
       assert.equal(popupSim.doc.getElementById("patient-address-value").textContent, noiTruCapture.data.diaChi);
-      assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "Chưa tạo");
+      assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "0/4 đã ký");
       assert.equal(popupSim.doc.getElementById("referral-sign-btn").disabled, false);
 
       popupSim.doc.getElementById("referral-sign-btn").click();
@@ -1707,18 +1657,16 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       await flushMicrotasks();
       await flushMicrotasks();
 
-      assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "Đã gán ký");
-      assert.equal(popupSim.doc.getElementById("referral-sign-btn").disabled, true);
+      assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "1/4 đã ký");
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("25733/2026/GCT"));
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("Vũ Văn Cường"));
-      assert.equal(calls.filter((c) => c === "POST /api/his/v1/nb-chuyen-vien").length, 1);
+      assert.equal(calls.filter((c) => c === "POST /api/his/v1/nb-chuyen-vien").length, 0);
       assert.equal(calls.filter((c) => c === "POST /api/his/v1/nv-lich-su-ky/trinh-ky").length, 1);
     }
   });
 
-  it("3. Hardening scenarios: idempotency (unsigned vs signed), fallback +07:00 clock, missing hospital/diagnosis/KCV guards, concurrency lock, expired JWT, and SPA abort", async () => {
+  it("3. Hardening scenarios: idempotency (unsigned vs signed), uncreated P054 & missing KCV guards, concurrency lock, expired JWT, and SPA abort", async () => {
     const noiTruCapture = extractCurlResponseJson(NOI_TRU_582732_PATH);
-    const tongKetCapture = extractCurlResponseJson(TONG_KET_582732_PATH);
     const postReferralResp = extractCurlResponseJson(POST_CHUYEN_VIEN_PATH);
     const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
     const kcvCatalog = extractCurlResponseJson(KCV_CATALOG_PATH);
@@ -1728,7 +1676,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
 
     const existingSlipList = { code: 0, data: [postReferralResp.data] };
 
-    // 3A. Existing Unsigned Slip (47055): skips POST /nb-chuyen-vien and signs 47055
+    // 3A. Existing Unsigned Slip (47055): zero POST /nb-chuyen-vien and signs 47055
     {
       const storages = createTrackedStoragePair(
         {},
@@ -1769,16 +1717,15 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
 
       const bridge = createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN });
       const res = await bridge.sendMessage({
-        type: MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
+        type: MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
         nbDotDieuTriId: "582732",
       });
       assert.equal(res.ok, true);
-      assert.equal(res.status, "signed_existing");
+      assert.equal(res.status, "signed_available");
       assert.equal(res.data.chuyenVienId, 47055);
       assert.equal(res.data.soPhieu, "25733/2026/GCT");
       assert.equal(res.data.lichSuKyId, 3236151);
       assert.equal(calls.some((c) => c === "POST /api/his/v1/nb-chuyen-vien"), false);
-      assert.equal(calls.some((c) => c.includes("/tong-ket-ra-vien/")), false);
       assert.equal(calls.filter((c) => c === "POST /api/his/v1/nv-lich-su-ky/trinh-ky").length, 1);
     }
 
@@ -1832,102 +1779,24 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
         },
       });
 
-      assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "Đã gán ký");
-      assert.equal(popupSim.doc.getElementById("referral-sign-btn").disabled, true);
+      assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "1/4 đã ký");
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("25733/2026/GCT"));
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("Vũ Văn Cường"));
 
       const repeatRes = await runtime.sendMessage({
-        type: MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
+        type: MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
         nbDotDieuTriId: "582732",
       });
       assert.equal(repeatRes.ok, true);
-      assert.equal(repeatRes.status, "already_signed");
+      assert.equal(repeatRes.status, "already_signed_available");
       assert.equal(repeatRes.data.soPhieu, "25733/2026/GCT");
       assert.equal(repeatRes.data.signerName, "Vũ Văn Cường");
       assert.equal(calls.some((c) => c.startsWith("POST ")), false);
       assert.equal(calls.some((c) => c.includes("/phieu-chuyen-vien/")), false);
     }
 
-    // 3C. Fallback Current Time (+07:00) when tong-ket-ra-vien lacks thoiGianRaVien
-    {
-      const fallbackNowMs = Date.UTC(2026, 10, 26, 17, 15, 30); // 2026-11-27 00:15:30 +07:00
-      const fallbackExpSec = Math.floor(fallbackNowMs / 1000) + 3600;
-      const jwtForClockTest = createSyntheticJwt({
-        nhanVienId: 11152,
-        user_name: "BM090",
-        full_name: "Lê Văn Bình",
-        exp: fallbackExpSec,
-      });
-      const storages = createTrackedStoragePair(
-        {},
-        { [STORAGE_KEYS.BEARER_TOKEN]: jwtForClockTest }
-      );
-      const tongKetWithoutTime = {
-        ...tongKetCapture,
-        data: { ...tongKetCapture.data, thoiGianRaVien: null },
-      };
-      const noiTruWithoutDischarge = {
-        ...noiTruCapture,
-        data: { ...noiTruCapture.data, thoiGianRaVien: null },
-      };
-      let capturedCreateBody = null;
-
-      const handler = createMessageHandler({
-        storage: storages.session,
-        settingsStorage: storages.local,
-        runtimeId: "ext-referral-e2e",
-        nowMs: fallbackNowMs,
-        fetchImpl: async (url, options = {}) => {
-          const method = options.method || "GET";
-          if (url.includes("/dm-nhan-vien-quyen-ky/nhan-vien")) {
-            return new Response(JSON.stringify(kcvCatalog), { status: 200 });
-          }
-          if (url.includes("/nb-dot-dieu-tri/noi-tru/582732")) {
-            return new Response(JSON.stringify(noiTruWithoutDischarge), { status: 200 });
-          }
-          if (method === "GET" && url.includes("/nb-chuyen-vien?nbDotDieuTriId=582732")) {
-            return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
-          }
-          if (url.includes("/nb-dot-dieu-tri/phieu-in/582732")) {
-            return new Response(JSON.stringify(preSignPhieuIn), { status: 200 });
-          }
-          if (url.includes("/api/his/v1/files/")) {
-            return new Response(
-              '<root><duLieuKy>{"chanDoan":"Xẹp đốt sống T11, T7, T8/ loãng xương","tenDichVu":"PT"}</duLieuKy></root>',
-              { status: 200 }
-            );
-          }
-          if (url.includes("/nb-dot-dieu-tri/tong-ket-ra-vien/582732")) {
-            return new Response(JSON.stringify(tongKetWithoutTime), { status: 200 });
-          }
-          if (method === "POST" && url.endsWith("/nb-chuyen-vien")) {
-            capturedCreateBody = JSON.parse(options.body);
-            return new Response(JSON.stringify(postReferralResp), { status: 200 });
-          }
-          if (url.includes("/nb-chuyen-vien/phieu-chuyen-vien/47055")) {
-            return new Response(JSON.stringify(printChuyenVienResp), { status: 200 });
-          }
-          if (method === "POST" && url.endsWith("/nv-lich-su-ky/trinh-ky")) {
-            return new Response(JSON.stringify(postTrinhKyResp), { status: 200 });
-          }
-          return new Response("Not Found", { status: 404 });
-        },
-      });
-
-      const bridge = createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN });
-      const res = await bridge.sendMessage({
-        type: MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
-        nbDotDieuTriId: "582732",
-      });
-      assert.equal(res.ok, true);
-      assert.equal(capturedCreateBody.dieuTriDenNgay1, "2026-11-27");
-      assert.equal(capturedCreateBody.thoiGianChuyenTuyen, "2026-11-27 00:15:30");
-      assert.equal(capturedCreateBody.thoiGianRaVien, "2026-11-27T00:15:30+07:00");
-    }
-
-    // 3D. Missing Target Hospital / Missing P114 Diagnosis / Missing KCV Permission block before any mutation
-    for (const guardCase of ["missing_hospital", "missing_diagnosis", "missing_kcv"]) {
+    // 3C. Uncreated P054 (REFERRAL_NOT_CREATED) & Missing KCV Permission block before any mutation
+    for (const guardCase of ["not_created", "missing_kcv"]) {
       const storages = createTrackedStoragePair(
         guardCase === "missing_kcv"
           ? { [STORAGE_KEYS.DISCHARGE_SETTINGS]: { doctorCode: "BM090", doctorName: "Lê Văn Bình" } }
@@ -1954,27 +1823,13 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
             return new Response(JSON.stringify(noiTruCapture), { status: 200 });
           }
           if (url.includes("/nb-chuyen-vien?nbDotDieuTriId=582732")) {
-            return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
+            return new Response(
+              JSON.stringify(guardCase === "not_created" ? { code: 0, data: [] } : existingSlipList),
+              { status: 200 }
+            );
           }
           if (url.includes("/nb-dot-dieu-tri/phieu-in/582732")) {
             return new Response(JSON.stringify(preSignPhieuIn), { status: 200 });
-          }
-          if (url.includes("/api/his/v1/files/")) {
-            const payload =
-              guardCase === "missing_diagnosis"
-                ? { chanDoan: null, tenDichVu: "PT" }
-                : { chanDoan: "Xẹp đốt sống T11, T7, T8/ loãng xương", tenDichVu: "PT" };
-            return new Response(`<root><duLieuKy>${JSON.stringify(payload)}</duLieuKy></root>`, {
-              status: 200,
-            });
-          }
-          if (url.includes("/nb-dot-dieu-tri/tong-ket-ra-vien/582732")) {
-            const tk = structuredClone(tongKetCapture);
-            if (guardCase === "missing_hospital") {
-              tk.data.vienChuyenDenId = null;
-              tk.data.vienChuyenDen = null;
-            }
-            return new Response(JSON.stringify(tk), { status: 200 });
           }
           return new Response("Not Found", { status: 404 });
         },
@@ -1982,32 +1837,29 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
 
       const bridge = createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN });
       const res = await bridge.sendMessage({
-        type: MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
+        type: MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
         nbDotDieuTriId: "582732",
       });
       assert.equal(res.ok, false);
       assert.equal(mutationCount, 0);
-      if (guardCase === "missing_hospital") {
-        assert.equal(res.code, "MISSING_TARGET_HOSPITAL");
-        assert.equal(res.patientAddress, noiTruCapture.data.diaChi);
-      } else if (guardCase === "missing_diagnosis") {
-        assert.equal(res.code, "MISSING_DIAGNOSIS");
+      if (guardCase === "not_created") {
+        assert.equal(res.code, "REFERRAL_NOT_CREATED");
+        assert.equal(res.data.patientAddress, noiTruCapture.data.diaChi);
       } else {
         assert.equal(res.code, "SIGNER_MISSING_KCV_PERMISSION");
       }
     }
 
-    // 3E. Concurrent Popup + Floating Widget collision shares Service Worker lock -> 1 POST create & 1 POST trinh-ky
+    // 3D. Concurrent Popup + Floating Widget collision shares Service Worker lock -> 1 POST trinh-ky
     {
       const storages = createTrackedStoragePair(
         {},
         { [STORAGE_KEYS.BEARER_TOKEN]: SYNTHETIC_CLINICIAN_JWT }
       );
-      let postCreateCount = 0;
       let postTrinhKyCount = 0;
-      let releaseTongKet;
-      const tongKetGate = new Promise((resolvePromise) => {
-        releaseTongKet = resolvePromise;
+      let releaseKcv;
+      const kcvGate = new Promise((resolvePromise) => {
+        releaseKcv = resolvePromise;
       });
 
       const handler = createMessageHandler({
@@ -2021,36 +1873,20 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
             return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
           }
           if (url.includes("/dm-nhan-vien-quyen-ky/nhan-vien")) {
+            await kcvGate;
             return new Response(JSON.stringify(kcvCatalog), { status: 200 });
           }
           if (url.includes("/nb-dot-dieu-tri/noi-tru/582732")) {
             return new Response(JSON.stringify(noiTruCapture), { status: 200 });
           }
           if (method === "GET" && url.includes("/nb-chuyen-vien?nbDotDieuTriId=582732")) {
-            return new Response(
-              JSON.stringify(postCreateCount > 0 ? existingSlipList : { code: 0, data: [] }),
-              { status: 200 }
-            );
+            return new Response(JSON.stringify(existingSlipList), { status: 200 });
           }
           if (url.includes("/nb-dot-dieu-tri/phieu-in/582732")) {
             return new Response(
               JSON.stringify(postTrinhKyCount > 0 ? postSignPhieuIn : preSignPhieuIn),
               { status: 200 }
             );
-          }
-          if (url.includes("/api/his/v1/files/")) {
-            return new Response(
-              '<root><duLieuKy>{"chanDoan":"Xẹp đốt sống T11, T7, T8/ loãng xương","tenDichVu":"PT"}</duLieuKy></root>',
-              { status: 200 }
-            );
-          }
-          if (url.includes("/nb-dot-dieu-tri/tong-ket-ra-vien/582732")) {
-            await tongKetGate;
-            return new Response(JSON.stringify(tongKetCapture), { status: 200 });
-          }
-          if (method === "POST" && url.endsWith("/nb-chuyen-vien")) {
-            postCreateCount += 1;
-            return new Response(JSON.stringify(postReferralResp), { status: 200 });
           }
           if (url.includes("/nb-chuyen-vien/phieu-chuyen-vien/47055")) {
             return new Response(JSON.stringify(printChuyenVienResp), { status: 200 });
@@ -2097,24 +1933,23 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       popupSim.doc.getElementById("referral-sign-btn").click();
       await flushMicrotasks();
 
-      releaseTongKet();
+      releaseKcv();
       await flushMicrotasks();
       await flushMicrotasks();
       await flushMicrotasks();
 
-      assert.equal(postCreateCount, 1);
       assert.equal(postTrinhKyCount, 1);
       assert.equal(
         contentSim.doc
           .getElementById("his-surgery-helper-root")
           .shadowRoot.querySelectorByClass("referral-badge").textContent,
-        "Đã gán ký"
+        "1/4 đã ký"
       );
-      assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "Đã gán ký");
+      assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "1/4 đã ký");
       cleanup();
     }
 
-    // 3F. Expired JWT eviction & SPA navigation abort
+    // 3E. Expired JWT eviction & SPA navigation abort
     {
       const expiredJwt = createSyntheticJwt({
         nhanVienId: 11152,

@@ -332,10 +332,9 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     assert.equal(badge.textContent, "Chưa kiểm tra");
     assert.ok(signerEl.textContent.includes("Tài khoản HIS đang đăng nhập"));
 
-    // 1-click sign via .fab-cover-btn -> opens card with neutral hint, sends ASSIGN_COVER_SHEET_SIGNER only
+    // 1-click sign via .fab-cover-btn -> opens card on Tab 1, sends ASSIGN_COVER_SHEET_SIGNER only
     fabCoverBtn.click();
     assert.equal(card.hidden, false);
-    assert.ok(card.textContent.includes("Bấm 'PT mới nhất'"));
     assert.deepEqual(
       sentMessages.map((m) => m.type),
       [MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER]
@@ -392,17 +391,17 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
       },
     ]);
 
-    // P114 preview still works independently without wiping .cover-sheet-section
+    // Clicking .fab-btn ("Ra viện / Chuyển tuyến") toggles Tab 1 with 0 RPCs without wiping .cover-sheet-section
     fabBtn.click();
     await flushMicrotasks();
+    assert.equal(card.hidden, true);
+    fabBtn.click();
+    await flushMicrotasks();
+    assert.equal(card.hidden, false);
     assert.deepEqual(
       sentMessages.map((m) => m.type),
-      [MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER, MESSAGE_TYPES.GET_LATEST_SURGERY]
+      [MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER]
     );
-    const fieldValues = host.shadowRoot
-      .queryAll((el) => el.className === "field-value")
-      .map((el) => el.textContent);
-    assert.deepEqual(fieldValues, ["Chấn động não", "Phẫu thuật sọ não"]);
     assert.equal(badge.textContent, "Đã gán ký");
     assert.equal(signerEl.textContent, "Người ký: Lê Văn Bình");
 

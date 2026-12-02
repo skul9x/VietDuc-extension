@@ -1,0 +1,18 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 29871413,
+      "baoCaoId": 130,
+      "maBaoCao": "giay_chung_nhan_phau_thuat",
+      "nbDotDieuTriId": 587722,
+      "soPhieu": "20119758",
+      "kySo": true,
+      "tenBaoCao": "Giấy chứng nhận phẫu thuật (HC)",
+      "file": {
+        "pdf": "bao-cao/2026-12-02/p060/gcn_pt_20119758.pdf"
+      }
+    }
+  ],
+  "message": null
+}

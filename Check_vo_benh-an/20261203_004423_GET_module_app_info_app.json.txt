@@ -1,0 +1,28 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2320/module_app_info/app.json?v=1796233432490
+TIME: 12/3/2026, 12:44:23 AM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2320/module_app_info/app.json?v=1796233432490' \
+  -H \
+  'Accept: */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7,zh-CN;q=0.6,zh;q=0.5,fr-FR;q=0.4,fr;q=0.3' \
+  -H \
+  'Cache-Control: max-age=0' \
+  -H \
+  'Referer: http://10.212.1.100:2320/editor/bao-cao/EMR_BA012/587722?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=587722&baoCaoId=463&khongIn=false' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'
+
+── RESPONSE BODY ─────────────────────────
+
+[Empty response]

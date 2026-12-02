@@ -1645,16 +1645,18 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     });
     await flushMicrotasks();
 
-    // 3A. Unsigned XML / missing chanDoan: preview keeps copyable tenDichVu, autofill blocked
+    // 3A. Unsigned XML / missing chanDoan: clicking autofill silently checks P114, blocks fill without disabling retry
     const widgetHost = sim.doc.getElementById("his-surgery-helper-root");
     widgetHost.shadowRoot.queryAll((el) => el.className === "fab-btn")[0].click();
     await flushMicrotasks();
 
     const autofillBtn = widgetHost.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
-    assert.equal(autofillBtn.disabled, true);
-    const copyBtns = widgetHost.shadowRoot.queryAll((el) => el.className === "copy-btn");
-    assert.equal(copyBtns[0].disabled, true);
-    assert.equal(copyBtns[1].disabled, false);
+    assert.equal(autofillBtn.disabled, false);
+    autofillBtn.click();
+    await flushMicrotasks();
+    assert.equal(autofillBtn.disabled, false);
+    assert.ok(widgetHost.shadowRoot.textContent.includes("Thiếu Chẩn đoán sau phẫu thuật"));
+    assert.equal(controls.chanDoanRaVienMoTa.value, "");
 
     // Direct AUTOFILL_DISCHARGE message with missing chanDoan is also blocked all-or-nothing
     const directMissingRes = await new Promise((resolvePromise) => {
@@ -1672,12 +1674,10 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     assert.equal(directMissingRes.code, "MISSING_DIAGNOSIS");
     assert.equal(controls.chanDoanRaVienMoTa.value, "");
 
-    // 3B. Closed "Thông tin ra viện" while "Kết thúc điều trị" decoy IS visible -> clear reminder, 0 writes
+    // 3B. Closed "Thông tin ra viện" while "Kết thúc điều trị" decoy IS visible -> retries P114 fetch & shows clear reminder, 0 writes
     shouldReturnUnsigned = false;
-    widgetHost.shadowRoot.queryAll((el) => el.getAttribute?.("aria-label") === "Tải lại")[0].click();
-    await flushMicrotasks();
-
     widgetHost.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0].click();
+    await flushMicrotasks();
     await flushMicrotasks();
     assert.ok(widgetHost.shadowRoot.textContent.includes("Vui lòng mở cửa sổ Thông tin ra viện"));
     assert.equal(controls.chanDoanRaVienMoTa.value, "");
@@ -1780,6 +1780,7 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
 
     const orphanedHost = orphanedSim.doc.getElementById("his-surgery-helper-root");
     orphanedHost.shadowRoot.queryAll((el) => el.className === "fab-btn")[0].click();
+    orphanedHost.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0].click();
     await flushMicrotasks();
     assert.ok(orphanedHost.shadowRoot.textContent.includes("F5 tải lại trang HIS"));
     assert.equal(orphanedHost.shadowRoot.queryAll((el) => el.className === "retry-btn").length, 0);

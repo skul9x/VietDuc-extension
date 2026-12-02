@@ -1,0 +1,284 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 140,
+      "active": true,
+      "ma": "P054",
+      "ten": "Giấy chuyển tuyến nội trú [HC]",
+      "stt": 2360,
+      "viTriId": 13,
+      "maViTri": "00101",
+      "tenViTri": "Danh sách phiếu",
+      "manHinhId": 1,
+      "maManHinh": "001",
+      "tenManHinh": "Hồ sơ bệnh án",
+      "baoCaoId": 7,
+      "maBaoCao": "EMR_BA072",
+      "tenBaoCao": "Giấy chuyển tuyến (HC)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "dsTenChanKy1": ["ĐẠI DIỆN CƠ SỞ KCB/ BS ĐIỀU TRỊ"],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "khongIn": false,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 7,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": ["ĐẠI DIỆN CƠ SỞ KCB/ BS ĐIỀU TRỊ"],
+          "loaiBieuMau": 10,
+          "maBaoCao": "EMR_BA072",
+          "maPhieu": "P054",
+          "quyenKyTiepTheoId": 2202,
+          "soCapKy": 1,
+          "soPhieu": "47780",
+          "ten1": "Bệnh viện Đa khoa Vĩnh Phúc",
+          "tenBaoCao": "Giấy chuyển tuyến (HC)",
+          "thoiGianThucHien": "2026-12-03T11:00:00+07:00",
+          "trangThai": 10,
+          "lichSuKyId": 3391394,
+          "dsChuKy": [
+            {
+              "id": 3391394,
+              "chuKySo": 1,
+              "viTri": 1,
+              "nguoiKyId": 4585,
+              "quyenKyId": 2202,
+              "tenNguoiKy": "Đỗ Mạnh Hùng",
+              "trangThai": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 155,
+      "active": true,
+      "ma": "P036",
+      "ten": "Giấy ra viện (TT25_2)[HC]",
+      "stt": 2400,
+      "viTriId": 13,
+      "maViTri": "00101",
+      "tenViTri": "Danh sách phiếu",
+      "manHinhId": 1,
+      "maManHinh": "001",
+      "tenManHinh": "Hồ sơ bệnh án",
+      "baoCaoId": 128,
+      "maBaoCao": "EMR_BA070",
+      "tenBaoCao": "Giấy ra viện",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dsTenChanKy1": ["Bác sĩ"],
+      "khoGiay": 10,
+      "huongGiay": 20,
+      "khongIn": false,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 128,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": ["Bác sĩ"],
+          "loaiBieuMau": 10,
+          "maBaoCao": "EMR_BA070",
+          "maPhieu": "P036",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "587722",
+          "tenBaoCao": "Giấy ra viện",
+          "trangThai": 10,
+          "lichSuKyId": 3391468,
+          "dsChuKy": [
+            {
+              "id": 3391468,
+              "chuKySo": 1,
+              "viTri": 1,
+              "nguoiKyId": 4586,
+              "quyenKyId": 3,
+              "tenNguoiKy": "Bùi Hải Nam",
+              "trangThai": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 130,
+      "active": true,
+      "ma": "P060",
+      "ten": "Giấy chứng nhận Phẫu thuật [HC]",
+      "stt": 2460,
+      "viTriId": 13,
+      "maViTri": "00101",
+      "tenViTri": "Danh sách phiếu",
+      "manHinhId": 1,
+      "maManHinh": "001",
+      "tenManHinh": "Hồ sơ bệnh án",
+      "baoCaoId": 130,
+      "maBaoCao": "giay_chung_nhan_phau_thuat",
+      "tenBaoCao": "Giấy chứng nhận phẫu thuật (HC)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "khoGiay": 20,
+      "huongGiay": 20,
+      "khongIn": true,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 130,
+          "chuKySo": 1,
+          "loaiBieuMau": 10,
+          "maBaoCao": "giay_chung_nhan_phau_thuat",
+          "maPhieu": "P060",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "20119758",
+          "ten1": "08052165.1",
+          "ten2": "[VD2]Kết hợp xương nẹp vít cột sống cổ lối sau",
+          "tenBaoCao": "Giấy chứng nhận phẫu thuật (HC)",
+          "thoiGianThucHien": "2026-11-27T07:11:34+07:00",
+          "trangThai": 10,
+          "lichSuKyId": 3391469,
+          "dsChuKy": [
+            {
+              "id": 3391469,
+              "chuKySo": 1,
+              "viTri": 1,
+              "nguoiKyId": 4586,
+              "quyenKyId": 3,
+              "tenNguoiKy": "Bùi Hải Nam",
+              "trangThai": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 129,
+      "active": true,
+      "ma": "P065",
+      "ten": "Giấy chứng nhận Thủ thuật",
+      "stt": 2470,
+      "viTriId": 13,
+      "maViTri": "00101",
+      "tenViTri": "Danh sách phiếu",
+      "manHinhId": 1,
+      "maManHinh": "001",
+      "tenManHinh": "Hồ sơ bệnh án",
+      "baoCaoId": 131,
+      "maBaoCao": "giay_chung_nhan_thu_thuat",
+      "tenBaoCao": "Giấy chứng nhận thủ thuật",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": false,
+      "khoGiay": 20,
+      "huongGiay": 20,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 131,
+          "chuKySo": 1,
+          "loaiBieuMau": 10,
+          "maBaoCao": "giay_chung_nhan_thu_thuat",
+          "maPhieu": "P065",
+          "soPhieu": "20176489",
+          "ten1": "09013005",
+          "ten2": "Kỹ thuật giảm đau bằng dò liều morphin tĩnh mạch [duy trì 3 ngày]",
+          "tenBaoCao": "Giấy chứng nhận thủ thuật",
+          "tenPhanLoaiPtTt": "Loại III",
+          "thoiGianThucHien": "2026-11-27T15:36:56+07:00",
+          "trangThai": 0,
+          "lichSuKyId": null,
+          "dsChuKy": []
+        }
+      ]
+    },
+    {
+      "id": 148,
+      "active": true,
+      "ma": "P1324",
+      "ten": "Giấy Hẹn khám nội trú [HC]",
+      "stt": 2530,
+      "viTriId": 13,
+      "maViTri": "00101",
+      "tenViTri": "Danh sách phiếu",
+      "manHinhId": 1,
+      "maManHinh": "001",
+      "tenManHinh": "Hồ sơ bệnh án",
+      "baoCaoId": 53,
+      "maBaoCao": "EMR_BA125",
+      "tenBaoCao": "Giấy hẹn khám lại nội trú (HC)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dsTenChanKy1": ["Bác sĩ điều trị"],
+      "dsTenChanKy2": ["Viện trưởng"],
+      "khoGiay": 20,
+      "huongGiay": 10,
+      "khongIn": false,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 53,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": ["Bác sĩ điều trị"],
+          "loaiBieuMau": 10,
+          "maBaoCao": "EMR_BA125",
+          "maPhieu": "P1324",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "587722",
+          "tenBaoCao": "Giấy hẹn khám lại nội trú (HC)",
+          "trangThai": 10,
+          "lichSuKyId": 3391441,
+          "dsChuKy": [
+            {
+              "id": 3391441,
+              "chuKySo": 1,
+              "viTri": 1,
+              "nguoiKyId": 4586,
+              "quyenKyId": 3,
+              "tenNguoiKy": "Bùi Hải Nam",
+              "trangThai": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 901,
+      "active": true,
+      "ma": "P597",
+      "ten": "Giấy chuyển tuyến (decoy)",
+      "baoCaoId": 991,
+      "maBaoCao": "EMR_BA310",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 991,
+          "maBaoCao": "EMR_BA310",
+          "maPhieu": "P597",
+          "soPhieu": "99999",
+          "trangThai": 10,
+          "lichSuKyId": 888888,
+          "dsChuKy": []
+        }
+      ]
+    },
+    {
+      "id": 902,
+      "active": true,
+      "ma": "P607",
+      "ten": "Phiếu chuyển tuyến khác (decoy)",
+      "baoCaoId": 992,
+      "maBaoCao": "EMR_BA346",
+      "dsSoPhieu": []
+    }
+  ],
+  "message": null
+}

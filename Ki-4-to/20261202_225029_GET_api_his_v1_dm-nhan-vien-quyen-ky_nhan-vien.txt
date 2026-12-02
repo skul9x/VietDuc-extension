@@ -1,0 +1,1627 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=2202
+TIME: 12/2/2026, 10:50:29 PM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=2202' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6NTI4MSwiY2xpZW50X2lkIjoiaXNvZmgiLCJ1c2VyX25hbWUiOiJWRDAxMjYzIiwiZnVsbF9uYW1lIjoiQsO5aSBI4bqjaSBOYW0iLCJhdXRob3JpdGllcyI6WyJST0xFX0JBQ19TSV9OT0lfVFJVIiwiQXV0aGVudGljYXRlZCIsIlVuYXV0aGVudGljYXRlZCIsIlJPTEVfVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9BdXRoZW50aWNhdGVkIiwiUk9MRV9Bbm9ueW1vdXMiLCJST0xFX0tIQU1fQkVOSCIsIkFub255bW91cyIsIlJPTEVfUFRUVCJdLCJpZ25vcmVJcCI6ZmFsc2UsImp0aSI6ImI1MDgzZDkyLWI0YWYtNGEwYy04NTBiLWJlOGUwY2EwZThjOCIsInZhbkJhbmdJZCI6MSwiY29Tb0tjYklkIjoxLCJ0aG9pR2lhblhhY1RodWMiOjE3OTYyMjU4NDcsImRzVmFpVHJvSWQiOlszMjEsMjYwLDI4M10sImRldmljZUlkIjoiZGQwNDZlZTktYmJmOS1mY2UwLTMzMDUtZThmYTM0NzJmNWE3IiwiZHNUb2FOaGFJZCI6WzEwMywxMDQsMTA1LDEwNiwxMDcsMTA4LDEwOSwxMTAsMTExLDExMiwxMTMsMTE0LDExNSwxMTYsMTE3LDExOCwxMTksMTIwXSwibmhhblZpZW5JZCI6NDU4Niwia2hvYUlkIjoxODAsIm1hRG9uVmlLY2IiOiIwMTkwMSIsImNodWNWdUlkIjo3LCJkc0NvU29LY2JJZCI6WzFdLCJ5ZXVDYXVEb2lNYXRLaGF1IjpmYWxzZSwiZHNLaG9hUGh1VHJhY2hJZCI6WzE4MCwxODcsMTkxLDE5NSwxODgsMTkyLDE5MywxOTQsMTk2LDE5NywxOTgsMTk5LDIwMCwyMDEsMjAyLDIwMywyMDQsMjA1LDIwNiwyMDcsMjA4LDIwOSwyMTAsMjEzLDE1MiwyMTksMTY2LDE3MCwxNzEsMTcyLDE3MywxNzQsMTc1LDE3NiwxNzcsMTc4LDE3OSwxODEsMTgyLDE4MywxODQsMTg1LDI1MiwxODksMTkwXSwiZHNQaG9uZ1BodVRyYWNoSWQiOlsyNTYxLDIyNDYsMjQzOSwyNDQwLDI3MDYsMjM5MCwyMzkxLDI1MjQsMjUyNSwyMTQyLDI1MzAsMjQ2NiwyNDY3LDIwODQsMjIxMiwyNDcxLDIwMjksMjM1MiwyNDE2LDIzNTMsMjQ5MywyNTU3LDI0OTQsMjU1OCwyMTExLDIwMTYsMjcyMCwyMDQ5LDIwMTcsMjAxOCwyMDUwLDIwMTksMjU2NCwyNzI5LDIxMjksMjE5MywyNzA1LDIxMzAsMjAzNSwyMDk5LDIxMzEsMjEwMCwyMTY1LDIwNzIsMjA3MywyMjM2LDIzMDAsMjcxOCwyNzE5LDIwNTEsMjA1MiwyMDUzLDI1NjUsMjEzMiwyMTMzLDIxMzQsMjA3NCwyMDc1LDIwNzYsMjE0NywyMDIwLDIxNDgsMjAyMSwyMDIyLDIyODMsMjE2MywyMTAxLDIxMDIsMjEwMywyMTA0LDIxMDUsMjEwNiwyMTE0LDIzMTAsMjM0MiwyNTcwLDIxMjIsMjQ0MiwyMDkyLDI1NzQsMjE5MSwyMzU1LDIwNjgsMjA0NCwyMzMzLDIyMDVdLCJpYXQiOjE3OTYyMjU4NDcsImV4cCI6MTc5NjIyNzY0N30.ejw94JqTkju4dGpACzS2MS2_RTRWn66Rj5xtxq-E1kwrLbhkZFLu5rHotzJdPzoE85MQ_IdzvbMt3m2mkfY1PM_ZAyqHFWMk1kzsmiXwQhIsZgqM6qtpSSIXwF9mO5urvRKYe0W83n58OSloKFdbrKIxbsNqoTND_BoigNwL0Gtpp7B-Xcpm5vLhSDoLMZ0ye5YFTh2kNIOoVtxqLG4-Kj6GHIQptGmPcZLOmg3Xc4qpyCjldEFbVvhCI8Gyj9Fkkma2Rl7DrAxpJwlFojr5sE2rKKiMN_AwoxiE-f_67eEAn_6mKXLoTanlG24IeqH8c1anIttpIwwLY85vF42IzQ' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:576d42a1-2483-537a-6610-21ef5631eb48' \
+  -H \
+  'uri: http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722?tab=0'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 1,
+      "ma": "ISF00",
+      "taiKhoan": "minh.pv",
+      "ten": "Bác sĩ Demo",
+      "ten2": "Demo",
+      "vietTatHocHamHocVi": "BS CKII."
+    },
+    {
+      "id": 1503,
+      "ma": "ISF654",
+      "taiKhoan": "linh.nt",
+      "ten": "Nguyễn Tuấn Linh",
+      "ten2": "Linh"
+    },
+    {
+      "id": 3502,
+      "ma": "ISF027",
+      "taiKhoan": "ha.nt",
+      "ten": "Nguyễn Thị Việt Hà",
+      "ten2": "Hà",
+      "vietTatHocHamHocVi": "ThS. BS."
+    },
+    {
+      "id": 3503,
+      "ma": "ISF1287",
+      "taiKhoan": "my.vtc",
+      "ten": "Vũ Thị Chà My",
+      "ten2": "My",
+      "vietTatHocHamHocVi": "ThS. BS."
+    },
+    {
+      "id": 3504,
+      "ma": "ISF203",
+      "taiKhoan": "vinh.dq",
+      "ten": "Dương Quốc Vinh",
+      "ten2": "Vinh",
+      "vietTatHocHamHocVi": "ThS. BS."
+    },
+    {
+      "id": 3505,
+      "ma": "ISF001",
+      "taiKhoan": "nam.mn",
+      "ten": "Mai Ngọc Nam",
+      "ten2": "Nam",
+      "vietTatHocHamHocVi": "ThS. BS."
+    },
+    {
+      "id": 3506,
+      "ma": "VD001",
+      "taiKhoan": "vd.admin",
+      "ten": "Admin Bệnh viện Việt Đức",
+      "ten2": "Đức",
+      "vietTatHocHamHocVi": "ThS. BS."
+    },
+    {
+      "id": 3507,
+      "ma": "ISF562",
+      "taiKhoan": "yen.nth2",
+      "ten": "Nguyễn Thị Hải Yến",
+      "ten2": "Yến"
+    },
+    {
+      "id": 3508,
+      "ma": "ISF1169",
+      "taiKhoan": "nam.tt",
+      "ten": "Trịnh Thành Nam",
+      "ten2": "Nam"
+    },
+    {
+      "id": 3509,
+      "ma": "test01",
+      "taiKhoan": "test01",
+      "ten": "Nhân viên test",
+      "ten2": "test"
+    },
+    {
+      "id": 3510,
+      "ma": "ISF176",
+      "taiKhoan": "hoa.dt",
+      "ten": "Đới Thị Hòa",
+      "ten2": "Hòa"
+    },
+    {
+      "id": 3511,
+      "ma": "ISF1296",
+      "taiKhoan": "le.tt",
+      "ten": "Trần Thị Lệ",
+      "ten2": "Lệ"
+    },
+    {
+      "id": 3512,
+      "ma": "ISF784",
+      "taiKhoan": "hang.pm",
+      "ten": "Phạm Minh Hằng",
+      "ten2": "Hằng",
+      "vietTatHocHamHocVi": "BS CKII."
+    },
+    {
+      "id": 3534,
+      "ma": "VD01002",
+      "taiKhoan": "VD01002",
+      "ten": "Lê Tư Hoàng",
+      "ten2": "Hoàng"
+    },
+    {
+      "id": 3535,
+      "ma": "VD01007",
+      "taiKhoan": "VD01007",
+      "ten": "Trần Chí Thanh",
+      "ten2": "Thanh"
+    },
+    {
+      "id": 3577,
+      "ma": "VD01442",
+      "taiKhoan": "VD01442",
+      "ten": "Hoàng Minh Đức",
+      "ten2": "Đức"
+    },
+    {
+      "id": 3595,
+      "ma": "VD00473",
+      "taiKhoan": "VD00473",
+      "ten": "Lê Xuân Hùng",
+      "ten2": "Hùng"
+    },
+    {
+      "id": 3596,
+      "ma": "VD00474",
+      "taiKhoan": "VD00474",
+      "ten": "Nguyễn Thị Thúy Ngân",
+      "ten2": "Ngân"
+    },
+    {
+      "id": 3645,
+      "ma": "VD01432",
+      "taiKhoan": "VD01432",
+      "ten": "Bùi Thị Hạnh",
+      "ten2": "Hạnh"
+    },
+    {
+      "id": 3737,
+      "ma": "VD00469",
+      "taiKhoan": "VD00469",
+      "ten": "Phạm Thị Vân Anh",
+      "ten2": "Anh"
+    },
+    {
+      "id": 3738,
+      "ma": "VD00470",
+      "taiKhoan": "VD00470",
+      "ten": "Đào Thị Kim Dung",
+      "ten2": "Dung"
+    },
+    {
+      "id": 3804,
+      "ma": "VD01763",
+      "taiKhoan": "VD01763",
+      "ten": "Nguyễn Thu Ngân",
+      "ten2": "Ngân"
+    },
+    {
+      "id": 3868,
+      "ma": "VD00311",
+      "taiKhoan": "VD00311",
+      "ten": "Nguyễn Sỹ Lánh",
+      "ten2": "Lánh",
+      "vietTatHocHamHocVi": "BS."
+    },
+    {
+      "id": 3884,
+      "ma": "BM017",
+      "taiKhoan": "BM017",
+      "ten": "Nguyễn Bá Tuân",
+      "ten2": "Tuân"
+    },
+    {
+      "id": 3897,
+      "ma": "VD01004",
+      "taiKhoan": "VD01004",
+      "ten": "Đỗ Trung Dũng",
+      "ten2": "Dũng"
+    },
+    {
+      "id": 3942,
+      "ma": "VD00635",
+      "taiKhoan": "VD00635",
+      "ten": "Lưu Quang Thuỳ",
+      "ten2": "Thuỳ"
+    },
+    {
+      "id": 3945,
+      "ma": "VD01247",
+      "taiKhoan": "VD01247",
+      "ten": "Trịnh Thị Thơm",
+      "ten2": "Thơm"
+    },
+    {
+      "id": 3996,
+      "ma": "VD00477",
+      "taiKhoan": "VD00477",
+      "ten": "Phạm Tiến Quân",
+      "ten2": "Quân"
+    },
+    {
+      "id": 4020,
+      "ma": "VD01556",
+      "taiKhoan": "VD01556",
+      "ten": "Nguyễn Kim Dần",
+      "ten2": "Dần"
+    },
+    {
+      "id": 4042,
+      "ma": "VD00279",
+      "taiKhoan": "VD00279",
+      "ten": "Trần Thị Hằng",
+      "ten2": "Hằng"
+    },
+    {
+      "id": 4070,
+      "ma": "VD00344",
+      "taiKhoan": "VD00344",
+      "ten": "Cấn Văn Sơn",
+      "ten2": "Sơn"
+    },
+    {
+      "id": 4106,
+      "ma": "VD00889",
+      "taiKhoan": "VD00889",
+      "ten": "Phạm Hải Bằng",
+      "ten2": "Bằng"
+    },
+    {
+      "id": 4172,
+      "ma": "BM014",
+      "taiKhoan": "BM014",
+      "ten": "Dương Đình Toàn",
+      "ten2": "Toàn"
+    },
+    {
+      "id": 4174,
+      "ma": "VD00423",
+      "taiKhoan": "VD00423",
+      "ten": "Võ Quốc Hưng",
+      "ten2": "Hưng"
+    },
+    {
+      "id": 4194,
+      "ma": "VD01781",
+      "taiKhoan": "VD01781",
+      "ten": "Vũ Văn Khoa",
+      "ten2": "Khoa"
+    },
+    {
+      "id": 4219,
+      "ma": "BM028",
+      "taiKhoan": "BM028",
+      "ten": "Phạm Hữu Lư",
+      "ten2": "Lư"
+    },
+    {
+      "id": 4239,
+      "ma": "VD01713",
+      "taiKhoan": "VD01713",
+      "ten": "Phùng Duy Hồng Sơn",
+      "ten2": "Sơn"
+    },
+    {
+      "id": 4250,
+      "ma": "BM026",
+      "taiKhoan": "BM026",
+      "ten": "Nguyễn Anh Tuấn",
+      "ten2": "Tuấn"
+    },
+    {
+      "id": 4255,
+      "ma": "VD01748",
+      "taiKhoan": "VD01748",
+      "ten": "Phạm Đức Hiếu",
+      "ten2": "Hiếu"
+    },
+    {
+      "id": 4306,
+      "ma": "VD01378",
+      "taiKhoan": "VD01378",
+      "ten": "Khổng Tiến Bình",
+      "ten2": "Bình"
+    },
+    {
+      "id": 4316,
+      "ma": "VD01711",
+      "taiKhoan": "VD01711",
+      "ten": "Lê Nhật Tiên",
+      "ten2": "Tiên"
+    },
+    {
+      "id": 4338,
+      "ma": "VD01113",
+      "taiKhoan": "VD01113",
+      "ten": "Chu Nhật Minh",
+      "ten2": "Minh"
+    },
+    {
+      "id": 4378,
+      "ma": "VD01127",
+      "taiKhoan": "VD01127",
+      "ten": "Lê Việt Khánh",
+      "ten2": "Khánh"
+    },
+    {
+      "id": 4379,
+      "ma": "VD01128",
+      "taiKhoan": "VD01128",
+      "ten": "Dương Trọng Hiền",
+      "ten2": "Hiền"
+    },
+    {
+      "id": 4380,
+      "ma": "VD01249",
+      "taiKhoan": "VD01249",
+      "ten": "Bùi Thanh Phúc",
+      "ten2": "Phúc"
+    },
+    {
+      "id": 4385,
+      "ma": "VD01445",
+      "taiKhoan": "VD01445",
+      "ten": "Tào Minh Châu",
+      "ten2": "Châu"
+    },
+    {
+      "id": 4408,
+      "ma": "VD00345",
+      "taiKhoan": "VD00345",
+      "ten": "Ngô Bá Toàn",
+      "ten2": "Toàn"
+    },
+    {
+      "id": 4409,
+      "ma": "VD00425",
+      "taiKhoan": "VD00425",
+      "ten": "Lê Mạnh Sơn",
+      "ten2": "Sơn"
+    },
+    {
+      "id": 4454,
+      "ma": "VD00803",
+      "taiKhoan": "VD00803",
+      "ten": "Đoàn Việt Quân",
+      "ten2": "Quân"
+    },
+    {
+      "id": 4456,
+      "ma": "VD00810",
+      "taiKhoan": "VD00810",
+      "ten": "Trần Hoàng Tùng",
+      "ten2": "Tùng"
+    },
+    {
+      "id": 4465,
+      "ma": "VD01006",
+      "taiKhoan": "VD01006",
+      "ten": "Nguyễn Tiến Sơn",
+      "ten2": "Sơn"
+    },
+    {
+      "id": 4475,
+      "ma": "VD01438",
+      "taiKhoan": "VD01438",
+      "ten": "Nguyễn Mạnh Tiến",
+      "ten2": "Tiến"
+    },
+    {
+      "id": 4487,
+      "ma": "VD01699",
+      "taiKhoan": "VD01699",
+      "ten": "Từ Duy Linh",
+      "ten2": "Linh"
+    },
+    {
+      "id": 4514,
+      "ma": "VD00126",
+      "taiKhoan": "VD00126",
+      "ten": "Lưu Danh Huy",
+      "ten2": "Huy"
+    },
+    {
+      "id": 4520,
+      "ma": "VD00809",
+      "taiKhoan": "VD00809",
+      "ten": "Nguyễn Mạnh Khánh",
+      "ten2": "Khánh"
+    },
+    {
+      "id": 4531,
+      "ma": "VD01212",
+      "taiKhoan": "VD01212",
+      "ten": "Phan Bá Hải",
+      "ten2": "Hải"
+    },
+    {
+      "id": 4537,
+      "ma": "VD01443",
+      "taiKhoan": "VD01443",
+      "ten": "Nguyễn Văn Học",
+      "ten2": "Học"
+    },
+    {
+      "id": 4564,
+      "ma": "BM055",
+      "taiKhoan": "BM055",
+      "ten": "Đinh Ngọc Sơn",
+      "ten2": "Sơn"
+    },
+    {
+      "id": 4570,
+      "ma": "VD01178",
+      "taiKhoan": "VD01178",
+      "ten": "Nguyễn Hoàng Long",
+      "ten2": "Long"
+    },
+    {
+      "id": 4584,
+      "ma": "VD01207",
+      "taiKhoan": "VD01207",
+      "ten": "Vũ Văn Cường",
+      "ten2": "Cường"
+    },
+    {
+      "id": 4585,
+      "ma": "VD01244",
+      "taiKhoan": "VD01244",
+      "ten": "Đỗ Mạnh Hùng",
+      "ten2": "Hùng"
+    },
+    {
+      "id": 4629,
+      "ma": "VD00142",
+      "taiKhoan": "VD00142",
+      "ten": "Trần Đình Thơ",
+      "ten2": "Thơ"
+    },
+    {
+      "id": 4635,
+      "ma": "VD00972",
+      "taiKhoan": "VD00972",
+      "ten": "Nguyễn Hải Nam",
+      "ten2": "Nam"
+    },
+    {
+      "id": 4654,
+      "ma": "VD01444",
+      "taiKhoan": "VD01444",
+      "ten": "Nguyễn Thị Lan",
+      "ten2": "Lan"
+    },
+    {
+      "id": 4656,
+      "ma": "VD01762",
+      "taiKhoan": "VD01762",
+      "ten": "Nguyễn Thu Hà",
+      "ten2": "Hà"
+    },
+    {
+      "id": 4657,
+      "ma": "VD01773",
+      "taiKhoan": "VD01773",
+      "ten": "Mẫn Văn Chung",
+      "ten2": "Chung"
+    },
+    {
+      "id": 4678,
+      "ma": "VD01155",
+      "taiKhoan": "VD01155",
+      "ten": "Nguyễn Hồng Hà",
+      "ten2": "Hà"
+    },
+    {
+      "id": 4679,
+      "ma": "VD01156",
+      "taiKhoan": "VD01156",
+      "ten": "Đỗ Thị Ngọc Linh",
+      "ten2": "Linh"
+    },
+    {
+      "id": 4683,
+      "ma": "VD01160",
+      "taiKhoan": "VD01160",
+      "ten": "Đào Văn Giang",
+      "ten2": "Giang"
+    },
+    {
+      "id": 4685,
+      "ma": "VD01162",
+      "taiKhoan": "VD01162",
+      "ten": "Vũ Trung Trực",
+      "ten2": "Trực",
+      "vietTatHocHamHocVi": "TS. BS."
+    },
+    {
+      "id": 4727,
+      "ma": "BM033",
+      "taiKhoan": "BM033",
+      "ten": "Vũ Hồng Tuân",
+      "ten2": "Tuân"
+    },
+    {
+      "id": 4736,
+      "ma": "VD01231",
+      "taiKhoan": "VD01231",
+      "ten": "Hồng Quý Quân",
+      "ten2": "Quân"
+    },
+    {
+      "id": 4755,
+      "ma": "VD00893",
+      "taiKhoan": "VD00893",
+      "ten": "Phạm Vũ Hùng",
+      "ten2": "Hùng"
+    },
+    {
+      "id": 4771,
+      "ma": "VD01281",
+      "taiKhoan": "VD01281",
+      "ten": "Trần Tuấn Anh",
+      "ten2": "Anh"
+    },
+    {
+      "id": 4782,
+      "ma": "BM020",
+      "taiKhoan": "BM020",
+      "ten": "Dương Đại Hà",
+      "ten2": "Hà"
+    },
+    {
+      "id": 4793,
+      "ma": "VD00672",
+      "taiKhoan": "VD00672",
+      "ten": "Nguyễn Thanh Xuân",
+      "ten2": "Xuân"
+    },
+    {
+      "id": 4797,
+      "ma": "VD01063",
+      "taiKhoan": "VD01063",
+      "ten": "Đồng Văn Hệ",
+      "ten2": "Hệ"
+    },
+    {
+      "id": 4842,
+      "ma": "VD00660",
+      "taiKhoan": "VD00660",
+      "ten": "Nguyễn Duy Tuyển",
+      "ten2": "Tuyển",
+      "vietTatHocHamHocVi": "BS."
+    },
+    {
+      "id": 4847,
+      "ma": "VD00671",
+      "taiKhoan": "VD00671",
+      "ten": "Bùi Huy Mạnh",
+      "ten2": "Mạnh"
+    },
+    {
+      "id": 4859,
+      "ma": "VD01241",
+      "taiKhoan": "VD01241",
+      "ten": "Đoàn Quang Dũng",
+      "ten2": "Dũng"
+    },
+    {
+      "id": 4896,
+      "ma": "BM049",
+      "taiKhoan": "BM049",
+      "ten": "Hoàng Long",
+      "ten2": "Long"
+    },
+    {
+      "id": 4897,
+      "ma": "BM050",
+      "taiKhoan": "BM050",
+      "ten": "Đỗ Trường Thành",
+      "ten2": "Thành"
+    },
+    {
+      "id": 4898,
+      "ma": "BM051",
+      "taiKhoan": "BM051",
+      "ten": "Nguyễn Huy Hoàng",
+      "ten2": "Hoàng"
+    },
+    {
+      "id": 4901,
+      "ma": "VD00927",
+      "taiKhoan": "VD00927",
+      "ten": "Nguyễn Đức Minh",
+      "ten2": "Minh"
+    },
+    {
+      "id": 4902,
+      "ma": "VD00929",
+      "taiKhoan": "VD00929",
+      "ten": "Đỗ Ngọc Sơn",
+      "ten2": "Sơn"
+    },
+    {
+      "id": 4920,
+      "ma": "VD01441",
+      "taiKhoan": "VD01441",
+      "ten": "Lê Học Đăng",
+      "ten2": "Đăng"
+    },
+    {
+      "id": 4964,
+      "ma": "BM036",
+      "taiKhoan": "BM036",
+      "ten": "Quách Văn Kiên",
+      "ten2": "Kiên"
+    },
+    {
+      "id": 4965,
+      "ma": "BM037",
+      "taiKhoan": "BM037",
+      "ten": "Vũ Đức Thịnh",
+      "ten2": "Thịnh"
+    },
+    {
+      "id": 4969,
+      "ma": "VD00781",
+      "taiKhoan": "VD00781",
+      "ten": "Phạm Hiếu Tâm",
+      "ten2": "Tâm"
+    },
+    {
+      "id": 4978,
+      "ma": "VD01226",
+      "taiKhoan": "VD01226",
+      "ten": "Nguyễn Xuân Hoà",
+      "ten2": "Hoà"
+    },
+    {
+      "id": 4994,
+      "ma": "VD02454",
+      "taiKhoan": "VD02454",
+      "ten": "Phạm Hoàng Hà",
+      "ten2": "Hà"
+    },
+    {
+      "id": 5001,
+      "ma": "BM060",
+      "taiKhoan": "BM060",
+      "ten": "Nguyễn Thị Kim Liên",
+      "ten2": "Liên"
+    },
+    {
+      "id": 5002,
+      "ma": "VD00884",
+      "taiKhoan": "VD00884",
+      "ten": "Đinh Ngọc Anh",
+      "ten2": "Anh"
+    },
+    {
+      "id": 5048,
+      "ma": "VD01133",
+      "taiKhoan": "VD01133",
+      "ten": "Nguyễn Thế Cường",
+      "ten2": "Cường",
+      "vietTatHocHamHocVi": "TS."
+    },
+    {
+      "id": 5053,
+      "ma": "VD01143",
+      "taiKhoan": "VD01143",
+      "ten": "Nguyễn Thị Thuỷ",
+      "ten2": "Thuỷ"
+    },
+    {
+      "id": 5084,
+      "ma": "VD00133",
+      "taiKhoan": "VD00133",
+      "ten": "Phạm Gia Anh",
+      "ten2": "Anh"
+    },
+    {
+      "id": 5086,
+      "ma": "VD01217",
+      "taiKhoan": "VD01217",
+      "ten": "Bùi Trung Nghĩa",
+      "ten2": "Nghĩa"
+    },
+    {
+      "id": 5098,
+      "ma": "VD02022",
+      "taiKhoan": "VD02022",
+      "ten": "Cao Mạnh Thấu",
+      "ten2": "Thấu"
+    },
+    {
+      "id": 5099,
+      "ma": "VD02190",
+      "taiKhoan": "VD02190",
+      "ten": "Nguyễn Tuấn Anh",
+      "ten2": "Anh",
+      "vietTatHocHamHocVi": "ThS."
+    },
+    {
+      "id": 5120,
+      "ma": "VD01279",
+      "taiKhoan": "VD01279",
+      "ten": "Nguyễn Thị Vân",
+      "ten2": "Vân"
+    },
+    {
+      "id": 5146,
+      "ma": "VD00485",
+      "taiKhoan": "VD00485",
+      "ten": "Lê Thị Kim Nhung",
+      "ten2": "Nhung"
+    },
+    {
+      "id": 5159,
+      "ma": "VD00229",
+      "taiKhoan": "VD00229",
+      "ten": "Lê Thanh Dũng",
+      "ten2": "Dũng"
+    },
+    {
+      "id": 5249,
+      "ma": "VD00931",
+      "taiKhoan": "VD00931",
+      "ten": "Lê Nguyên Vũ",
+      "ten2": "Vũ",
+      "vietTatHocHamHocVi": "PGS. TS."
+    },
+    {
+      "id": 5250,
+      "ma": "VD00973",
+      "taiKhoan": "VD00973",
+      "ten": "Nguyễn Quang Nghĩa",
+      "ten2": "Nghĩa"
+    },
+    {
+      "id": 5252,
+      "ma": "VD01005",
+      "taiKhoan": "VD01005",
+      "ten": "Ninh Việt Khải",
+      "ten2": "Khải"
+    },
+    {
+      "id": 5253,
+      "ma": "VD01140",
+      "taiKhoan": "VD01140",
+      "ten": "Trần Minh Tuấn",
+      "ten2": "Tuấn"
+    },
+    {
+      "id": 5254,
+      "ma": "VD01228",
+      "taiKhoan": "VD01228",
+      "ten": "Trần Hà Phương",
+      "ten2": "Phương",
+      "vietTatHocHamHocVi": "ThS. BS."
+    },
+    {
+      "id": 5272,
+      "ma": "VD02181",
+      "taiKhoan": "VD02181",
+      "ten": "Hoàng Tuấn",
+      "ten2": "Tuấn"
+    },
+    {
+      "id": 5283,
+      "ma": "VD00928",
+      "taiKhoan": "VD00928",
+      "ten": "Nguyễn Quang",
+      "ten2": "Quang"
+    },
+    {
+      "id": 5287,
+      "ma": "VD00951",
+      "taiKhoan": "VD00951",
+      "ten": "Trịnh Hoàng Giang",
+      "ten2": "Giang"
+    },
+    {
+      "id": 5306,
+      "ma": "BM046",
+      "taiKhoan": "BM046",
+      "ten": "Đỗ Tất Thành",
+      "ten2": "Thành"
+    },
+    {
+      "id": 5314,
+      "ma": "VD00379",
+      "taiKhoan": "VD00379",
+      "ten": "Phạm Thị Thanh Huyền",
+      "ten2": "Huyền"
+    },
+    {
+      "id": 5315,
+      "ma": "VD00385",
+      "taiKhoan": "VD00385",
+      "ten": "Lê Nhật Huy",
+      "ten2": "Huy"
+    },
+    {
+      "id": 5316,
+      "ma": "VD00386",
+      "taiKhoan": "VD00386",
+      "ten": "Phạm Phúc Khánh",
+      "ten2": "Khánh"
+    },
+    {
+      "id": 5330,
+      "ma": "VD02024",
+      "taiKhoan": "VD02024",
+      "ten": "Nguyễn Đắc Thao",
+      "ten2": "Thao"
+    },
+    {
+      "id": 5772,
+      "ma": "VD02897",
+      "taiKhoan": "VD02897",
+      "ten": "Lê Thị Hồng Phương",
+      "ten2": "Phương",
+      "vietTatHocHamHocVi": "ThS."
+    },
+    {
+      "id": 5792,
+      "ma": "VD00101",
+      "taiKhoan": "VD00101",
+      "ten": "Dương thị Bích Ngọc",
+      "ten2": "Ngọc"
+    },
+    {
+      "id": 5823,
+      "ma": "VD01730",
+      "taiKhoan": "VD01730",
+      "ten": "Lê Minh Thu",
+      "ten2": "Thu"
+    },
+    {
+      "id": 5832,
+      "ma": "VD02144",
+      "taiKhoan": "VD02144",
+      "ten": "Phan Việt Dũng",
+      "ten2": "Dũng"
+    },
+    {
+      "id": 5833,
+      "ma": "VD02147",
+      "taiKhoan": "VD02147",
+      "ten": "Nguyễn Thị Thoa",
+      "ten2": "Thoa"
+    },
+    {
+      "id": 5952,
+      "ma": "test",
+      "taiKhoan": "trong.td1",
+      "ten": "Tạ Đình Trọng",
+      "ten2": "Trọng"
+    },
+    {
+      "id": 5953,
+      "ma": "ISF1173",
+      "taiKhoan": "huy.pq",
+      "ten": "Phạm Quốc Huy",
+      "ten2": "Huy"
+    },
+    {
+      "id": 5954,
+      "ma": "VD01065",
+      "taiKhoan": "VD01065",
+      "ten": "Nguyễn Lương Bằng",
+      "ten2": "Bằng",
+      "vietTatHocHamHocVi": "ThS."
+    },
+    {
+      "id": 5955,
+      "ma": "ISFxx",
+      "taiKhoan": "minh.nq1",
+      "ten": "Nguyễn Quang Minh",
+      "ten2": "Minh"
+    },
+    {
+      "id": 5956,
+      "ma": "ISF851",
+      "taiKhoan": "minh.nq",
+      "ten": "Nguyễn Quang Minh",
+      "ten2": "Minh",
+      "vietTatHocHamHocVi": "BS."
+    },
+    {
+      "id": 5957,
+      "ma": "ISF334",
+      "taiKhoan": "toan.pd",
+      "ten": "Phạm Đức Toàn",
+      "ten2": "Toàn",
+      "vietTatHocHamHocVi": "BS."
+    },
+    {
+      "id": 5959,
+      "ma": "ISF587",
+      "taiKhoan": "linh.vt",
+      "ten": "Vương Thị Linh",
+      "ten2": "Linh",
+      "vietTatHocHamHocVi": "BS CKII."
+    },
+    {
+      "id": 5960,
+      "ma": "VD02869",
+      "taiKhoan": "VD02869",
+      "ten": "Phạm Quang Huy",
+      "ten2": "Huy",
+      "vietTatHocHamHocVi": "DH."
+    },
+    {
+      "id": 5961,
+      "ma": "VD01530",
+      "taiKhoan": "VD01530",
+      "ten": "Trần Cảnh Tùng - CNTT",
+      "ten2": "CNTT",
+      "vietTatHocHamHocVi": "KS."
+    },
+    {
+      "id": 5962,
+      "ma": "VD02893",
+      "taiKhoan": "VD02893",
+      "ten": "Phạm Đức Long",
+      "ten2": "Long",
+      "vietTatHocHamHocVi": "DH."
+    },
+    {
+      "id": 5963,
+      "ma": "VD01455",
+      "taiKhoan": "VD01455",
+      "ten": "Đỗ Hoàng Minh",
+      "ten2": "Minh",
+      "vietTatHocHamHocVi": "DH."
+    },
+    {
+      "id": 5964,
+      "ma": "VD01589",
+      "taiKhoan": "VD01589",
+      "ten": "Trần Cao Cường",
+      "ten2": "Cường",
+      "vietTatHocHamHocVi": "DH."
+    },
+    {
+      "id": 5965,
+      "ma": "ISF1228",
+      "taiKhoan": "nguyen.dv",
+      "ten": "Đào Văn Nguyên",
+      "ten2": "Nguyên"
+    },
+    {
+      "id": 5966,
+      "ma": "ISF478",
+      "taiKhoan": "anh.nh",
+      "ten": "Nguyễn Hữu Ánh",
+      "ten2": "Ánh",
+      "vietTatHocHamHocVi": "ThS. BS."
+    },
+    {
+      "id": 5967,
+      "ma": "VD02867",
+      "taiKhoan": "VD02867",
+      "ten": "Nguyễn Tuấn Nghĩa",
+      "ten2": "Nghĩa"
+    },
+    {
+      "id": 5968,
+      "ma": "VD01528",
+      "taiKhoan": "VD01528",
+      "ten": "Tạ Đăng Chung",
+      "ten2": "Chung",
+      "vietTatHocHamHocVi": "DH."
+    },
+    {
+      "id": 5970,
+      "ma": "VD01558",
+      "taiKhoan": "VD01558",
+      "ten": "Phạm Tuấn Anh",
+      "ten2": "Anh",
+      "vietTatHocHamHocVi": "DH."
+    },
+    {
+      "id": 5971,
+      "ma": "ISF914",
+      "taiKhoan": "huynhn",
+      "ten": "Nguyễn Hồ Ngọc Huy",
+      "ten2": "Huy"
+    },
+    {
+      "id": 5972,
+      "ma": "VD02463",
+      "taiKhoan": "VD02463",
+      "ten": "Nguyễn Trọng Hiếu",
+      "ten2": "Hiếu"
+    },
+    {
+      "id": 5973,
+      "ma": "VD01067",
+      "taiKhoan": "VD01067",
+      "ten": "Nguyễn Ngọc Toàn",
+      "ten2": "Toàn"
+    },
+    {
+      "id": 5974,
+      "ma": "VD01304",
+      "taiKhoan": "VD01304",
+      "ten": "Nguyễn Công Định",
+      "ten2": "Định"
+    },
+    {
+      "id": 5975,
+      "ma": "VD01535",
+      "taiKhoan": "VD01535",
+      "ten": "Nguyễn Văn Cường",
+      "ten2": "Cường"
+    },
+    {
+      "id": 5977,
+      "ma": "VD01060",
+      "taiKhoan": "VD01060",
+      "ten": "Đinh Văn Chiến",
+      "ten2": "Chiến"
+    },
+    {
+      "id": 5978,
+      "ma": "VD01755",
+      "taiKhoan": "VD01755",
+      "ten": "Hà Thị Ngọc Ánh",
+      "ten2": "Ánh"
+    },
+    {
+      "id": 5979,
+      "ma": "VD00767",
+      "taiKhoan": "VD00767",
+      "ten": "Nguyễn Hồng Vân",
+      "ten2": "Vân"
+    },
+    {
+      "id": 5980,
+      "ma": "VD02868",
+      "taiKhoan": "VD02868",
+      "ten": "Trần Tuấn Anh",
+      "ten2": "Anh",
+      "vietTatHocHamHocVi": "DH."
+    },
+    {
+      "id": 6004,
+      "ma": "ISF519",
+      "taiKhoan": "nam.th",
+      "ten": "Trần Hoài Nam",
+      "ten2": "Nam"
+    },
+    {
+      "id": 6005,
+      "ma": "ISF1310",
+      "taiKhoan": "vinh.dt",
+      "ten": "Đỗ Thế Vinh",
+      "ten2": "Vinh"
+    },
+    {
+      "id": 6102,
+      "ma": "ANP",
+      "taiKhoan": "admin.nhapphoi",
+      "ten": "NV ISOFH Kiểm thử",
+      "ten2": "thử"
+    },
+    {
+      "id": 6103,
+      "ma": "ISF625",
+      "taiKhoan": "quynh.ntn",
+      "ten": "Nguyễn Thị Ngọc Quỳnh",
+      "ten2": "Quỳnh"
+    },
+    {
+      "id": 6105,
+      "ma": "ISF000",
+      "taiKhoan": "nga.pt",
+      "ten": "Phạm Thị Thanh Nga",
+      "ten2": "Nga"
+    },
+    {
+      "id": 6108,
+      "ma": "ISF1337",
+      "taiKhoan": "tien.hm",
+      "ten": "Hoàng Mạnh Tiến",
+      "ten2": "Tiến"
+    },
+    {
+      "id": 6109,
+      "ma": "ISF1331",
+      "taiKhoan": "duc.tv3",
+      "ten": "Trần Văn Đức",
+      "ten2": "Đức"
+    },
+    {
+      "id": 6111,
+      "ma": "ISF1330",
+      "taiKhoan": "quyet.hv",
+      "ten": "Hoàng Văn Quyết",
+      "ten2": "Quyết"
+    },
+    {
+      "id": 6114,
+      "ma": "ISF1328",
+      "taiKhoan": "manh.dm",
+      "ten": "Đỗ Mạnh Mạnh",
+      "ten2": "Mạnh"
+    },
+    {
+      "id": 6115,
+      "ma": "ISF1326",
+      "taiKhoan": "hien.bv",
+      "ten": "BÙI VIẾT HIỂN",
+      "ten2": "HIỂN"
+    },
+    {
+      "id": 6202,
+      "ma": "ISF1336",
+      "taiKhoan": "anh.ntn2",
+      "ten": "Ngô Thị Ngọc Ánh",
+      "ten2": "Ánh"
+    },
+    {
+      "id": 6203,
+      "ma": "ISF1179",
+      "taiKhoan": "yen.nt",
+      "ten": "Nguyễn Thị Yến IS",
+      "ten2": "IS"
+    },
+    {
+      "id": 6252,
+      "ma": "ISF1315",
+      "taiKhoan": "nhung.nt",
+      "ten": "Nguyễn Thùy Nhung",
+      "ten2": "Nhung"
+    },
+    {
+      "id": 6254,
+      "ma": "ISF1061",
+      "taiKhoan": "tuan.kd",
+      "ten": "Kim Đình Tuấn",
+      "ten2": "Tuấn"
+    },
+    {
+      "id": 6402,
+      "ma": "ISF029",
+      "taiKhoan": "nhu.pl",
+      "ten": "Phạm Lê Như",
+      "ten2": "Như"
+    },
+    {
+      "id": 6404,
+      "ma": "ISF576",
+      "taiKhoan": "ngoc.nt",
+      "ten": "Nguyễn Thị Ngọc ISF",
+      "ten2": "ISF"
+    },
+    {
+      "id": 6405,
+      "ma": "ISF1150",
+      "taiKhoan": "thao.ntp",
+      "ten": "NGUYỄN THỊ PHƯƠNG THẢO",
+      "ten2": "THẢO"
+    },
+    {
+      "id": 6502,
+      "ma": "kieu.lth",
+      "taiKhoan": "kieu.lth",
+      "ten": "Lê Thị Hoàng Kiều",
+      "ten2": "Kiều"
+    },
+    {
+      "id": 6552,
+      "ma": "ISF1118",
+      "taiKhoan": "son.nm",
+      "ten": "NGUYỄN MINH SƠN",
+      "ten2": "SƠN"
+    },
+    {
+      "id": 6553,
+      "ma": "ISF1279",
+      "taiKhoan": "hung.nd",
+      "ten": "Nguyễn Đức Hưng",
+      "ten2": "Hưng"
+    },
+    {
+      "id": 6554,
+      "ma": "ISF1230",
+      "taiKhoan": "nhung.mt",
+      "ten": "Mạch Thị Nhung",
+      "ten2": "Nhung"
+    },
+    {
+      "id": 6602,
+      "ma": "ISF1134",
+      "taiKhoan": "hieu.dc",
+      "ten": "Đặng Chí Hiếu",
+      "ten2": "Hiếu"
+    },
+    {
+      "id": 6603,
+      "ma": "ISF812",
+      "taiKhoan": "thuong.ct",
+      "ten": "Chu Thị Thương",
+      "ten2": "Thương"
+    },
+    {
+      "id": 6604,
+      "ma": "ISF1100",
+      "taiKhoan": "huy.nd",
+      "ten": "Nguyễn Đức Huy",
+      "ten2": "Huy",
+      "vietTatHocHamHocVi": "BS."
+    },
+    {
+      "id": 6605,
+      "ma": "ISF1200",
+      "taiKhoan": "tuan.tm",
+      "ten": "Trần Mạnh Tuấn",
+      "ten2": "Tuấn"
+    },
+    {
+      "id": 6606,
+      "ma": "ISF1140",
+      "taiKhoan": "trong.td",
+      "ten": "Tạ Đình Trọng",
+      "ten2": "Trọng",
+      "vietTatHocHamHocVi": "BS."
+    },
+    {
+      "id": 6652,
+      "ma": "ISF1205",
+      "taiKhoan": "duong.nt",
+      "ten": "Ngô Thế Dương IS",
+      "ten2": "IS"
+    },
+    {
+      "id": 6653,
+      "ma": "ISF920",
+      "taiKhoan": "toan.ld",
+      "ten": "Lê Đức Toàn",
+      "ten2": "Toàn"
+    },
+    {
+      "id": 7002,
+      "ma": "ISF002",
+      "taiKhoan": "tam.btm",
+      "ten": "Bùi Thị Minh Tâm",
+      "ten2": "Tâm"
+    },
+    {
+      "id": 7003,
+      "ma": "ISF1139",
+      "taiKhoan": "hoang.nh",
+      "ten": "Nguyễn Huy Hoàng IS",
+      "ten2": "IS"
+    },
+    {
+      "id": 7102,
+      "ma": "ISF1021",
+      "taiKhoan": "phong.tt",
+      "ten": "Trương Thanh Phong",
+      "ten2": "Phong"
+    },
+    {
+      "id": 7103,
+      "ma": "ISF961",
+      "taiKhoan": "anh.nt",
+      "ten": "Nguyễn Tuấn Anh",
+      "ten2": "Anh"
+    },
+    {
+      "id": 7104,
+      "ma": "ISF653",
+      "taiKhoan": "quynh.dt",
+      "ten": "Đào Thị Quỳnh",
+      "ten2": "Quỳnh"
+    },
+    {
+      "id": 7153,
+      "ma": "ISF902",
+      "taiKhoan": "anh.pt",
+      "ten": "Phạm Thị Ánh",
+      "ten2": "Ánh"
+    },
+    {
+      "id": 7202,
+      "ma": "ISF342",
+      "taiKhoan": "hai.pt",
+      "ten": "Phạm Thị Hải",
+      "ten2": "Hải",
+      "vietTatHocHamHocVi": "BS."
+    },
+    {
+      "id": 7252,
+      "ma": "ISF030",
+      "taiKhoan": "huyen.dl",
+      "ten": "Đinh Lệ Huyền",
+      "ten2": "Huyền",
+      "vietTatHocHamHocVi": "BS."
+    },
+    {
+      "id": 7302,
+      "ma": "ISF1051",
+      "taiKhoan": "quint",
+      "ten": "Nguyễn Thành Quí",
+      "ten2": "Quí"
+    },
+    {
+      "id": 7402,
+      "ma": "ISF1174",
+      "taiKhoan": "hienkt",
+      "ten": "Kim Thị Hiền",
+      "ten2": "Hiền"
+    },
+    {
+      "id": 7453,
+      "ma": "ISF1000",
+      "taiKhoan": "binh.nh",
+      "ten": "Nguyễn Hữu Bình",
+      "ten2": "Bình"
+    },
+    {
+      "id": 7455,
+      "ma": "ISF325",
+      "taiKhoan": "yen.nth1",
+      "ten": "Nguyễn Thị Hải Yến",
+      "ten2": "Yến"
+    },
+    {
+      "id": 7502,
+      "ma": "ISF1192",
+      "taiKhoan": "hoai.nt",
+      "ten": "Nguyễn Thị Hoài",
+      "ten2": "Hoài"
+    },
+    {
+      "id": 7602,
+      "ma": "ISF262",
+      "taiKhoan": "quyen.lt",
+      "ten": "Lưu Thị Quyên",
+      "ten2": "Quyên"
+    },
+    {
+      "id": 7603,
+      "ma": "ISF585",
+      "taiKhoan": "nhu.dtt",
+      "ten": "Đặng Thị Tố Như",
+      "ten2": "Như"
+    },
+    {
+      "id": 7803,
+      "ma": "ISF045",
+      "taiKhoan": "hoa.ptt",
+      "ten": "Phạm Thị Thanh Hoa",
+      "ten2": "Hoa"
+    },
+    {
+      "id": 7852,
+      "ma": "ISF1163",
+      "taiKhoan": "nga.ltt",
+      "ten": "Lê Thị Thanh Nga",
+      "ten2": "Nga"
+    },
+    {
+      "id": 7953,
+      "ma": "ISF259",
+      "taiKhoan": "truong.hv",
+      "ten": "Hà Văn Trưởng",
+      "ten2": "Trưởng"
+    },
+    {
+      "id": 8002,
+      "ma": "ISF800",
+      "taiKhoan": "nam.nh1",
+      "ten": "Nguyễn Hoài Nam",
+      "ten2": "Nam"
+    },
+    {
+      "id": 8202,
+      "ma": "ISF1099",
+      "taiKhoan": "loantt",
+      "ten": "Trần Thị Loan",
+      "ten2": "Loan"
+    },
+    {
+      "id": 8252,
+      "ma": "ISF1308",
+      "taiKhoan": "loi.mv",
+      "ten": "Mai Văn Lợi",
+      "ten2": "Lợi"
+    },
+    {
+      "id": 8302,
+      "ma": "ISF1300",
+      "taiKhoan": "tien.nt",
+      "ten": "Nguyễn Thanh Tiền",
+      "ten2": "Tiền"
+    },
+    {
+      "id": 8502,
+      "ma": "ISF1312",
+      "taiKhoan": "danh.th",
+      "ten": "Trần Hữu Danh",
+      "ten2": "Danh"
+    },
+    {
+      "id": 8602,
+      "ma": "Kyso2ID",
+      "taiKhoan": "Kyso2ID",
+      "ten": "Bệnh viện Hữu nghị Việt Đức",
+      "ten2": "Đức"
+    },
+    {
+      "id": 8652,
+      "ma": "IVIRSE",
+      "taiKhoan": "IVIRSE",
+      "ten": "IVIRSE",
+      "ten2": "IVIRSE"
+    },
+    {
+      "id": 8902,
+      "ma": "ISF1343",
+      "taiKhoan": "thao.dt",
+      "ten": "Đào Thị Thảo",
+      "ten2": "Thảo"
+    },
+    {
+      "id": 9652,
+      "ma": "ISF1388",
+      "taiKhoan": "huong.tt2",
+      "ten": "hương.tt2",
+      "ten2": "hương.tt2"
+    },
+    {
+      "id": 9802,
+      "ma": "ISF1432",
+      "taiKhoan": "hung.nm",
+      "ten": "Nguyễn Mạnh Hùng",
+      "ten2": "Hùng"
+    },
+    {
+      "id": 9803,
+      "ma": "ISF1225",
+      "taiKhoan": "khanh.nvt",
+      "ten": "Nguyễn Thị Vân Khanh",
+      "ten2": "Khanh"
+    },
+    {
+      "id": 9854,
+      "ma": "ISF1387",
+      "taiKhoan": "trung.ld",
+      "ten": "Lê Đình Trung IS",
+      "ten2": "IS"
+    },
+    {
+      "id": 10002,
+      "ma": "ISF1380",
+      "taiKhoan": "thao.pt",
+      "ten": "phan thu thảo",
+      "ten2": "thảo"
+    },
+    {
+      "id": 10152,
+      "ma": "ISF1267",
+      "taiKhoan": "thuan.dt",
+      "ten": "Đỗ Thị Thuận",
+      "ten2": "Thuận"
+    },
+    {
+      "id": 10702,
+      "ma": "ISF1177",
+      "taiKhoan": "hai.pl",
+      "ten": "Phan Lâm Hải",
+      "ten2": "Hải"
+    },
+    {
+      "id": 10852,
+      "ma": "Dashboard",
+      "taiKhoan": "Dashboard",
+      "ten": "Dashboard",
+      "ten2": "Dashboard"
+    },
+    {
+      "id": 10953,
+      "ma": "ISF1418",
+      "taiKhoan": "nguyen.bd",
+      "ten": "Bùi Đăng Nguyên IS",
+      "ten2": "IS"
+    },
+    {
+      "id": 11052,
+      "ma": "ISF1495",
+      "taiKhoan": "hung.ld1",
+      "ten": "Lê Đức Hưng",
+      "ten2": "Hưng",
+      "vietTatHocHamHocVi": "BS."
+    },
+    {
+      "id": 11202,
+      "ma": "ISF1461",
+      "taiKhoan": "thuy.lt1",
+      "ten": "Lê Thị Thủy",
+      "ten2": "Thủy"
+    },
+    {
+      "id": 11302,
+      "ma": "ISF1496",
+      "taiKhoan": "loc.lx",
+      "ten": "Lê Xuân Lộc",
+      "ten2": "Lộc"
+    },
+    {
+      "id": 11354,
+      "ma": "anhtm",
+      "taiKhoan": "anhtm",
+      "ten": "Trần Mai Anh",
+      "ten2": "Anh"
+    },
+    {
+      "id": 11402,
+      "ma": "ISF025",
+      "taiKhoan": "phuong.dv",
+      "ten": "Đinh Văn Phương",
+      "ten2": "Phương"
+    },
+    {
+      "id": 11502,
+      "ma": "ISF1431",
+      "taiKhoan": "hieu.nv",
+      "ten": "Nguyễn Vũ Hiếu",
+      "ten2": "Hiếu"
+    },
+    {
+      "id": 12102,
+      "ma": "ISF1593",
+      "taiKhoan": "duong.nh",
+      "ten": "Nguyễn Hùng Dương",
+      "ten2": "Dương"
+    },
+    {
+      "id": 12452,
+      "ma": "ISF1487",
+      "taiKhoan": "duc.ta",
+      "ten": "Trần Anh Đức",
+      "ten2": "Đức"
+    },
+    {
+      "id": 12553,
+      "ma": "ISF1533",
+      "taiKhoan": "chung.tv",
+      "ten": "Trần Văn Chung is",
+      "ten2": "is"
+    },
+    {
+      "id": 13202,
+      "ma": "ISF1666",
+      "taiKhoan": "kien.nt",
+      "ten": "Nguyễn Trung Kiên",
+      "ten2": "Kiên"
+    },
+    {
+      "id": 13302,
+      "ma": "ISF1614",
+      "taiKhoan": "hau.pt",
+      "ten": "Phan Trung Hậu",
+      "ten2": "Hậu"
+    },
+    {
+      "id": 13305,
+      "ma": "ISF1592",
+      "taiKhoan": "thai.tlh",
+      "ten": "Thạch Lâm Huỳnh Thái",
+      "ten2": "Thái"
+    },
+    {
+      "id": 13309,
+      "ma": "ISF1623",
+      "taiKhoan": "khang.hv",
+      "ten": "Huỳnh Vĩ Khang",
+      "ten2": "Khang"
+    }
+  ],
+  "message": null,
+  "trace": "VD-HIS-APP-01-201:2329-6b103e45ad242872891efb39ccc54354-2026-12-02 22:50:29"
+}

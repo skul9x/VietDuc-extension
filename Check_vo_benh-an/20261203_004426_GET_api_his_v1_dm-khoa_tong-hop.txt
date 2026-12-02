@@ -1,0 +1,2962 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2301/api/his/v1/dm-khoa/tong-hop?active=true&dsCoSoKcbId=1
+TIME: 12/3/2026, 12:44:26 AM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2301/api/his/v1/dm-khoa/tong-hop?active=true&dsCoSoKcbId=1' \
+  -H \
+  'Accept: application/json, text/plain, */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi' \
+  -H \
+  'Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJpZCI6NTI4MSwiY2xpZW50X2lkIjoiaXNvZmgiLCJ1c2VyX25hbWUiOiJWRDAxMjYzIiwiZnVsbF9uYW1lIjoiQsO5aSBI4bqjaSBOYW0iLCJhdXRob3JpdGllcyI6WyJST0xFX0JBQ19TSV9OT0lfVFJVIiwiQXV0aGVudGljYXRlZCIsIlVuYXV0aGVudGljYXRlZCIsIlJPTEVfVW5hdXRoZW50aWNhdGVkIiwiUk9MRV9BdXRoZW50aWNhdGVkIiwiUk9MRV9Bbm9ueW1vdXMiLCJST0xFX0tIQU1fQkVOSCIsIkFub255bW91cyIsIlJPTEVfUFRUVCJdLCJpZ25vcmVJcCI6ZmFsc2UsImp0aSI6IjAzYmViZTIzLWVhM2EtNDYyZi04YmFkLWJmNjEyMWQyYmUwMyIsInZhbkJhbmdJZCI6MSwiY29Tb0tjYklkIjoxLCJ0aG9pR2lhblhhY1RodWMiOjE3OTYyMzI4MzUsImRzVmFpVHJvSWQiOlszMjEsMjYwLDI4M10sImRldmljZUlkIjoiZGQwNDZlZTktYmJmOS1mY2UwLTMzMDUtZThmYTM0NzJmNWE3IiwiZHNUb2FOaGFJZCI6WzEwMywxMDQsMTA1LDEwNiwxMDcsMTA4LDEwOSwxMTAsMTExLDExMiwxMTMsMTE0LDExNSwxMTYsMTE3LDExOCwxMTksMTIwXSwibmhhblZpZW5JZCI6NDU4Niwia2hvYUlkIjoxODAsIm1hRG9uVmlLY2IiOiIwMTkwMSIsImNodWNWdUlkIjo3LCJkc0NvU29LY2JJZCI6WzFdLCJ5ZXVDYXVEb2lNYXRLaGF1IjpmYWxzZSwiZHNLaG9hUGh1VHJhY2hJZCI6WzE4MCwxODcsMTkxLDE5NSwxODgsMTkyLDE5MywxOTQsMTk2LDE5NywxOTgsMTk5LDIwMCwyMDEsMjAyLDIwMywyMDQsMjA1LDIwNiwyMDcsMjA4LDIwOSwyMTAsMjEzLDE1MiwyMTksMTY2LDE3MCwxNzEsMTcyLDE3MywxNzQsMTc1LDE3NiwxNzcsMTc4LDE3OSwxODEsMTgyLDE4MywxODQsMTg1LDI1MiwxODksMTkwXSwiZHNQaG9uZ1BodVRyYWNoSWQiOlsyNTYxLDIyNDYsMjQzOSwyNDQwLDI3MDYsMjM5MCwyMzkxLDI1MjQsMjUyNSwyMTQyLDI1MzAsMjQ2NiwyNDY3LDIwODQsMjIxMiwyNDcxLDIwMjksMjM1MiwyNDE2LDIzNTMsMjQ5MywyNTU3LDI0OTQsMjU1OCwyMTExLDIwMTYsMjcyMCwyMDQ5LDIwMTcsMjAxOCwyMDUwLDIwMTksMjU2NCwyNzI5LDIxMjksMjE5MywyNzA1LDIxMzAsMjAzNSwyMDk5LDIxMzEsMjEwMCwyMTY1LDIwNzIsMjA3MywyMjM2LDIzMDAsMjcxOCwyNzE5LDIwNTEsMjA1MiwyMDUzLDI1NjUsMjEzMiwyMTMzLDIxMzQsMjA3NCwyMDc1LDIwNzYsMjE0NywyMDIwLDIxNDgsMjAyMSwyMDIyLDIyODMsMjE2MywyMTAxLDIxMDIsMjEwMywyMTA0LDIxMDUsMjEwNiwyMTE0LDIzMTAsMjM0MiwyNTcwLDIxMjIsMjQ0MiwyMDkyLDI1NzQsMjE5MSwyMzU1LDIwNjgsMjA0NCwyMzMzLDIyMDVdLCJpYXQiOjE3OTYyMzI4MzUsImV4cCI6MTc5NjIzNDYzNX0.aYutfJk7xXQUXRaNDG1YtjBpurWuce91D72jIYeomsf2oR5PgjjUs2OBvNHkQAF0V7c9tJWefGcCELLyDzTmgTbw__1ZQM7aJfqYpo5uGX9djrgENMMc7fgDDRWZkV9f1Byxkn6NC1ASouFgdx0_a1LyEW3zwOwmPeOaQmxhr5axJMGCOMjZMFn-62EBHehWZou1_B_tWNQdzqcQIUWGKOAabzcvk4AhZLixWsG6XRsFeHe0ub4jPlZh1TZA_eCB0455mBhWPsaHC9K2Jm95Urw3hD5FjOjnwG7Krl0Sw72_OI9_OrGGIu7WkOkoCLwi1C14-puwCPrEMP8GoBKD8g' \
+  -H \
+  'Origin: http://10.212.1.100:2320' \
+  -H \
+  'Referer: http://10.212.1.100:2320/' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'client: |tabId:0423c989-7451-8b26-8ad0-70290cfaf9a3' \
+  -H \
+  'uri: http://10.212.1.100:2320/editor/bao-cao/EMR_BA012/587722?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=587722&baoCaoId=463&khongIn=false'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "code": 0,
+  "data": [
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        115,
+        116,
+        117,
+        118,
+        103,
+        112,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        119,
+        114,
+        120
+      ],
+      "dsToaNhaId": [
+        115,
+        116,
+        117,
+        118,
+        103,
+        112,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        119,
+        114,
+        120
+      ],
+      "id": 302,
+      "ma": "E04",
+      "maBhyt": "0",
+      "ten": "BÁC SỸ NỘI TRÚ",
+      "vietTat": "BSNT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "id": 154,
+      "ma": "A01",
+      "ten": "BAN GIÁM ĐỐC",
+      "vietTat": "BGD"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        115,
+        116,
+        117,
+        118,
+        103,
+        112,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        119,
+        114,
+        120
+      ],
+      "dsToaNhaId": [
+        115,
+        116,
+        117,
+        118,
+        103,
+        112,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        119,
+        114,
+        120
+      ],
+      "id": 702,
+      "ma": "CNTT_CS2",
+      "maBhyt": "1",
+      "ten": "BỘ PHẬN CÔNG NGHỆ THÔNG TIN CS2 - NINH BÌNH",
+      "vietTat": "CNTT CS2"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        109
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        30
+      ],
+      "dsToaNhaId": [
+        109
+      ],
+      "id": 192,
+      "ma": "B0211",
+      "maBhyt": "K264819",
+      "ten": "HỒI TỈNH 1",
+      "vietTat": "HT1"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        109
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        30,
+        85,
+        60
+      ],
+      "dsToaNhaId": [
+        109
+      ],
+      "id": 193,
+      "ma": "B0212",
+      "maBhyt": "K264819",
+      "ten": "HỒI TỈNH 2",
+      "vietTat": "HT2"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        109
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        30
+      ],
+      "dsToaNhaId": [
+        109
+      ],
+      "id": 194,
+      "ma": "B0213",
+      "maBhyt": "K264819",
+      "ten": "HỒI TỈNH 3",
+      "vietTat": "HT3"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        30
+      ],
+      "dsToaNhaId": [
+        113
+      ],
+      "id": 196,
+      "ma": "B0221",
+      "maBhyt": "K261948",
+      "ten": "HỒI TỈNH 4",
+      "vietTat": "HT4"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        30
+      ],
+      "dsToaNhaId": [
+        113
+      ],
+      "id": 197,
+      "ma": "B0222",
+      "maBhyt": "K261948",
+      "ten": "HỒI TỈNH 5",
+      "vietTat": "HT5"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsKhoaLienKetId": [
+        192,
+        193,
+        194,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        209,
+        210,
+        213,
+        152,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180,
+        181,
+        182,
+        183,
+        184,
+        185,
+        187,
+        188,
+        252,
+        189
+      ],
+      "dsNhaThuTienId": [
+        113,
+        114
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        40,
+        85,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 188,
+      "ma": "B082",
+      "maBhyt": "K0102",
+      "ten": "KHOA CẤP CỨU",
+      "vietTat": "KCC"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113,
+        114
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        85,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 189,
+      "ma": "B083",
+      "maBhyt": "K0102",
+      "ten": "KHOA ĐIỀU TRỊ BAN NGÀY",
+      "vietTat": "DTBN"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        111,
+        114
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 185,
+      "ma": "B09",
+      "maBhyt": "K19.1",
+      "ten": "KHOA ĐIỀU TRỊ THEO YÊU CẦU",
+      "vietTat": "K1C"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113
+      ],
+      "dsTinhChatKhoa": [
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 222,
+      "ma": "B18",
+      "maBhyt": "K45",
+      "ten": "KHOA DINH DƯỠNG",
+      "vietTat": "KDD"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113
+      ],
+      "dsToaNhaId": [
+        118
+      ],
+      "id": 219,
+      "ma": "D02",
+      "maBhyt": "K44",
+      "ten": "KHOA DƯỢC",
+      "vietTat": "KD"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        118
+      ],
+      "dsToaNhaId": [
+        118
+      ],
+      "id": 552,
+      "ma": "D02.NH",
+      "maBhyt": "K44.1",
+      "ten": "KHOA DƯỢC - CS NGỌC HỒI",
+      "vietTat": "KD-CSNH"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsKhoaLienKetId": [
+        192,
+        193,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210,
+        152,
+        219,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180,
+        181,
+        182,
+        185,
+        187,
+        188,
+        252,
+        189,
+        190,
+        191
+      ],
+      "dsNhaThuTienId": [
+        108,
+        109
+      ],
+      "dsTinhChatKhoa": [
+        110,
+        70,
+        30
+      ],
+      "dsToaNhaId": [
+        109
+      ],
+      "id": 191,
+      "ma": "B021",
+      "maBhyt": "K264819",
+      "ten": "KHOA GÂY MÊ I",
+      "vietTat": "GM1"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsKhoaLienKetId": [
+        192,
+        193,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210,
+        213,
+        152,
+        166,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180,
+        181,
+        182,
+        185,
+        187,
+        188,
+        252,
+        189,
+        190
+      ],
+      "dsNhaThuTienId": [
+        113
+      ],
+      "dsTinhChatKhoa": [
+        10,
+        70,
+        30,
+        110
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 195,
+      "ma": "B022",
+      "maBhyt": "K261948",
+      "ten": "KHOA GÂY MÊ II",
+      "vietTat": "GM2"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        108,
+        109,
+        110
+      ],
+      "dsTinhChatKhoa": [
+        10,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 215,
+      "ma": "C08",
+      "maBhyt": "K42",
+      "ten": "KHOA GIẢI PHẪU BỆNH",
+      "vietTat": "GPB"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        108,
+        109
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 152,
+      "ma": "B023",
+      "maBhyt": "K48.1",
+      "ten": "KHOA HỒI SỨC TÍCH CỰC I",
+      "vietTat": "HSTC1"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 198,
+      "ma": "B024",
+      "maBhyt": "K48.2",
+      "ten": "KHOA HỒI SỨC TÍCH CỰC II",
+      "vietTat": "HSTC2"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 206,
+      "ma": "B043",
+      "maBhyt": "K2148",
+      "ten": "KHOA HỒI SỨC TÍCH CỰC TIM MẠCH - LỒNG NGỰC",
+      "vietTat": "HSTM"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        114
+      ],
+      "dsTinhChatKhoa": [
+        60,
+        80,
+        50
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 187,
+      "ma": "B081",
+      "maBhyt": "K01",
+      "ten": "KHOA KHÁM BỆNH",
+      "vietTat": "KKB"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        114
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        110,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 182,
+      "ma": "B011",
+      "maBhyt": "K24.5",
+      "ten": "KHOA KHÁM XƯƠNG VÀ ĐIỀU TRỊ NGOẠI TRÚ",
+      "vietTat": "KX"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        114
+      ],
+      "dsTinhChatKhoa": [
+        80
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 221,
+      "ma": "D01",
+      "maBhyt": "K43",
+      "ten": "KHOA KIỂM SOÁT NHIỄM KHUẨN",
+      "vietTat": "KSNK"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 204,
+      "ma": "B041",
+      "maBhyt": "K21",
+      "ten": "KHOA NGOẠI TIM MẠCH - LỒNG NGỰC",
+      "vietTat": "NTM"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 205,
+      "ma": "B042",
+      "maBhyt": "K210340",
+      "ten": "KHOA NỘI, CAN THIỆP TIM MẠCH - HÔ HẤP",
+      "vietTat": "NCTTM"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 202,
+      "ma": "B033",
+      "maBhyt": "K200214",
+      "ten": "KHOA NỘI - HỒI SỨC THẦN KINH",
+      "vietTat": "NTK"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        20,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 184,
+      "ma": "C07",
+      "maBhyt": "K4140",
+      "ten": "KHOA NỘI SOI",
+      "vietTat": "NS"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 172,
+      "ma": "B12",
+      "maBhyt": "K22.1",
+      "ten": "KHOA PHẪU THUẬT CẤP CỨU BỤNG",
+      "vietTat": "PTCCB"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        85,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 179,
+      "ma": "B014",
+      "maBhyt": "K24.3",
+      "ten": "KHOA PHẪU THUẬT CHẤN THƯƠNG CHUNG",
+      "vietTat": "PTCTC"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 178,
+      "ma": "B013",
+      "maBhyt": "K24.2",
+      "ten": "KHOA PHẪU THUẬT CHI DƯỚI",
+      "vietTat": "PTCD"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 177,
+      "ma": "B012",
+      "maBhyt": "K24.1",
+      "ten": "KHOA PHẪU THUẬT CHI TRÊN VÀ Y HỌC THỂ THAO",
+      "vietTat": "YHTT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 175,
+      "ma": "B15",
+      "maBhyt": "K22.3",
+      "ten": "KHOA PHẪU THUẬT GAN MẬT",
+      "vietTat": "PTGM"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 181,
+      "ma": "B016",
+      "maBhyt": "K24192952",
+      "ten": "KHOA PHẪU THUẬT HÀM MẶT - TẠO HÌNH - THẨM MỸ",
+      "vietTat": "PTHM"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 173,
+      "ma": "B13",
+      "maBhyt": "K19.2",
+      "ten": "KHOA PHẪU THUẬT NHIỄM KHUẨN",
+      "vietTat": "PTNK"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 170,
+      "ma": "B10",
+      "maBhyt": "K19.3",
+      "ten": "KHOA PHẪU THUẬT NHI - TRẺ SƠ SINH",
+      "vietTat": "PTNHI"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 200,
+      "ma": "B031",
+      "maBhyt": "K20.1",
+      "ten": "KHOA PHẪU THUẬT THẦN KINH I",
+      "vietTat": "PTTK1"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 201,
+      "ma": "B032",
+      "maBhyt": "K20.2",
+      "ten": "KHOA PHẪU THUẬT THẦN KINH II",
+      "vietTat": "PTTK2"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 174,
+      "ma": "B14",
+      "maBhyt": "K23",
+      "ten": "KHOA PHẪU THUẬT TIẾT NIỆU",
+      "vietTat": "PTTN"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        114
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60,
+        50
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 183,
+      "ma": "B017",
+      "maBhyt": "K31",
+      "ten": "KHOA PHỤC HỒI CHỨC NĂNG",
+      "vietTat": "PHCN"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        114
+      ],
+      "dsTinhChatKhoa": [
+        110,
+        10,
+        200
+      ],
+      "dsToaNhaId": [
+        113
+      ],
+      "id": 213,
+      "ma": "C02",
+      "maBhyt": "K3736",
+      "ten": "KHOA SINH HÓA - HUYẾT HỌC",
+      "vietTat": "SHHH"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        85,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 176,
+      "ma": "B16",
+      "maBhyt": "K350719",
+      "ten": "KHOA THẬN - LỌC MÁU",
+      "vietTat": "TLM"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 207,
+      "ma": "B17",
+      "maBhyt": "K1933",
+      "ten": "KHOA UNG BƯỚU VÀ XẠ TRỊ",
+      "vietTat": "UB"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113
+      ],
+      "dsTinhChatKhoa": [
+        10
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 214,
+      "ma": "C04",
+      "maBhyt": "K38",
+      "ten": "KHOA VI SINH",
+      "vietTat": "VS"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        114
+      ],
+      "dsTinhChatKhoa": [
+        10,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        114,
+        115,
+        116,
+        117,
+        118,
+        103,
+        112,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        119,
+        120
+      ],
+      "id": 218,
+      "ma": "C06",
+      "maBhyt": "K36.1",
+      "ten": "NGÂN HÀNG MÔ",
+      "vietTat": "NHM"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113
+      ],
+      "dsTinhChatKhoa": [
+        80
+      ],
+      "dsToaNhaId": [
+        113,
+        109
+      ],
+      "id": 220,
+      "ma": "D03",
+      "maBhyt": ".",
+      "ten": "NHÀ THUỐC BỆNH VIỆN",
+      "vietTat": "NT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113,
+        109
+      ],
+      "dsTinhChatKhoa": [
+        80
+      ],
+      "dsToaNhaId": [
+        113,
+        109
+      ],
+      "id": 602,
+      "ma": "D0301",
+      "maBhyt": ".",
+      "ten": "NHÀ THUỐC BỆNH VIỆN- CS NGỌC HỒI",
+      "vietTat": "NTCSNH"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        115,
+        116,
+        117,
+        118,
+        103,
+        112,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        119,
+        114,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        80
+      ],
+      "dsToaNhaId": [
+        115,
+        116,
+        117,
+        118,
+        103,
+        112,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        119,
+        114,
+        120
+      ],
+      "id": 603,
+      "ma": "D0302",
+      "maBhyt": ".",
+      "ten": "NHÀ THUỐC BỆNH VIỆN- CS NINH BÌNH",
+      "vietTat": "NTCSNB"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103
+      ],
+      "dsToaNhaId": [
+        103
+      ],
+      "id": 169,
+      "ma": "A153",
+      "maBhyt": "0",
+      "ten": "PHÒNG CHỈ ĐẠO TUYỀN",
+      "vietTat": "CDT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        117
+      ],
+      "dsTinhChatKhoa": [
+        10,
+        95,
+        40,
+        20,
+        140,
+        170,
+        110,
+        60,
+        90,
+        130,
+        30,
+        180,
+        160,
+        200,
+        100,
+        85,
+        190,
+        150,
+        80,
+        120
+      ],
+      "dsToaNhaId": [
+        117
+      ],
+      "id": 163,
+      "ma": "A11",
+      "maBhyt": "0",
+      "ten": "PHÒNG CÔNG NGHỆ THÔNG TIN",
+      "vietTat": "CNTT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        115,
+        116,
+        117,
+        118,
+        103,
+        112,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        119,
+        114,
+        120
+      ],
+      "dsToaNhaId": [
+        115,
+        116,
+        117,
+        118,
+        103,
+        112,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        113,
+        119,
+        114,
+        120
+      ],
+      "id": 652,
+      "ma": "CNTTNH",
+      "maBhyt": "0",
+      "ten": "PHÒNG CÔNG NGHỆ THÔNG TIN CS NGỌC HỒI",
+      "vietTat": "CNTTNH"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        114
+      ],
+      "dsTinhChatKhoa": [
+        90,
+        80
+      ],
+      "dsToaNhaId": [
+        114
+      ],
+      "id": 223,
+      "ma": "A10",
+      "maBhyt": "0",
+      "ten": "PHÒNG CÔNG TÁC XÃ HỘI",
+      "vietTat": "CTXH"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103
+      ],
+      "dsToaNhaId": [
+        103
+      ],
+      "id": 224,
+      "ma": "A152",
+      "maBhyt": "0",
+      "ten": "PHÒNG ĐÀO TẠO",
+      "vietTat": "PDT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103
+      ],
+      "dsToaNhaId": [
+        103
+      ],
+      "id": 161,
+      "ma": "A08",
+      "maBhyt": "0",
+      "ten": "PHÒNG ĐIỀU DƯỠNG",
+      "vietTat": "PDD"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        116
+      ],
+      "dsToaNhaId": [
+        116,
+        117
+      ],
+      "id": 160,
+      "ma": "A06",
+      "maBhyt": "0",
+      "ten": "PHÒNG HÀNH CHÍNH QUẢN TRỊ",
+      "vietTat": "HCQT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        114
+      ],
+      "dsTinhChatKhoa": [
+        90,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        117,
+        103
+      ],
+      "id": 157,
+      "ma": "A03",
+      "maBhyt": "0",
+      "ten": "PHÒNG KẾ HOẠCH TỔNG HỢP",
+      "vietTat": "KHTH"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        116
+      ],
+      "dsToaNhaId": [
+        116
+      ],
+      "id": 165,
+      "ma": "A16",
+      "maBhyt": "0",
+      "ten": "PHÒNG KIỂM TOÁN NỘI BỘ",
+      "vietTat": "KTNB"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        117
+      ],
+      "dsToaNhaId": [
+        117
+      ],
+      "id": 164,
+      "ma": "A12",
+      "maBhyt": "0",
+      "ten": "PHÒNG NGHIÊN CỨU KHOA HỌC",
+      "vietTat": "NCKH"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        118
+      ],
+      "dsToaNhaId": [
+        118
+      ],
+      "id": 162,
+      "ma": "A09",
+      "maBhyt": "0",
+      "ten": "PHÒNG QUẢN LÝ CHẤT LƯỢNG",
+      "vietTat": "QLCL"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        116
+      ],
+      "dsToaNhaId": [
+        116
+      ],
+      "id": 166,
+      "ma": "A07",
+      "maBhyt": "0",
+      "ten": "PHÒNG QUẢN LÝ DỰ ÁN VÀ XÂY DỰNG CƠ BẢN",
+      "vietTat": "QLDA"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        117
+      ],
+      "dsTinhChatKhoa": [
+        80,
+        60,
+        85
+      ],
+      "dsToaNhaId": [
+        114,
+        117
+      ],
+      "id": 158,
+      "ma": "A04",
+      "maBhyt": "0",
+      "ten": "PHÒNG TÀI CHÍNH KẾ TOÁN",
+      "vietTat": "TCKT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsToaNhaId": [
+        116
+      ],
+      "id": 156,
+      "ma": "A02",
+      "ten": "PHÒNG TỔ CHỨC CÁN BỘ",
+      "vietTat": "TCCB"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        117
+      ],
+      "dsToaNhaId": [
+        117
+      ],
+      "id": 159,
+      "ma": "A05",
+      "maBhyt": "0",
+      "ten": "PHÒNG VẬT TƯ THIẾT BỊ Y TẾ",
+      "vietTat": "VTTBYT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        20
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 216,
+      "ma": "C01",
+      "maBhyt": "K3932",
+      "ten": "TRUNG TÂM CHẨN ĐOÁN HÌNH ẢNH",
+      "vietTat": "CDHA"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103
+      ],
+      "dsToaNhaId": [
+        103
+      ],
+      "id": 167,
+      "ma": "A15",
+      "maBhyt": "0",
+      "ten": "TRUNG TÂM ĐÀO TẠO VÀ CHỈ ĐẠO TUYẾN",
+      "vietTat": "TTDT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 190,
+      "ma": "B02",
+      "maBhyt": "0",
+      "ten": "TRUNG TÂM GÂY MÊ VÀ HỒI SỨC NGOẠI KHOA",
+      "vietTat": "TTGM"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        10,
+        70,
+        60,
+        80,
+        50
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 210,
+      "ma": "B07",
+      "maBhyt": "K22.4",
+      "ten": "TRUNG TÂM GHÉP TẠNG",
+      "vietTat": "TTGT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        85,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 209,
+      "ma": "B06",
+      "maBhyt": "K5323",
+      "ten": "TRUNG TÂM NAM HỌC - Y HỌC GIỚI TÍNH",
+      "vietTat": "TTNH"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 180,
+      "ma": "B015",
+      "maBhyt": "K24.4",
+      "ten": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "vietTat": "PTCS"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 208,
+      "ma": "B05",
+      "maBhyt": "K22.5",
+      "ten": "TRUNG TÂM PHẪU THUẬT ĐẠI TRỰC TRÀNG - TẦNG SINH MÔN",
+      "vietTat": "TTHMTT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        114
+      ],
+      "dsTinhChatKhoa": [
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 199,
+      "ma": "B03",
+      "maBhyt": "K20",
+      "ten": "TRUNG TÂM PHẪU THUẬT THẦN KINH",
+      "vietTat": "TTTK"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 171,
+      "ma": "B11",
+      "maBhyt": "K22.2",
+      "ten": "TRUNG TÂM PHẪU THUẬT TIÊU HÓA VÀ BỆNH LÝ SÀN CHẬU",
+      "vietTat": "PTTH"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113,
+        114
+      ],
+      "dsTinhChatKhoa": [
+        70,
+        80
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 252,
+      "ma": "B016.1",
+      "maBhyt": "K24192952",
+      "ten": "TRUNG TÂM PT TẠO HÌNH - THẨM MỸ",
+      "vietTat": "TTPTTHTM"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113,
+        114
+      ],
+      "dsTinhChatKhoa": [
+        80,
+        60
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 211,
+      "ma": "C09",
+      "maBhyt": "0",
+      "ten": "TRUNG TÂM TẾ BÀO GỐC - NGÂN HÀNG MÔ VÀ Y HỌC TÁI TẠO",
+      "vietTat": "TTTBG"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "dsToaNhaId": [
+        106,
+        114
+      ],
+      "id": 203,
+      "ma": "B04",
+      "maBhyt": "K21",
+      "ten": "TRUNG TÂM TIM MẠCH - LỒNG NGỰC",
+      "vietTat": "TTTMLN"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        113
+      ],
+      "dsTinhChatKhoa": [
+        10,
+        95,
+        40,
+        20,
+        140,
+        182,
+        170,
+        110,
+        60,
+        90,
+        130,
+        30,
+        180,
+        160,
+        200,
+        70,
+        100,
+        210,
+        85,
+        190,
+        120,
+        80,
+        150,
+        50
+      ],
+      "dsToaNhaId": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "id": 217,
+      "ma": "C05",
+      "maBhyt": "K34",
+      "ten": "TRUNG TÂM TRUYỀN MÁU",
+      "vietTat": "TTTM"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        120
+      ],
+      "dsToaNhaId": [
+        116
+      ],
+      "id": 502,
+      "ma": "CDYVD",
+      "maBhyt": "0",
+      "ten": "Trường cao đẳng y tế và Thiết bị Việt Đức",
+      "vietTat": "CDYVD"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        115
+      ],
+      "dsToaNhaId": [
+        116
+      ],
+      "id": 155,
+      "ma": "A13",
+      "maBhyt": ".",
+      "ten": "VĂN PHÒNG BỆNH VIỆN",
+      "vietTat": "VPBV"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        116
+      ],
+      "dsToaNhaId": [
+        116
+      ],
+      "id": 168,
+      "ma": "A151",
+      "maBhyt": "0",
+      "ten": "VĂN PHÒNG TRUNG TÂM",
+      "vietTat": "VPTT"
+    },
+    {
+      "coSoKcbId": 1,
+      "donViKcbId": 1,
+      "dsNhaThuTienId": [
+        105
+      ],
+      "dsToaNhaId": [
+        105
+      ],
+      "id": 212,
+      "ma": "B01",
+      "maBhyt": "K24",
+      "ten": "VIỆN CHẤN THƯƠNG CHỈNH HÌNH",
+      "vietTat": "VCTCH"
+    }
+  ],
+  "message": null,
+  "numberOfElements": 79,
+  "pageNumber": 0,
+  "pageSize": 79,
+  "totalElements": 79,
+  "totalPages": 1,
+  "trace": "VD-HIS-APP-03-203:2329-6b1058fa8301ae6a57fb53d6ca460e9b-2026-12-03 00:44:26"
+}

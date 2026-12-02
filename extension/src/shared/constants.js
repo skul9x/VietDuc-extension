@@ -85,6 +85,76 @@ export const REFERRAL_SIGN_PERMISSION_CODE = "KCV";
 export const REFERRAL_SIGN_PERMISSION_ID = 2202;
 export const REFERRAL_DEFAULT_HOSPITAL_ID = 43;
 
+export const FOUR_FORM_PHIEU_IN_QUERY = "maManHinh=001&maViTri=00101";
+export const LOGIN_SIGN_PERMISSION_ID = 3;
+
+export const DISCHARGE_CERT_FORM_CODE = "P036";
+export const DISCHARGE_CERT_REPORT_CODE = "EMR_BA070";
+export const DISCHARGE_CERT_REPORT_ID = 128;
+
+export const SURGERY_CERT_FORM_CODE = "P060";
+export const SURGERY_CERT_REPORT_CODE = "giay_chung_nhan_phau_thuat";
+export const SURGERY_CERT_REPORT_ID = 130;
+
+export const APPOINTMENT_FORM_CODE = "P1324";
+export const APPOINTMENT_REPORT_CODE = "EMR_BA125";
+export const APPOINTMENT_REPORT_ID = 53;
+
+export const REFERRAL_FOUR_FORM_SPECS = Object.freeze([
+  Object.freeze({
+    key: DISCHARGE_CERT_FORM_CODE,
+    formCode: DISCHARGE_CERT_FORM_CODE,
+    reportCode: DISCHARGE_CERT_REPORT_CODE,
+    reportId: DISCHARGE_CERT_REPORT_ID,
+    label: "Giấy ra viện",
+    shortLabel: DISCHARGE_CERT_FORM_CODE,
+    signerGroup: "jwt",
+    permissionId: LOGIN_SIGN_PERMISSION_ID,
+    multiItem: false,
+    responseShape: "object",
+    required: false,
+  }),
+  Object.freeze({
+    key: SURGERY_CERT_FORM_CODE,
+    formCode: SURGERY_CERT_FORM_CODE,
+    reportCode: SURGERY_CERT_REPORT_CODE,
+    reportId: SURGERY_CERT_REPORT_ID,
+    label: "Giấy chứng nhận PT",
+    shortLabel: SURGERY_CERT_FORM_CODE,
+    signerGroup: "jwt",
+    permissionId: LOGIN_SIGN_PERMISSION_ID,
+    multiItem: true,
+    responseShape: "array",
+    required: false,
+  }),
+  Object.freeze({
+    key: APPOINTMENT_FORM_CODE,
+    formCode: APPOINTMENT_FORM_CODE,
+    reportCode: APPOINTMENT_REPORT_CODE,
+    reportId: APPOINTMENT_REPORT_ID,
+    label: "Giấy hẹn khám",
+    shortLabel: APPOINTMENT_FORM_CODE,
+    signerGroup: "jwt",
+    permissionId: LOGIN_SIGN_PERMISSION_ID,
+    multiItem: false,
+    responseShape: "object",
+    required: false,
+  }),
+  Object.freeze({
+    key: REFERRAL_FORM_CODE,
+    formCode: REFERRAL_FORM_CODE,
+    reportCode: REFERRAL_REPORT_CODE,
+    reportId: REFERRAL_REPORT_ID,
+    label: "Giấy chuyển tuyến",
+    shortLabel: REFERRAL_FORM_CODE,
+    signerGroup: "director_kcv",
+    permissionId: REFERRAL_SIGN_PERMISSION_ID,
+    multiItem: false,
+    responseShape: "object",
+    required: true,
+  }),
+]);
+
 export const REFERRAL_DEFAULTS = Object.freeze({
   loai: 10,
   lyDoChuyenTuyen: 1,
@@ -141,6 +211,7 @@ export const MESSAGE_TYPES = Object.freeze({
   ASSIGN_COVER_SHEET_SIGNER: "ASSIGN_COVER_SHEET_SIGNER",
   GET_REFERRAL_STATUS: "GET_REFERRAL_STATUS",
   CREATE_AND_SIGN_REFERRAL: "CREATE_AND_SIGN_REFERRAL",
+  SIGN_REFERRAL_FOUR_FORMS: "SIGN_REFERRAL_FOUR_FORMS",
   GET_CONSULTATION_CONTEXT: "GET_CONSULTATION_CONTEXT",
   GET_CONSULTATION_STATUS: "GET_CONSULTATION_STATUS",
   SIGN_CONSULTATION_EXTRACT: "SIGN_CONSULTATION_EXTRACT",

@@ -1,0 +1,52 @@
+══════════════════════════════════════
+cURL & Response Saver - Session Export
+══════════════════════════════════════
+
+Exported: 12/3/2026, 12:44:31 AM
+Total Requests in Session: 42
+Selected for Export: 42
+Duration: 0m 11s
+
+Files in this archive:
+1. 20261203_004422_GET_manifest.json.txt
+2. 20261203_004423_GET_module_env_locales_vietduc_vi_translation.json.txt
+3. 20261203_004423_GET_locales_vi_translation.json.txt
+4. 20261203_004423_GET_api_his_v1_nv-thiet-lap-ui.txt
+5. 20261203_004423_GET_module_app_info_app.json.txt
+6. 20261203_004423_GET_api_his_v1_utils_health.txt
+7. 20261203_004423_POST_api_his_v1_thong-tin-may-tinh_thiet-lap.txt
+8. 20261203_004423_GET_api_his_v1_utils_health.txt
+9. 20261203_004423_GET_api_his_v1_dm-thiet-lap_thiet-lap-giao-dien.txt
+10. 20261203_004423_GET_api_his_v1_dm-benh-vien_tong-hop.txt
+11. 20261203_004424_GET_api_his_v1_nv-thiet-lap.txt
+12. 20261203_004424_GET_api_his_v1_nv-thong-bao_tong-hop.txt
+13. 20261203_004424_GET_api_his_v1_nv-thiet-lap.txt
+14. 20261203_004424_GET_api_his_v1_nv-thong-bao_thong-ke.txt
+15. 20261203_004424_GET_api_his_v1_dm-dashboard-bi.txt
+16. 20261203_004424_GET_api_external-report-access_list.txt
+17. 20261203_004424_GET_api_his_v1_dm-benh-vien_tong-hop.txt
+18. 20261203_004424_GET_api_his_v1_dm-bao-cao_mau-bao-cao.txt
+19. 20261203_004424_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_587722.txt
+20. 20261203_004424_GET_api_his_v1_dm-bao-cao_tong-hop.txt
+21. 20261203_004424_GET_api_his_v1_files_benh-vien_2025-12-18_logo_e238092.txt
+22. 20261203_004424_GET_api_his_v1_dm-thiet-lap_gia-tri.txt
+23. 20261203_004424_GET_api_his_v1_nb-benh-an-muc-a_587722.txt
+24. 20261203_004424_GET_api_his_v1_files_benh-vien_2025-12-18_logo_e238092.txt
+25. 20261203_004424_GET_api_his_v1_nv-lich-su-ky_3204424_mau-bao-cao.txt
+26. 20261203_004424_GET_api_his_v1_dm-bao-cao-chan-ky_463.txt
+27. 20261203_004426_GET_api_his_v1_dm-bao-cao_tong-hop_463.txt
+28. 20261203_004426_GET_api_his_v1_nb-benh-an-muc-a.txt
+29. 20261203_004426_GET_api_his_v1_nv-lich-su-ky_3204424.txt
+30. 20261203_004426_GET_api_his_v1_bm-du-lieu-mau.txt
+31. 20261203_004426_GET_api_his_v1_dm-bao-cao_tong-hop_463.txt
+32. 20261203_004426_GET_api_his_v1_dm-khoa_tong-hop.txt
+33. 20261203_004426_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+34. 20261203_004426_GET_api_his_v1_nb-luu-tru-ba_587722.txt
+35. 20261203_004426_GET_api_his_v1_dm-quyen-ky_tong-hop.txt
+36. 20261203_004426_GET_api_his_v1_files_nv_2026-05-16_anh-ky_d4b84369-3cc.txt
+37. 20261203_004426_GET_api_his_v1_files_nv_2026-06-19_anh-dai-dien_162b95.txt
+38. 20261203_004427_GET_api_his_v1_nb-luu-tru-ba_587722.txt
+39. 20261203_004428_GET_api_his_v1_dm-thiet-lap_gia-tri.txt
+40. 20261203_004428_GET_api_his_v1_dm-thiet-lap_gia-tri.txt
+41. 20261203_004428_GET_api_his_v1_dm-thiet-lap_gia-tri.txt
+42. 20261203_004429_GET_api_his_v1_nb-luu-tru-ba_587722.txt

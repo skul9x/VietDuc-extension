@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "data": {
+    "id": 29871334,
+    "baoCaoId": 53,
+    "maBaoCao": "EMR_BA125",
+    "nbDotDieuTriId": 587722,
+    "soPhieu": "587722",
+    "kySo": true,
+    "tenBaoCao": "Giấy hẹn khám lại nội trú (HC)",
+    "file": {
+      "pdf": "bao-cao/2026-12-02/p1324/emr_ba125.pdf"
+    }
+  },
+  "message": null
+}

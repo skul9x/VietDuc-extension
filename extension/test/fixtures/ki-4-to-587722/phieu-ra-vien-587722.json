@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "data": {
+    "id": 29871410,
+    "baoCaoId": 128,
+    "maBaoCao": "EMR_BA070",
+    "nbDotDieuTriId": 587722,
+    "soPhieu": "587722",
+    "kySo": true,
+    "tenBaoCao": "Giấy ra viện",
+    "file": {
+      "pdf": "bao-cao/2026-12-02/p036/emr_ba070.pdf"
+    }
+  },
+  "message": null
+}

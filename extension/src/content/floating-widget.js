@@ -1,10 +1,10 @@
 import { DISCHARGE_MODES, TEMPLATE_CASES } from "../shared/constants.js";
 import { buildCoverSheetEditorUrl } from "../shared/cover-sheet-domain.js";
 import {
-  normalizeDiagnosis,
   normalizeDischargeMode,
   normalizeTemplateCase,
 } from "../shared/discharge-domain.js";
+import { computeReferralFourFormsDisplay } from "../shared/referral-domain.js";
 
 const WIDGET_ROOT_ID = "his-surgery-helper-root";
 const CONFLICT_ROOT_ID = "his-discharge-conflict-root";
@@ -45,14 +45,60 @@ const BLOCK_ADDRESS_TAGS = new Set([
 const WIDGET_STYLES = `
   :host {
     all: initial !important;
+    --his-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --his-bg: #ffffff;
+    --his-surface: #f8fafc;
+    --his-surface-muted: #f1f5f9;
+    --his-border: #e2e8f0;
+    --his-border-strong: #cbd5e1;
+    --his-text: #0f172a;
+    --his-text-secondary: #334155;
+    --his-text-muted: #475569;
+    --his-text-subtle: #64748b;
+    --his-primary: #0284c7;
+    --his-primary-hover: #0369a1;
+    --his-primary-soft: #e0f2fe;
+    --his-success: #059669;
+    --his-success-hover: #047857;
+    --his-cover: #4f46e5;
+    --his-cover-hover: #4338ca;
+    --his-referral: #0f766e;
+    --his-referral-hover: #115e59;
+    --his-referral-soft: #f0fdfa;
+    --his-badge-ok-bg: #dcfce7;
+    --his-badge-ok-text: #166534;
+    --his-badge-warn-bg: #fef3c7;
+    --his-badge-warn-text: #92400e;
+    --his-badge-error-bg: #fee2e2;
+    --his-badge-error-text: #b91c1c;
+    --his-badge-muted-bg: #e2e8f0;
+    --his-badge-muted-text: #475569;
+    --his-status-info-bg: #f0f9ff;
+    --his-status-info-text: #0369a1;
+    --his-status-info-border: #bae6fd;
+    --his-status-success-bg: #f0fdf4;
+    --his-status-success-text: #166534;
+    --his-status-success-border: #bbf7d0;
+    --his-status-warning-bg: #fffbeb;
+    --his-status-warning-text: #92400e;
+    --his-status-warning-border: #fde68a;
+    --his-status-error-bg: #fef2f2;
+    --his-status-error-text: #b91c1c;
+    --his-status-error-border: #fecaca;
+    --his-radius-sm: 6px;
+    --his-radius-md: 8px;
+    --his-radius-lg: 12px;
+    --his-radius-pill: 9999px;
+    --his-gap-sm: 6px;
+    --his-gap-md: 8px;
     display: block !important;
     position: fixed !important;
     bottom: 24px !important;
     bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
     left: 24px !important;
     z-index: 2147483000 !important;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
-    color: #0f172a !important;
+    font-family: var(--his-font) !important;
+    color: var(--his-text) !important;
   }
 
   :host([hidden]) {
@@ -74,15 +120,15 @@ const WIDGET_STYLES = `
     width: 384px;
     max-width: calc(100vw - 48px);
     max-height: calc(100vh - 220px);
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 12px;
+    background: var(--his-bg);
+    border: 1px solid var(--his-border-strong);
+    border-radius: var(--his-radius-lg);
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     font-size: 13px;
-    line-height: 1.45;
+    line-height: 1.4;
   }
 
   .card[hidden] {
@@ -96,16 +142,16 @@ const WIDGET_STYLES = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 10px 12px;
-    background: #0284c7;
+    gap: var(--his-gap-md);
+    padding: 8px 12px;
+    background: var(--his-primary);
     color: #ffffff;
   }
 
   .card-title-wrap {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--his-gap-sm);
     min-width: 0;
   }
 
@@ -119,7 +165,7 @@ const WIDGET_STYLES = `
   .origin-chip {
     display: inline-block;
     padding: 1px 6px;
-    border-radius: 9999px;
+    border-radius: var(--his-radius-pill);
     background: rgba(255, 255, 255, 0.22);
     color: #ffffff;
     font-size: 10px;
@@ -148,7 +194,7 @@ const WIDGET_STYLES = `
     color: #ffffff;
     width: 24px;
     height: 24px;
-    border-radius: 6px;
+    border-radius: var(--his-radius-sm);
     cursor: pointer;
     font-size: 14px;
     line-height: 1;
@@ -164,9 +210,9 @@ const WIDGET_STYLES = `
   .tab-list {
     display: flex;
     gap: 4px;
-    padding: 6px 10px;
-    background: #f1f5f9;
-    border-bottom: 1px solid #cbd5e1;
+    padding: 5px 10px;
+    background: var(--his-surface-muted);
+    border-bottom: 1px solid var(--his-border-strong);
   }
 
   .tab-btn {
@@ -174,9 +220,9 @@ const WIDGET_STYLES = `
     flex: 1;
     border: 1px solid transparent;
     background: transparent;
-    color: #475569;
-    border-radius: 7px;
-    padding: 6px 8px;
+    color: var(--his-text-muted);
+    border-radius: var(--his-radius-sm);
+    padding: 5px 8px;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -185,20 +231,32 @@ const WIDGET_STYLES = `
   }
 
   .tab-btn:hover {
-    background: #e2e8f0;
-    color: #0f172a;
+    background: var(--his-border);
+    color: var(--his-text);
   }
 
   .tab-btn[aria-selected="true"],
   .tab-btn-active {
-    background: #ffffff;
-    color: #0369a1;
-    border-color: #cbd5e1;
+    background: var(--his-bg);
+    color: var(--his-primary-hover);
+    border-color: var(--his-border-strong);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
   }
 
-  .tab-btn:focus-visible {
-    outline: 2px solid #0284c7;
+  .tab-btn:focus-visible,
+  .icon-btn:focus-visible,
+  .address-copy-btn:focus-visible,
+  .toggle-btn:focus-visible,
+  .autofill-btn:focus-visible,
+  .cover-sheet-check-btn:focus-visible,
+  .cover-sheet-sign-btn:focus-visible,
+  .cover-sheet-open-btn:focus-visible,
+  .referral-check-btn:focus-visible,
+  .referral-action-btn:focus-visible,
+  .consult-autofill-btn:focus-visible,
+  .consult-extract-check-btn:focus-visible,
+  .consult-extract-sign-btn:focus-visible {
+    outline: 2px solid var(--his-primary);
     outline-offset: 1px;
   }
 
@@ -207,105 +265,58 @@ const WIDGET_STYLES = `
   }
 
   .card-body {
-    padding: 12px;
+    padding: 8px 12px 10px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--his-gap-sm);
   }
 
   .status-box {
-    padding: 10px;
-    border-radius: 8px;
-    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: var(--his-radius-md);
+    font-size: 12px;
   }
 
   .status-loading,
   .status-info {
-    background: #f0f9ff;
-    color: #0369a1;
-    border: 1px solid #bae6fd;
+    background: var(--his-status-info-bg);
+    color: var(--his-status-info-text);
+    border: 1px solid var(--his-status-info-border);
   }
 
   .status-success {
-    background: #f0fdf4;
-    color: #166534;
-    border: 1px solid #bbf7d0;
+    background: var(--his-status-success-bg);
+    color: var(--his-status-success-text);
+    border: 1px solid var(--his-status-success-border);
   }
 
   .status-warning {
-    background: #fffbeb;
-    color: #92400e;
-    border: 1px solid #fde68a;
+    background: var(--his-status-warning-bg);
+    color: var(--his-status-warning-text);
+    border: 1px solid var(--his-status-warning-border);
   }
 
   .status-error {
-    background: #fef2f2;
-    color: #b91c1c;
-    border: 1px solid #fecaca;
+    background: var(--his-status-error-bg);
+    color: var(--his-status-error-text);
+    border: 1px solid var(--his-status-error-border);
   }
 
   .status-details {
-    margin: 6px 0 0;
+    margin: 4px 0 0;
     padding-left: 16px;
-    font-size: 12px;
-  }
-
-  .field-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 8px 10px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-  }
-
-  .field-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .field-label {
     font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: #475569;
-  }
-
-  .field-value {
-    font-size: 13px;
-    color: #0f172a;
-    word-break: break-word;
-    white-space: pre-wrap;
   }
 
   .field-muted {
-    color: #64748b;
+    color: var(--his-text-subtle);
     font-style: italic;
-  }
-
-  .copy-btn {
-    appearance: none;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    color: #0f172a;
-    border-radius: 6px;
-    padding: 3px 8px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    flex-shrink: 0;
-    user-select: none;
-    -webkit-user-select: none;
   }
 
   .patient-address-section {
     padding: 8px 12px;
-    border-bottom: 1px solid #e2e8f0;
-    background: #f8fafc;
+    border-bottom: 1px solid var(--his-border);
+    background: var(--his-surface);
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -315,20 +326,20 @@ const WIDGET_STYLES = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--his-gap-md);
   }
 
   .patient-address-label {
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    color: #475569;
+    color: var(--his-text-muted);
   }
 
   .patient-address-value {
     font-size: 12px;
-    color: #0f172a;
+    color: var(--his-text);
     word-break: break-word;
     white-space: pre-wrap;
     user-select: text;
@@ -338,10 +349,10 @@ const WIDGET_STYLES = `
 
   .address-copy-btn {
     appearance: none;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    color: #0f172a;
-    border-radius: 6px;
+    border: 1px solid var(--his-border-strong);
+    background: var(--his-bg);
+    color: var(--his-text);
+    border-radius: var(--his-radius-sm);
     padding: 2px 8px;
     font-size: 11px;
     font-weight: 600;
@@ -352,7 +363,7 @@ const WIDGET_STYLES = `
   }
 
   .address-copy-btn:hover:not(:disabled) {
-    background: #f1f5f9;
+    background: var(--his-surface-muted);
   }
 
   .address-copy-btn:disabled {
@@ -360,85 +371,63 @@ const WIDGET_STYLES = `
     cursor: not-allowed;
   }
 
-  .copy-btn:hover:not(:disabled) {
-    background: #f1f5f9;
-  }
-
-  .copy-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .copy-all-btn {
-    appearance: none;
-    width: 100%;
-    border: none;
-    background: #0284c7;
-    color: #ffffff;
-    border-radius: 8px;
-    padding: 8px 12px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .copy-all-btn:hover {
-    background: #0369a1;
-  }
-
   .discharge-controls {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding-top: 8px;
-    border-top: 1px solid #e2e8f0;
+    gap: var(--his-gap-sm);
+  }
+
+  .discharge-section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
   }
 
   .discharge-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--his-gap-md);
   }
 
   .discharge-label {
     font-size: 12px;
     font-weight: 600;
-    color: #334155;
+    color: var(--his-text-secondary);
   }
 
   .template-toggle {
     display: inline-flex;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
+    border: 1px solid var(--his-border-strong);
+    border-radius: var(--his-radius-md);
     overflow: hidden;
-    background: #f8fafc;
+    background: var(--his-surface);
   }
 
   .toggle-btn {
     appearance: none;
     border: none;
     background: transparent;
-    color: #475569;
-    padding: 5px 12px;
+    color: var(--his-text-muted);
+    padding: 4px 12px;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
   }
 
   .toggle-btn:hover:not(:disabled) {
-    background: #e2e8f0;
+    background: var(--his-border);
   }
 
   .toggle-btn[aria-pressed="true"],
   .toggle-btn-active {
-    background: #0284c7;
+    background: var(--his-primary);
     color: #ffffff;
   }
 
   .toggle-btn[aria-pressed="true"]:hover:not(:disabled),
   .toggle-btn-active:hover:not(:disabled) {
-    background: #0369a1;
+    background: var(--his-primary-hover);
   }
 
   .toggle-btn:disabled {
@@ -450,17 +439,17 @@ const WIDGET_STYLES = `
     appearance: none;
     width: 100%;
     border: none;
-    background: #059669;
+    background: var(--his-success);
     color: #ffffff;
-    border-radius: 8px;
-    padding: 9px 12px;
-    font-size: 13px;
+    border-radius: var(--his-radius-md);
+    padding: 8px 12px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
   }
 
   .autofill-btn:hover:not(:disabled) {
-    background: #047857;
+    background: var(--his-success-hover);
   }
 
   .autofill-btn:disabled {
@@ -470,24 +459,11 @@ const WIDGET_STYLES = `
 
   .autofill-hint {
     font-size: 11px;
-    color: #475569;
+    color: var(--his-text-muted);
   }
 
   .autofill-status-slot:empty {
     display: none;
-  }
-
-  .retry-btn {
-    appearance: none;
-    margin-top: 8px;
-    border: 1px solid #fca5a5;
-    background: #ffffff;
-    color: #b91c1c;
-    border-radius: 6px;
-    padding: 5px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
   }
 
   .fab-bar {
@@ -537,8 +513,8 @@ const WIDGET_STYLES = `
     border: none;
     width: 48px;
     height: 48px;
-    border-radius: 9999px;
-    background: #0284c7;
+    border-radius: var(--his-radius-pill);
+    background: var(--his-primary);
     color: #ffffff;
     font-size: 20px;
     font-weight: 700;
@@ -556,11 +532,11 @@ const WIDGET_STYLES = `
   }
 
   .fab-launcher-btn:hover {
-    background: #0369a1;
+    background: var(--his-primary-hover);
   }
 
   .fab-launcher-btn[aria-expanded="true"] {
-    background: #334155;
+    background: var(--his-text-secondary);
     box-shadow: 0 6px 18px rgba(51, 65, 85, 0.35);
   }
 
@@ -586,9 +562,9 @@ const WIDGET_STYLES = `
   .fab-consult-btn {
     appearance: none;
     border: none;
-    background: #0369a1;
+    background: var(--his-primary-hover);
     color: #ffffff;
-    border-radius: 9999px;
+    border-radius: var(--his-radius-pill);
     padding: 10px 14px;
     font-size: 13px;
     font-weight: 600;
@@ -608,9 +584,9 @@ const WIDGET_STYLES = `
   .fab-referral-btn {
     appearance: none;
     border: none;
-    background: #0f766e;
+    background: var(--his-referral);
     color: #ffffff;
-    border-radius: 9999px;
+    border-radius: var(--his-radius-pill);
     padding: 10px 14px;
     font-size: 13px;
     font-weight: 600;
@@ -624,7 +600,7 @@ const WIDGET_STYLES = `
   }
 
   .fab-referral-btn:hover:not(:disabled) {
-    background: #115e59;
+    background: var(--his-referral-hover);
   }
 
   .fab-referral-btn:disabled {
@@ -635,9 +611,9 @@ const WIDGET_STYLES = `
   .fab-cover-btn {
     appearance: none;
     border: none;
-    background: #4f46e5;
+    background: var(--his-cover);
     color: #ffffff;
-    border-radius: 9999px;
+    border-radius: var(--his-radius-pill);
     padding: 10px 16px;
     font-size: 13px;
     font-weight: 600;
@@ -649,7 +625,7 @@ const WIDGET_STYLES = `
   }
 
   .fab-cover-btn:hover:not(:disabled) {
-    background: #4338ca;
+    background: var(--his-cover-hover);
   }
 
   .fab-cover-btn:disabled {
@@ -660,9 +636,9 @@ const WIDGET_STYLES = `
   .fab-btn {
     appearance: none;
     border: none;
-    background: #0284c7;
+    background: var(--his-primary);
     color: #ffffff;
-    border-radius: 9999px;
+    border-radius: var(--his-radius-pill);
     padding: 10px 16px;
     font-size: 13px;
     font-weight: 600;
@@ -674,16 +650,16 @@ const WIDGET_STYLES = `
   }
 
   .fab-btn:hover {
-    background: #0369a1;
+    background: var(--his-primary-hover);
   }
 
   .cover-sheet-section {
-    padding: 10px 12px 12px;
-    border-top: 1px solid #e2e8f0;
+    padding: 8px 12px 10px;
+    border-top: 1px solid var(--his-border);
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    background: #f8fafc;
+    gap: var(--his-gap-sm);
+    background: var(--his-surface);
   }
 
   .cover-sheet-section[hidden] {
@@ -694,7 +670,7 @@ const WIDGET_STYLES = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--his-gap-md);
   }
 
   .cover-sheet-title {
@@ -706,48 +682,76 @@ const WIDGET_STYLES = `
   .cover-sheet-header-right {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--his-gap-sm);
   }
 
   .cover-sheet-subbadges {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--his-gap-sm);
   }
 
   .cover-sheet-badge,
   .cover-sheet-p478-badge,
   .cover-sheet-mucb-badge,
-  .consult-extract-badge {
+  .consult-extract-badge,
+  .referral-badge {
     display: inline-block;
     padding: 2px 8px;
-    border-radius: 9999px;
+    border-radius: var(--his-radius-pill);
     font-size: 11px;
     font-weight: 600;
   }
 
+  .referral-subbadges {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--his-gap-sm);
+  }
+
+  .referral-p036-badge,
+  .referral-p060-badge,
+  .referral-p1324-badge,
+  .referral-p054-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--his-radius-pill);
+    font-size: 11px;
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+  }
+
   .badge-muted {
-    background: #e2e8f0;
-    color: #475569;
+    background: var(--his-badge-muted-bg);
+    color: var(--his-badge-muted-text);
   }
 
   .badge-ok {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--his-badge-ok-bg);
+    color: var(--his-badge-ok-text);
   }
 
   .badge-warn {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--his-badge-warn-bg);
+    color: var(--his-badge-warn-text);
+  }
+
+  .badge-error {
+    background: var(--his-badge-error-bg);
+    color: var(--his-badge-error-text);
   }
 
   .cover-sheet-check-btn,
   .consult-extract-check-btn {
     appearance: none;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    color: #334155;
-    border-radius: 6px;
+    border: 1px solid var(--his-border-strong);
+    background: var(--his-bg);
+    color: var(--his-text-secondary);
+    border-radius: var(--his-radius-sm);
     padding: 2px 8px;
     font-size: 11px;
     font-weight: 600;
@@ -756,7 +760,7 @@ const WIDGET_STYLES = `
 
   .cover-sheet-check-btn:hover:not(:disabled),
   .consult-extract-check-btn:hover:not(:disabled) {
-    background: #f1f5f9;
+    background: var(--his-surface-muted);
   }
 
   .cover-sheet-check-btn:disabled,
@@ -767,22 +771,22 @@ const WIDGET_STYLES = `
 
   .cover-sheet-signer {
     font-size: 12px;
-    color: #334155;
+    color: var(--his-text-secondary);
     word-break: break-word;
   }
 
   .cover-sheet-actions {
     display: flex;
-    gap: 8px;
+    gap: var(--his-gap-md);
   }
 
   .cover-sheet-sign-btn {
     appearance: none;
     flex: 1;
     border: none;
-    background: #4f46e5;
+    background: var(--his-cover);
     color: #ffffff;
-    border-radius: 8px;
+    border-radius: var(--his-radius-md);
     padding: 8px 10px;
     font-size: 12px;
     font-weight: 600;
@@ -790,7 +794,7 @@ const WIDGET_STYLES = `
   }
 
   .cover-sheet-sign-btn:hover:not(:disabled) {
-    background: #4338ca;
+    background: var(--his-cover-hover);
   }
 
   .cover-sheet-sign-btn:disabled {
@@ -800,10 +804,10 @@ const WIDGET_STYLES = `
 
   .cover-sheet-open-btn {
     appearance: none;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    color: #0f172a;
-    border-radius: 8px;
+    border: 1px solid var(--his-border-strong);
+    background: var(--his-bg);
+    color: var(--his-text);
+    border-radius: var(--his-radius-md);
     padding: 8px 10px;
     font-size: 12px;
     font-weight: 600;
@@ -812,7 +816,7 @@ const WIDGET_STYLES = `
   }
 
   .cover-sheet-open-btn:hover:not(:disabled) {
-    background: #f1f5f9;
+    background: var(--his-surface-muted);
   }
 
   .cover-sheet-open-btn:disabled {
@@ -825,28 +829,28 @@ const WIDGET_STYLES = `
   }
 
   .referral-section {
-    padding: 10px 12px 12px;
-    border-top: 1px solid #e2e8f0;
+    padding: 8px 12px 10px;
+    border-top: 1px solid var(--his-border);
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    background: #f8fafc;
+    gap: var(--his-gap-sm);
+    background: var(--his-surface);
   }
 
   .referral-section-subtle {
-    opacity: 0.88;
+    opacity: 0.94;
   }
 
   .referral-section-emphasized {
-    background: #f0fdfa;
-    border-top: 2px solid #0f766e;
+    background: var(--his-referral-soft);
+    border-top: 2px solid var(--his-referral);
   }
 
   .referral-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--his-gap-md);
   }
 
   .referral-title {
@@ -858,23 +862,15 @@ const WIDGET_STYLES = `
   .referral-header-right {
     display: flex;
     align-items: center;
-    gap: 6px;
-  }
-
-  .referral-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 9999px;
-    font-size: 11px;
-    font-weight: 600;
+    gap: var(--his-gap-sm);
   }
 
   .referral-check-btn {
     appearance: none;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    color: #334155;
-    border-radius: 6px;
+    border: 1px solid var(--his-border-strong);
+    background: var(--his-bg);
+    color: var(--his-text-secondary);
+    border-radius: var(--his-radius-sm);
     padding: 2px 8px;
     font-size: 11px;
     font-weight: 600;
@@ -884,7 +880,7 @@ const WIDGET_STYLES = `
   }
 
   .referral-check-btn:hover:not(:disabled) {
-    background: #f1f5f9;
+    background: var(--his-surface-muted);
   }
 
   .referral-check-btn:disabled {
@@ -894,7 +890,7 @@ const WIDGET_STYLES = `
 
   .referral-info {
     font-size: 12px;
-    color: #334155;
+    color: var(--his-text-secondary);
     word-break: break-word;
     display: flex;
     flex-direction: column;
@@ -903,16 +899,16 @@ const WIDGET_STYLES = `
 
   .referral-actions {
     display: flex;
-    gap: 8px;
+    gap: var(--his-gap-md);
   }
 
   .referral-action-btn {
     appearance: none;
     flex: 1;
     border: none;
-    background: #0f766e;
+    background: var(--his-referral);
     color: #ffffff;
-    border-radius: 8px;
+    border-radius: var(--his-radius-md);
     padding: 8px 10px;
     font-size: 12px;
     font-weight: 600;
@@ -922,7 +918,7 @@ const WIDGET_STYLES = `
   }
 
   .referral-action-btn:hover:not(:disabled) {
-    background: #115e59;
+    background: var(--his-referral-hover);
   }
 
   .referral-action-btn:disabled {
@@ -936,16 +932,16 @@ const WIDGET_STYLES = `
 
   .consultation-autofill-section,
   .consultation-extract-section {
-    padding: 12px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    background: #ffffff;
+    gap: var(--his-gap-sm);
+    background: var(--his-bg);
   }
 
   .consultation-extract-section {
-    border-top: 1px solid #e2e8f0;
-    background: #f8fafc;
+    border-top: 1px solid var(--his-border);
+    background: var(--his-surface);
   }
 
   .consultation-section-title,
@@ -957,24 +953,24 @@ const WIDGET_STYLES = `
 
   .consultation-hint {
     font-size: 12px;
-    color: #475569;
+    color: var(--his-text-muted);
   }
 
   .consult-autofill-btn {
     appearance: none;
     width: 100%;
     border: none;
-    background: #0284c7;
+    background: var(--his-primary);
     color: #ffffff;
-    border-radius: 8px;
-    padding: 9px 12px;
-    font-size: 13px;
+    border-radius: var(--his-radius-md);
+    padding: 8px 12px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
   }
 
   .consult-autofill-btn:hover:not(:disabled) {
-    background: #0369a1;
+    background: var(--his-primary-hover);
   }
 
   .consult-autofill-btn:disabled {
@@ -986,18 +982,18 @@ const WIDGET_STYLES = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--his-gap-md);
   }
 
   .consult-extract-header-right {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--his-gap-sm);
   }
 
   .consult-extract-info {
     font-size: 12px;
-    color: #334155;
+    color: var(--his-text-secondary);
     word-break: break-word;
   }
 
@@ -1005,10 +1001,10 @@ const WIDGET_STYLES = `
     appearance: none;
     width: 100%;
     border: none;
-    background: #4f46e5;
+    background: var(--his-cover);
     color: #ffffff;
-    border-radius: 8px;
-    padding: 9px 12px;
+    border-radius: var(--his-radius-md);
+    padding: 8px 12px;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -1019,7 +1015,7 @@ const WIDGET_STYLES = `
   }
 
   .consult-extract-sign-btn:hover:not(:disabled) {
-    background: #4338ca;
+    background: var(--his-cover-hover);
   }
 
   .consult-extract-sign-btn:disabled {
@@ -1479,6 +1475,7 @@ export function createFloatingWidget({
   onSignCoverSheet = () => {},
   onCheckCoverSheetStatus = () => {},
   onOpenCoverSheet = () => {},
+  onSignReferralFourForms = null,
   onCreateAndSignReferral = () => {},
   onCheckReferralStatus = () => {},
   onOpenWidget = () => {},
@@ -1487,6 +1484,10 @@ export function createFloatingWidget({
   onRunConsultationAutofill = () => {},
   onSignConsultationExtract = () => {},
 } = {}) {
+  const triggerSignReferralFourForms =
+    typeof onSignReferralFourForms === "function"
+      ? onSignReferralFourForms
+      : onCreateAndSignReferral;
   const existing = doc.getElementById?.(WIDGET_ROOT_ID);
   if (existing) {
     existing.remove?.() ?? existing.parentNode?.removeChild?.(existing);
@@ -1581,6 +1582,69 @@ export function createFloatingWidget({
 
   const cardBody = createEl(doc, "div", "card-body");
 
+  const dischargeControls = createEl(doc, "div", "discharge-controls");
+  dischargeControls.appendChild(
+    createEl(doc, "div", "discharge-section-title", "Điền thông tin ra viện")
+  );
+
+  const modeRow = createEl(doc, "div", "discharge-row");
+  modeRow.appendChild(createEl(doc, "span", "discharge-label", "Chế độ:"));
+
+  const modeGroup = createEl(doc, "div", "template-toggle discharge-mode-toggle");
+  modeGroup.setAttribute?.("role", "group");
+  modeGroup.setAttribute?.("aria-label", "Chọn chế độ ra viện hoặc chuyển tuyến");
+
+  const raVienModeBtn = createEl(doc, "button", "toggle-btn", "Ra viện");
+  raVienModeBtn.type = "button";
+  raVienModeBtn.setAttribute?.("data-mode", DISCHARGE_MODES.RA_VIEN);
+
+  const chuyenTuyenModeBtn = createEl(doc, "button", "toggle-btn", "Chuyển tuyến");
+  chuyenTuyenModeBtn.type = "button";
+  chuyenTuyenModeBtn.setAttribute?.("data-mode", DISCHARGE_MODES.CHUYEN_TUYEN);
+
+  modeGroup.appendChild(raVienModeBtn);
+  modeGroup.appendChild(chuyenTuyenModeBtn);
+  modeRow.appendChild(modeGroup);
+  dischargeControls.appendChild(modeRow);
+
+  const templateRow = createEl(doc, "div", "discharge-row");
+  templateRow.appendChild(createEl(doc, "span", "discharge-label", "Mẫu diễn biến:"));
+
+  const toggleGroup = createEl(doc, "div", "template-toggle");
+  toggleGroup.setAttribute?.("role", "group");
+  toggleGroup.setAttribute?.("aria-label", "Chọn mẫu diễn biến lâm sàng");
+
+  const lungToggleBtn = createEl(doc, "button", "toggle-btn", "Lưng");
+  lungToggleBtn.type = "button";
+  lungToggleBtn.setAttribute?.("data-case", TEMPLATE_CASES.LUNG);
+
+  const coToggleBtn = createEl(doc, "button", "toggle-btn", "Cổ");
+  coToggleBtn.type = "button";
+  coToggleBtn.setAttribute?.("data-case", TEMPLATE_CASES.CO);
+
+  toggleGroup.appendChild(lungToggleBtn);
+  toggleGroup.appendChild(coToggleBtn);
+  templateRow.appendChild(toggleGroup);
+  dischargeControls.appendChild(templateRow);
+
+  const autofillBtn = createEl(doc, "button", "autofill-btn", "Điền thông tin ra viện");
+  autofillBtn.type = "button";
+  autofillBtn.disabled = true;
+  dischargeControls.appendChild(autofillBtn);
+  dischargeControls.appendChild(
+    createEl(
+      doc,
+      "div",
+      "autofill-hint",
+      "Điền 14 trường (gồm giờ ra viện 11:00:00) — không tự bấm Lưu."
+    )
+  );
+
+  const autofillStatusSlot = createEl(doc, "div", "autofill-status-slot");
+  autofillStatusSlot.setAttribute?.("aria-live", "polite");
+  dischargeControls.appendChild(autofillStatusSlot);
+  cardBody.appendChild(dischargeControls);
+
   const coverSheetSection = createEl(doc, "div", "cover-sheet-section");
   const coverSheetHeader = createEl(doc, "div", "cover-sheet-header");
   const coverSheetTitle = createEl(
@@ -1645,7 +1709,7 @@ export function createFloatingWidget({
 
   const referralSection = createEl(doc, "div", "referral-section referral-section-subtle");
   const referralHeader = createEl(doc, "div", "referral-header");
-  const referralTitle = createEl(doc, "span", "referral-title", "Giấy chuyển tuyến (P054)");
+  const referralTitle = createEl(doc, "span", "referral-title", "4 tờ Chuyển tuyến");
   const referralHeaderRight = createEl(doc, "div", "referral-header-right");
   const referralBadge = createEl(doc, "span", "referral-badge badge-muted", "Chưa kiểm tra");
   const referralCheckBtn = createEl(doc, "button", "referral-check-btn", "Kiểm tra");
@@ -1655,11 +1719,41 @@ export function createFloatingWidget({
   referralHeader.appendChild(referralTitle);
   referralHeader.appendChild(referralHeaderRight);
 
+  const referralSubBadges = createEl(doc, "div", "referral-subbadges");
+  const referralP036Badge = createEl(
+    doc,
+    "span",
+    "referral-p036-badge badge-muted",
+    "P036: Chưa kiểm tra"
+  );
+  const referralP060Badge = createEl(
+    doc,
+    "span",
+    "referral-p060-badge badge-muted",
+    "P060: Chưa kiểm tra"
+  );
+  const referralP1324Badge = createEl(
+    doc,
+    "span",
+    "referral-p1324-badge badge-muted",
+    "P1324: Chưa kiểm tra"
+  );
+  const referralP054Badge = createEl(
+    doc,
+    "span",
+    "referral-p054-badge badge-muted",
+    "P054: Chưa kiểm tra"
+  );
+  referralSubBadges.appendChild(referralP036Badge);
+  referralSubBadges.appendChild(referralP060Badge);
+  referralSubBadges.appendChild(referralP1324Badge);
+  referralSubBadges.appendChild(referralP054Badge);
+
   const referralInfo = createEl(
     doc,
     "div",
     "referral-info",
-    "Chưa có thông tin giấy chuyển tuyến"
+    "Chưa có thông tin 4 tờ chuyển tuyến"
   );
 
   const referralActions = createEl(doc, "div", "referral-actions");
@@ -1667,7 +1761,7 @@ export function createFloatingWidget({
     doc,
     "button",
     "referral-action-btn",
-    "Tạo & Ký Giấy chuyển tuyến"
+    "Gán kí 4 tờ chuyển tuyến"
   );
   referralActionBtn.type = "button";
   referralActions.appendChild(referralActionBtn);
@@ -1676,6 +1770,7 @@ export function createFloatingWidget({
   referralStatusSlot.setAttribute?.("aria-live", "polite");
 
   referralSection.appendChild(referralHeader);
+  referralSection.appendChild(referralSubBadges);
   referralSection.appendChild(referralInfo);
   referralSection.appendChild(referralActions);
   referralSection.appendChild(referralStatusSlot);
@@ -1775,7 +1870,12 @@ export function createFloatingWidget({
   fabConsultBtn.type = "button";
   fabConsultBtn.setAttribute?.("role", "menuitem");
 
-  const fabReferralBtn = createEl(doc, "button", "fab-referral-btn", "Tạo & Ký Chuyển tuyến");
+  const fabReferralBtn = createEl(
+    doc,
+    "button",
+    "fab-referral-btn",
+    "Gán kí 4 tờ chuyển tuyến"
+  );
   fabReferralBtn.type = "button";
   fabReferralBtn.setAttribute?.("role", "menuitem");
 
@@ -1783,7 +1883,7 @@ export function createFloatingWidget({
   fabCoverBtn.type = "button";
   fabCoverBtn.setAttribute?.("role", "menuitem");
 
-  const fabBtn = createEl(doc, "button", "fab-btn", "PT mới nhất");
+  const fabBtn = createEl(doc, "button", "fab-btn", "Ra viện / Chuyển tuyến");
   fabBtn.type = "button";
   fabBtn.setAttribute?.("role", "menuitem");
 
@@ -1820,12 +1920,6 @@ export function createFloatingWidget({
   let activeDischargeMode = normalizeDischargeMode(initialDischargeMode);
   let isAutofillBusy = false;
   let isConsultationBusy = false;
-  let lungToggleBtn = null;
-  let coToggleBtn = null;
-  let raVienModeBtn = null;
-  let chuyenTuyenModeBtn = null;
-  let autofillBtn = null;
-  let autofillStatusSlot = null;
   const feedbackTimers = new Set();
 
   function createDefaultCoverSheetState() {
@@ -1849,6 +1943,11 @@ export function createFloatingWidget({
     return {
       checked: false,
       busy: false,
+      forms: null,
+      allFourSigned: false,
+      signedFormsCount: 0,
+      existingFormsCount: 0,
+      failedForm: null,
       hasExistingReferral: false,
       signed: false,
       soPhieu: null,
@@ -1856,6 +1955,7 @@ export function createFloatingWidget({
       signerName: null,
       statusType: null,
       statusMessage: null,
+      statusDetails: null,
     };
   }
 
@@ -1928,19 +2028,22 @@ export function createFloatingWidget({
   }
 
   function syncReferralUI() {
-    if (referralState.signed) {
-      referralBadge.textContent = "Đã gán ký";
-      referralBadge.className = "referral-badge badge-ok";
-    } else if (referralState.checked && referralState.hasExistingReferral) {
-      referralBadge.textContent = "Đã tạo - Chưa ký";
-      referralBadge.className = "referral-badge badge-warn";
-    } else if (referralState.checked) {
-      referralBadge.textContent = "Chưa tạo";
-      referralBadge.className = "referral-badge badge-muted";
-    } else {
-      referralBadge.textContent = "Chưa kiểm tra";
-      referralBadge.className = "referral-badge badge-muted";
-    }
+    const display = computeReferralFourFormsDisplay(referralState);
+
+    referralBadge.textContent = display.headerBadgeText;
+    referralBadge.className = `referral-badge ${display.headerBadgeTone}`;
+
+    referralP036Badge.textContent = display.subBadges.P036.text;
+    referralP036Badge.className = `referral-p036-badge ${display.subBadges.P036.tone}`;
+
+    referralP060Badge.textContent = display.subBadges.P060.text;
+    referralP060Badge.className = `referral-p060-badge ${display.subBadges.P060.tone}`;
+
+    referralP1324Badge.textContent = display.subBadges.P1324.text;
+    referralP1324Badge.className = `referral-p1324-badge ${display.subBadges.P1324.tone}`;
+
+    referralP054Badge.textContent = display.subBadges.P054.text;
+    referralP054Badge.className = `referral-p054-badge ${display.subBadges.P054.tone}`;
 
     referralSection.className =
       activeDischargeMode === DISCHARGE_MODES.CHUYEN_TUYEN
@@ -1974,26 +2077,20 @@ export function createFloatingWidget({
           `Người ký KCV: ${referralState.signerName || "Theo cài đặt (KCV 2202)"}`
         )
       );
+    } else if (referralState.checked && !referralState.hasExistingReferral) {
+      referralInfo.textContent = "P054 chưa tạo — tự tạo trên HIS trước khi gán ký";
     } else {
-      referralInfo.textContent = "Chưa có thông tin giấy chuyển tuyến";
+      referralInfo.textContent = "Chưa có thông tin 4 tờ chuyển tuyến";
     }
 
     const hasPatient = Boolean(currentPatientId);
-    const signDisabled = !hasPatient || referralState.busy || referralState.signed;
+    const signDisabled = !hasPatient || referralState.busy || display.allFourSigned;
     fabReferralBtn.disabled = signDisabled;
     referralActionBtn.disabled = signDisabled;
     referralCheckBtn.disabled = !hasPatient || referralState.busy;
 
-    if (referralState.busy) {
-      fabReferralBtn.textContent = "Đang tạo & ký...";
-      referralActionBtn.textContent = "Đang tạo & ký...";
-    } else if (referralState.signed) {
-      fabReferralBtn.textContent = "Đã gán ký";
-      referralActionBtn.textContent = "Đã gán ký";
-    } else {
-      fabReferralBtn.textContent = "Tạo & Ký Chuyển tuyến";
-      referralActionBtn.textContent = "Tạo & Ký Giấy chuyển tuyến";
-    }
+    fabReferralBtn.textContent = display.buttonText;
+    referralActionBtn.textContent = display.buttonText;
 
     renderStatusInto(
       referralStatusSlot,
@@ -2001,6 +2098,7 @@ export function createFloatingWidget({
         ? {
             type: referralState.statusType || "info",
             message: referralState.statusMessage,
+            details: referralState.statusDetails,
           }
         : null
     );
@@ -2093,44 +2191,34 @@ export function createFloatingWidget({
     feedbackTimers.clear();
   }
 
-  function clearBody() {
-    clearFeedbackTimers();
-    lungToggleBtn = null;
-    coToggleBtn = null;
-    raVienModeBtn = null;
-    chuyenTuyenModeBtn = null;
-    autofillBtn = null;
-    autofillStatusSlot = null;
-    clearElement(cardBody);
+  function resetDischargeAutofillUI() {
+    currentData = null;
+    isAutofillBusy = false;
+    renderStatusInto(autofillStatusSlot, null);
+    syncToggleButtons();
+    syncAutofillButtonState();
   }
 
   function syncToggleButtons() {
-    if (lungToggleBtn && coToggleBtn) {
-      const isLung = activeTemplateCase === TEMPLATE_CASES.LUNG;
-      lungToggleBtn.setAttribute?.("aria-pressed", isLung ? "true" : "false");
-      coToggleBtn.setAttribute?.("aria-pressed", isLung ? "false" : "true");
-      lungToggleBtn.className = isLung ? "toggle-btn toggle-btn-active" : "toggle-btn";
-      coToggleBtn.className = isLung ? "toggle-btn" : "toggle-btn toggle-btn-active";
-      lungToggleBtn.disabled = isAutofillBusy;
-      coToggleBtn.disabled = isAutofillBusy;
-    }
-    if (raVienModeBtn && chuyenTuyenModeBtn) {
-      const isRaVien = activeDischargeMode === DISCHARGE_MODES.RA_VIEN;
-      raVienModeBtn.setAttribute?.("aria-pressed", isRaVien ? "true" : "false");
-      chuyenTuyenModeBtn.setAttribute?.("aria-pressed", isRaVien ? "false" : "true");
-      raVienModeBtn.className = isRaVien ? "toggle-btn toggle-btn-active" : "toggle-btn";
-      chuyenTuyenModeBtn.className = isRaVien ? "toggle-btn" : "toggle-btn toggle-btn-active";
-      raVienModeBtn.disabled = isAutofillBusy;
-      chuyenTuyenModeBtn.disabled = isAutofillBusy;
-    }
+    const isLung = activeTemplateCase === TEMPLATE_CASES.LUNG;
+    lungToggleBtn.setAttribute?.("aria-pressed", isLung ? "true" : "false");
+    coToggleBtn.setAttribute?.("aria-pressed", isLung ? "false" : "true");
+    lungToggleBtn.className = isLung ? "toggle-btn toggle-btn-active" : "toggle-btn";
+    coToggleBtn.className = isLung ? "toggle-btn" : "toggle-btn toggle-btn-active";
+    lungToggleBtn.disabled = isAutofillBusy;
+    coToggleBtn.disabled = isAutofillBusy;
+
+    const isRaVien = activeDischargeMode === DISCHARGE_MODES.RA_VIEN;
+    raVienModeBtn.setAttribute?.("aria-pressed", isRaVien ? "true" : "false");
+    chuyenTuyenModeBtn.setAttribute?.("aria-pressed", isRaVien ? "false" : "true");
+    raVienModeBtn.className = isRaVien ? "toggle-btn toggle-btn-active" : "toggle-btn";
+    chuyenTuyenModeBtn.className = isRaVien ? "toggle-btn" : "toggle-btn toggle-btn-active";
+    raVienModeBtn.disabled = isAutofillBusy;
+    chuyenTuyenModeBtn.disabled = isAutofillBusy;
   }
 
   function syncAutofillButtonState() {
-    if (!autofillBtn) {
-      return;
-    }
-    const hasDiagnosis = Boolean(normalizeDiagnosis(currentData?.chanDoan));
-    autofillBtn.disabled = !hasDiagnosis || isAutofillBusy;
+    autofillBtn.disabled = !currentPatientId || isAutofillBusy;
     autofillBtn.textContent = isAutofillBusy ? "Đang điền..." : "Điền thông tin ra viện";
   }
 
@@ -2166,6 +2254,7 @@ export function createFloatingWidget({
 
   function attachCopyFeedback(button, getText) {
     const defaultLabel = button.textContent;
+    let activeTimer = null;
     button.addEventListener("click", () => {
       const text = getText();
       if (!text) {
@@ -2176,51 +2265,41 @@ export function createFloatingWidget({
           if (!ok) {
             return;
           }
-          button.textContent = "Đã copy";
+          if (activeTimer) {
+            clearTimeout(activeTimer);
+            feedbackTimers.delete(activeTimer);
+            activeTimer = null;
+          }
+          button.textContent = "Đã copy!";
           const timer = setTimeout(() => {
             feedbackTimers.delete(timer);
+            if (activeTimer === timer) {
+              activeTimer = null;
+            }
             button.textContent = defaultLabel;
           }, COPY_FEEDBACK_MS);
+          activeTimer = timer;
           feedbackTimers.add(timer);
         })
         .catch(() => {});
     });
   }
 
-  function triggerFetch() {
-    if (!currentPatientId || currentState === "loading") {
-      return;
-    }
-    setLoading();
-    onFetch(currentPatientId);
-  }
-
-  function openCardWithIdleHint() {
+  function openDischargeCard() {
     if (!currentPatientId) {
       return;
     }
     card.hidden = false;
-    if (currentState === "idle") {
-      clearBody();
-      cardBody.appendChild(
-        createEl(
-          doc,
-          "div",
-          "status-box status-info",
-          "Bấm 'PT mới nhất' nếu cần xem Phiếu phẫu thuật (P114)."
-        )
-      );
-    }
   }
 
   function openCardForCoverSheet() {
     ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
-    openCardWithIdleHint();
+    openDischargeCard();
   }
 
   function openCardForReferral() {
     ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
-    openCardWithIdleHint();
+    openDischargeCard();
   }
 
   function openCardForConsultation() {
@@ -2232,25 +2311,61 @@ export function createFloatingWidget({
     onOpenWidget("consultation");
   }
 
+  raVienModeBtn.addEventListener("click", () => {
+    if (isAutofillBusy) {
+      return;
+    }
+    setDischargeMode(DISCHARGE_MODES.RA_VIEN);
+    onDischargeModeChange(DISCHARGE_MODES.RA_VIEN);
+  });
+
+  chuyenTuyenModeBtn.addEventListener("click", () => {
+    if (isAutofillBusy) {
+      return;
+    }
+    setDischargeMode(DISCHARGE_MODES.CHUYEN_TUYEN);
+    onDischargeModeChange(DISCHARGE_MODES.CHUYEN_TUYEN);
+  });
+
+  lungToggleBtn.addEventListener("click", () => {
+    if (isAutofillBusy) {
+      return;
+    }
+    setTemplateCase(TEMPLATE_CASES.LUNG);
+    onTemplateChange(TEMPLATE_CASES.LUNG);
+  });
+
+  coToggleBtn.addEventListener("click", () => {
+    if (isAutofillBusy) {
+      return;
+    }
+    setTemplateCase(TEMPLATE_CASES.CO);
+    onTemplateChange(TEMPLATE_CASES.CO);
+  });
+
+  autofillBtn.addEventListener("click", () => {
+    if (isAutofillBusy || autofillBtn.disabled) {
+      return;
+    }
+    onAutofill({
+      patientId: currentPatientId,
+      surgeryData: currentData,
+      templateCase: activeTemplateCase,
+      dischargeMode: activeDischargeMode,
+    });
+  });
+
   fabBtn.addEventListener("click", () => {
     if (!currentPatientId) {
       return;
     }
     const wasConsultation = ariaTabs.getActiveTab() === "consultation";
     ariaTabs.activate("discharge", { moveFocus: false, userInitiated: true });
-    if (currentState === "success" && !card.hidden && !wasConsultation) {
+    if (!card.hidden && !wasConsultation) {
       card.hidden = true;
       return;
     }
-    if (currentState === "success" && card.hidden) {
-      card.hidden = false;
-      return;
-    }
-    if (currentState === "success" && wasConsultation) {
-      card.hidden = false;
-      return;
-    }
-    triggerFetch();
+    card.hidden = false;
   });
 
   fabConsultBtn.addEventListener("click", () => {
@@ -2260,19 +2375,27 @@ export function createFloatingWidget({
   attachCopyFeedback(addressCopyBtn, () => patientAddress ?? "");
 
   fabReferralBtn.addEventListener("click", () => {
-    if (!currentPatientId || referralState.busy || referralState.signed) {
+    if (
+      !currentPatientId ||
+      referralState.busy ||
+      computeReferralFourFormsDisplay(referralState).allFourSigned
+    ) {
       return;
     }
     userPinnedTab = true;
     openCardForReferral();
-    onCreateAndSignReferral(currentPatientId);
+    triggerSignReferralFourForms(currentPatientId);
   });
 
   referralActionBtn.addEventListener("click", () => {
-    if (!currentPatientId || referralState.busy || referralState.signed) {
+    if (
+      !currentPatientId ||
+      referralState.busy ||
+      computeReferralFourFormsDisplay(referralState).allFourSigned
+    ) {
       return;
     }
-    onCreateAndSignReferral(currentPatientId);
+    triggerSignReferralFourForms(currentPatientId);
   });
 
   referralCheckBtn.addEventListener("click", () => {
@@ -2348,10 +2471,20 @@ export function createFloatingWidget({
 
   refreshBtn.addEventListener("click", () => {
     if (ariaTabs.getActiveTab() === "consultation") {
-      onCheckConsultationStatus(currentPatientId);
+      if (currentPatientId || currentConsultationId) {
+        onCheckConsultationStatus(currentPatientId);
+      }
       return;
     }
-    triggerFetch();
+    if (!currentPatientId) {
+      return;
+    }
+    if (!coverSheetState.busy) {
+      onCheckCoverSheetStatus(currentPatientId);
+    }
+    if (!referralState.busy) {
+      onCheckReferralStatus(currentPatientId);
+    }
   });
 
   fabLauncherBtn.addEventListener("click", () => {
@@ -2404,6 +2537,7 @@ export function createFloatingWidget({
       return;
     }
     if (normalized !== currentPatientId) {
+      clearFeedbackTimers();
       currentPatientId = normalized;
       currentState = "idle";
       currentData = null;
@@ -2418,8 +2552,10 @@ export function createFloatingWidget({
       refreshBtn.disabled = false;
       if (!currentConsultationId) {
         card.hidden = true;
-        clearBody();
+        resetDischargeAutofillUI();
         resetConsultationUIState();
+      } else {
+        resetDischargeAutofillUI();
       }
       if (!currentRouteType && !userPinnedTab) {
         ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
@@ -2481,6 +2617,7 @@ export function createFloatingWidget({
   }
 
   function hide() {
+    clearFeedbackTimers();
     currentPatientId = null;
     currentConsultationId = null;
     currentRouteType = null;
@@ -2499,7 +2636,7 @@ export function createFloatingWidget({
     refreshBtn.disabled = false;
     host.hidden = true;
     card.hidden = true;
-    clearBody();
+    resetDischargeAutofillUI();
     ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
     syncOriginChipUI();
     syncSpeedDialUI();
@@ -2511,185 +2648,16 @@ export function createFloatingWidget({
 
   function setLoading() {
     currentState = "loading";
-    isAutofillBusy = false;
-    refreshBtn.disabled = true;
-    card.hidden = false;
-    clearBody();
-    const loadingBox = createEl(
-      doc,
-      "div",
-      "status-box status-loading",
-      "Đang tải phiếu phẫu thuật..."
-    );
-    cardBody.appendChild(loadingBox);
+    syncAutofillButtonState();
   }
 
   function setResult(data) {
     currentState = "success";
-    currentData = data ?? {};
+    currentData = data ?? null;
     isAutofillBusy = false;
     refreshBtn.disabled = false;
-    card.hidden = false;
-    clearBody();
-
-    const hasDiagnosis = Boolean(normalizeDiagnosis(currentData.chanDoan));
-    const diagnosisGroup = createEl(doc, "div", "field-group");
-    const diagnosisHeader = createEl(doc, "div", "field-header");
-    diagnosisHeader.appendChild(createEl(doc, "span", "field-label", "Chẩn đoán sau phẫu thuật"));
-
-    const copyDiagnosisBtn = createEl(doc, "button", "copy-btn", "Copy");
-    copyDiagnosisBtn.type = "button";
-    copyDiagnosisBtn.disabled = !hasDiagnosis;
-    attachCopyFeedback(copyDiagnosisBtn, () => currentData?.chanDoan ?? "");
-    diagnosisHeader.appendChild(copyDiagnosisBtn);
-
-    const diagnosisValue = createEl(
-      doc,
-      "div",
-      hasDiagnosis ? "field-value" : "field-value field-muted",
-      hasDiagnosis
-        ? String(currentData.chanDoan)
-        : "Chưa có XML chữ ký (chỉ lấy được tên phẫu thuật)"
-    );
-    diagnosisGroup.appendChild(diagnosisHeader);
-    diagnosisGroup.appendChild(diagnosisValue);
-    cardBody.appendChild(diagnosisGroup);
-
-    const serviceText = currentData.tenDichVu ? String(currentData.tenDichVu) : "";
-    const serviceGroup = createEl(doc, "div", "field-group");
-    const serviceHeader = createEl(doc, "div", "field-header");
-    serviceHeader.appendChild(createEl(doc, "span", "field-label", "Tên phẫu thuật"));
-
-    const copyServiceBtn = createEl(doc, "button", "copy-btn", "Copy");
-    copyServiceBtn.type = "button";
-    copyServiceBtn.disabled = !serviceText;
-    attachCopyFeedback(copyServiceBtn, () => serviceText);
-    serviceHeader.appendChild(copyServiceBtn);
-
-    const serviceValue = createEl(
-      doc,
-      "div",
-      serviceText ? "field-value" : "field-value field-muted",
-      serviceText || "Không có tên phẫu thuật"
-    );
-    serviceGroup.appendChild(serviceHeader);
-    serviceGroup.appendChild(serviceValue);
-    cardBody.appendChild(serviceGroup);
-
-    const copyAllBtn = createEl(doc, "button", "copy-all-btn", "Copy cả 2");
-    copyAllBtn.type = "button";
-    attachCopyFeedback(copyAllBtn, () => formatCombinedSurgeryText(currentData));
-    cardBody.appendChild(copyAllBtn);
-
-    // Discharge auto-fill controls
-    const dischargeControls = createEl(doc, "div", "discharge-controls");
-
-    const modeRow = createEl(doc, "div", "discharge-row");
-    modeRow.appendChild(createEl(doc, "span", "discharge-label", "Chế độ:"));
-
-    const modeGroup = createEl(doc, "div", "template-toggle discharge-mode-toggle");
-    modeGroup.setAttribute?.("role", "group");
-    modeGroup.setAttribute?.("aria-label", "Chọn chế độ ra viện hoặc chuyển tuyến");
-
-    raVienModeBtn = createEl(doc, "button", "toggle-btn", "Ra viện");
-    raVienModeBtn.type = "button";
-    raVienModeBtn.setAttribute?.("data-mode", DISCHARGE_MODES.RA_VIEN);
-    raVienModeBtn.addEventListener("click", () => {
-      if (isAutofillBusy) {
-        return;
-      }
-      setDischargeMode(DISCHARGE_MODES.RA_VIEN);
-      onDischargeModeChange(DISCHARGE_MODES.RA_VIEN);
-    });
-
-    chuyenTuyenModeBtn = createEl(doc, "button", "toggle-btn", "Chuyển tuyến");
-    chuyenTuyenModeBtn.type = "button";
-    chuyenTuyenModeBtn.setAttribute?.("data-mode", DISCHARGE_MODES.CHUYEN_TUYEN);
-    chuyenTuyenModeBtn.addEventListener("click", () => {
-      if (isAutofillBusy) {
-        return;
-      }
-      setDischargeMode(DISCHARGE_MODES.CHUYEN_TUYEN);
-      onDischargeModeChange(DISCHARGE_MODES.CHUYEN_TUYEN);
-    });
-
-    modeGroup.appendChild(raVienModeBtn);
-    modeGroup.appendChild(chuyenTuyenModeBtn);
-    modeRow.appendChild(modeGroup);
-    dischargeControls.appendChild(modeRow);
-
-    const templateRow = createEl(doc, "div", "discharge-row");
-    templateRow.appendChild(createEl(doc, "span", "discharge-label", "Mẫu diễn biến:"));
-
-    const toggleGroup = createEl(doc, "div", "template-toggle");
-    toggleGroup.setAttribute?.("role", "group");
-    toggleGroup.setAttribute?.("aria-label", "Chọn mẫu diễn biến lâm sàng");
-
-    lungToggleBtn = createEl(doc, "button", "toggle-btn", "Lưng");
-    lungToggleBtn.type = "button";
-    lungToggleBtn.setAttribute?.("data-case", TEMPLATE_CASES.LUNG);
-    lungToggleBtn.addEventListener("click", () => {
-      if (isAutofillBusy) {
-        return;
-      }
-      setTemplateCase(TEMPLATE_CASES.LUNG);
-      onTemplateChange(TEMPLATE_CASES.LUNG);
-    });
-
-    coToggleBtn = createEl(doc, "button", "toggle-btn", "Cổ");
-    coToggleBtn.type = "button";
-    coToggleBtn.setAttribute?.("data-case", TEMPLATE_CASES.CO);
-    coToggleBtn.addEventListener("click", () => {
-      if (isAutofillBusy) {
-        return;
-      }
-      setTemplateCase(TEMPLATE_CASES.CO);
-      onTemplateChange(TEMPLATE_CASES.CO);
-    });
-
-    toggleGroup.appendChild(lungToggleBtn);
-    toggleGroup.appendChild(coToggleBtn);
-    templateRow.appendChild(toggleGroup);
-    dischargeControls.appendChild(templateRow);
-
-    autofillBtn = createEl(doc, "button", "autofill-btn", "Điền thông tin ra viện");
-    autofillBtn.type = "button";
-    autofillBtn.addEventListener("click", () => {
-      if (isAutofillBusy || autofillBtn.disabled) {
-        return;
-      }
-      onAutofill({
-        patientId: currentPatientId,
-        surgeryData: currentData,
-        templateCase: activeTemplateCase,
-        dischargeMode: activeDischargeMode,
-      });
-    });
-    dischargeControls.appendChild(autofillBtn);
-    dischargeControls.appendChild(
-      createEl(
-        doc,
-        "div",
-        "autofill-hint",
-        "Điền 14 trường (gồm giờ ra viện 11:00:00) — không tự bấm Lưu."
-      )
-    );
-
-    autofillStatusSlot = createEl(doc, "div", "autofill-status-slot");
-    dischargeControls.appendChild(autofillStatusSlot);
-
-    cardBody.appendChild(dischargeControls);
-
     syncToggleButtons();
     syncAutofillButtonState();
-
-    if (!hasDiagnosis) {
-      renderStatusInto(autofillStatusSlot, {
-        type: "warning",
-        message:
-          "Thiếu Chẩn đoán sau phẫu thuật (phiếu phẫu thuật chưa có XML chữ ký). Không thể điền thông tin ra viện.",
-      });
-    }
   }
 
   function setError(message, code) {
@@ -2697,8 +2665,6 @@ export function createFloatingWidget({
     currentData = null;
     isAutofillBusy = false;
     refreshBtn.disabled = false;
-    card.hidden = false;
-    clearBody();
 
     let displayMessage = message ? String(message) : "Không thể tải thông tin phẫu thuật.";
     if (
@@ -2707,25 +2673,12 @@ export function createFloatingWidget({
     ) {
       displayMessage = `${displayMessage} Vui lòng F5 tải lại trang HIS để lấy phiên đăng nhập mới.`;
     }
-
-    const errorBox = createEl(doc, "div", "status-box status-error");
-    const errorText = createEl(doc, "div", null, displayMessage);
-    errorBox.appendChild(errorText);
-
-    if (code !== "CONTEXT_INVALIDATED") {
-      const retryBtn = createEl(doc, "button", "retry-btn", "Thử lại");
-      retryBtn.type = "button";
-      retryBtn.addEventListener("click", () => {
-        if (currentState === "loading") {
-          return;
-        }
-        retryBtn.disabled = true;
-        triggerFetch();
-      });
-      errorBox.appendChild(retryBtn);
-    }
-
-    cardBody.appendChild(errorBox);
+    setAutofillStatus({
+      type: "error",
+      message: displayMessage,
+    });
+    syncToggleButtons();
+    syncAutofillButtonState();
   }
 
   function setTemplateCase(nextCase) {
@@ -2771,18 +2724,7 @@ export function createFloatingWidget({
   }
 
   function setAutofillStatus(status) {
-    if (autofillStatusSlot) {
-      renderStatusInto(autofillStatusSlot, status);
-      return;
-    }
-    if (status && status.message && currentPatientId) {
-      card.hidden = false;
-      clearBody();
-      const slot = createEl(doc, "div", "autofill-status-slot");
-      cardBody.appendChild(slot);
-      autofillStatusSlot = slot;
-      renderStatusInto(slot, status);
-    }
+    renderStatusInto(autofillStatusSlot, status);
   }
 
   function setCoverSheetBusy(busy) {
@@ -2844,6 +2786,21 @@ export function createFloatingWidget({
     if (!nextState || typeof nextState !== "object") {
       return;
     }
+    if ("forms" in nextState) {
+      referralState.forms = nextState.forms ?? null;
+    }
+    if ("allFourSigned" in nextState) {
+      referralState.allFourSigned = Boolean(nextState.allFourSigned);
+    }
+    if ("signedFormsCount" in nextState) {
+      referralState.signedFormsCount = Number(nextState.signedFormsCount) || 0;
+    }
+    if ("existingFormsCount" in nextState) {
+      referralState.existingFormsCount = Number(nextState.existingFormsCount) || 0;
+    }
+    if ("failedForm" in nextState) {
+      referralState.failedForm = nextState.failedForm ?? null;
+    }
     if ("hasExistingReferral" in nextState) {
       referralState.hasExistingReferral = Boolean(nextState.hasExistingReferral);
     }
@@ -2855,7 +2812,11 @@ export function createFloatingWidget({
     }
     if ("checked" in nextState) {
       referralState.checked = Boolean(nextState.checked);
-    } else if (nextState.signed === true || nextState.hasExistingReferral === true) {
+    } else if (
+      nextState.signed === true ||
+      nextState.hasExistingReferral === true ||
+      nextState.forms != null
+    ) {
       referralState.checked = true;
     }
     if ("busy" in nextState) {
@@ -2875,6 +2836,13 @@ export function createFloatingWidget({
     }
     if ("statusMessage" in nextState) {
       referralState.statusMessage = nextState.statusMessage ?? null;
+    }
+    if ("statusDetails" in nextState) {
+      referralState.statusDetails = Array.isArray(nextState.statusDetails)
+        ? nextState.statusDetails
+        : null;
+    } else if ("statusMessage" in nextState && !nextState.statusMessage) {
+      referralState.statusDetails = null;
     }
     syncReferralUI();
   }
@@ -2955,6 +2923,8 @@ export function createFloatingWidget({
   syncOriginChipUI();
   syncSpeedDialUI();
   syncPatientAddressUI();
+  syncToggleButtons();
+  syncAutofillButtonState();
   syncCoverSheetUI();
   syncReferralUI();
   syncConsultationUI();

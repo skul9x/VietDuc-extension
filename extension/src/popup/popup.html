@@ -1,476 +1,319 @@
 <!DOCTYPE html>
 <html lang="vi">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>HIS Phẫu thuật &amp; Chẩn đoán</title>
-    <link rel="stylesheet" href="popup.css" />
-  </head>
-  <body>
-    <main class="popup-root">
-      <header class="popup-header">
-        <div class="popup-title-wrap">
-          <h1 class="popup-title">HIS Phẫu thuật &amp; Chẩn đoán</h1>
-          <span id="origin-chip" class="origin-chip" hidden></span>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HIS Phẫu thuật &amp; Chẩn đoán</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+
+<body>
+  <main class="popup-root">
+    <header class="popup-header">
+      <div class="popup-title-wrap">
+        <h1 class="popup-title">HIS Phẫu thuật &amp; Chẩn đoán</h1>
+        <span id="origin-chip" class="origin-chip" hidden></span>
+      </div>
+      <button id="settings-toggle-btn" type="button" class="header-settings-btn" aria-pressed="false"
+        aria-label="Cài đặt" title="Cài đặt">
+        ⚙️ Cài đặt
+      </button>
+    </header>
+
+    <div id="main-view" class="view-panel">
+      <section class="status-section">
+        <div class="status-row">
+          <span class="status-label">Phiên HIS:</span>
+          <span id="auth-status" class="badge badge-muted">Đang kiểm tra...</span>
         </div>
-        <button
-          id="settings-toggle-btn"
-          type="button"
-          class="header-settings-btn"
-          aria-pressed="false"
-          aria-label="Cài đặt"
-          title="Cài đặt"
-        >
-          ⚙️ Cài đặt
+        <div class="status-row">
+          <span class="status-label">Mã đợt điều trị:</span>
+          <span id="patient-id" class="patient-id">--</span>
+        </div>
+      </section>
+
+      <div class="tab-list" role="tablist" aria-label="Chức năng hỗ trợ HIS">
+        <button id="tab-discharge" type="button" role="tab" class="tab-btn tab-btn-active"
+          aria-controls="panel-discharge" aria-selected="true" tabindex="0">
+          Ra viện + Chuyển tuyến
         </button>
-      </header>
-
-      <div id="main-view" class="view-panel">
-        <section class="status-section">
-          <div class="status-row">
-            <span class="status-label">Phiên HIS:</span>
-            <span id="auth-status" class="badge badge-muted">Đang kiểm tra...</span>
-          </div>
-          <div class="status-row">
-            <span class="status-label">Mã đợt điều trị:</span>
-            <span id="patient-id" class="patient-id">--</span>
-          </div>
-        </section>
-
-        <div class="tab-list" role="tablist" aria-label="Chức năng hỗ trợ HIS">
-          <button
-            id="tab-discharge"
-            type="button"
-            role="tab"
-            class="tab-btn tab-btn-active"
-            aria-controls="panel-discharge"
-            aria-selected="true"
-            tabindex="0"
-          >
-            Ra viện + Chuyển tuyến
-          </button>
-          <button
-            id="tab-consultation"
-            type="button"
-            role="tab"
-            class="tab-btn"
-            aria-controls="panel-consultation"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            Làm Hội chẩn
-          </button>
-        </div>
-
-        <section
-          id="panel-discharge"
-          role="tabpanel"
-          class="tab-panel"
-          aria-labelledby="tab-discharge"
-        >
-          <section id="patient-address-section" class="patient-address-section">
-            <div class="field-header">
-              <span class="status-label">Địa chỉ bệnh nhân</span>
-              <button id="copy-address-btn" type="button" class="address-copy-btn" disabled>
-                Copy
-              </button>
-            </div>
-            <div id="patient-address-value" class="patient-address-value field-muted">
-              Chưa tải địa chỉ
-            </div>
-          </section>
-
-          <section class="actions-section">
-            <button id="fetch-btn" type="button" class="btn btn-primary" disabled>
-              Lấy thông tin PT
-            </button>
-            <button id="open-his-btn" type="button" class="btn btn-secondary">
-              Mở trang HIS
-            </button>
-          </section>
-
-          <section id="result-section" class="result-section" hidden></section>
-
-          <section id="discharge-section" class="discharge-section">
-            <div class="discharge-row">
-              <span class="status-label">Chế độ:</span>
-              <div
-                class="template-toggle discharge-mode-toggle"
-                role="group"
-                aria-label="Chọn chế độ ra viện hoặc chuyển tuyến"
-              >
-                <button
-                  id="mode-ravien-btn"
-                  type="button"
-                  class="toggle-btn toggle-btn-active"
-                  aria-pressed="true"
-                >
-                  Ra viện
-                </button>
-                <button
-                  id="mode-chuyentuyen-btn"
-                  type="button"
-                  class="toggle-btn"
-                  aria-pressed="false"
-                >
-                  Chuyển tuyến
-                </button>
-              </div>
-            </div>
-            <div class="discharge-row">
-              <span class="status-label">Mẫu diễn biến:</span>
-              <div class="template-toggle" role="group" aria-label="Chọn mẫu diễn biến lâm sàng">
-                <button
-                  id="case-lung-btn"
-                  type="button"
-                  class="toggle-btn toggle-btn-active"
-                  aria-pressed="true"
-                >
-                  Lưng
-                </button>
-                <button
-                  id="case-co-btn"
-                  type="button"
-                  class="toggle-btn"
-                  aria-pressed="false"
-                >
-                  Cổ
-                </button>
-              </div>
-            </div>
-            <button id="autofill-btn" type="button" class="btn btn-success" disabled>
-              Điền thông tin ra viện
-            </button>
-            <div class="helper-label">
-              Điền 14 trường (gồm giờ ra viện 11:00:00) — không tự bấm Lưu.
-            </div>
-            <div id="autofill-status" class="status-slot" hidden aria-live="polite"></div>
-          </section>
-
-          <section id="cover-sheet-section" class="cover-sheet-section">
-            <div class="cover-sheet-header">
-              <span class="status-label">Tờ bìa BA (P478) &amp; Mục B (P116)</span>
-              <span id="cover-sheet-badge" class="badge badge-muted">Chưa kiểm tra</span>
-            </div>
-            <div class="cover-sheet-subbadges">
-              <span id="cover-sheet-p478-badge" class="badge badge-muted">P478: Chưa kiểm tra</span>
-              <span id="cover-sheet-mucb-badge" class="badge badge-muted">Mục B (P116): Chưa kiểm tra</span>
-            </div>
-            <div id="cover-sheet-signer" class="cover-sheet-signer">Người ký: Chưa xác định</div>
-            <div class="cover-sheet-actions">
-              <button id="cover-sheet-sign-btn" type="button" class="btn btn-cover" disabled>
-                Gán ký Tờ bìa BA + Mục B
-              </button>
-              <button id="cover-sheet-open-btn" type="button" class="btn btn-secondary" disabled>
-                Mở Tờ bìa BA
-              </button>
-            </div>
-            <div id="cover-sheet-status" class="status-slot" hidden aria-live="polite"></div>
-          </section>
-
-          <section id="referral-section" class="referral-section referral-section-subtle">
-            <div class="referral-header">
-              <span class="status-label">Giấy chuyển tuyến (P054)</span>
-              <span id="referral-badge" class="badge badge-muted">Chưa kiểm tra</span>
-            </div>
-            <div id="referral-info" class="referral-info">Chưa có thông tin giấy chuyển tuyến</div>
-            <button id="referral-sign-btn" type="button" class="btn btn-referral" disabled>
-              Tạo &amp; Ký Giấy chuyển tuyến
-            </button>
-            <div id="referral-status" class="status-slot" hidden aria-live="polite"></div>
-          </section>
-        </section>
-
-        <section
-          id="panel-consultation"
-          role="tabpanel"
-          class="tab-panel"
-          aria-labelledby="tab-consultation"
-          hidden
-        >
-          <section id="consultation-autofill-section" class="consultation-section">
-            <div class="consultation-header">
-              <span class="status-label">Tự động điền Hội chẩn</span>
-            </div>
-            <div class="helper-label">Điền thông tin Hội chẩn (không tự bấm Lưu)</div>
-            <button id="consult-autofill-btn" type="button" class="btn btn-primary" disabled>
-              Điền thông tin Hội chẩn
-            </button>
-            <div id="consult-autofill-status" class="status-slot" hidden aria-live="polite"></div>
-          </section>
-
-          <section id="consultation-extract-section" class="consultation-section">
-            <div class="consultation-header">
-              <span class="status-label">Trích biên bản hội chẩn (P205)</span>
-              <div class="header-badge-group">
-                <span id="consult-extract-badge" class="badge badge-muted">Chưa kiểm tra</span>
-                <button id="consult-extract-check-btn" type="button" class="btn-link" disabled>
-                  Kiểm tra
-                </button>
-              </div>
-            </div>
-            <div id="consult-extract-info" class="consult-extract-info">
-              Chưa kiểm tra Biên bản hội chẩn (P205)
-            </div>
-            <button
-              id="consult-extract-sign-btn"
-              type="button"
-              class="btn btn-cover"
-              hidden
-              disabled
-            >
-              Gán ký Trích biên bản hội chẩn
-            </button>
-            <div id="consult-extract-status" class="status-slot" hidden aria-live="polite"></div>
-          </section>
-        </section>
+        <button id="tab-consultation" type="button" role="tab" class="tab-btn" aria-controls="panel-consultation"
+          aria-selected="false" tabindex="-1">
+          Làm Hội chẩn
+        </button>
       </div>
 
-      <section id="settings-section" class="settings-section" hidden>
-        <div class="settings-header">
-          <h2 class="settings-title">Cài đặt Tự động điền</h2>
-          <button id="settings-back-btn" type="button" class="btn-link">← Quay lại</button>
-        </div>
+      <section id="panel-discharge" role="tabpanel" class="tab-panel" aria-labelledby="tab-discharge">
+        <section id="patient-address-section" class="patient-address-section">
+          <div class="field-header">
+            <span class="status-label">Địa chỉ bệnh nhân</span>
+            <button id="copy-address-btn" type="button" class="address-copy-btn" disabled>
+              Copy
+            </button>
+          </div>
+          <div id="patient-address-value" class="patient-address-value field-muted">
+            Chưa tải địa chỉ
+          </div>
+        </section>
 
-        <div class="settings-body">
-          <div class="setting-group">
-            <span class="setting-section-heading">Mặc định Ra viện</span>
-            <span class="setting-label">Mẫu diễn biến mặc định</span>
-            <div class="template-toggle template-toggle-full" role="group" aria-label="Mẫu diễn biến mặc định">
-              <button
-                id="setting-case-lung"
-                type="button"
-                class="toggle-btn toggle-btn-active"
-                aria-pressed="true"
-              >
-                Đỡ đau lưng
-              </button>
-              <button
-                id="setting-case-co"
-                type="button"
-                class="toggle-btn"
-                aria-pressed="false"
-              >
-                Đỡ đau cổ
-              </button>
-            </div>
-
-            <span class="setting-label">Chế độ ra viện mặc định</span>
-            <div class="template-toggle template-toggle-full" role="group" aria-label="Chế độ ra viện mặc định">
-              <button
-                id="setting-mode-ravien"
-                type="button"
-                class="toggle-btn toggle-btn-active"
-                aria-pressed="true"
-              >
+        <section id="discharge-section" class="discharge-section">
+          <div class="discharge-row">
+            <span class="status-label">Chế độ:</span>
+            <div class="template-toggle discharge-mode-toggle" role="group"
+              aria-label="Chọn chế độ ra viện hoặc chuyển tuyến">
+              <button id="mode-ravien-btn" type="button" class="toggle-btn toggle-btn-active" aria-pressed="true">
                 Ra viện
               </button>
-              <button
-                id="setting-mode-chuyentuyen"
-                type="button"
-                class="toggle-btn"
-                aria-pressed="false"
-              >
+              <button id="mode-chuyentuyen-btn" type="button" class="toggle-btn" aria-pressed="false">
                 Chuyển tuyến
               </button>
             </div>
           </div>
-
-          <div class="setting-group">
-            <div class="setting-label-row">
-              <span class="setting-section-heading">Bác sĩ ký &amp; lãnh đạo</span>
-              <button id="reload-staff-btn" type="button" class="btn-link">Tải lại DS</button>
+          <div class="discharge-row">
+            <span class="status-label">Mẫu diễn biến:</span>
+            <div class="template-toggle" role="group" aria-label="Chọn mẫu diễn biến lâm sàng">
+              <button id="case-lung-btn" type="button" class="toggle-btn toggle-btn-active" aria-pressed="true">
+                Lưng
+              </button>
+              <button id="case-co-btn" type="button" class="toggle-btn" aria-pressed="false">
+                Cổ
+              </button>
             </div>
-            <div id="staff-status" class="helper-text"></div>
-
-            <fieldset class="setting-fieldset">
-              <legend class="setting-legend">Tên trưởng khoa*</legend>
-              <div id="setting-dept-head-current" class="doctor-current">VD01207 - Vũ Văn Cường</div>
-              <input
-                id="dept-head-search-input"
-                type="search"
-                class="text-input"
-                placeholder="Tìm từ danh mục HIS (mã hoặc tên)..."
-                aria-label="Tìm Tên trưởng khoa"
-              />
-              <select id="dept-head-select" class="select-input" aria-label="Chọn Tên trưởng khoa từ HIS">
-                <option value="VD01207">VD01207 - Vũ Văn Cường</option>
-              </select>
-              <div class="manual-row">
-                <input
-                  id="dept-head-code-input"
-                  type="text"
-                  class="text-input"
-                  placeholder="Mã NV (VD01207)"
-                  aria-label="Mã nhân viên Tên trưởng khoa"
-                />
-                <input
-                  id="dept-head-name-input"
-                  type="text"
-                  class="text-input"
-                  placeholder="Họ tên trưởng khoa"
-                  aria-label="Họ tên Tên trưởng khoa"
-                />
-              </div>
-            </fieldset>
-
-            <fieldset class="setting-fieldset">
-              <legend class="setting-legend">Thủ trưởng đơn vị*</legend>
-              <div class="setting-label-row">
-                <span class="helper-label">Có thể chọn khác Trưởng khoa</span>
-                <button id="copy-dept-head-btn" type="button" class="btn-link">
-                  Dùng giống Trưởng khoa
-                </button>
-              </div>
-              <div id="setting-director-current" class="doctor-current">VD01207 - Vũ Văn Cường</div>
-              <input
-                id="director-search-input"
-                type="search"
-                class="text-input"
-                placeholder="Tìm từ danh mục HIS (mã hoặc tên)..."
-                aria-label="Tìm Thủ trưởng đơn vị"
-              />
-              <select id="director-select" class="select-input" aria-label="Chọn Thủ trưởng đơn vị từ HIS">
-                <option value="VD01207">VD01207 - Vũ Văn Cường</option>
-              </select>
-              <div class="manual-row">
-                <input
-                  id="director-code-input"
-                  type="text"
-                  class="text-input"
-                  placeholder="Mã NV (VD01207)"
-                  aria-label="Mã nhân viên Thủ trưởng đơn vị"
-                />
-                <input
-                  id="director-name-input"
-                  type="text"
-                  class="text-input"
-                  placeholder="Họ tên thủ trưởng"
-                  aria-label="Họ tên Thủ trưởng đơn vị"
-                />
-              </div>
-            </fieldset>
           </div>
-
-          <div class="setting-group">
-            <span class="setting-section-heading">Nhân sự Hội chẩn</span>
-
-            <fieldset class="setting-fieldset">
-              <legend class="setting-legend">Chủ trì</legend>
-              <div id="setting-chair-current" class="doctor-current">VD01244 - Đỗ Mạnh Hùng</div>
-              <input
-                id="chair-search-input"
-                type="search"
-                class="text-input"
-                placeholder="Tìm từ danh mục HIS (mã hoặc tên)..."
-                aria-label="Tìm Chủ trì"
-              />
-              <select id="chair-select" class="select-input" aria-label="Chọn Chủ trì từ HIS">
-                <option value="VD01244">VD01244 - Đỗ Mạnh Hùng</option>
-              </select>
-              <div class="manual-row">
-                <input
-                  id="chair-code-input"
-                  type="text"
-                  class="text-input"
-                  placeholder="Mã NV (VD01244)"
-                  aria-label="Mã nhân viên Chủ trì"
-                />
-                <input
-                  id="chair-name-input"
-                  type="text"
-                  class="text-input"
-                  placeholder="Họ tên Chủ trì"
-                  aria-label="Họ tên Chủ trì"
-                />
-              </div>
-            </fieldset>
-
-            <fieldset class="setting-fieldset">
-              <legend class="setting-legend">Phẫu thuật viên chính (PTV chính)</legend>
-              <div id="setting-surgeon-current" class="doctor-current">VD01244 - Đỗ Mạnh Hùng</div>
-              <input
-                id="surgeon-search-input"
-                type="search"
-                class="text-input"
-                placeholder="Tìm từ danh mục HIS (mã hoặc tên)..."
-                aria-label="Tìm Phẫu thuật viên chính"
-              />
-              <select id="surgeon-select" class="select-input" aria-label="Chọn PTV chính từ HIS">
-                <option value="VD01244">VD01244 - Đỗ Mạnh Hùng</option>
-              </select>
-              <div class="manual-row">
-                <input
-                  id="surgeon-code-input"
-                  type="text"
-                  class="text-input"
-                  placeholder="Mã NV (VD01244)"
-                  aria-label="Mã nhân viên PTV chính"
-                />
-                <input
-                  id="surgeon-name-input"
-                  type="text"
-                  class="text-input"
-                  placeholder="Họ tên PTV chính"
-                  aria-label="Họ tên PTV chính"
-                />
-              </div>
-            </fieldset>
-
-            <fieldset class="setting-fieldset">
-              <legend class="setting-legend">Thư ký</legend>
-              <div class="setting-label-row">
-                <span class="helper-label">Để trống để dùng tài khoản đăng nhập</span>
-                <button id="clear-secretary-btn" type="button" class="btn-link">
-                  Theo tài khoản đăng nhập
-                </button>
-              </div>
-              <div id="setting-secretary-current" class="doctor-current">
-                Theo tài khoản đăng nhập
-              </div>
-              <input
-                id="secretary-search-input"
-                type="search"
-                class="text-input"
-                placeholder="Tìm từ danh mục HIS (mã hoặc tên)..."
-                aria-label="Tìm Thư ký"
-              />
-              <select id="secretary-select" class="select-input" aria-label="Chọn Thư ký từ HIS">
-                <option value="">Theo tài khoản đăng nhập</option>
-              </select>
-              <div class="manual-row">
-                <input
-                  id="secretary-code-input"
-                  type="text"
-                  class="text-input"
-                  placeholder="Mã NV (hoặc để trống)"
-                  aria-label="Mã nhân viên Thư ký"
-                />
-                <input
-                  id="secretary-name-input"
-                  type="text"
-                  class="text-input"
-                  placeholder="Họ tên Thư ký"
-                  aria-label="Họ tên Thư ký"
-                />
-              </div>
-            </fieldset>
+          <button id="autofill-btn" type="button" class="btn btn-success" disabled>
+            Điền thông tin ra viện
+          </button>
+          <div class="helper-label">
+            Điền 14 trường (gồm giờ ra viện 11:00:00) — không tự bấm Lưu.
           </div>
-        </div>
+          <div id="autofill-status" class="status-slot" hidden aria-live="polite"></div>
+        </section>
 
-        <div class="settings-footer">
-          <div id="settings-save-status" class="status-box status-success" hidden></div>
-          <div class="settings-footer-actions">
-            <button id="settings-save-btn" type="button" class="btn btn-primary">
-              Lưu cài đặt
+        <section id="cover-sheet-section" class="cover-sheet-section">
+          <div class="cover-sheet-header">
+            <span class="status-label">Tờ bìa BA (P478) &amp; Mục B (P116)</span>
+            <span id="cover-sheet-badge" class="badge badge-muted">Chưa kiểm tra</span>
+          </div>
+          <div class="cover-sheet-subbadges">
+            <span id="cover-sheet-p478-badge" class="badge badge-muted">P478: Chưa kiểm tra</span>
+            <span id="cover-sheet-mucb-badge" class="badge badge-muted">Mục B (P116): Chưa kiểm tra</span>
+          </div>
+          <div id="cover-sheet-signer" class="cover-sheet-signer">Người ký: Chưa xác định</div>
+          <div class="cover-sheet-actions">
+            <button id="cover-sheet-sign-btn" type="button" class="btn btn-cover" disabled>
+              Gán ký Tờ bìa BA + Mục B
             </button>
-            <button id="settings-reset-btn" type="button" class="btn btn-secondary">
-              Khôi phục mặc định
+            <button id="cover-sheet-open-btn" type="button" class="btn btn-secondary" disabled>
+              Mở Tờ bìa BA
             </button>
           </div>
-        </div>
+          <div id="cover-sheet-status" class="status-slot" hidden aria-live="polite"></div>
+        </section>
+
+        <section id="referral-section" class="referral-section referral-section-subtle">
+          <div class="referral-header">
+            <span class="status-label">4 tờ Chuyển tuyến</span>
+            <span id="referral-badge" class="badge badge-muted">Chưa kiểm tra</span>
+          </div>
+          <div class="referral-subbadges">
+            <span id="referral-p036-badge" class="badge badge-muted">P036: Chưa kiểm tra</span>
+            <span id="referral-p060-badge" class="badge badge-muted">P060: Chưa kiểm tra</span>
+            <span id="referral-p1324-badge" class="badge badge-muted">P1324: Chưa kiểm tra</span>
+            <span id="referral-p054-badge" class="badge badge-muted">P054: Chưa kiểm tra</span>
+          </div>
+          <div id="referral-info" class="referral-info">Chưa có thông tin 4 tờ chuyển tuyến</div>
+          <button id="referral-sign-btn" type="button" class="btn btn-referral" disabled>
+            Gán kí 4 tờ chuyển tuyến
+          </button>
+          <div id="referral-status" class="status-slot" hidden aria-live="polite"></div>
+        </section>
       </section>
-    </main>
-    <script type="module" src="popup.js"></script>
-  </body>
+
+      <section id="panel-consultation" role="tabpanel" class="tab-panel" aria-labelledby="tab-consultation" hidden>
+        <section id="consultation-autofill-section" class="consultation-section">
+          <div class="consultation-header">
+            <span class="status-label">Tự động điền Hội chẩn</span>
+          </div>
+          <div class="helper-label">Điền thông tin Hội chẩn (không tự bấm Lưu)</div>
+          <button id="consult-autofill-btn" type="button" class="btn btn-primary" disabled>
+            Điền thông tin Hội chẩn
+          </button>
+          <div id="consult-autofill-status" class="status-slot" hidden aria-live="polite"></div>
+        </section>
+
+        <section id="consultation-extract-section" class="consultation-section">
+          <div class="consultation-header">
+            <span class="status-label">Trích biên bản hội chẩn (P205)</span>
+            <div class="header-badge-group">
+              <span id="consult-extract-badge" class="badge badge-muted">Chưa kiểm tra</span>
+              <button id="consult-extract-check-btn" type="button" class="btn-link" disabled>
+                Kiểm tra
+              </button>
+            </div>
+          </div>
+          <div id="consult-extract-info" class="consult-extract-info">
+            Chưa kiểm tra Biên bản hội chẩn (P205)
+          </div>
+          <button id="consult-extract-sign-btn" type="button" class="btn btn-cover" hidden disabled>
+            Gán ký Trích biên bản hội chẩn
+          </button>
+          <div id="consult-extract-status" class="status-slot" hidden aria-live="polite"></div>
+        </section>
+      </section>
+    </div>
+
+    <section id="settings-section" class="settings-section" hidden>
+      <div class="settings-header">
+        <h2 class="settings-title">Cài đặt Tự động điền</h2>
+        <button id="settings-back-btn" type="button" class="btn-link">← Quay lại</button>
+      </div>
+
+      <div class="settings-body">
+        <div class="setting-group">
+          <span class="setting-section-heading">Mặc định Ra viện</span>
+          <span class="setting-label">Mẫu diễn biến mặc định</span>
+          <div class="template-toggle template-toggle-full" role="group" aria-label="Mẫu diễn biến mặc định">
+            <button id="setting-case-lung" type="button" class="toggle-btn toggle-btn-active" aria-pressed="true">
+              Đỡ đau lưng
+            </button>
+            <button id="setting-case-co" type="button" class="toggle-btn" aria-pressed="false">
+              Đỡ đau cổ
+            </button>
+          </div>
+
+          <span class="setting-label">Chế độ ra viện mặc định</span>
+          <div class="template-toggle template-toggle-full" role="group" aria-label="Chế độ ra viện mặc định">
+            <button id="setting-mode-ravien" type="button" class="toggle-btn toggle-btn-active" aria-pressed="true">
+              Ra viện
+            </button>
+            <button id="setting-mode-chuyentuyen" type="button" class="toggle-btn" aria-pressed="false">
+              Chuyển tuyến
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-label-row">
+            <span class="setting-section-heading">Bác sĩ ký &amp; lãnh đạo</span>
+            <button id="reload-staff-btn" type="button" class="btn-link">Tải lại DS</button>
+          </div>
+          <div id="staff-status" class="helper-text"></div>
+
+          <fieldset class="setting-fieldset">
+            <legend class="setting-legend">Tên trưởng khoa*</legend>
+            <div id="setting-dept-head-current" class="doctor-current">VD01207 - Vũ Văn Cường</div>
+            <input id="dept-head-search-input" type="search" class="text-input"
+              placeholder="Tìm từ danh mục HIS (mã hoặc tên)..." aria-label="Tìm Tên trưởng khoa" />
+            <select id="dept-head-select" class="select-input" aria-label="Chọn Tên trưởng khoa từ HIS">
+              <option value="VD01207">VD01207 - Vũ Văn Cường</option>
+            </select>
+            <div class="manual-row">
+              <input id="dept-head-code-input" type="text" class="text-input" placeholder="Mã NV (VD01207)"
+                aria-label="Mã nhân viên Tên trưởng khoa" />
+              <input id="dept-head-name-input" type="text" class="text-input" placeholder="Họ tên trưởng khoa"
+                aria-label="Họ tên Tên trưởng khoa" />
+            </div>
+          </fieldset>
+
+          <fieldset class="setting-fieldset">
+            <legend class="setting-legend">Thủ trưởng đơn vị*</legend>
+            <div class="setting-label-row">
+              <span class="helper-label">Có thể chọn khác Trưởng khoa</span>
+              <button id="copy-dept-head-btn" type="button" class="btn-link">
+                Dùng giống Trưởng khoa
+              </button>
+            </div>
+            <div id="setting-director-current" class="doctor-current">VD01207 - Vũ Văn Cường</div>
+            <input id="director-search-input" type="search" class="text-input"
+              placeholder="Tìm từ danh mục HIS (mã hoặc tên)..." aria-label="Tìm Thủ trưởng đơn vị" />
+            <select id="director-select" class="select-input" aria-label="Chọn Thủ trưởng đơn vị từ HIS">
+              <option value="VD01207">VD01207 - Vũ Văn Cường</option>
+            </select>
+            <div class="manual-row">
+              <input id="director-code-input" type="text" class="text-input" placeholder="Mã NV (VD01207)"
+                aria-label="Mã nhân viên Thủ trưởng đơn vị" />
+              <input id="director-name-input" type="text" class="text-input" placeholder="Họ tên thủ trưởng"
+                aria-label="Họ tên Thủ trưởng đơn vị" />
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-section-heading">Nhân sự Hội chẩn</span>
+
+          <fieldset class="setting-fieldset">
+            <legend class="setting-legend">Chủ trì</legend>
+            <div id="setting-chair-current" class="doctor-current">VD01244 - Đỗ Mạnh Hùng</div>
+            <input id="chair-search-input" type="search" class="text-input"
+              placeholder="Tìm từ danh mục HIS (mã hoặc tên)..." aria-label="Tìm Chủ trì" />
+            <select id="chair-select" class="select-input" aria-label="Chọn Chủ trì từ HIS">
+              <option value="VD01244">VD01244 - Đỗ Mạnh Hùng</option>
+            </select>
+            <div class="manual-row">
+              <input id="chair-code-input" type="text" class="text-input" placeholder="Mã NV (VD01244)"
+                aria-label="Mã nhân viên Chủ trì" />
+              <input id="chair-name-input" type="text" class="text-input" placeholder="Họ tên Chủ trì"
+                aria-label="Họ tên Chủ trì" />
+            </div>
+          </fieldset>
+
+          <fieldset class="setting-fieldset">
+            <legend class="setting-legend">Phẫu thuật viên chính (PTV chính)</legend>
+            <div id="setting-surgeon-current" class="doctor-current">VD01244 - Đỗ Mạnh Hùng</div>
+            <input id="surgeon-search-input" type="search" class="text-input"
+              placeholder="Tìm từ danh mục HIS (mã hoặc tên)..." aria-label="Tìm Phẫu thuật viên chính" />
+            <select id="surgeon-select" class="select-input" aria-label="Chọn PTV chính từ HIS">
+              <option value="VD01244">VD01244 - Đỗ Mạnh Hùng</option>
+            </select>
+            <div class="manual-row">
+              <input id="surgeon-code-input" type="text" class="text-input" placeholder="Mã NV (VD01244)"
+                aria-label="Mã nhân viên PTV chính" />
+              <input id="surgeon-name-input" type="text" class="text-input" placeholder="Họ tên PTV chính"
+                aria-label="Họ tên PTV chính" />
+            </div>
+          </fieldset>
+
+          <fieldset class="setting-fieldset">
+            <legend class="setting-legend">Thư ký</legend>
+            <div class="setting-label-row">
+              <span class="helper-label">Để trống để dùng tài khoản đăng nhập</span>
+              <button id="clear-secretary-btn" type="button" class="btn-link">
+                Theo tài khoản đăng nhập
+              </button>
+            </div>
+            <div id="setting-secretary-current" class="doctor-current">
+              Theo tài khoản đăng nhập
+            </div>
+            <input id="secretary-search-input" type="search" class="text-input"
+              placeholder="Tìm từ danh mục HIS (mã hoặc tên)..." aria-label="Tìm Thư ký" />
+            <select id="secretary-select" class="select-input" aria-label="Chọn Thư ký từ HIS">
+              <option value="">Theo tài khoản đăng nhập</option>
+            </select>
+            <div class="manual-row">
+              <input id="secretary-code-input" type="text" class="text-input" placeholder="Mã NV (hoặc để trống)"
+                aria-label="Mã nhân viên Thư ký" />
+              <input id="secretary-name-input" type="text" class="text-input" placeholder="Họ tên Thư ký"
+                aria-label="Họ tên Thư ký" />
+            </div>
+          </fieldset>
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <div id="settings-save-status" class="status-box status-success" hidden></div>
+        <div class="settings-footer-actions">
+          <button id="settings-save-btn" type="button" class="btn btn-primary">
+            Lưu cài đặt
+          </button>
+          <button id="settings-reset-btn" type="button" class="btn btn-secondary">
+            Khôi phục mặc định
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+
 </html>

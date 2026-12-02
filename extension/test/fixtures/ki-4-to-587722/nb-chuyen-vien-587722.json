@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 47780,
+      "nbDotDieuTriId": 587722,
+      "soPhieu": "25880/2026/GCT",
+      "vienChuyenDenId": 1201,
+      "vienChuyenDen": {
+        "id": 1201,
+        "ten": "Bệnh viện Đa khoa Vĩnh Phúc"
+      }
+    }
+  ],
+  "message": null
+}

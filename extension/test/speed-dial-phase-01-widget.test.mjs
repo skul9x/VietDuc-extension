@@ -233,35 +233,36 @@ test("Phase 01: Multi-action clicks keep Speed Dial open and preserve exact acti
   const fabCoverBtn = widget.shadowRoot.querySelectorByClass("fab-cover-btn");
   const fabReferralBtn = widget.shadowRoot.querySelectorByClass("fab-referral-btn");
 
-  assert.equal(fabBtn.className, "fab-btn");
-  assert.equal(fabCoverBtn.className, "fab-cover-btn");
-  assert.equal(fabReferralBtn.className, "fab-referral-btn");
+    assert.equal(fabBtn.className, "fab-btn");
+    assert.equal(fabCoverBtn.className, "fab-cover-btn");
+    assert.equal(fabReferralBtn.className, "fab-referral-btn");
+    assert.equal(fabBtn.textContent, "Ra viện / Chuyển tuyến");
+    assert.equal(fabReferralBtn.textContent, "Gán kí 4 tờ chuyển tuyến");
 
-  // Open Speed Dial
-  launcherBtn.click();
-  assert.equal(widget.isSpeedDialOpen(), true);
+    // Open Speed Dial
+    launcherBtn.click();
+    assert.equal(widget.isSpeedDialOpen(), true);
 
-  // Click all 3 actions sequentially; Speed Dial stays open
-  fabBtn.click();
-  assert.equal(card.hidden, false);
-  assert.equal(widget.isSpeedDialOpen(), true);
-  assert.equal(fabBar.hidden, false);
+    // Click all 3 actions sequentially; Speed Dial stays open (.fab-btn opens Tab 1 with 0 RPCs)
+    fabBtn.click();
+    assert.equal(card.hidden, false);
+    assert.equal(widget.isSpeedDialOpen(), true);
+    assert.equal(fabBar.hidden, false);
 
-  fabCoverBtn.click();
-  assert.equal(card.hidden, false);
-  assert.equal(widget.isSpeedDialOpen(), true);
-  assert.equal(fabBar.hidden, false);
+    fabCoverBtn.click();
+    assert.equal(card.hidden, false);
+    assert.equal(widget.isSpeedDialOpen(), true);
+    assert.equal(fabBar.hidden, false);
 
-  fabReferralBtn.click();
-  assert.equal(card.hidden, false);
-  assert.equal(widget.isSpeedDialOpen(), true);
-  assert.equal(fabBar.hidden, false);
+    fabReferralBtn.click();
+    assert.equal(card.hidden, false);
+    assert.equal(widget.isSpeedDialOpen(), true);
+    assert.equal(fabBar.hidden, false);
 
-  assert.deepEqual(calls, [
-    ["fetch", "582732"],
-    ["cover", "582732"],
-    ["referral", "582732"],
-  ]);
+    assert.deepEqual(calls, [
+      ["cover", "582732"],
+      ["referral", "582732"],
+    ]);
 
   // Class names remain untouched
   assert.equal(fabBtn.className, "fab-btn");

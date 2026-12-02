@@ -1447,7 +1447,13 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
         );
       }
       if (url.includes("/nb-chuyen-vien?nbDotDieuTriId=")) {
-        return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
+        return new Response(
+          JSON.stringify({
+            code: 0,
+            data: [{ id: 77701, soPhieu: "25001/2026/GCT", vienChuyenDen: { ten: "BV Bạch Mai" } }],
+          }),
+          { status: 200 }
+        );
       }
       if (url.includes("/nb-dot-dieu-tri/phieu-in/")) {
         return new Response(
@@ -1458,32 +1464,19 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
                 ma: REFERRAL_FORM_CODE,
                 baoCaoId: REFERRAL_REPORT_ID,
                 maBaoCao: REFERRAL_REPORT_CODE,
-                dsSoPhieu: [],
+                dsSoPhieu: [
+                  {
+                    baoCaoId: REFERRAL_REPORT_ID,
+                    maBaoCao: REFERRAL_REPORT_CODE,
+                    maPhieu: REFERRAL_FORM_CODE,
+                    soPhieu: "77701",
+                    trangThai: 0,
+                    lichSuKyId: null,
+                    dsChuKy: [],
+                  },
+                ],
               },
             ],
-          }),
-          { status: 200 }
-        );
-      }
-      if (url.includes("/nb-dot-dieu-tri/tong-ket-ra-vien/")) {
-        return new Response(
-          JSON.stringify({
-            code: 0,
-            data: {
-              vienChuyenDenId: 88,
-              vienChuyenDen: { ten: "BV Bạch Mai" },
-              dsCdChinhId: [13611],
-              thoiGianRaVien: "2026-12-02 11:00:00",
-            },
-          }),
-          { status: 200 }
-        );
-      }
-      if (url.endsWith("/api/his/v1/nb-chuyen-vien") && method === "POST") {
-        return new Response(
-          JSON.stringify({
-            code: 0,
-            data: { id: 77701, soPhieu: "25001/2026/GCT", vienChuyenDen: { ten: "BV Bạch Mai" } },
           }),
           { status: 200 }
         );
@@ -1509,9 +1502,8 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
     const referralRes = await new Promise((resolve) => {
       handler(
         {
-          type: MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
+          type: MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
           nbDotDieuTriId: "587722",
-          surgeryData: { chanDoan: "Chấn thương cột sống cổ" },
           settings: {
             templateCase: "co",
             departmentHeadCode: "VD01111",
@@ -1530,18 +1522,18 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
     });
 
     assert.equal(referralRes.ok, true);
-    assert.equal(referralRes.status, "created_and_signed");
-    assert.equal(referralRes.data.assignedSigner.ma, "VD02222");
-    assert.ok(referralCalls.length >= 7);
+    assert.equal(referralRes.status, "signed_available");
+    assert.equal(referralRes.data.assignedDirectorSigner.ma, "VD02222");
     assert.ok(referralCalls.every((c) => c.url.startsWith(`${HIS_VDUG_ORIGIN}/api/his/v1/`)));
+    assert.equal(
+      referralCalls.some((c) => c.method === "POST" && c.url.endsWith("/nb-chuyen-vien")),
+      false
+    );
     const writeReferralCalls = referralCalls.filter((c) => c.method === "POST");
-    assert.equal(writeReferralCalls.length, 2);
-    assert.ok(
-      writeReferralCalls.every(
-        (c) =>
-          c.headers.uri ===
-          `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
-      )
+    assert.equal(writeReferralCalls.length, 1);
+    assert.equal(
+      writeReferralCalls[0].headers.uri,
+      `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
     );
 
     // Per-origin 401 token eviction only removes the failing origin's token

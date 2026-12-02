@@ -1,0 +1,98 @@
+══════════════════════════════════════
+cURL & Response Saver - Session Export
+══════════════════════════════════════
+
+Exported: 12/2/2026, 10:50:41 PM
+Total Requests in Session: 89
+Selected for Export: 88
+Duration: 1m 4s
+
+Files in this archive:
+1. 20261202_224938_GET_api_his_v1_nv-lich-su-ky_bao-cao_3204348.txt
+2. 20261202_224940_GET_module_app_info_app.json.txt
+3. 20261202_224945_GET_api_his_v1_nb-dv-ky-thuat_phieu-chi-dinh.txt
+4. 20261202_224950_GET_module_app_info_app.json.txt
+5. 20261202_224951_GET_api_his_v1_nb-dv-ky-thuat_phieu-chi-dinh.txt
+6. 20261202_224956_GET_api_his_v1_nb-dv-ky-thuat_phieu-chi-dinh.txt
+7. 20261202_225000_GET_module_app_info_app.json.txt
+8. 20261202_225003_GET_api_his_v1_nb-dv-ky-thuat_phieu-chi-dinh.txt
+9. 20261202_225007_GET_api_his_v1_nb-luu-tru-ba_587722.txt
+10. 20261202_225007_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+11. 20261202_225007_GET_api_his_v1_nb-dot-dieu-tri_phieu-ra-vien_587722.txt
+12. 20261202_225007_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+13. 20261202_225008_GET_api_his_v1_files_bao-cao_2026-12-02_5be8d9ee-eb20-.txt
+14. 20261202_225008_GET_http__10.212.1.1002320_91f8a7bd-11f9-45a7-a33f-a51.txt
+15. 20261202_225008_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+16. 20261202_225008_GET_api_his_v1_nb-luu-tru-ba_587722.txt
+17. 20261202_225008_GET_http__10.212.1.1002320_bb6ebe82-08df-430d-86b0-501.txt
+18. 20261202_225009_GET_api_his_v1_nb-chuyen-vien_phieu-chuyen-vien_47780.txt
+19. 20261202_225009_GET_api_his_v1_files_bao-cao_2026-12-02_e65bac70-846c-.txt
+20. 20261202_225009_GET_http__10.212.1.1002320_2c5640f7-ccd0-4476-ab85-7d1.txt
+21. 20261202_225009_GET_api_his_v1_nb-dv-cdha-tdcn-pt-tt_pt-tt_giay-chung-.txt
+22. 20261202_225009_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+23. 20261202_225009_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+24. 20261202_225009_GET_api_his_v1_files_bao-cao_2026-12-02_c7fd71c3-a184-.txt
+25. 20261202_225009_GET_http__10.212.1.1002320_4f7c75e4-1797-4bbd-8cd3-331.txt
+26. 20261202_225010_GET_api_his_v1_nb-luu-tru-ba_587722.txt
+27. 20261202_225010_GET_module_app_info_app.json.txt
+28. 20261202_225010_GET_module_app_info_app.json.txt
+29. 20261202_225011_POST_api_his_v1_nv-lich-su-ky_trinh-ky.txt
+30. 20261202_225011_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_587722.txt
+31. 20261202_225011_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+32. 20261202_225012_GET_api_his_v1_nv-lich-su-ky_bao-cao_3391468.txt
+33. 20261202_225012_GET_api_his_v1_files_bao-cao_2026-12-02_6eed3637-aa45-.txt
+34. 20261202_225012_GET_http__10.212.1.1002320_a2c8d0dc-c7e3-45ac-8104-505.txt
+35. 20261202_225012_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+36. 20261202_225013_GET_http__10.212.1.1002320_fa52bca1-9280-46be-b63a-8c4.txt
+37. 20261202_225014_GET_api_his_v1_nb-luu-tru-ba_587722.txt
+38. 20261202_225015_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+39. 20261202_225015_GET_api_his_v1_nb-dv-cdha-tdcn-pt-tt_pt-tt_giay-chung-.txt
+40. 20261202_225015_GET_api_his_v1_files_bao-cao_2026-12-02_32c529f4-d643-.txt
+41. 20261202_225015_GET_http__10.212.1.1002320_e1df5ea2-9309-4b7f-b73a-1cc.txt
+42. 20261202_225015_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+43. 20261202_225015_GET_http__10.212.1.1002320_699efe31-fca9-4fa7-97e7-ce3.txt
+44. 20261202_225018_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+45. 20261202_225018_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+46. 20261202_225019_POST_api_his_v1_nv-lich-su-ky_trinh-ky.txt
+47. 20261202_225019_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_587722.txt
+48. 20261202_225019_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+49. 20261202_225020_GET_api_his_v1_nv-lich-su-ky_bao-cao_3391469.txt
+50. 20261202_225020_GET_api_his_v1_files_bao-cao_2026-12-02_a0572fe8-c5d7-.txt
+51. 20261202_225020_GET_http__10.212.1.1002320_5bbdc1d1-ef8f-42b0-88c1-7b9.txt
+52. 20261202_225020_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+53. 20261202_225020_GET_http__10.212.1.1002320_5f0224c6-8a43-48f7-85eb-1a9.txt
+54. 20261202_225020_GET_module_app_info_app.json.txt
+55. 20261202_225021_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+56. 20261202_225021_GET_api_his_v1_nb-dot-dieu-tri_phieu-hen-kham_587722.txt
+57. 20261202_225021_GET_api_his_v1_files_bao-cao_2026-12-02_1808afd9-b780-.txt
+58. 20261202_225021_GET_http__10.212.1.1002320_2b3604bb-ca50-4c9c-bacb-b52.txt
+59. 20261202_225022_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+60. 20261202_225022_GET_http__10.212.1.1002320_60a6a750-cf9c-4819-927f-142.txt
+61. 20261202_225022_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+62. 20261202_225022_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+63. 20261202_225024_POST_api_his_v1_nv-lich-su-ky_trinh-ky.txt
+64. 20261202_225024_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_587722.txt
+65. 20261202_225024_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+66. 20261202_225025_GET_api_his_v1_nv-lich-su-ky_bao-cao_3391441.txt
+67. 20261202_225025_GET_api_his_v1_files_bao-cao_2026-12-02_91793671-9fab-.txt
+68. 20261202_225025_GET_http__10.212.1.1002320_c8ec349c-615f-4817-b983-f0e.txt
+69. 20261202_225025_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+70. 20261202_225025_GET_http__10.212.1.1002320_03f64f9d-d9c8-47d6-9fbc-ff7.txt
+71. 20261202_225029_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+72. 20261202_225029_GET_api_his_v1_nb-chuyen-vien_phieu-chuyen-vien_47780.txt
+73. 20261202_225029_GET_api_his_v1_files_bao-cao_2026-12-02_b8c786ff-d057-.txt
+74. 20261202_225029_GET_http__10.212.1.1002320_6d5832e2-5ff5-4d9d-86e9-dbd.txt
+75. 20261202_225029_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+76. 20261202_225030_GET_http__10.212.1.1002320_1753d7d4-9e2c-4d4b-8a84-725.txt
+77. 20261202_225030_GET_module_app_info_app.json.txt
+78. 20261202_225031_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+79. 20261202_225031_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+80. 20261202_225031_GET_api_his_v1_nv-thong-bao_thong-ke.txt
+81. 20261202_225035_POST_api_his_v1_nv-lich-su-ky_trinh-ky.txt
+82. 20261202_225035_GET_api_his_v1_nb-dot-dieu-tri_phieu-in_587722.txt
+83. 20261202_225035_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+84. 20261202_225036_GET_api_his_v1_nv-lich-su-ky_bao-cao_3391394.txt
+85. 20261202_225036_GET_api_his_v1_files_bao-cao_2026-12-02_33bb6b6c-d043-.txt
+86. 20261202_225036_GET_http__10.212.1.1002320_7847ea30-4129-44c2-8822-711.txt
+87. 20261202_225036_GET_api_his_v1_dm-nhan-vien-quyen-ky_nhan-vien.txt
+88. 20261202_225036_GET_http__10.212.1.1002320_c9c69780-05e5-4859-85db-7a3.txt

@@ -1,0 +1,39 @@
+═══════════════════════════════════════════
+REQUEST: GET http://10.212.1.100:2320/module_app_info/app.json?v=1796226579963
+TIME: 12/2/2026, 10:50:10 PM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'http://10.212.1.100:2320/module_app_info/app.json?v=1796226579963' \
+  -H \
+  'Accept: */*' \
+  -H \
+  'Accept-Encoding: gzip, deflate' \
+  -H \
+  'Accept-Language: vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7,zh-CN;q=0.6,zh;q=0.5,fr-FR;q=0.4,fr;q=0.3' \
+  -H \
+  'Cache-Control: max-age=0' \
+  -H \
+  'Referer: http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722?tab=0' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'
+
+── RESPONSE BODY ─────────────────────────
+
+{
+  "tags": [
+    "HIS_SAKURA26_11.10.5"
+  ],
+  "commit": {
+    "shortHash": "812f99f52c5",
+    "hash": "812f99f52c5074821543d2ac0a2273bb13f36dd9",
+    "date": "2026-12-01T09:48:46+07:00",
+    "message": "[CO] Code optimize 01/12/2026 thêm env cho dhyd-cantho\n\n(cherry picked from commit c1e18d7abe049dd4e3994dac3c49eb78947e63b9)"
+  },
+  "buildDate": "12/1/2026, 11:01:43 AM"
+}

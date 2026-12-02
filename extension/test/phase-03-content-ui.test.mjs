@@ -364,9 +364,12 @@ test("createFloatingWidget isolates Shadow DOM, guards single instance, transiti
   assert.ok(doc.getElementById("his-surgery-helper-root"));
 
   // Re-creating widget replaces existing root (single-instance guard)
+  const coverChecks = [];
+  const referralChecks = [];
   const widget = createFloatingWidget({
     doc,
-    onFetch: (id) => fetchCalls.push(id),
+    onCheckCoverSheetStatus: (id) => coverChecks.push(id),
+    onCheckReferralStatus: (id) => referralChecks.push(id),
     onCopy: (text) => {
       copyCalls.push(text);
       return true;
@@ -388,68 +391,51 @@ test("createFloatingWidget isolates Shadow DOM, guards single instance, transiti
 
   const fabBtn = widget.shadowRoot.queryAll((el) => el.className === "fab-btn")[0];
   const card = widget.shadowRoot.queryAll((el) => el.className === "card")[0];
+  assert.equal(fabBtn.textContent, "Ra viện / Chuyển tuyến");
   assert.equal(card.hidden, true);
 
-  // Click FAB -> loading state & onFetch called once (duplicate click ignored while loading)
+  // Click FAB -> opens Tab 1 card with zero RPCs and no surgery preview box
   fabBtn.click();
-  fabBtn.click();
-  assert.deepEqual(fetchCalls, ["571534"]);
   assert.equal(card.hidden, false);
-  assert.ok(card.textContent.includes("Đang tải"));
+  assert.equal(widget.shadowRoot.queryAll((el) => el.className === "field-value").length, 0);
+  assert.equal(widget.shadowRoot.queryAll((el) => el.className === "copy-all-btn").length, 0);
+  assert.equal(widget.shadowRoot.queryAll((el) => el.className === "copy-btn").length, 0);
+  assert.deepEqual(coverChecks, []);
+  assert.deepEqual(referralChecks, []);
 
-  // Render success with XSS-like angle brackets to verify textContent safety
-  widget.setResult({
-    chanDoan: "Trượt đốt sống L5S1 <script>alert(1)</script>",
-    tenDichVu:
-      "Cố định cột sống và hàn khớp liên thân đốt cột sống thắt lưng - cùng đường sau qua lỗ liên hợp (TLIF)",
-  });
-  const values = widget.shadowRoot.queryAll((el) => el.className === "field-value");
-  assert.equal(values.length, 2);
-  assert.equal(values[0].textContent, "Trượt đốt sống L5S1 <script>alert(1)</script>");
-  assert.ok(!values[0].children.some((c) => c.tagName === "SCRIPT"));
+  // Render XSS-like angle brackets in address & error state to verify textContent safety
+  widget.setPatientAddress("Xã A <script>alert(1)</script>");
+  const addrValueEl = widget.shadowRoot.queryAll((el) => el.className === "patient-address-value")[0];
+  assert.equal(addrValueEl.textContent, "Xã A <script>alert(1)</script>");
+  assert.ok(!addrValueEl.children.some((c) => c.tagName === "SCRIPT"));
 
-  // Copy cả 2 button updates feedback to "Đã copy" without closing card
-  const copyAllBtn = widget.shadowRoot.queryAll((el) => el.className === "copy-all-btn")[0];
-  copyAllBtn.click();
+  // Address copy button updates feedback to "Đã copy!" without closing card
+  const addrCopyBtn = widget.shadowRoot.queryAll((el) => el.className === "address-copy-btn")[0];
+  addrCopyBtn.click();
   await Promise.resolve();
-  assert.equal(
-    copyCalls[0],
-    formatCombinedSurgeryText({
-      chanDoan: "Trượt đốt sống L5S1 <script>alert(1)</script>",
-      tenDichVu:
-        "Cố định cột sống và hàn khớp liên thân đốt cột sống thắt lưng - cùng đường sau qua lỗ liên hợp (TLIF)",
-    })
-  );
-  assert.equal(copyAllBtn.textContent, "Đã copy");
+  assert.equal(copyCalls[0], "Xã A <script>alert(1)</script>");
+  assert.equal(addrCopyBtn.textContent, "Đã copy!");
   assert.equal(card.hidden, false);
 
-  // Close & Refresh buttons
+  // Close & Refresh buttons (Tab 1 refresh checks Cover Sheet + Referral status)
   const closeBtn = widget.shadowRoot.queryAll((el) => el.title === "Đóng")[0];
   closeBtn.click();
   assert.equal(card.hidden, true);
 
   const refreshBtn = widget.shadowRoot.queryAll((el) => el.title === "Tải lại")[0];
   refreshBtn.click();
-  assert.deepEqual(fetchCalls, ["571534", "571534"]);
+  assert.deepEqual(coverChecks, ["571534"]);
+  assert.deepEqual(referralChecks, ["571534"]);
 
-  // Error state
-  widget.setError("Chưa lấy được phiên đăng nhập.");
+  // Error state renders safely via textContent
+  widget.setError("Chưa lấy được phiên đăng nhập. <script>alert(1)</script>");
   assert.ok(card.textContent.includes("Chưa lấy được phiên đăng nhập."));
+  assert.equal(widget.shadowRoot.queryAll((el) => el.tagName === "SCRIPT").length, 0);
 
   // Switching patient resets stale data and closes card
   widget.setPatientId("600002");
   assert.equal(card.hidden, true);
-  assert.equal(widget.shadowRoot.queryAll((el) => el.className === "field-value").length, 0);
-
-  // Fallback mode without chanDoan disables diagnosis Copy button cleanly
-  widget.setResult({
-    chanDoan: null,
-    tenDichVu: "Phẫu thuật nội soi",
-    source: "phieu_in_fallback",
-  });
-  const copyBtns = widget.shadowRoot.queryAll((el) => el.className === "copy-btn");
-  assert.equal(copyBtns[0].disabled, true);
-  assert.equal(copyBtns[1].disabled, false);
+  assert.equal(addrValueEl.textContent, "Chưa tải địa chỉ");
 
   // Navigating away hides widget
   widget.setPatientId(null);
@@ -483,11 +469,13 @@ test("initContentApp discards stale in-flight responses after SPA patient switch
   const destroyApp = initContentApp({ doc, win, nav: {}, runtime });
   const root = doc.getElementById("his-surgery-helper-root");
   const fabBtn = root.shadowRoot.queryAll((el) => el.className === "fab-btn")[0];
+  const autofillBtn = root.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
   const card = root.shadowRoot.queryAll((el) => el.className === "card")[0];
 
-  // Trigger fetch for patient 1001
+  // Open Tab 1 with 0 RPCs, then trigger silent P114 fetch for patient 1001 via autofillBtn
   fabBtn.click();
   assert.equal(card.hidden, false);
+  autofillBtn.click();
 
   // Switch to patient 1002 before 1001's response arrives
   win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1002`;

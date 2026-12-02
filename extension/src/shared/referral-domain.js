@@ -2,6 +2,7 @@ import {
   DEFAULT_DISCHARGE_SETTINGS,
   REFERRAL_DEFAULTS,
   REFERRAL_FORM_CODE,
+  REFERRAL_FOUR_FORM_SPECS,
   REFERRAL_REPORT_CODE,
   REFERRAL_REPORT_ID,
 } from "./constants.js";
@@ -640,5 +641,510 @@ export function buildReferralTrinhKyPayload({ baoCaoDaInId, nguoiKyId } = {}) {
     baoCaoDaInId: validatedBaoCaoDaInId,
     trinhKyVaiTroId: null,
     nguoiKyId: validatedNguoiKyId,
+  };
+}
+
+function normalizeIdText(value) {
+  return value == null ? null : normalizeOptionalText(String(value));
+}
+
+function sortEntriesNewestFirst(entries) {
+  return entries
+    .map((entry, index) => ({
+      entry,
+      index,
+      timeMs: parseTimestampForSort(entry.thoiGianThucHien),
+    }))
+    .sort((a, b) => {
+      if (b.timeMs !== a.timeMs) {
+        return b.timeMs - a.timeMs;
+      }
+      return a.index - b.index;
+    })
+    .map((item) => item.entry);
+}
+
+function pickNewestEntry(entries) {
+  if (!Array.isArray(entries) || entries.length === 0) {
+    return null;
+  }
+  return sortEntriesNewestFirst(entries)[0] ?? null;
+}
+
+function extractEntrySignMeta(entry) {
+  const dsChuKy = Array.isArray(entry?.dsChuKy) ? entry.dsChuKy : [];
+  const firstSignature = isPlainObject(dsChuKy[0]) ? dsChuKy[0] : null;
+  return {
+    trangThai: entry?.trangThai ?? null,
+    lichSuKyId: entry?.lichSuKyId ?? null,
+    signerName: normalizeOptionalText(firstSignature?.tenNguoiKy),
+    signerId: firstSignature?.nguoiKyId ?? null,
+  };
+}
+
+function resolveP054Correlation(entries, referralList) {
+  const latest = pickNewestEntry(entries);
+  const latestSigned = latest ? isFormEntrySigned(latest) : false;
+
+  const fallback = {
+    chuyenVienId: parsePositiveInteger(latest?.soPhieu),
+    soPhieu: normalizeIdText(latest?.soPhieu),
+    hospitalName: normalizeOptionalText(latest?.ten1),
+    hasExistingReferral: Boolean(parsePositiveInteger(latest?.soPhieu) != null || latestSigned),
+    active: latest,
+  };
+
+  if (referralList == null) {
+    return fallback;
+  }
+
+  const rawRecords = Array.isArray(referralList?.data)
+    ? referralList.data
+    : Array.isArray(referralList)
+      ? referralList
+      : [];
+  const records = rawRecords.filter((item) => isPlainObject(item));
+  const targetSoPhieu = normalizeIdText(latest?.soPhieu);
+
+  const matchedRecord = targetSoPhieu
+    ? records.find(
+        (rec) =>
+          (rec.id != null && String(rec.id) === targetSoPhieu) ||
+          rec.soPhieu === targetSoPhieu
+      ) ?? null
+    : null;
+  const existing = matchedRecord ?? selectLatestReferralRecord(records);
+
+  if (existing?.id != null) {
+    const idText = String(existing.id);
+    const matchedEntry = entries.find((entry) => String(entry.soPhieu) === idText) ?? latest;
+    return {
+      chuyenVienId: existing.id,
+      soPhieu: normalizeOptionalText(existing.soPhieu) ?? null,
+      hospitalName:
+        normalizeOptionalText(existing.vienChuyenDen?.ten) ??
+        normalizeOptionalText(latest?.ten1) ??
+        null,
+      hasExistingReferral: true,
+      active: matchedEntry,
+    };
+  }
+
+  if (records.length === 0 && !latestSigned) {
+    return {
+      chuyenVienId: null,
+      soPhieu: null,
+      hospitalName: normalizeOptionalText(latest?.ten1) ?? null,
+      hasExistingReferral: false,
+      active: null,
+    };
+  }
+
+  return fallback;
+}
+
+/**
+ * Evaluates whether a single `phieu-in` `dsSoPhieu` entry has reached Level-1 signed state.
+ * Correctly marks `soCapKy: 2` forms (`P036`, `P060`) as signed once Level 1 is assigned.
+ *
+ * @param {unknown} entry
+ * @returns {boolean}
+ */
+export function isFormEntrySigned(entry) {
+  if (!isPlainObject(entry)) {
+    return false;
+  }
+  const trangThaiRaw = entry.trangThai;
+  const hasSignedTrangThai =
+    trangThaiRaw !== null &&
+    trangThaiRaw !== undefined &&
+    trangThaiRaw !== "" &&
+    typeof trangThaiRaw !== "boolean" &&
+    Number.isFinite(Number(trangThaiRaw)) &&
+    Number(trangThaiRaw) >= 10;
+
+  return Boolean(
+    hasSignedTrangThai ||
+      entry.lichSuKyId != null ||
+      (Array.isArray(entry.dsChuKy) && entry.dsChuKy.length > 0)
+  );
+}
+
+/**
+ * Strictly selects all 4 referral signing forms (`P036`, `P060`, `P1324`, `P054`) from a
+ * `phieu-in` payload, excluding decoy forms (`P065`, `P597`, `P607`) and preserving every
+ * `dsSoPhieu` entry per matched form.
+ *
+ * @param {unknown} phieuInPayload
+ * @returns {Record<"P036" | "P060" | "P1324" | "P054", {
+ *   key: string,
+ *   formCode: string,
+ *   reportCode: string,
+ *   reportId: number,
+ *   baoCaoId: number | string,
+ *   maBaoCao: string,
+ *   entries: Array<object>
+ * } | null>}
+ */
+export function selectFourReferralForms(phieuInPayload) {
+  const result = {};
+  const validPayload = isPlainObject(phieuInPayload) && Array.isArray(phieuInPayload.data);
+
+  for (const spec of REFERRAL_FOUR_FORM_SPECS) {
+    if (!validPayload) {
+      result[spec.key] = null;
+      continue;
+    }
+
+    const matchingGroups = phieuInPayload.data.filter(
+      (item) =>
+        isPlainObject(item) &&
+        (item.ma === spec.formCode ||
+          item.maPhieu === spec.formCode ||
+          item.maBaoCao === spec.reportCode ||
+          (item.baoCaoId != null &&
+            item.baoCaoId !== "" &&
+            Number(item.baoCaoId) === spec.reportId))
+    );
+
+    if (matchingGroups.length === 0) {
+      result[spec.key] = null;
+      continue;
+    }
+
+    const primaryGroup = matchingGroups[0];
+    const entries = matchingGroups
+      .flatMap((group) => (Array.isArray(group.dsSoPhieu) ? group.dsSoPhieu : []))
+      .filter((entry) => isPlainObject(entry))
+      .map((entry) => cloneJsonSafe(entry));
+
+    result[spec.key] = {
+      key: spec.key,
+      formCode: spec.formCode,
+      reportCode: spec.reportCode,
+      reportId: spec.reportId,
+      baoCaoId: primaryGroup.baoCaoId ?? spec.reportId,
+      maBaoCao: primaryGroup.maBaoCao ?? spec.reportCode,
+      entries,
+    };
+  }
+
+  return result;
+}
+
+/**
+ * Aggregates signing status across `P036`, `P060`, `P1324`, and `P054` while keeping
+ * `forms.P054.exists` and `hasExistingReferral` strictly consistent.
+ *
+ * @param {{ phieuInPayload?: unknown, referralList?: unknown }} [input]
+ * @returns {{
+ *   forms: Record<string, object>,
+ *   signedFormsCount: number,
+ *   existingFormsCount: number,
+ *   allFourSigned: boolean,
+ *   hasExistingReferral: boolean,
+ *   chuyenVienId: number | string | null,
+ *   soPhieu: string | null,
+ *   hospitalName: string | null,
+ *   signed: boolean,
+ *   trangThai: number | string | null,
+ *   lichSuKyId: number | string | null,
+ *   signerName: string | null,
+ *   signerId: number | string | null
+ * }}
+ */
+export function extractFourFormStatuses({ phieuInPayload = null, referralList = null } = {}) {
+  const selected = selectFourReferralForms(phieuInPayload);
+  const forms = {};
+
+  const p054Entries = selected.P054?.entries ?? [];
+  const p054State = resolveP054Correlation(p054Entries, referralList);
+
+  for (const spec of REFERRAL_FOUR_FORM_SPECS) {
+    const entries = selected[spec.key]?.entries ?? [];
+    let exists = false;
+    let totalCount = 0;
+    let signedCount = 0;
+    let signed = false;
+    let signedItems = [];
+    let unsignedItems = [];
+    let rep = null;
+
+    if (spec.key === REFERRAL_FORM_CODE) {
+      exists = p054State.hasExistingReferral;
+      rep = exists ? p054State.active : null;
+      signed = Boolean(exists && rep && isFormEntrySigned(rep));
+      totalCount = exists ? 1 : 0;
+      signedCount = signed ? 1 : 0;
+      if (exists && rep) {
+        const cloned = cloneJsonSafe(rep);
+        if (signed) {
+          signedItems = [cloned];
+        } else {
+          unsignedItems = [cloned];
+        }
+      }
+    } else if (spec.multiItem) {
+      totalCount = entries.length;
+      exists = totalCount > 0;
+      signedItems = entries.filter(isFormEntrySigned).map((entry) => cloneJsonSafe(entry));
+      unsignedItems = entries.filter((entry) => !isFormEntrySigned(entry)).map((entry) => cloneJsonSafe(entry));
+      signedCount = signedItems.length;
+      signed = totalCount > 0 && signedCount === totalCount;
+      rep = pickNewestEntry(entries);
+    } else {
+      rep = pickNewestEntry(entries);
+      exists = rep != null;
+      signed = Boolean(exists && isFormEntrySigned(rep));
+      totalCount = exists ? 1 : 0;
+      signedCount = signed ? 1 : 0;
+      if (exists) {
+        const cloned = cloneJsonSafe(rep);
+        if (signed) {
+          signedItems = [cloned];
+        } else {
+          unsignedItems = [cloned];
+        }
+      }
+    }
+
+    const meta = extractEntrySignMeta(rep);
+    forms[spec.key] = {
+      key: spec.key,
+      formCode: spec.formCode,
+      label: spec.label,
+      shortLabel: spec.shortLabel,
+      exists,
+      totalCount,
+      signedCount,
+      signed,
+      unsignedItems,
+      signedItems,
+      trangThai: meta.trangThai,
+      lichSuKyId: meta.lichSuKyId,
+      signerName: meta.signerName,
+      signerId: meta.signerId,
+    };
+  }
+
+  let signedFormsCount = 0;
+  let existingFormsCount = 0;
+  for (const spec of REFERRAL_FOUR_FORM_SPECS) {
+    const form = forms[spec.key];
+    if (form.exists) {
+      existingFormsCount += 1;
+      if (form.signed) {
+        signedFormsCount += 1;
+      }
+    }
+  }
+
+  const allFourSigned = existingFormsCount === REFERRAL_FOUR_FORM_SPECS.length &&
+    signedFormsCount === REFERRAL_FOUR_FORM_SPECS.length;
+
+  const p054Form = forms[REFERRAL_FORM_CODE];
+
+  return {
+    forms,
+    signedFormsCount,
+    existingFormsCount,
+    allFourSigned,
+    hasExistingReferral: p054State.hasExistingReferral,
+    chuyenVienId: p054State.chuyenVienId,
+    soPhieu: p054State.soPhieu,
+    hospitalName: p054State.hospitalName,
+    signed: p054Form.signed,
+    trangThai: p054Form.trangThai,
+    lichSuKyId: p054Form.lichSuKyId,
+    signerName: p054Form.signerName,
+    signerId: p054Form.signerId,
+  };
+}
+
+/**
+ * Verifies that the logged-in JWT clinician (`nhanVienId`) holds Level-1 signing permission
+ * (`dsQuyenKyId=3`) in the HIS staff-permission catalog.
+ *
+ * @param {unknown} catalogPayload
+ * @param {{ nhanVienId?: number | string | null, userName?: string | null, fullName?: string | null } | null | undefined} jwtSigner
+ * @returns {{
+ *   ok: boolean,
+ *   code?: string,
+ *   message?: string,
+ *   signer?: { id: number, ma: string, ten: string, display: string }
+ * }}
+ */
+export function resolveLoggedInSignerFromPermissionCatalog(catalogPayload, jwtSigner) {
+  const nhanVienId = parsePositiveInteger(jwtSigner?.nhanVienId);
+  if (nhanVienId === null) {
+    return {
+      ok: false,
+      code: "SIGNER_MISSING_LOGIN_PERMISSION",
+      message:
+        "Không xác định được mã nhân viên đăng nhập (nhanVienId) để kiểm tra quyền ký cấp 1 (3).",
+    };
+  }
+
+  const rows = Array.isArray(catalogPayload?.data)
+    ? catalogPayload.data
+    : Array.isArray(catalogPayload)
+      ? catalogPayload
+      : [];
+
+  const match = rows.find(
+    (row) => isPlainObject(row) && parsePositiveInteger(row.id) === nhanVienId
+  );
+
+  if (!match) {
+    return {
+      ok: false,
+      code: "SIGNER_MISSING_LOGIN_PERMISSION",
+      message: `Tài khoản đăng nhập (nhanVienId ${nhanVienId}) chưa có quyền ký cấp 1 (dsQuyenKyId=3). Không thể gán ký P036/P060/P1324.`,
+    };
+  }
+
+  const ma = normalizeOptionalText(match.ma) ?? normalizeOptionalText(jwtSigner?.userName) ?? "";
+  const ten =
+    normalizeOptionalText(match.ten) ?? normalizeOptionalText(jwtSigner?.fullName) ?? "";
+
+  return {
+    ok: true,
+    signer: {
+      id: nhanVienId,
+      ma,
+      ten,
+      display: formatDoctorDisplay(ma, ten),
+    },
+  };
+}
+
+/**
+ * Extracts and validates the positive integer `baoCaoDaInId` (`id`) from a HIS print/render response
+ * according to the form spec's `responseShape` (`"object"` or `"array"`).
+ *
+ * @param {unknown} renderData
+ * @param {"object" | "array"} responseShape
+ * @returns {number | null}
+ */
+export function extractPrintReportId(renderData, responseShape) {
+  if (responseShape === "array") {
+    return Array.isArray(renderData) ? parsePositiveInteger(renderData[0]?.id) : null;
+  }
+  if (responseShape === "object") {
+    return isPlainObject(renderData) ? parsePositiveInteger(renderData.id) : null;
+  }
+  return null;
+}
+
+/**
+ * Shared pure view-model reducer driving both Floating Widget and Popup 4-form referral UI.
+ *
+ * @param {{
+ *   checked?: boolean,
+ *   busy?: boolean,
+ *   allFourSigned?: boolean,
+ *   forms?: Record<string, { exists?: boolean, signed?: boolean, totalCount?: number, signedCount?: number }> | null,
+ *   failedForm?: string | null,
+ *   statusType?: string | null,
+ *   hasExistingReferral?: boolean | null
+ * }} [input]
+ * @returns {{
+ *   allFourSigned: boolean,
+ *   headerBadgeText: string,
+ *   headerBadgeTone: "badge-muted" | "badge-ok" | "badge-warn" | "badge-error",
+ *   subBadges: Record<"P036" | "P060" | "P1324" | "P054", { text: string, tone: string }>,
+ *   buttonText: string,
+ *   buttonDisabledReason: "busy" | "all_signed" | null
+ * }}
+ */
+export function computeReferralFourFormsDisplay({
+  checked = false,
+  busy = false,
+  forms = null,
+  failedForm = null,
+} = {}) {
+  const isChecked = Boolean(checked);
+  const isBusy = Boolean(busy);
+  const normalizedFailedForm = normalizeOptionalText(failedForm);
+
+  let signedFormsCount = 0;
+  let allFourSigned = isChecked;
+  for (const spec of REFERRAL_FOUR_FORM_SPECS) {
+    const form = forms?.[spec.key];
+    const isFormSigned = Boolean(form?.exists === true && form?.signed === true);
+    if (isFormSigned) {
+      signedFormsCount += 1;
+    } else {
+      allFourSigned = false;
+    }
+  }
+
+  let headerBadgeText = "Chưa kiểm tra";
+  let headerBadgeTone = "badge-muted";
+  if (isChecked) {
+    if (allFourSigned) {
+      headerBadgeText = "Đủ 4/4";
+      headerBadgeTone = "badge-ok";
+    } else if (normalizedFailedForm) {
+      headerBadgeText = `Lỗi ở ${normalizedFailedForm}`;
+      headerBadgeTone = "badge-error";
+    } else if (forms?.P054 && !forms.P054.exists) {
+      headerBadgeText = "Thiếu P054";
+      headerBadgeTone = "badge-warn";
+    } else {
+      headerBadgeText = `${signedFormsCount}/4 đã ký`;
+      headerBadgeTone = "badge-warn";
+    }
+  }
+
+  const subBadges = {};
+  for (const spec of REFERRAL_FOUR_FORM_SPECS) {
+    const code = spec.formCode;
+    const form = forms?.[spec.key] ?? null;
+
+    if (!isChecked) {
+      subBadges[spec.key] = { text: `${code}: Chưa kiểm tra`, tone: "badge-muted" };
+      continue;
+    }
+    if (normalizedFailedForm === code) {
+      subBadges[spec.key] = { text: `${code}: Lỗi`, tone: "badge-error" };
+      continue;
+    }
+    if (!form?.exists) {
+      subBadges[spec.key] =
+        spec.key === REFERRAL_FORM_CODE
+          ? { text: "P054: Chưa tạo", tone: "badge-warn" }
+          : { text: `${code}: Không có`, tone: "badge-muted" };
+      continue;
+    }
+    if (spec.multiItem && Number(form.totalCount) > 1) {
+      const totalCount = Number(form.totalCount);
+      const signedCount = Number(form.signedCount) || 0;
+      subBadges[spec.key] = {
+        text: `${code}: ${signedCount}/${totalCount} đã ký`,
+        tone: signedCount === totalCount ? "badge-ok" : "badge-warn",
+      };
+      continue;
+    }
+    subBadges[spec.key] = form.signed
+      ? { text: `${code}: Đã ký`, tone: "badge-ok" }
+      : { text: `${code}: Chưa ký`, tone: "badge-warn" };
+  }
+
+  const buttonText = isBusy
+    ? "Đang gán kí 4 tờ..."
+    : allFourSigned
+      ? "Đã gán ký"
+      : "Gán kí 4 tờ chuyển tuyến";
+
+  const buttonDisabledReason = isBusy ? "busy" : allFourSigned ? "all_signed" : null;
+
+  return {
+    allFourSigned,
+    headerBadgeText,
+    headerBadgeTone,
+    subBadges,
+    buttonText,
+    buttonDisabledReason,
   };
 }

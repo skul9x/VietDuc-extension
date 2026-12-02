@@ -842,7 +842,7 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     const host = doc.getElementById("his-surgery-helper-root");
     const fabBtn = host.shadowRoot.queryAll((el) => el.className === "fab-btn")[0];
 
-    // Step 1: Preview ("PT mới nhất") must NOT mutate any HIS modal fields
+    // Step 1: Opening Tab 1 ("Ra viện / Chuyển tuyến") must NOT mutate any HIS modal fields
     fabBtn.click();
     await flushMicrotasks();
     assert.equal(controls.chanDoanRaVienMoTa.value, "");
@@ -881,7 +881,7 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     const statusSlot = host.shadowRoot.queryAll((el) => el.className === "autofill-status-slot")[0];
     assert.ok(statusSlot.textContent.includes("Đã điền thành công 14 trường"));
 
-    // Patient switch resets [Lưng | Cổ] back to saved Settings default ("lung"), and fallback disables autofill
+    // Patient switch resets [Lưng | Cổ] back to saved Settings default ("lung"), and missing chanDoan blocks fill without disabling retry
     win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582799`;
     win.navigation.dispatch("navigatesuccess");
     fabBtn.click();
@@ -890,7 +890,9 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     const lungBtnP2 = host.shadowRoot.queryAll((el) => el.getAttribute?.("data-case") === "lung")[0];
     const autofillBtnP2 = host.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
     assert.equal(lungBtnP2.getAttribute("aria-pressed"), "true");
-    assert.equal(autofillBtnP2.disabled, true);
+    autofillBtnP2.click();
+    await flushMicrotasks();
+    assert.equal(autofillBtnP2.disabled, false);
     assert.ok(host.shadowRoot.textContent.includes("Thiếu Chẩn đoán sau phẫu thuật"));
 
     // Missing modal reminder when modal is hidden/closed
@@ -1186,16 +1188,8 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     const contentCoBtn = contentHost.shadowRoot.queryAll((el) => el.getAttribute?.("data-case") === "co")[0];
     assert.equal(contentCoBtn.getAttribute("aria-pressed"), "true");
 
-    // Back to Main View, preview surgery info (preserving Copy buttons)
+    // Back to Main View, click "Điền thông tin ra viện" from Popup -> silently fetches P114 & writes directly to HIS modal using new Settings ("co" + VD01500)
     popupDoc.getElementById("settings-back-btn").click();
-    popupDoc.getElementById("fetch-btn").click();
-    await flushMicrotasks();
-
-    const resultSection = popupDoc.getElementById("result-section");
-    assert.ok(resultSection.textContent.includes("Xẹp đốt sống D12"));
-    assert.equal(resultSection.queryAll((el) => el.className === "copy-btn").length, 2);
-
-    // Click "Điền thông tin ra viện" from Popup -> writes directly to HIS modal using new Settings ("co" + VD01500)
     popupDoc.getElementById("autofill-btn").click();
     await flushMicrotasks();
     await flushMicrotasks();
@@ -1216,23 +1210,31 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     assert.ok(popupDoc.getElementById("autofill-status").textContent.includes("F5 tải lại trang bệnh nhân"));
     tabSendShouldFail = false;
 
-    // Missing chanDoan in Popup blocks autofill cleanly without messaging tab
+    // Missing chanDoan in fresh Popup session blocks autofill cleanly without messaging tab
     nextSurgeryResponse = {
       ok: true,
       data: { chanDoan: null, tenDichVu: "Phẫu thuật chưa ký", source: "phieu_in_fallback" },
     };
-    popupDoc.getElementById("fetch-btn").click();
-    await flushMicrotasks();
-    popupDoc.getElementById("autofill-btn").click();
+    const { doc: missingPopupDoc, win: missingPopupWin } = createPopupDomFromHtml();
+    await initPopupApp({
+      doc: missingPopupDoc,
+      win: missingPopupWin,
+      nav: {},
+      runtime,
+      tabs,
+      storage,
+      storageOnChanged,
+    });
+    missingPopupDoc.getElementById("autofill-btn").click();
     await flushMicrotasks();
     assert.ok(
-      popupDoc.getElementById("autofill-status").textContent.includes("Thiếu Chẩn đoán sau phẫu thuật")
+      missingPopupDoc.getElementById("autofill-status").textContent.includes("Thiếu Chẩn đoán sau phẫu thuật")
     );
 
     cleanupContent();
   });
 
-  it("5. Popup offline/no-token manual doctor entry, Copy buttons, and Popup [Lưng | Cổ] session switch", async () => {
+  it("5. Popup offline/no-token manual doctor entry, XSS-safe status rendering, and Popup [Lưng | Cổ] session switch", async () => {
     const { storage, storageOnChanged } = createTrackedLocalStorage();
     const { doc: popupDoc, win: popupWin } = createPopupDomFromHtml();
     const sentMessages = [];
@@ -1297,27 +1299,15 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
       "VD01888 - BS. Nguyễn Thủ Công"
     );
 
-    // Back to Main View, fetch surgery preview, verify Copy buttons & XSS safety
+    // Back to Main View, switch quick toggle to "Cổ" in Popup without altering saved default ("lung")
     popupDoc.getElementById("settings-back-btn").click();
-    popupDoc.getElementById("fetch-btn").click();
-    await flushMicrotasks();
-
-    const resultSection = popupDoc.getElementById("result-section");
-    assert.equal(resultSection.querySelectorAll("script").length, 0);
-    assert.ok(resultSection.textContent.includes("Thoát vị đĩa đệm <script>xss</script>"));
-
-    const copyBtns = resultSection.queryAll((el) => el.className === "copy-btn");
-    copyBtns[0].click();
-    assert.equal(popupDoc._execCalls.length, 1);
-    assert.equal(popupDoc._execCalls[0].value, "Thoát vị đĩa đệm <script>xss</script>");
-
-    // Switch quick toggle to "Cổ" in Popup without altering saved default ("lung")
     popupDoc.getElementById("case-co-btn").click();
     popupDoc.getElementById("autofill-btn").click();
     await flushMicrotasks();
 
     assert.equal(sentMessages.length, 1);
     assert.equal(sentMessages[0].templateCase, TEMPLATE_CASES.CO);
+    assert.equal(sentMessages[0].surgeryData.chanDoan, "Thoát vị đĩa đệm <script>xss</script>");
     const storedAfterPopupToggle = await storage.get(STORAGE_KEYS.DISCHARGE_SETTINGS);
     assert.equal(storedAfterPopupToggle[STORAGE_KEYS.DISCHARGE_SETTINGS].templateCase, TEMPLATE_CASES.LUNG);
   });

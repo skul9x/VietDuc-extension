@@ -2,7 +2,6 @@ import { copyTextToClipboard } from "../content/clipboard.js";
 import {
   computeConsultationExtractDisplay,
   computeCoverSheetDisplay,
-  formatCombinedSurgeryText,
   formatOriginHostLabel,
   normalizeWidgetTab,
   setupAriaTabs,
@@ -26,9 +25,11 @@ import {
   observeDischargeSettings,
   updateDischargeSettings,
 } from "../shared/discharge-settings.js";
+import { computeReferralFourFormsDisplay } from "../shared/referral-domain.js";
 import { parseHisRoute } from "../shared/url-parser.js";
 
 const SAVE_DEBOUNCE_MS = 200;
+const COPY_FEEDBACK_MS = 1500;
 
 function createEl(doc, tag, className, text) {
   const el = doc.createElement(tag);
@@ -86,6 +87,27 @@ function appendReconnectGuidance(message, code) {
     errMessage = `${errMessage} Vui lòng F5 tải lại trang HIS để lấy phiên đăng nhập mới.`;
   }
   return errMessage;
+}
+
+function buildReferralFailureStatus(response, fallbackMessage) {
+  const rawMessage = response?.message || fallbackMessage;
+  const failedForm = response?.failedForm ? String(response.failedForm) : null;
+  const completedForms = Array.isArray(response?.completedForms) ? response.completedForms : [];
+  let message = appendReconnectGuidance(rawMessage, response?.code);
+  if (failedForm && !message.includes(failedForm)) {
+    message = `Lỗi tại ${failedForm}: ${message}`;
+  }
+  const details = [];
+  if (completedForms.length > 0) {
+    const summary = completedForms
+      .map((item) => (item?.soPhieu ? `${item.formCode} (${item.soPhieu})` : item?.formCode))
+      .filter(Boolean)
+      .join(", ");
+    if (summary && !message.includes(summary)) {
+      details.push(`Đã gán ký trước khi dừng: ${summary}`);
+    }
+  }
+  return { message, details };
 }
 
 async function sendMessageToTab(tabs, runtime, tabId, message) {
@@ -182,7 +204,7 @@ export function filterStaffOptions(staffList, query) {
  *   onChange?: () => void
  * }} deps
  */
-export function createStaffPickerController(config, { doc, getStaffCatalog, onChange = () => {} }) {
+export function createStaffPickerController(config, { doc, getStaffCatalog, onChange = () => { } }) {
   const {
     codeKey,
     nameKey,
@@ -367,9 +389,6 @@ export async function initPopupApp({
   const originChipEl = doc.getElementById("origin-chip");
   const authStatusEl = doc.getElementById("auth-status");
   const patientIdEl = doc.getElementById("patient-id");
-  const fetchBtn = doc.getElementById("fetch-btn");
-  const openHisBtn = doc.getElementById("open-his-btn");
-  const resultSection = doc.getElementById("result-section");
 
   const mainViewEl = doc.getElementById("main-view");
   const settingsToggleBtn = doc.getElementById("settings-toggle-btn");
@@ -402,6 +421,10 @@ export async function initPopupApp({
 
   const referralSectionEl = doc.getElementById("referral-section");
   const referralBadgeEl = doc.getElementById("referral-badge");
+  const referralP036BadgeEl = doc.getElementById("referral-p036-badge");
+  const referralP060BadgeEl = doc.getElementById("referral-p060-badge");
+  const referralP1324BadgeEl = doc.getElementById("referral-p1324-badge");
+  const referralP054BadgeEl = doc.getElementById("referral-p054-badge");
   const referralInfoEl = doc.getElementById("referral-info");
   const referralSignBtn = doc.getElementById("referral-sign-btn");
   const referralStatusEl = doc.getElementById("referral-status");
@@ -433,7 +456,6 @@ export async function initPopupApp({
   let capturedWebOrigin = null;
   let activeTabId = null;
   let userPinnedTab = false;
-  let isLoading = false;
   let isAutofilling = false;
   let isConsultationAutofilling = false;
   let isCoverSheetBusy = false;
@@ -448,13 +470,20 @@ export async function initPopupApp({
   let coverSheetEditorUrl = null;
   let coverSheetActionSeq = 0;
   let patientAddress = null;
-  let isReferralBusy = false;
-  let referralChecked = false;
-  let referralHasExisting = false;
-  let referralSigned = false;
-  let referralSoPhieu = null;
-  let referralHospitalName = null;
-  let referralSignerName = null;
+  let referralState = {
+    checked: false,
+    busy: false,
+    forms: null,
+    allFourSigned: false,
+    signedFormsCount: 0,
+    existingFormsCount: 0,
+    failedForm: null,
+    hasExistingReferral: false,
+    signed: false,
+    soPhieu: null,
+    hospitalName: null,
+    signerName: null,
+  };
   let referralActionSeq = 0;
   let consultationExtractState = {
     checked: false,
@@ -472,13 +501,14 @@ export async function initPopupApp({
   let consultationSignSeq = 0;
   let hasAuthToken = false;
   let currentSurgeryData = null;
-  let lastFetchError = null;
   let savedSettings = { ...DEFAULT_DISCHARGE_SETTINGS };
   let activeTemplateCase = savedSettings.templateCase;
   let activeDischargeMode = savedSettings.dischargeMode;
   let staffCatalog = [];
   let staffCatalogLoaded = false;
   let saveTimer = null;
+  let copyAddressTimer = null;
+  let cleanedUp = false;
 
   const ariaTabs = setupAriaTabs({
     tabList: tabListEl,
@@ -602,6 +632,8 @@ export async function initPopupApp({
   }
 
   function syncReferralUI() {
+    const display = computeReferralFourFormsDisplay(referralState);
+
     if (referralSectionEl) {
       referralSectionEl.className =
         activeDischargeMode === DISCHARGE_MODES.CHUYEN_TUYEN
@@ -610,60 +642,61 @@ export async function initPopupApp({
     }
 
     if (referralBadgeEl) {
-      if (referralSigned) {
-        referralBadgeEl.textContent = "Đã gán ký";
-        referralBadgeEl.className = "badge badge-ok";
-      } else if (referralChecked && referralHasExisting) {
-        referralBadgeEl.textContent = "Đã tạo - Chưa ký";
-        referralBadgeEl.className = "badge badge-warn";
-      } else if (referralChecked) {
-        referralBadgeEl.textContent = "Chưa tạo";
-        referralBadgeEl.className = "badge badge-muted";
-      } else {
-        referralBadgeEl.textContent = "Chưa kiểm tra";
-        referralBadgeEl.className = "badge badge-muted";
+      referralBadgeEl.textContent = display.headerBadgeText;
+      referralBadgeEl.className = `badge ${display.headerBadgeTone}`;
+    }
+
+    const subBadgeEntries = [
+      [referralP036BadgeEl, display.subBadges.P036],
+      [referralP060BadgeEl, display.subBadges.P060],
+      [referralP1324BadgeEl, display.subBadges.P1324],
+      [referralP054BadgeEl, display.subBadges.P054],
+    ];
+    for (const [badgeEl, descriptor] of subBadgeEntries) {
+      if (badgeEl && descriptor) {
+        badgeEl.textContent = descriptor.text;
+        badgeEl.className = `badge ${descriptor.tone}`;
       }
     }
 
     if (referralInfoEl) {
       clearElement(referralInfoEl);
       const hasDetails = Boolean(
-        referralHasExisting || referralSoPhieu || referralHospitalName || referralSignerName
+        referralState.hasExistingReferral ||
+        referralState.soPhieu ||
+        referralState.hospitalName ||
+        referralState.signerName
       );
       if (hasDetails) {
         referralInfoEl.appendChild(
-          createEl(doc, "div", null, `Số phiếu: ${referralSoPhieu || "Chưa có"}`)
+          createEl(doc, "div", null, `Số phiếu: ${referralState.soPhieu || "Chưa có"}`)
         );
         referralInfoEl.appendChild(
-          createEl(doc, "div", null, `Viện chuyển đến: ${referralHospitalName || "Chưa có"}`)
+          createEl(doc, "div", null, `Viện chuyển đến: ${referralState.hospitalName || "Chưa có"}`)
         );
         referralInfoEl.appendChild(
           createEl(
             doc,
             "div",
             null,
-            `Người ký KCV: ${referralSignerName || "Theo cài đặt (KCV 2202)"}`
+            `Người ký KCV: ${referralState.signerName || "Theo cài đặt (KCV 2202)"}`
           )
         );
+      } else if (referralState.checked && !referralState.hasExistingReferral) {
+        referralInfoEl.textContent = "P054 chưa tạo — tự tạo trên HIS trước khi gán ký";
       } else {
-        referralInfoEl.textContent = "Chưa có thông tin giấy chuyển tuyến";
+        referralInfoEl.textContent = "Chưa có thông tin 4 tờ chuyển tuyến";
       }
     }
 
     const hasPatient = Boolean(activePatientId);
     if (referralSignBtn) {
-      referralSignBtn.disabled = !hasPatient || isReferralBusy || referralSigned;
-      if (isReferralBusy) {
-        referralSignBtn.textContent = "Đang tạo & ký...";
-      } else if (referralSigned) {
-        referralSignBtn.textContent = "Đã gán ký";
-      } else {
-        referralSignBtn.textContent = "Tạo & Ký Giấy chuyển tuyến";
-      }
+      referralSignBtn.disabled = !hasPatient || referralState.busy || display.allFourSigned;
+      referralSignBtn.textContent = display.buttonText;
     }
   }
 
-  function applyReferralPayload(payload, { checked = true } = {}) {
+  function applyReferralPayload(payload, { checked = true, failedForm = undefined } = {}) {
     if (!payload || typeof payload !== "object") {
       return;
     }
@@ -671,16 +704,44 @@ export async function initPopupApp({
       patientAddress = payload.patientAddress.replace(/[\s\u00a0]+/g, " ").trim();
       syncPatientAddressUI();
     }
-    referralChecked = checked;
-    referralHasExisting = Boolean(payload.hasExistingReferral || payload.signed);
-    referralSigned = Boolean(payload.signed);
-    referralSoPhieu = payload.soPhieu ?? null;
-    referralHospitalName = payload.hospitalName ?? null;
-    referralSignerName =
-      payload.signerName ??
-      payload.assignedSigner?.ten ??
-      payload.assignedSigner?.display ??
-      null;
+    const nextForms = payload.forms ?? referralState.forms ?? null;
+    const nextChecked = Boolean(checked);
+    const nextDisplay = computeReferralFourFormsDisplay({
+      checked: nextChecked,
+      forms: nextForms,
+      failedForm: failedForm !== undefined ? failedForm : referralState.failedForm,
+    });
+
+    referralState = {
+      ...referralState,
+      checked: nextChecked,
+      forms: nextForms,
+      allFourSigned:
+        "allFourSigned" in payload ? Boolean(payload.allFourSigned) : nextDisplay.allFourSigned,
+      signedFormsCount:
+        typeof payload.signedFormsCount === "number"
+          ? payload.signedFormsCount
+          : referralState.signedFormsCount,
+      existingFormsCount:
+        typeof payload.existingFormsCount === "number"
+          ? payload.existingFormsCount
+          : referralState.existingFormsCount,
+      failedForm: failedForm !== undefined ? failedForm : referralState.failedForm,
+      hasExistingReferral: Boolean(
+        payload.hasExistingReferral || nextForms?.P054?.exists || payload.signed
+      ),
+      signed: Boolean(payload.signed ?? nextForms?.P054?.signed),
+      soPhieu: payload.soPhieu ?? null,
+      hospitalName: payload.hospitalName ?? null,
+      signerName:
+        payload.signerName ??
+        nextForms?.P054?.signerName ??
+        payload.assignedDirectorSigner?.ten ??
+        payload.assignedDirectorSigner?.display ??
+        payload.assignedSigner?.ten ??
+        payload.assignedSigner?.display ??
+        null,
+    };
     syncReferralUI();
   }
 
@@ -766,8 +827,8 @@ export async function initPopupApp({
     renderStatusBox(coverSheetStatusEl, type, message);
   }
 
-  function renderReferralStatus(type, message) {
-    renderStatusBox(referralStatusEl, type, message);
+  function renderReferralStatus(type, message, details = []) {
+    renderStatusBox(referralStatusEl, type, message, details);
   }
 
   function renderConsultationAutofillStatus(type, message, details = []) {
@@ -970,109 +1031,13 @@ export async function initPopupApp({
     }
   }
 
-  function renderError(message) {
-    if (!resultSection) {
-      return;
-    }
-    resultSection.hidden = false;
-    clearElement(resultSection);
-    resultSection.appendChild(
-      createEl(doc, "div", "status-box status-error", message || "Không thể tải dữ liệu.")
-    );
-  }
-
-  function renderResult(data) {
-    currentSurgeryData = data ?? null;
-    if (!resultSection) {
-      return;
-    }
-    resultSection.hidden = false;
-    clearElement(resultSection);
-
-    const hasDiagnosis = Boolean(normalizeDiagnosis(data?.chanDoan));
-    const diagGroup = createEl(doc, "div", "field-group");
-    const diagHeader = createEl(doc, "div", "field-header");
-    diagHeader.appendChild(createEl(doc, "span", "field-label", "Chẩn đoán sau phẫu thuật"));
-    const copyDiagBtn = createEl(doc, "button", "copy-btn", "Copy");
-    copyDiagBtn.type = "button";
-    copyDiagBtn.disabled = !hasDiagnosis;
-    copyDiagBtn.addEventListener("click", () => {
-      if (data?.chanDoan) {
-        copyTextToClipboard(String(data.chanDoan), { doc, nav, win });
-      }
-    });
-    diagHeader.appendChild(copyDiagBtn);
-    diagGroup.appendChild(diagHeader);
-    diagGroup.appendChild(
-      createEl(
-        doc,
-        "div",
-        hasDiagnosis ? "field-value" : "field-value field-muted",
-        hasDiagnosis
-          ? String(data.chanDoan)
-          : "Chưa có XML chữ ký (chỉ lấy được tên phẫu thuật)"
-      )
-    );
-    resultSection.appendChild(diagGroup);
-
-    const serviceText = data?.tenDichVu ? String(data.tenDichVu) : "";
-    const svcGroup = createEl(doc, "div", "field-group");
-    const svcHeader = createEl(doc, "div", "field-header");
-    svcHeader.appendChild(createEl(doc, "span", "field-label", "Tên phẫu thuật"));
-    const copySvcBtn = createEl(doc, "button", "copy-btn", "Copy");
-    copySvcBtn.type = "button";
-    copySvcBtn.disabled = !serviceText;
-    copySvcBtn.addEventListener("click", () => {
-      if (serviceText) {
-        copyTextToClipboard(serviceText, { doc, nav, win });
-      }
-    });
-    svcHeader.appendChild(copySvcBtn);
-    svcGroup.appendChild(svcHeader);
-    svcGroup.appendChild(
-      createEl(
-        doc,
-        "div",
-        serviceText ? "field-value" : "field-value field-muted",
-        serviceText || "Không có tên phẫu thuật"
-      )
-    );
-    resultSection.appendChild(svcGroup);
-
-    const copyAllBtn = createEl(doc, "button", "btn btn-primary", "Copy cả 2");
-    copyAllBtn.type = "button";
-    copyAllBtn.addEventListener("click", () => {
-      copyTextToClipboard(formatCombinedSurgeryText(data), { doc, nav, win });
-    });
-    resultSection.appendChild(copyAllBtn);
-
-    if (!hasDiagnosis) {
-      resultSection.appendChild(
-        createEl(
-          doc,
-          "div",
-          "status-box status-warning",
-          "Thiếu Chẩn đoán sau phẫu thuật (phiếu phẫu thuật chưa có XML chữ ký). Không thể điền thông tin ra viện."
-        )
-      );
-    }
-  }
-
-  async function fetchCurrentSurgery() {
-    if (!activePatientId || isLoading || !runtime?.sendMessage) {
-      return null;
-    }
-    isLoading = true;
-    lastFetchError = null;
-    if (fetchBtn) {
-      fetchBtn.disabled = true;
-    }
-    if (resultSection) {
-      resultSection.hidden = false;
-      clearElement(resultSection);
-      resultSection.appendChild(
-        createEl(doc, "div", "status-box status-loading", "Đang tải phiếu phẫu thuật...")
-      );
+  async function fetchSurgeryDataForAutofill() {
+    if (!activePatientId || !runtime?.sendMessage) {
+      return {
+        ok: false,
+        code: "NO_ACTIVE_PATIENT",
+        message: "Không thể lấy dữ liệu phẫu thuật để điền thông tin ra viện.",
+      };
     }
 
     try {
@@ -1080,29 +1045,32 @@ export async function initPopupApp({
         nbDotDieuTriId: activePatientId,
       });
       if (response?.ok && response.data) {
-        lastFetchError = null;
-        renderResult(response.data);
-        return response.data;
+        currentSurgeryData = normalizeDiagnosis(response.data.chanDoan) ? response.data : null;
+        return { ok: true, data: response.data };
       }
+
       currentSurgeryData = null;
       if (response?.code === "NO_TOKEN" || response?.code === "UNAUTHORIZED") {
         markAuthDisconnected();
       }
-      lastFetchError = response?.message || "Không thể tải phiếu phẫu thuật.";
-      renderError(lastFetchError);
-      return null;
+      return {
+        ok: false,
+        code: response?.code || "FETCH_ERROR",
+        message: appendReconnectGuidance(
+          response?.message || "Không thể tải phiếu phẫu thuật.",
+          response?.code
+        ),
+      };
     } catch (error) {
       currentSurgeryData = null;
-      lastFetchError = /Extension context invalidated/i.test(error?.message || "")
+      const errMessage = /Extension context invalidated/i.test(error?.message || "")
         ? "Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS."
         : error?.message || "Lỗi giao tiếp với Service Worker.";
-      renderError(lastFetchError);
-      return null;
-    } finally {
-      isLoading = false;
-      if (fetchBtn) {
-        fetchBtn.disabled = !activePatientId;
-      }
+      return {
+        ok: false,
+        code: "RUNTIME_ERROR",
+        message: errMessage,
+      };
     }
   }
 
@@ -1179,17 +1147,6 @@ export async function initPopupApp({
     }
   }
 
-  openHisBtn?.addEventListener("click", () => {
-    if (tabs?.create) {
-      const targetOrigin = activeWebOrigin || capturedWebOrigin || HIS_WEB_ORIGIN;
-      Promise.resolve(tabs.create({ url: targetOrigin })).catch(() => {});
-    }
-  });
-
-  fetchBtn?.addEventListener("click", () => {
-    fetchCurrentSurgery();
-  });
-
   caseLungBtn?.addEventListener("click", () => {
     activeTemplateCase = TEMPLATE_CASES.LUNG;
     setToggleGroupState(caseLungBtn, caseCoBtn, activeTemplateCase);
@@ -1216,7 +1173,22 @@ export async function initPopupApp({
     if (!patientAddress || !activePatientId) {
       return;
     }
-    copyTextToClipboard(patientAddress, { doc, nav, win });
+    Promise.resolve(copyTextToClipboard(patientAddress, { doc, nav, win }))
+      .then((ok) => {
+        if (!ok || !copyAddressBtn) {
+          return;
+        }
+        if (copyAddressTimer) {
+          clearTimeout(copyAddressTimer);
+          copyAddressTimer = null;
+        }
+        copyAddressBtn.textContent = "Đã copy!";
+        copyAddressTimer = setTimeout(() => {
+          copyAddressTimer = null;
+          copyAddressBtn.textContent = "Copy";
+        }, COPY_FEEDBACK_MS);
+      })
+      .catch(() => { });
   });
 
   autofillBtn?.addEventListener("click", async () => {
@@ -1229,18 +1201,20 @@ export async function initPopupApp({
     renderAutofillStatus("info", "Đang chuẩn bị dữ liệu ra viện...");
 
     try {
-      let data = currentSurgeryData;
+      let data = normalizeDiagnosis(currentSurgeryData?.chanDoan) ? currentSurgeryData : null;
       if (!data) {
-        data = await fetchCurrentSurgery();
+        const fetchRes = await fetchSurgeryDataForAutofill();
+        if (!fetchRes.ok) {
+          renderAutofillStatus(
+            "error",
+            fetchRes.message || "Không thể lấy dữ liệu phẫu thuật để điền thông tin ra viện."
+          );
+          return;
+        }
+        data = fetchRes.data;
       }
-      if (!data) {
-        renderAutofillStatus(
-          "error",
-          lastFetchError || "Không thể lấy dữ liệu phẫu thuật để điền thông tin ra viện."
-        );
-        return;
-      }
-      if (!normalizeDiagnosis(data.chanDoan)) {
+      if (!normalizeDiagnosis(data?.chanDoan)) {
+        currentSurgeryData = null;
         renderAutofillStatus(
           "error",
           "Thiếu Chẩn đoán sau phẫu thuật (phiếu phẫu thuật chưa có XML chữ ký). Không thể điền thông tin ra viện."
@@ -1288,7 +1262,7 @@ export async function initPopupApp({
     const targetUrl =
       coverSheetEditorUrl ||
       buildCoverSheetEditorUrl(activePatientId, null, activeWebOrigin || capturedWebOrigin || HIS_WEB_ORIGIN);
-    Promise.resolve(tabs.create({ url: targetUrl })).catch(() => {});
+    Promise.resolve(tabs.create({ url: targetUrl })).catch(() => { });
   });
 
   coverSheetSignBtn?.addEventListener("click", async () => {
@@ -1378,20 +1352,23 @@ export async function initPopupApp({
   });
 
   referralSignBtn?.addEventListener("click", async () => {
-    if (!activePatientId || isReferralBusy || referralSigned || !runtime?.sendMessage) {
+    const currentDisplay = computeReferralFourFormsDisplay(referralState);
+    if (!activePatientId || referralState.busy || currentDisplay.allFourSigned || !runtime?.sendMessage) {
       return;
     }
 
     const reqSeq = ++referralActionSeq;
-    isReferralBusy = true;
+    referralState = {
+      ...referralState,
+      busy: true,
+      failedForm: null,
+    };
     syncReferralUI();
-    renderReferralStatus("info", "Đang tạo & gán ký Giấy chuyển tuyến...");
+    renderReferralStatus("info", "Đang gán kí 4 tờ chuyển tuyến (P036, P060, P1324, P054)...");
 
     try {
-      const response = await sendRuntimeRpc(MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL, {
+      const response = await sendRuntimeRpc(MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS, {
         nbDotDieuTriId: activePatientId,
-        templateCase: activeTemplateCase,
-        ...(currentSurgeryData ? { surgeryData: currentSurgeryData } : {}),
       });
 
       if (reqSeq !== referralActionSeq) {
@@ -1400,19 +1377,28 @@ export async function initPopupApp({
 
       if (response?.ok) {
         const data = response.data ?? {};
-        applyReferralPayload({ ...data, hasExistingReferral: true, signed: true }, { checked: true });
-        if (response.status === "already_signed") {
-          renderReferralStatus(
-            "info",
-            response.message || "Giấy chuyển tuyến đã được gán ký trước đó."
-          );
-        } else {
-          renderReferralStatus(
-            "success",
-            response.message || "Đã tạo & gán ký Giấy chuyển tuyến thành công."
-          );
-        }
+        applyReferralPayload(data, { checked: true, failedForm: null });
+        const isAlreadySigned =
+          response.status === "already_signed" || response.status === "already_signed_available";
+        renderReferralStatus(
+          isAlreadySigned ? "info" : "success",
+          response.message || "Đã gán kí 4 tờ chuyển tuyến thành công."
+        );
         return;
+      }
+
+      if (response?.data && typeof response.data === "object") {
+        applyReferralPayload(response.data, {
+          checked: true,
+          failedForm: response.failedForm ?? null,
+        });
+      } else if (response?.failedForm) {
+        referralState = {
+          ...referralState,
+          checked: true,
+          failedForm: response.failedForm,
+        };
+        syncReferralUI();
       }
 
       if (typeof response?.patientAddress === "string" && response.patientAddress.trim() !== "") {
@@ -1422,11 +1408,11 @@ export async function initPopupApp({
       if (response?.code === "NO_TOKEN" || response?.code === "UNAUTHORIZED") {
         markAuthDisconnected();
       }
-      const errMessage = appendReconnectGuidance(
-        response?.message || "Không thể tạo & gán ký Giấy chuyển tuyến.",
-        response?.code
+      const { message, details } = buildReferralFailureStatus(
+        response,
+        "Không thể gán kí 4 tờ chuyển tuyến."
       );
-      renderReferralStatus("error", errMessage);
+      renderReferralStatus("error", message, details);
     } catch (error) {
       if (reqSeq !== referralActionSeq) {
         return;
@@ -1437,7 +1423,10 @@ export async function initPopupApp({
       renderReferralStatus("error", errMessage);
     } finally {
       if (reqSeq === referralActionSeq) {
-        isReferralBusy = false;
+        referralState = {
+          ...referralState,
+          busy: false,
+        };
         syncReferralUI();
       }
     }
@@ -1653,9 +1642,24 @@ export async function initPopupApp({
     { storageOnChanged, runtime }
   );
 
-  win?.addEventListener?.("unload", () => {
+  function cleanupPopupResources() {
+    if (cleanedUp) {
+      return;
+    }
+    cleanedUp = true;
+    if (copyAddressTimer) {
+      clearTimeout(copyAddressTimer);
+      copyAddressTimer = null;
+    }
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
     stopObservingSettings();
-  });
+  }
+
+  win?.addEventListener?.("pagehide", cleanupPopupResources);
+  win?.addEventListener?.("unload", cleanupPopupResources);
 
   // Inspect active tab via activeTab permission (supports both LAN & his.vdug.org + consultation routes)
   try {
@@ -1754,9 +1758,6 @@ export async function initPopupApp({
     if (patientIdEl) {
       patientIdEl.textContent = activePatientId;
     }
-    if (fetchBtn) {
-      fetchBtn.disabled = false;
-    }
     if (autofillBtn) {
       autofillBtn.disabled = false;
     }
@@ -1765,9 +1766,6 @@ export async function initPopupApp({
       patientIdEl.textContent = activeConsultationId
         ? `BBHC #${activeConsultationId}`
         : "Chưa mở trang bệnh nhân";
-    }
-    if (fetchBtn) {
-      fetchBtn.disabled = true;
     }
     if (autofillBtn) {
       autofillBtn.disabled = true;
@@ -1839,26 +1837,34 @@ export async function initPopupApp({
     (referralSignBtn || referralBadgeEl || patientAddressValueEl)
   ) {
     const reqSeq = ++referralActionSeq;
+    referralState = {
+      ...referralState,
+      failedForm: null,
+    };
     try {
       const refStatusRes = await sendRuntimeRpc(MESSAGE_TYPES.GET_REFERRAL_STATUS, {
         nbDotDieuTriId: activePatientId,
       });
       if (reqSeq === referralActionSeq) {
         if (refStatusRes?.ok && refStatusRes.data) {
-          applyReferralPayload(refStatusRes.data, { checked: true });
-          if (refStatusRes.data.signed) {
+          applyReferralPayload(refStatusRes.data, { checked: true, failedForm: null });
+          const display = computeReferralFourFormsDisplay(referralState);
+          if (display.allFourSigned) {
             renderReferralStatus(
               "success",
               refStatusRes.data.soPhieu
-                ? `Giấy chuyển tuyến (${refStatusRes.data.soPhieu}) đã được gán ký.`
-                : "Giấy chuyển tuyến đã được gán ký."
+                ? `Đã gán ký đủ 4 tờ chuyển tuyến (${refStatusRes.data.soPhieu}).`
+                : "Đã gán ký đủ 4 tờ chuyển tuyến."
             );
-          } else if (refStatusRes.data.hasExistingReferral) {
+          } else if (!referralState.hasExistingReferral) {
             renderReferralStatus(
               "warning",
-              refStatusRes.data.soPhieu
-                ? `Đã có Giấy chuyển tuyến (${refStatusRes.data.soPhieu}) — chưa gán ký.`
-                : "Đã có Giấy chuyển tuyến nhưng chưa gán ký."
+              "Chưa tạo Giấy chuyển tuyến (P054) trên HIS. Vui lòng tạo P054 trên HIS trước khi gán ký."
+            );
+          } else if (refStatusRes.data.signed) {
+            renderReferralStatus(
+              "warning",
+              "P054 đã gán ký nhưng vẫn còn tờ chưa ký trong nhóm 4 tờ."
             );
           }
         } else if (refStatusRes?.code === "NO_TOKEN" || refStatusRes?.code === "UNAUTHORIZED") {

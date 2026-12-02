@@ -1,20 +1,27 @@
 {
-  "updated_at": "2026-12-02T21:17:15+07:00",
+  "updated_at": "2026-12-03T00:48:00+07:00",
   "working_on": {
-    "feature": "v5.0 Multi-Domain, Discharge Time (11:00:00), Split Signers, Mục B (P116), Hội chẩn & Trích BBHC (P205), and 2-Tab UI/UX",
-    "task": "Completed Phase 06 (E2E Replay Verification, Legacy Regression Alignment, Security Hardening & Live QA Checklist); all v5.0 phases complete",
-    "status": "phase_06_completed",
+    "feature": "v5.2 Extension Performance Optimization (MV3 & DOM Hardening)",
+    "task": "Completed Performance Audit (docs/reports/audit_2026-12-03.md) & Brainstorm Brief (docs/BRIEF-v52-performance-optimization.md); ready for /plan",
+    "status": "planning_ready",
     "files": [
-      "extension/src/content/floating-widget.js",
-      "extension/test/v5-phase-06-e2e-verification.test.mjs",
-      "extension/test/fixtures/",
-      "docs/CHECKLIST-v5-manual-verification.md",
-      "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-06-e2e-verification-regression-and-hardening.md"
+      "docs/reports/audit_2026-12-03.md",
+      "docs/BRIEF-v52-performance-optimization.md"
     ],
     "blockers": [],
-    "notes": "Phase 06 verified 4/4 tests passing via `node --test --import ./extension/test/setup.mjs ./extension/test/v5-phase-06-e2e-verification.test.mjs` after fixing zero-mount-traffic onTabChange guard in floating-widget.js. All 23 existing test files also verified 135/135 passing after legacy alignment & self-contained fixtures."
+    "notes": "No source code modified yet. User aligned on: (1) Navigation API primary + conditional MutationObserver fallback with O(1) URL check, (2) Lazy-load Tab 2 in Popup, (3) 2-tier RAM + chrome.storage.session 15m TTL Staff Directory cache without alarms permission."
   },
   "pending_tasks": [
+    {
+      "task": "Run /plan from docs/BRIEF-v52-performance-optimization.md to create 4-phase v5.2 Performance Optimization implementation plan",
+      "priority": "high",
+      "notes": "Covers 3 Critical Issues (SPA router MutationObserver, webRequest token fast-path, Single-Pass DOM LabelIndex + surgical swap observer) and 5 Warnings (Popup parallelization + lazy Tab 2, shared ui-helpers.js + lazy autofill imports, 2-tier 15m Staff cache + DocumentFragment/debounced picker, hybrid consultation scan, address scan guard & conflict modal listener cleanup)."
+    },
+    {
+      "task": "Run manual live-HIS v5.1 QA checklist (docs/CHECKLIST-v51-four-form-and-ui-verification.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
+      "priority": "high",
+      "notes": "Verify streamlined Tab 1 (no Lấy thông tin PT / Mở trang HIS / PT preview), Ra viện / Chuyển tuyến 0-traffic toggle, silent P114 14-field autofill, Đã copy! feedback, 4-form sub-badges (P036, P060 multi-surgery, P1324, P054), strict 4/4 lock, and missing-P054/KCV recovery."
+    },
     {
       "task": "Run manual live-HIS v5.0 QA checklist (docs/CHECKLIST-v5-manual-verification.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
       "priority": "high",
@@ -42,6 +49,78 @@
     }
   ],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-03T00:46:12+07:00",
+      "type": "plan",
+      "description": "Completed Performance Audit (docs/reports/audit_2026-12-03.md) and v5.2 Brainstorm Brief (docs/BRIEF-v52-performance-optimization.md) covering 3 Critical Issues and 5 Warnings based on Chrome MV3, Navigation API, Shadow DOM, and DOM traversal best practices.",
+      "files": [
+        "docs/reports/audit_2026-12-03.md",
+        "docs/BRIEF-v52-performance-optimization.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T00:29:30+07:00",
+      "type": "feature",
+      "description": "Completed v5.1 Phase 04: created 9 self-contained anonymized Ki-4-to replay fixtures under extension/test/fixtures/ki-4-to-587722/ (with P036 reset to unsigned in phieu-in-001-pre-sign.json); aligned superseded assertions across 12 legacy test files (phase-03, phase-04, discharge-phase-03/04, cover-sheet-phase-03, referral-phase-02/03/04, speed-dial-phase-01/02, v5-phase-02/06) to match v5.1 UI cleanup, 'Đã copy!', 4-form signing, and zero POST /nb-chuyen-vien while preserving all XSS/security/idempotency invariants; authored docs/CHECKLIST-v51-four-form-and-ui-verification.md; created extension/test/v51-phase-04-e2e-verification.test.mjs covering dual-origin (:2320 & his.vdug.org) stateful Ki-4-to replay with multi-surgery P060, missing P054/KCV/mid-chain P060 failure & recovery, streamlined Tab 1 UX, and MV3/WAR/dead-code/XSS static audit; marked phase-04 and plan.md completed; and verified 4/4 tests passing via `node --test --import ./extension/test/setup.mjs ./extension/test/v51-phase-04-e2e-verification.test.mjs`.",
+      "files": [
+        "extension/test/fixtures/ki-4-to-587722/",
+        "extension/test/phase-03-content-ui.test.mjs",
+        "extension/test/phase-04-e2e-integration.test.mjs",
+        "extension/test/discharge-phase-03-ui-ux-and-settings.test.mjs",
+        "extension/test/discharge-phase-04-e2e-verification.test.mjs",
+        "extension/test/cover-sheet-phase-03-ui-and-popup.test.mjs",
+        "extension/test/referral-phase-02-background-service.test.mjs",
+        "extension/test/referral-phase-03-ui-and-popup.test.mjs",
+        "extension/test/referral-phase-04-e2e-verification.test.mjs",
+        "extension/test/speed-dial-phase-01-widget.test.mjs",
+        "extension/test/speed-dial-phase-02-e2e-verification.test.mjs",
+        "extension/test/v5-phase-02-discharge-time-and-muc-b-signing.test.mjs",
+        "extension/test/v5-phase-06-e2e-verification.test.mjs",
+        "docs/CHECKLIST-v51-four-form-and-ui-verification.md",
+        "extension/test/v51-phase-04-e2e-verification.test.mjs",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/phase-04-e2e-replay-regression-alignment-and-qa.md",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T00:14:15+07:00",
+      "type": "feature",
+      "description": "Completed v5.1 Phase 03: removed #fetch-btn, #open-his-btn, and #result-section from popup.html/css/js and removed P114 preview UI & 'PT mới nhất' from floating-widget.js/content-main.js; unified --his-* CSS design tokens, .badge-error (#fee2e2/#b91c1c), and 2x2 .referral-subbadges grid across Popup & Shadow DOM Widget; mounted Discharge Autofill controls permanently on Widget Tab 1 (with silent retry-safe GET_LATEST_SURGERY caching only valid chanDoan); renamed Speed Dial buttons ('Ra viện / Chuyển tuyến' with 0 RPCs, 'Gán kí 4 tờ chuyển tuyến'); wired header refreshBtn on Tab 1 to check Cover Sheet + 4-form Referral status; integrated computeReferralFourFormsDisplay and SIGN_REFERRAL_FOUR_FORMS with fail-fast error/completed summary rendering and strict 4/4 lock across Popup & Widget; unified 'Đã copy!' (1500ms) feedback with pagehide/unload/destroy timer cleanup; marked phase-03 completed; and verified 5/5 tests passing via `node --test --import ./extension/test/setup.mjs ./extension/test/v51-phase-03-ui-ux-and-four-form-ui.test.mjs`.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v51-phase-03-ui-ux-and-four-form-ui.test.mjs",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/phase-03-ui-ux-cleanup-and-four-form-ui.md",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T00:03:30+07:00",
+      "type": "feature",
+      "description": "Completed v5.1 Phase 02: refactored extension/src/background/referral-service.js to use FOUR_FORM_PHIEU_IN_QUERY (maManHinh=001&maViTri=00101), upgraded getReferralStatus to return full 4-form statuses (forms, signedFormsCount, existingFormsCount, allFourSigned) alongside patientAddress and P054 metadata, removed createReferralSlip and POST /api/his/v1/nb-chuyen-vien mutation calls, implemented sequential fail-fast signReferralFourForms (P036 -> all unsigned P060 -> P1324 -> P054) with Option A permission checks (dsQuyenKyId=3 before Group 1, dsQuyenKyId=2202 immediately before unsigned P054), best-effort post-check refresh (skipped on auth eviction or zero-write idempotency), and createAndSignReferral alias; wired SIGN_REFERRAL_FOUR_FORMS and CREATE_AND_SIGN_REFERRAL in extension/src/background/his-api-service.js; marked phase-02 completed; and verified 7/7 tests passing via `node --test --import ./extension/test/setup.mjs ./extension/test/v51-phase-02-four-form-background-service.test.mjs`.",
+      "files": [
+        "extension/src/background/referral-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/v51-phase-02-four-form-background-service.test.mjs",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/phase-02-four-form-background-signing-service.md",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-02T23:55:50+07:00",
+      "type": "feature",
+      "description": "Completed v5.1 Phase 01: extended extension/src/shared/constants.js with FOUR_FORM_PHIEU_IN_QUERY, LOGIN_SIGN_PERMISSION_ID=3, P036/P060/P1324 constants, deeply frozen REFERRAL_FOUR_FORM_SPECS, and MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS; extended extension/src/shared/referral-domain.js with isFormEntrySigned, selectFourReferralForms (rejecting P065/P597/P607 decoys), extractFourFormStatuses (single-item vs multi-surgery P060 & consistent P054 correlation), resolveLoggedInSignerFromPermissionCatalog, extractPrintReportId, and computeReferralFourFormsDisplay view-model; marked phase-01 completed; and verified 6/6 tests passing via `node --test --import ./extension/test/setup.mjs ./extension/test/v51-phase-01-four-form-domain.test.mjs`.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/test/v51-phase-01-four-form-domain.test.mjs",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/phase-01-four-form-domain-and-view-model.md",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-02T21:17:15+07:00",
       "type": "feature",
@@ -339,6 +418,19 @@
         "extension/test/setup.mjs",
         "extension/test/discharge-phase-01-domain-and-settings.test.mjs"
       ]
+    },
+    {
+      "timestamp": "2026-12-02T23:31:01+07:00",
+      "type": "plan",
+      "description": "Created v5.1 Brief (docs/BRIEF-four-form-referral-signing-ui-ux.md) and 4-phase English plan (plans/261202-2323-four-form-referral-signing-and-ui-ux/) from Ki-4-to/ captures.",
+      "files": [
+        "docs/BRIEF-four-form-referral-signing-ui-ux.md",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/plan.md",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/phase-01-four-form-domain-and-view-model.md",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/phase-02-four-form-background-signing-service.md",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/phase-03-ui-ux-cleanup-and-four-form-ui.md",
+        "plans/261202-2323-four-form-referral-signing-and-ui-ux/phase-04-e2e-replay-regression-alignment-and-qa.md"
+      ]
     }
   ],
   "errors_encountered": [
@@ -509,6 +601,30 @@
     {
       "decision": "v5.0 Phase 06: Replace external gitignored Flows/ and all-flow/ test disk reads with self-contained anonymized JSON fixtures in extension/test/fixtures/, and gate widget onTabChange on (userInitiated || (changed && !card.hidden))",
       "reason": "Guarantees deterministic offline test execution on clean clones while preserving the zero-mount-traffic invariant when Consultation routes auto-activate Tab 2 in a collapsed widget."
+    },
+    {
+      "decision": "Upgrade referral button to \"Gán kí 4 tờ chuyển tuyến\" signing P036 -> P060 (all unsigned) -> P1324 -> P054 without auto-creating P054",
+      "reason": "Clinicians always create P054 directly on HIS first; checking KCV (2202) right before P054 (Option A) lets Group 1 complete even if P054 is missing or lacks KCV."
+    },
+    {
+      "decision": "Fail-fast on any real error, lock button only at 4/4 signed, skip empty dsSoPhieu on P036/P060/P1324 as Không có",
+      "reason": "Prevents partial silent failures while allowing retry after fixing the failing form or creating P054."
+    },
+    {
+      "decision": "Remove \"Lấy thông tin PT\", \"Mở trang HIS\", and surgery preview box; mount Discharge Autofill immediately on Tab 1 and rename Speed Dial .fab-btn to \"Ra viện / Chuyển tuyến\"",
+      "reason": "Eliminates redundant clicks and clutter while keeping silent GET_LATEST_SURGERY inside \"Điền thông tin ra viện\"."
+    },
+    {
+      "decision": "v5.1 Phase 02: Skip post-check phieu-in refresh on auth errors (UNAUTHORIZED/NO_TOKEN/INVALID_TOKEN) and when completedForms.length === 0 (already_signed_available), and use distinct defaultPermissionMessage strings for Group 1 (dsQuyenKyId=3) vs P054 (KCV 2202)",
+      "reason": "Avoids futile unauthenticated requests after 401 token eviction, avoids redundant HTTP reads when all available forms are already signed, and ensures QK003 copy never appears in 4-form referral errors."
+    },
+    {
+      "decision": "v5.2 Performance: Use Navigation API (currententrychange + navigatesuccess) as primary SPA route detector with O(1) currentUrl === lastUrl guard, attaching MutationObserver fallback only when window.navigation is absent",
+      "reason": "Eliminates continuous main-thread URL parsing and regex overhead during React/AntD DOM mutations while preserving fallback compatibility."
+    },
+    {
+      "decision": "v5.2 Performance: Lazy-load Popup Tab 2 (GET_CONSULTATION_STATUS) only when Tab 2 is active or clicked, and use 2-tier RAM + chrome.storage.session cache (15m TTL, lazy eviction) for Staff Directory without adding chrome.alarms permission",
+      "reason": "Cuts Popup startup latency and redundant HIS API traffic while keeping manifest.json least-privilege."
     }
   ]
 }

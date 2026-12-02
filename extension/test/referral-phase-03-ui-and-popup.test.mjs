@@ -795,7 +795,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
       onMessage: { addListener() {}, removeListener() {} },
       sendMessage(msg) {
         sentMessages.push(msg);
-        if (msg.type === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL) {
+        if (msg.type === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS) {
           return new Promise((resolve) => {
             resolveReferral = resolve;
           });
@@ -859,15 +859,14 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     await flushMicrotasks();
     assert.equal(execCalls.length, 1);
     assert.equal(execCalls[0].value, "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam");
-    assert.equal(addressCopyBtn.textContent, "Đã copy");
+    assert.equal(addressCopyBtn.textContent, "Đã copy!");
 
-    // 1-click .fab-referral-btn opens card with neutral hint, sends CREATE_AND_SIGN_REFERRAL only
+    // 1-click .fab-referral-btn opens card on Tab 1, sends SIGN_REFERRAL_FOUR_FORMS only
     fabReferralBtn.click();
     assert.equal(card.hidden, false);
-    assert.ok(card.textContent.includes("Bấm 'PT mới nhất'"));
     assert.deepEqual(
       sentMessages.map((m) => m.type),
-      [MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL]
+      [MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS]
     );
     assert.equal(sentMessages[0].nbDotDieuTriId, "582732");
 
@@ -875,31 +874,40 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     assert.equal(fabReferralBtn.disabled, true);
     assert.equal(referralActionBtn.disabled, true);
     assert.equal(referralCheckBtn.disabled, true);
-    assert.equal(referralActionBtn.textContent, "Đang tạo & ký...");
+    assert.equal(referralActionBtn.textContent, "Đang gán kí 4 tờ...");
     fabReferralBtn.click();
     referralActionBtn.click();
     assert.equal(sentMessages.length, 1);
 
-    // Resolve created_and_signed with authoritative patientAddress
+    // Resolve signed_all (4/4) with authoritative patientAddress
     resolveReferral({
       ok: true,
-      status: "created_and_signed",
+      status: "signed_all",
       verified: true,
       data: {
         patientId: "582732",
         patientAddress: "Thôn 3, Xã Nguyễn Văn Linh, Hưng Yên",
         hasExistingReferral: true,
         signed: true,
+        allFourSigned: true,
+        signedFormsCount: 4,
+        existingFormsCount: 4,
         soPhieu: "25733/2026/GCT",
         hospitalName: "Bệnh viện Đa khoa khu vực Phú Thọ",
         signerName: "Vũ Văn Cường",
+        forms: {
+          P036: { exists: true, signed: true },
+          P060: { exists: true, signed: true, totalCount: 1, signedCount: 1 },
+          P1324: { exists: true, signed: true },
+          P054: { exists: true, signed: true },
+        },
       },
-      message: "Đã tạo Giấy chuyển tuyến (25733/2026/GCT) và gán ký (Vũ Văn Cường) thành công.",
+      message: "Đã gán kí 4 tờ chuyển tuyến thành công.",
     });
     await flushMicrotasks();
 
     assert.equal(addressValueEl.textContent, "Thôn 3, Xã Nguyễn Văn Linh, Hưng Yên");
-    assert.equal(referralBadge.textContent, "Đã gán ký");
+    assert.equal(referralBadge.textContent, "Đủ 4/4");
     assert.equal(referralBadge.className, "referral-badge badge-ok");
     assert.ok(referralInfo.textContent.includes("Số phiếu: 25733/2026/GCT"));
     assert.ok(referralInfo.textContent.includes("Bệnh viện Đa khoa khu vực Phú Thọ"));
@@ -908,20 +916,19 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     assert.equal(referralActionBtn.disabled, true);
     assert.equal(referralActionBtn.textContent, "Đã gán ký");
     assert.equal(referralCheckBtn.disabled, false);
-    assert.ok(referralStatusSlot.textContent.includes("25733/2026/GCT"));
+    assert.ok(referralStatusSlot.textContent.includes("thành công"));
 
-    // P114 preview preserves address & referral sections while keeping .card-body counts strictly 2
+    // .fab-btn ("Ra viện / Chuyển tuyến") toggles Tab 1 with 0 RPCs & preserves address + referral state
+    fabBtn.click();
+    await flushMicrotasks();
     fabBtn.click();
     await flushMicrotasks();
     assert.deepEqual(
       sentMessages.map((m) => m.type),
-      [MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL, MESSAGE_TYPES.GET_LATEST_SURGERY]
+      [MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS]
     );
-    const cardBody = host.shadowRoot.querySelectorByClass("card-body");
-    assert.equal(cardBody.querySelectorAll(".field-value").length, 2);
-    assert.equal(cardBody.querySelectorAll(".copy-btn").length, 2);
     assert.equal(addressValueEl.textContent, "Thôn 3, Xã Nguyễn Văn Linh, Hưng Yên");
-    assert.equal(referralBadge.textContent, "Đã gán ký");
+    assert.equal(referralBadge.textContent, "Đủ 4/4");
 
     // Address extraction must ignore extension's own shadow host & placeholder strings
     doc.body.removeChild(banner);
@@ -1070,9 +1077,16 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
                 patientAddress: "Hưng Yên",
                 hasExistingReferral: false,
                 signed: false,
+                allFourSigned: false,
                 soPhieu: null,
                 hospitalName: null,
                 signerName: null,
+                forms: {
+                  P036: { exists: false, signed: false },
+                  P060: { exists: false, signed: false },
+                  P1324: { exists: false, signed: false },
+                  P054: { exists: false, signed: false },
+                },
               },
             });
           }
@@ -1084,9 +1098,16 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
                 patientAddress: "Xã A <script>alert(1)</script>",
                 hasExistingReferral: true,
                 signed: false,
+                allFourSigned: false,
                 soPhieu: "25733/2026/GCT",
                 hospitalName: "BV <img src=x onerror=alert(1)>",
                 signerName: null,
+                forms: {
+                  P036: { exists: true, signed: false },
+                  P060: { exists: true, signed: false },
+                  P1324: { exists: true, signed: false },
+                  P054: { exists: true, signed: false },
+                },
               },
             });
           }
@@ -1098,17 +1119,24 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
             });
           }
         }
-        if (msg.type === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL) {
+        if (msg.type === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS) {
           if (scenario === "signed_existing") {
             return Promise.resolve({
               ok: true,
-              status: "signed_existing",
+              status: "signed_all",
               data: {
                 patientId: msg.nbDotDieuTriId,
                 soPhieu: "25733/2026/GCT",
                 hospitalName: "BV Đa khoa Phú Thọ",
                 signerName: "Vũ Văn Cường",
                 signed: true,
+                allFourSigned: true,
+                forms: {
+                  P036: { exists: true, signed: true },
+                  P060: { exists: true, signed: true },
+                  P1324: { exists: true, signed: true },
+                  P054: { exists: true, signed: true },
+                },
               },
               message: "Đã gán ký Giấy chuyển tuyến có sẵn (25733/2026/GCT) (Vũ Văn Cường) thành công.",
             });
@@ -1123,6 +1151,13 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
                 hospitalName: "BV Đa khoa Phú Thọ",
                 signerName: "Vũ Văn Cường",
                 signed: true,
+                allFourSigned: true,
+                forms: {
+                  P036: { exists: true, signed: true },
+                  P060: { exists: true, signed: true },
+                  P1324: { exists: true, signed: true },
+                  P054: { exists: true, signed: true },
+                },
               },
               message: "Bệnh nhân đã có Giấy chuyển tuyến (25733/2026/GCT) và đã được gán ký (Vũ Văn Cường).",
             });
@@ -1183,15 +1218,15 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     scenario = "no_slip";
     referralCheckBtn.click();
     await flushMicrotasks();
-    assert.equal(referralBadge.textContent, "Chưa tạo");
-    assert.equal(referralBadge.className, "referral-badge badge-muted");
+    assert.equal(referralBadge.textContent, "Thiếu P054");
+    assert.equal(referralBadge.className, "referral-badge badge-warn");
     assert.equal(referralActionBtn.disabled, false);
 
     // 3b. Unsigned existing slip + XSS textContent safety
     scenario = "unsigned_existing";
     referralCheckBtn.click();
     await flushMicrotasks();
-    assert.equal(referralBadge.textContent, "Đã tạo - Chưa ký");
+    assert.equal(referralBadge.textContent, "0/4 đã ký");
     assert.equal(referralBadge.className, "referral-badge badge-warn");
     assert.equal(referralActionBtn.disabled, false);
     assert.equal(addressValueEl.textContent, "Xã A <script>alert(1)</script>");
@@ -1225,7 +1260,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     scenario = "signed_existing";
     referralActionBtn.click();
     await flushMicrotasks();
-    assert.equal(referralBadge.textContent, "Đã gán ký");
+    assert.equal(referralBadge.textContent, "Đủ 4/4");
     assert.equal(referralActionBtn.disabled, true);
     assert.ok(referralStatusSlot.textContent.includes("có sẵn (25733/2026/GCT)"));
 
@@ -1240,7 +1275,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     scenario = "already_signed";
     fabReferralBtn.click();
     await flushMicrotasks();
-    assert.equal(referralBadge.textContent, "Đã gán ký");
+    assert.equal(referralBadge.textContent, "Đủ 4/4");
     assert.ok(referralStatusSlot.textContent.includes("đã được gán ký"));
 
     // Slow 1001 request discarded after switching to 1002
@@ -1331,9 +1366,16 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
               patientAddress: "Xã Nguyễn Văn Linh, Hưng Yên",
               hasExistingReferral: true,
               signed: false,
+              allFourSigned: false,
               soPhieu: "25733/2026/GCT",
               hospitalName: "BV Đa khoa Phú Thọ",
               signerName: null,
+              forms: {
+                P036: { exists: true, signed: false },
+                P060: { exists: true, signed: false },
+                P1324: { exists: true, signed: false },
+                P054: { exists: true, signed: false },
+              },
             },
           });
         }
@@ -1343,7 +1385,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
             data: { chanDoan: "Trượt đốt sống L5S1", tenDichVu: "TLIF", source: "xml" },
           });
         }
-        if (msg.type === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL) {
+        if (msg.type === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS) {
           return new Promise((resolve) => {
             resolveSign = resolve;
           });
@@ -1377,7 +1419,6 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     const modeRaVienBtn = popupDoc.getElementById("mode-ravien-btn");
     const modeChuyenTuyenBtn = popupDoc.getElementById("mode-chuyentuyen-btn");
     const autofillBtn = popupDoc.getElementById("autofill-btn");
-    const fetchBtn = popupDoc.getElementById("fetch-btn");
     const referralBadge = popupDoc.getElementById("referral-badge");
     const referralInfo = popupDoc.getElementById("referral-info");
     const referralSignBtn = popupDoc.getElementById("referral-sign-btn");
@@ -1385,7 +1426,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
 
     assert.equal(addressEl.textContent, "Xã Nguyễn Văn Linh, Hưng Yên");
     assert.equal(copyAddressBtn.disabled, false);
-    assert.equal(referralBadge.textContent, "Đã tạo - Chưa ký");
+    assert.equal(referralBadge.textContent, "0/4 đã ký");
     assert.equal(referralBadge.className, "badge badge-warn");
     assert.equal(referralSignBtn.disabled, false);
     assert.ok(referralInfo.textContent.includes("25733/2026/GCT"));
@@ -1394,13 +1435,9 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     copyAddressBtn.click();
     await flushMicrotasks();
     assert.equal(execCalls[0].value, "Xã Nguyễn Văn Linh, Hưng Yên");
+    assert.equal(copyAddressBtn.textContent, "Đã copy!");
 
-    // Fetch surgery -> #result-section has strictly 2 .copy-btn elements
-    fetchBtn.click();
-    await flushMicrotasks();
-    assert.equal(popupDoc.getElementById("result-section").querySelectorAll(".copy-btn").length, 2);
-
-    // Switch mode to Chuyển tuyến & trigger autofill
+    // Switch mode to Chuyển tuyến & trigger autofill (silently fetches P114)
     assert.equal(modeRaVienBtn.getAttribute("aria-pressed"), "true");
     modeChuyenTuyenBtn.click();
     assert.equal(modeRaVienBtn.getAttribute("aria-pressed"), "false");
@@ -1414,28 +1451,35 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     // 1-click sign + busy lock
     referralSignBtn.click();
     assert.equal(referralSignBtn.disabled, true);
-    assert.equal(referralSignBtn.textContent, "Đang tạo & ký...");
+    assert.equal(referralSignBtn.textContent, "Đang gán kí 4 tờ...");
     referralSignBtn.click();
     assert.equal(
-      runtimeCalls.filter((m) => m.type === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL).length,
+      runtimeCalls.filter((m) => m.type === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS).length,
       1
     );
 
     resolveSign({
       ok: true,
-      status: "signed_existing",
+      status: "signed_all",
       data: {
         patientId: "582732",
         soPhieu: "25733/2026/GCT",
         hospitalName: "BV Đa khoa Phú Thọ",
         signerName: "Vũ Văn Cường",
         signed: true,
+        allFourSigned: true,
+        forms: {
+          P036: { exists: true, signed: true },
+          P060: { exists: true, signed: true },
+          P1324: { exists: true, signed: true },
+          P054: { exists: true, signed: true },
+        },
       },
       message: "Đã gán ký Giấy chuyển tuyến có sẵn (25733/2026/GCT) (Vũ Văn Cường) thành công.",
     });
     await flushMicrotasks();
 
-    assert.equal(referralBadge.textContent, "Đã gán ký");
+    assert.equal(referralBadge.textContent, "Đủ 4/4");
     assert.equal(referralBadge.className, "badge badge-ok");
     assert.equal(referralSignBtn.disabled, true);
     assert.equal(referralSignBtn.textContent, "Đã gán ký");
@@ -1464,7 +1508,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
           if (msg.type === MESSAGE_TYPES.GET_STAFF_DIRECTORY) return { ok: true, data: [] };
           if (msg.type === MESSAGE_TYPES.GET_COVER_SHEET_STATUS) return { ok: false };
           if (msg.type === MESSAGE_TYPES.GET_REFERRAL_STATUS) return { ok: false };
-          if (msg.type === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL) {
+          if (msg.type === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS) {
             return { ok: false, code: "UNAUTHORIZED", message: "Phiên đăng nhập đã hết hạn." };
           }
           return { ok: false };
@@ -1504,14 +1548,13 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     assert.equal(docNonPatient.getElementById("referral-sign-btn").disabled, true);
     assert.equal(docNonPatient.getElementById("copy-address-btn").disabled, true);
 
-    // Case D: Minimal 5-element popup stub tolerance
+    // Case D: Minimal popup stub tolerance
     const { doc: minDoc, win: minWin } = createUiDomHarness();
     for (const [id, tag] of [
       ["auth-status", "span"],
       ["patient-id", "span"],
-      ["fetch-btn", "button"],
-      ["open-his-btn", "button"],
-      ["result-section", "section"],
+      ["autofill-btn", "button"],
+      ["autofill-status", "div"],
     ]) {
       const el = minDoc.createElement(tag);
       el.id = id;

@@ -1,0 +1,20 @@
+═══════════════════════════════════════════
+REQUEST: GET blob:http://10.212.1.100:2320/2b3604bb-ca50-4c9c-bacb-b52f0e7b65e5
+TIME: 12/2/2026, 10:50:21 PM
+STATUS: 200 OK
+═══════════════════════════════════════════
+
+── CURL COMMAND ──────────────────────────
+
+curl \
+  -X \
+  GET \
+  'blob:http://10.212.1.100:2320/2b3604bb-ca50-4c9c-bacb-b52f0e7b65e5' \
+  -H \
+  'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
+  -H \
+  'Referer: http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722?tab=0'
+
+── RESPONSE BODY ─────────────────────────
+
+[Binary content - 130.11 KB]

@@ -374,17 +374,26 @@ describe("Speed Dial Phase 02: Viewport Hardening, Content-App Integration & E2E
             },
           };
         }
-        if (msg.type === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL) {
+        if (msg.type === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS) {
           return {
             ok: true,
-            status: "created_and_signed",
+            status: "signed_all",
             data: {
               hasExistingReferral: true,
               signed: true,
+              allFourSigned: true,
+              signedFormsCount: 4,
+              existingFormsCount: 4,
               soPhieu: "25001/2026/GCT",
               hospitalName: "Bệnh viện Hữu nghị Việt Đức",
               signerName: "Vũ Văn Cường",
               patientAddress: "Xã Tân Dân, Huyện Sóc Sơn, Hà Nội",
+              forms: {
+                P036: { exists: true, signed: true },
+                P060: { exists: true, signed: true },
+                P1324: { exists: true, signed: true },
+                P054: { exists: true, signed: true },
+              },
             },
           };
         }
@@ -413,13 +422,12 @@ describe("Speed Dial Phase 02: Viewport Hardening, Content-App Integration & E2E
     launcherBtn.click();
     assert.equal(fabBar.hidden, false);
 
-    // 1) P114 fetch
+    // 1) Open Tab 1 via "Ra viện / Chuyển tuyến" (0 RPCs, Speed Dial stays open)
     fabBtn.click();
     await flushMicrotasks();
     assert.equal(card.hidden, false);
-    assert.equal(fabBar.hidden, false, "Speed Dial stays open after P114 click");
-    assert.equal(host.shadowRoot.querySelectorAllByClass("field-value").length, 2);
-    assert.equal(host.shadowRoot.querySelectorAllByClass("copy-btn").length, 2);
+    assert.equal(fabBar.hidden, false, "Speed Dial stays open after Tab 1 click");
+    assert.equal(sentMessages.length, 0);
 
     // 2) Cover Sheet sign
     fabCoverBtn.click();
@@ -429,7 +437,7 @@ describe("Speed Dial Phase 02: Viewport Hardening, Content-App Integration & E2E
     const coverSection = host.shadowRoot.querySelectorByClass("cover-sheet-section");
     assert.ok(coverSection.textContent.includes("Vũ Văn Cường"));
 
-    // 3) Referral create & sign
+    // 3) 4-Form Referral sign
     fabReferralBtn.click();
     await flushMicrotasks();
     assert.equal(card.hidden, false);
@@ -442,9 +450,8 @@ describe("Speed Dial Phase 02: Viewport Hardening, Content-App Integration & E2E
     assert.deepEqual(
       sentMessages.map((m) => m.type),
       [
-        MESSAGE_TYPES.GET_LATEST_SURGERY,
         MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER,
-        MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
+        MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
       ]
     );
 
