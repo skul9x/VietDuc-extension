@@ -1,0 +1,61 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "dsCoCheDuyetPhat": [
+        20
+      ],
+      "dsLoaiDichVu": [
+        110,
+        100,
+        90
+      ],
+      "dsLoaiKho": [
+        10
+      ],
+      "id": 305,
+      "khoaQuanLyId": 180,
+      "ma": "LS27.02",
+      "ten": "Tủ trực Trung Tâm Phẫu thuật Cột sống",
+      "thietLapChonKhoId": 2255,
+      "uuTien": 1
+    },
+    {
+      "dsCoCheDuyetPhat": [
+        10
+      ],
+      "dsLoaiDichVu": [
+        90,
+        100
+      ],
+      "dsLoaiKho": [
+        10
+      ],
+      "id": 402,
+      "khoaQuanLyId": 219,
+      "ma": "KL",
+      "ten": "Kho lẻ thuốc nội trú",
+      "thietLapChonKhoId": 3554,
+      "uuTien": 1
+    },
+    {
+      "dsCoCheDuyetPhat": [
+        20
+      ],
+      "dsLoaiDichVu": [
+        90,
+        100
+      ],
+      "dsLoaiKho": [
+        10
+      ],
+      "id": 314,
+      "khoaQuanLyId": 180,
+      "ma": "LS27.03",
+      "ten": "Tủ trực PK Phẫu thuật Cột sống",
+      "thietLapChonKhoId": 2264,
+      "uuTien": 1
+    }
+  ],
+  "message": null
+}

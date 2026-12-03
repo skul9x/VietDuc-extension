@@ -1791,7 +1791,8 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       trinhKyRequests[0].headers.uri,
       `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`
     );
-    assert.equal(signExtractBtn.hidden, true, "P205 sign button must auto-hide once signed");
+    assert.equal(signExtractBtn.hidden, false, "P205 sign button must remain inline visible once signed");
+    assert.equal(signExtractBtn.disabled, true, "P205 sign button must disable once signed");
 
     cleanup();
   });

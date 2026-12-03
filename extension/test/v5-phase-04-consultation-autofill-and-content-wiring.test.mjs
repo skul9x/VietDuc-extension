@@ -1298,6 +1298,12 @@ describe("v5.0 Phase 04 — Consultation DOM Autofill Engine & Content Controlle
             message: "Đã gán ký Tờ bìa bệnh án (P478) và Mục B (P116) thành công.",
           };
         }
+        if (msg.type === MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE) {
+          return {
+            ok: true,
+            pipelineState: { stage: "IDLE", mealOrderedDates: [], pendingMealsByDate: {} },
+          };
+        }
         return { ok: false, code: "UNMOCKED" };
       },
     };
@@ -1358,15 +1364,21 @@ describe("v5.0 Phase 04 — Consultation DOM Autofill Engine & Content Controlle
     assert.equal(widgetStateLog.routeContexts.at(-1)?.routeType, "consultation_detail");
     assert.equal(widgetStateLog.routeContexts.at(-1)?.consultationId, "134593");
 
-    // Expanding widget on Tab 2 lazily resolves patientId -> "587722" and fetches GET_CONSULTATION_STATUS
+    // Expanding widget on Tab 2 lazily resolves patientId -> "587722" and fetches GET_PREOP_PIPELINE_STATE + GET_CONSULTATION_STATUS
     await capturedWidgetCallbacks.onOpenWidget("consultation");
     assert.deepEqual(
       runtimeCalls.map((m) => m.type),
-      [MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT, MESSAGE_TYPES.GET_CONSULTATION_STATUS]
+      [
+        MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT,
+        MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE,
+        MESSAGE_TYPES.GET_CONSULTATION_STATUS,
+      ]
     );
     assert.equal(runtimeCalls[0].hisOrigin, HIS_VDUG_ORIGIN);
     assert.equal(runtimeCalls[1].hisOrigin, HIS_VDUG_ORIGIN);
     assert.equal(runtimeCalls[1].nbDotDieuTriId, "587722");
+    assert.equal(runtimeCalls[2].hisOrigin, HIS_VDUG_ORIGIN);
+    assert.equal(runtimeCalls[2].nbDotDieuTriId, "587722");
     assert.equal(widgetStateLog.patientIds.at(-1), "587722");
     assert.equal(widgetStateLog.extractStates.at(-1)?.hasUnsignedExtract, true);
 

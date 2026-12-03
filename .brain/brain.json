@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "v5_3_completed"
+    "status": "v5_6_completed"
   },
   "tech_stack": {
     "extension": {
@@ -185,7 +185,19 @@
     "v5.3 Phase 01: Shared Mode-Driven Domain (P025), Mục A View-Model & Dual-Mode Form Spec (Completed)",
     "v5.3 Phase 02: Background P025 Prescription Signing (GET /nb-dv-thuoc/don-thuoc) & Mode-Parameterized 4-Form Pipeline (executeSignFourFormsPipeline, signDischargeFourForms, 5-form getReferralStatus, SIGN_DISCHARGE_FOUR_FORMS routing) (Completed)",
     "v5.3 Phase 03: Move Mục A [HC] to Tab 2 above P205 (decoupled loading/error, zero-duplicate-RPC cache sharing) & Dynamic Mode-Driven 4-Form UI/Speed Dial (popup.html/css/js, floating-widget.js, content-main.js, defaultDischargeMode sync & P054 preservation) (Completed)",
-    "v5.3 Phase 04: Anonymized ganki-donthuoc Fixtures (don-thuoc-566701), Legacy Test Reconciliation (15 suites), Dual-Origin E2E & Static Audit, and Live Chrome QA Checklist (Completed)"
+    "v5.3 Phase 04: Anonymized ganki-donthuoc Fixtures (don-thuoc-566701), Legacy Test Reconciliation (15 suites), Dual-Origin E2E & Static Audit, and Live Chrome QA Checklist (Completed)",
+    "v5.5 Phase 01: Direct P205 Consultation Lookup (chiDinhTuDichVuId 1-RTT fast-path) & Always-Visible Inline View-Model (Completed)",
+    "v5.5 Phase 02: Minimalist Header (Top Address, Exception-Only Auth Error Banner) & Always-Visible Inline P205 Sign Button (Completed)",
+    {
+      "name": "v5.5 Minimalist Header (Top Address, Exception-Only Auth Banner) & Inline P205 Sign Action",
+      "status": "completed",
+      "completed_at": "2026-12-03T19:50:00+07:00",
+      "summary": "Removed legacy Phiên HIS / Mã đợt điều trị status card; added exception-only role=alert auth error banner with [hidden] CSS specificity protection; pinned Địa chỉ bệnh nhân above 2-tab bar across Popup and Floating Widget; added 1-RTT explicit consultationId P205 lookup and always-visible inline Gán ký header button; published anonymized trich-bien-ban-597314 fixtures, QA checklist, and reconciled all 212 tests (56 suites)."
+    },
+    "v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-Model (Completed)",
+    "v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P088 Signing (Completed)",
+    "v5.6 Phase 03: Tab 2 Pre-Op UI in Popup & Shadow DOM Floating Widget (Completed)",
+    "v5.6 Phase 04: Anonymized preop-597314 Fixtures, Legacy Reconciliation (v53-phase-03, v5-phase-04, v51-phase-03), Cross-Surface E2E & Static Audit, and Live Chrome QA Checklist (Completed)"
   ],
   "knowledge_items": {
     "patterns": [
@@ -233,7 +245,12 @@
       "v5.2 Phase 04 Replay, Legacy Alignment & Checklists: Store anonymized P123/P478/P116 + decoy fixtures (P117, P035, P126, P661, P647, P627, P704) under extension/test/fixtures/vo-benh-an-587722/; reconcile legacy test expectations for Navigation API primary vs absent-navigation MutationObserver fallback (phase-03, v5-phase-01), types:['xmlhttprequest'] webRequest filter (v5-phase-01), 'Mở Mục A [HC]' opening EMR_BA012 while preserving P478 data.editorUrl & uri contracts (cover-sheet-phase-03/04), lazy Tab 2 click-load (v5-phase-05), and searchDebounceMs:0 for synchronous staff picker tests (discharge-phase-03/04, v5-phase-05); publish separate live Chrome QA checklists at docs/CHECKLIST-v52-performance-profiling.md and docs/CHECKLIST-muc-a-manual-verification.md; and verify all v5.2 performance counters, Mục A [HC] dual-origin E2E lifecycle, and MV3/WAR/purity/fixture audit in extension/test/v52-phase-04-e2e-perf-and-muc-a.test.mjs.",
       "v5.3 Phase 01 Mode-Driven Domain & View-Models: Share frozen P036/P060/P1324 spec objects in constants.js across REFERRAL_FOUR_FORM_SPECS, DISCHARGE_FOUR_FORM_SPECS (with P025 / don_thuoc / 124 / multiItem / responseShape:'array' / permissionId:3), FOUR_FORM_SPECS_BY_MODE, and ALL_FOUR_FORM_SPECS plus MESSAGE_TYPES.SIGN_DISCHARGE_FOUR_FORMS; parse all 5 forms in one pass via selectModeForms/extractFourFormStatuses (returning modeSummaries and defaulting omitted mode to CHUYEN_TUYEN); drive dual-mode UI declaratively via computeFourFormsDisplay (with computeReferralFourFormsDisplay wrapper, 'Thiếu P025'/'P025: Chưa có đơn' warnings, and strict 4/4 lock); and decouple Mục A [HC] out of computeCoverSheetDisplay into standalone pure computeMucADisplay (6 states, zero window/document/chrome tokens in src/shared/).",
       "Table-driven 4-form background signing pipeline (MODE_PIPELINE_CONFIG + executeSignFourFormsPipeline + failWithRefresh in referral-service.js): RA_VIEN runs P036 -> P060 -> P1324 -> P025 with dsQuyenKyId=3 only (0 /nb-chuyen-vien, 0 dsQuyenKyId=2202, 0 settings reads), skips missing forms gracefully, parameterizes areCompletedFormsVerified by entry.multiItem && entry.soPhieu, and shares per-(origin, patientId) referralInFlightMap lock across modes.",
-      "v5.3 Phase 04 Optimistic Fallback & Anonymized Fixtures: Apply applyOptimisticCompletedFallback in referral-service.js on transient 502 post-check failures so completed P054 signatures retain signed=true and signerName; store sanitized ganki-donthuoc (566701) replay fixtures under extension/test/fixtures/don-thuoc-566701/ omitting P1324, JWTs, and server traces; and verify dual-origin RA_VIEN/CHUYEN_TUYEN/Mục A Tab 2 E2E + full 194/194 suite pass."
+      "v5.3 Phase 04 Optimistic Fallback & Anonymized Fixtures: Apply applyOptimisticCompletedFallback in referral-service.js on transient 502 post-check failures so completed P054 signatures retain signed=true and signerName; store sanitized ganki-donthuoc (566701) replay fixtures under extension/test/fixtures/don-thuoc-566701/ omitting P1324, JWTs, and server traces; and verify dual-origin RA_VIEN/CHUYEN_TUYEN/Mục A Tab 2 E2E + full 194/194 suite pass.",
+      "v5.5 Phase 02 Minimalist Header & Inline P205 UI: Replace Popup status-section with exception-only role='alert' #auth-error-banner (and .auth-error-banner + setAuthError in Shadow DOM Widget) using [hidden] { display: none; } guards and automatic clear on any { ok: true } HIS RPC; move Địa chỉ bệnh nhân above role='tablist' in both Popup and Widget; and mount always-visible inline P205 Gán ký inside the P205 header row supporting 1-click direct signing before Kiểm tra and NO_CONSULTATION_FOUND warning handling.",
+      "v5.6 Phase 01 Pre-Op Pure Domain & Local Calendar: Build 6-day options and live/06:00 timestamps strictly from local Date getters (zero .toISOString()) and extractIsoDatePrefix(); enforce IDLE -> CARE_CREATED -> ENEMA_ORDERED -> COMPLETED via declarative PREOP_TRANSITION_RULES and prototype-safe sanitizePreopSessionState (pruning pendingMealsByDate against mealOrderedDates and self-healing corrupt toDieuTriId); synthesize dsMoTaChinh/dsMoTaKemTheo/moTaChanDoan from latestSheet or noiTruDetail fallback, always send loaiDonThuoc: 20 on Medicine 21605 payloads, pick highest thoiGianThucHien in selectLatestVitalSigns, and drive Tab 2 UI via computePreopPanelDisplay.",
+      "v5.6 Phase 02 Pre-Op Background Orchestrator & P088 Signing: Implement extension/src/background/preop-service.js preserving chrome.storage.session TRUSTED_CONTEXTS (zero setAccessLevel), serializing read-modify-writes via WeakMap runWithPreopStorageLock, enforcing synchronous preopInFlightMap OPERATION_IN_PROGRESS locks before async token reads, running check-before-act duplicate guards (09090090, nb-dv-thuoc, nb-dv-suat-an, P088), batching stocked 21605 items (tinh-tien -> tuong-tac-thuoc -> nb-dv-thuoc with loaiDonThuoc: 20), checkpointing pendingMealsByDate across failures, sharing signTreatmentSheetP088 (unwrapping PATCH /nb-to-dieu-tri array data[0] + conditional PUT stt-hien-thi + QK003 error handling), and broadcasting metadata-only PREOP_PIPELINE_UPDATED via try/catch-guarded tabs.sendMessage & runtime.sendMessage.",
+      "v5.6 Phase 03 Tab 2 Pre-Op UI (Popup & Shadow DOM Widget): Mount #preop-prep-section / .preop-prep-section as first child of #panel-consultation with root-scoped <label for>, role='group' ArrowLeft/ArrowRight segmented toggle (Mổ lưng | Mổ cổ, default Mổ lưng synced via setDefaultPreopTemplateCase preserveUserSelection), 6-day selects (default 0 / +1), role='status' aria-live='polite' clear-then-set status slots with [hidden] CSS rules, lazy GET_PREOP_PIPELINE_STATE hydration (0 mount traffic), PREOP_PIPELINE_UPDATED cross-surface sync cleaned up on pagehide/destroy, null-guarded #preop-* lookups in popup.js, and zero HIS reload.",
+      "v5.6 Phase 04 Anonymized Replay, Legacy Reconciliation & Audit: Store 12 scrubbed schema-faithful fixtures under extension/test/fixtures/preop-597314/ (scrubbing patient/clinician PII, phone/CCCD/BHXH/license numbers, signature paths, JWTs, and traces); reconcile v53-phase-03-muc-a-tab2-and-dynamic-mode-ui.test.mjs, v5-phase-04-consultation-autofill-and-content-wiring.test.mjs, v51-phase-03-ui-ux-and-four-form-ui.test.mjs, and v56-phase-01-preop-domain-and-viewmodel.test.mjs; publish docs/CHECKLIST-v56-preop-prep-flows.md; and verify full 4-step replay, Popup<->Widget PREOP_PIPELINE_UPDATED continuity, and static security/purity/PII audits (3/3 pass in v56-phase-04-e2e-and-static-audit.test.mjs and 226/226 across 60 suites)."
     ],
     "gotchas": [
       "MV3 Service Workers lack DOMParser; XML <duLieuKy> extraction must use pure JS string/regex parsing.",
@@ -257,5 +274,6 @@
       "Zero external npm runtime dependencies; strict ES Modules ('type': 'module').",
       "Least-privilege manifest permissions (activeTab, storage, webRequest, clipboardWrite) and scoped host_permissions."
     ]
-  }
+  },
+  "updated_at": "2026-12-03T22:50:30+07:00"
 }

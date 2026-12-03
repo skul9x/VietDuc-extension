@@ -1,6 +1,8 @@
 import {
   ALL_FOUR_FORM_SPECS,
+  APPOINTMENT_FORM_CODE,
   DEFAULT_DISCHARGE_SETTINGS,
+  DISCHARGE_CERT_FORM_CODE,
   DISCHARGE_FOUR_FORM_SPECS,
   DISCHARGE_MODES,
   FOUR_FORM_SPECS_BY_MODE,
@@ -10,6 +12,7 @@ import {
   REFERRAL_FOUR_FORM_SPECS,
   REFERRAL_REPORT_CODE,
   REFERRAL_REPORT_ID,
+  SURGERY_CERT_FORM_CODE,
 } from "./constants.js";
 import { cloneJsonSafe, isPlainObject } from "./cover-sheet-domain.js";
 import {
@@ -1134,6 +1137,103 @@ export function extractPrintReportId(renderData, responseShape) {
  *   buttonDisabledReason: "busy" | "all_signed" | null
  * }}
  */
+const FOUR_FORM_LEGEND_ORDER = Object.freeze([
+  DISCHARGE_CERT_FORM_CODE,
+  SURGERY_CERT_FORM_CODE,
+  APPOINTMENT_FORM_CODE,
+  PRESCRIPTION_FORM_CODE,
+  REFERRAL_FORM_CODE,
+]);
+
+const FOUR_FORM_LEGEND_NOTES = Object.freeze({
+  [PRESCRIPTION_FORM_CODE]: "Chế độ Ra viện",
+  [REFERRAL_FORM_CODE]: "Chế độ Chuyển tuyến",
+});
+
+const FOUR_FORM_SPECS_BY_CODE = new Map(
+  ALL_FOUR_FORM_SPECS.map((spec) => [spec.formCode, spec])
+);
+
+const FOUR_FORM_LEGEND_ENTRIES = Object.freeze(
+  FOUR_FORM_LEGEND_ORDER.map((code) => {
+    const spec = FOUR_FORM_SPECS_BY_CODE.get(code);
+    return Object.freeze({
+      code,
+      label: spec?.label ?? code,
+      note: FOUR_FORM_LEGEND_NOTES[code] ?? "",
+    });
+  })
+);
+
+/**
+ * Returns the frozen 5-item Tab-1 form legend entries in display order
+ * (`P036`, `P060`, `P1324`, `P025`, `P054`), derived from `ALL_FOUR_FORM_SPECS`.
+ *
+ * @returns {readonly { code: string, label: string, note: string }[]}
+ */
+export function getFourFormLegendEntries() {
+  return FOUR_FORM_LEGEND_ENTRIES;
+}
+
+function formatFormSubBadgeTooltip(spec, badgeText) {
+  const prefix = `${spec.formCode}: `;
+  const statusText =
+    typeof badgeText === "string" && badgeText.startsWith(prefix)
+      ? badgeText.slice(prefix.length)
+      : String(badgeText ?? "");
+  return `${spec.formCode} — ${spec.label}: ${statusText}`;
+}
+
+function resolveFormSubBadge(spec, { isChecked, normalizedFailedForm, form }) {
+  const code = spec.formCode;
+
+  if (!isChecked) {
+    return { text: `${code}: Chưa kiểm tra`, tone: "badge-muted" };
+  }
+  if (normalizedFailedForm === code) {
+    return { text: `${code}: Lỗi`, tone: "badge-error" };
+  }
+  if (!form?.exists) {
+    if (spec.key === REFERRAL_FORM_CODE) {
+      return { text: "P054: Chưa tạo", tone: "badge-warn" };
+    }
+    if (spec.key === PRESCRIPTION_FORM_CODE) {
+      return { text: "P025: Chưa có đơn", tone: "badge-warn" };
+    }
+    return { text: `${code}: Không có`, tone: "badge-muted" };
+  }
+  if (spec.multiItem && Number(form.totalCount) > 1) {
+    const totalCount = Number(form.totalCount);
+    const signedCount = Number(form.signedCount) || 0;
+    return {
+      text: `${code}: ${signedCount}/${totalCount} đã ký`,
+      tone: signedCount === totalCount ? "badge-ok" : "badge-warn",
+    };
+  }
+  return form.signed
+    ? { text: `${code}: Đã ký`, tone: "badge-ok" }
+    : { text: `${code}: Chưa ký`, tone: "badge-warn" };
+}
+
+/**
+ * Computes pure display state for the Tab 1 4-form section (Popup & Floating Widget),
+ * dynamically adapting title, sub-badges (with hover tooltips), header badge, and action button
+ * to `"ra_vien"` (`P036, P060, P1324, P025`) or `"chuyen_tuyen"` (`P036, P060, P1324, P054`).
+ *
+ * @param {object} [state]
+ * @returns {{
+ *   mode: "ra_vien" | "chuyen_tuyen",
+ *   titleText: string,
+ *   fourthFormCode: "P025" | "P054",
+ *   allFourSigned: boolean,
+ *   signedFormsCount: number,
+ *   headerBadgeText: string,
+ *   headerBadgeTone: "badge-muted" | "badge-ok" | "badge-warn" | "badge-error",
+ *   subBadges: Record<string, { text: string, tone: string, tooltip: string }>,
+ *   buttonText: string,
+ *   buttonDisabledReason: "busy" | "all_signed" | null
+ * }}
+ */
 export function computeFourFormsDisplay(state = {}) {
   const {
     checked = false,
@@ -1187,39 +1287,12 @@ export function computeFourFormsDisplay(state = {}) {
 
   const subBadges = {};
   for (const spec of activeSpecs) {
-    const code = spec.formCode;
     const form = forms?.[spec.key] ?? null;
-
-    if (!isChecked) {
-      subBadges[spec.key] = { text: `${code}: Chưa kiểm tra`, tone: "badge-muted" };
-      continue;
-    }
-    if (normalizedFailedForm === code) {
-      subBadges[spec.key] = { text: `${code}: Lỗi`, tone: "badge-error" };
-      continue;
-    }
-    if (!form?.exists) {
-      if (spec.key === REFERRAL_FORM_CODE) {
-        subBadges[spec.key] = { text: "P054: Chưa tạo", tone: "badge-warn" };
-      } else if (spec.key === PRESCRIPTION_FORM_CODE) {
-        subBadges[spec.key] = { text: "P025: Chưa có đơn", tone: "badge-warn" };
-      } else {
-        subBadges[spec.key] = { text: `${code}: Không có`, tone: "badge-muted" };
-      }
-      continue;
-    }
-    if (spec.multiItem && Number(form.totalCount) > 1) {
-      const totalCount = Number(form.totalCount);
-      const signedCount = Number(form.signedCount) || 0;
-      subBadges[spec.key] = {
-        text: `${code}: ${signedCount}/${totalCount} đã ký`,
-        tone: signedCount === totalCount ? "badge-ok" : "badge-warn",
-      };
-      continue;
-    }
-    subBadges[spec.key] = form.signed
-      ? { text: `${code}: Đã ký`, tone: "badge-ok" }
-      : { text: `${code}: Chưa ký`, tone: "badge-warn" };
+    const badge = resolveFormSubBadge(spec, { isChecked, normalizedFailedForm, form });
+    subBadges[spec.key] = {
+      ...badge,
+      tooltip: formatFormSubBadgeTooltip(spec, badge.text),
+    };
   }
 
   const idleButtonText = isRaVien ? "Gán kí 4 tờ ra viện" : "Gán kí 4 tờ chuyển tuyến";

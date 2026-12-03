@@ -1382,8 +1382,8 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
       searchDebounceMs: 0,
     });
 
-    assert.equal(popupDoc.getElementById("auth-status").textContent, "Đã kết nối HIS");
-    assert.equal(popupDoc.getElementById("patient-id").textContent, "582732");
+    assert.equal(popupDoc.getElementById("auth-error-banner").hidden, true);
+    assert.equal(popupDoc.getElementById("autofill-btn").disabled, false);
 
     // Lazy-load staff directory when opening Settings, then verify VD01207 vs VD01772 disambiguation
     popupDoc.getElementById("settings-toggle-btn").click();
@@ -1752,7 +1752,8 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
 
     // Session token was cleared by 401 during staff lookup -> auth badge must reflect disconnected state
     assert.equal(storages.sessionStore.has(STORAGE_KEYS.BEARER_TOKEN), false);
-    assert.equal(popupDoc.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
+    assert.equal(popupDoc.getElementById("auth-error-banner").hidden, false);
+    assert.equal(popupDoc.getElementById("auth-error-text").textContent, "Chưa có token — hãy F5 trang HIS");
     assert.ok(popupDoc.getElementById("staff-status").textContent.includes("hết hạn"));
     popupDoc.getElementById("settings-back-btn").click();
 

@@ -10,12 +10,14 @@ import {
   normalizeDischargeMode,
   normalizeTemplateCase,
 } from "../shared/discharge-domain.js";
+import { createDefaultPreopSessionState, sanitizePreopSessionState } from "../shared/preop-domain.js";
 import { computeFourFormsDisplay } from "../shared/referral-domain.js";
 import {
   isExtensionContextValid,
   loadDischargeSettings,
   observeDischargeSettings,
 } from "../shared/discharge-settings.js";
+import { resolveHisOriginContext } from "../shared/url-parser.js";
 import { copyTextToClipboard } from "./clipboard.js";
 import { createFloatingWidget, extractPatientAddressFromDocument } from "./floating-widget.js";
 import { observeSpaRouteChanges } from "./spa-router.js";
@@ -207,6 +209,77 @@ function formatCoverSheetOutcome(messageType, response, appendReconnectGuidance)
   };
 }
 
+function formatPreopActionOutcome(actionKey, response, appendReconnectGuidance) {
+  const fallbackErrors = {
+    care: "Không thể tạo Chăm sóc cấp 2.",
+    enema: "Không thể đặt Thụt tháo.",
+    medicine: "Không thể kê thuốc CBM CS.",
+    meal: "Không thể đặt Suất ăn.",
+  };
+  if (!response?.ok) {
+    return {
+      type: "error",
+      message: appendReconnectGuidance(
+        response?.message || fallbackErrors[actionKey] || "Thao tác chuẩn bị mổ thất bại.",
+        response?.code
+      ),
+      details: [],
+    };
+  }
+
+  if (response.code === "DUPLICATE_ENEMA" || response.warning === true) {
+    return {
+      type: "warning",
+      message:
+        response.message ||
+        "Đã có Thụt tháo trên tờ điều trị này — chuyển sang bước Thuốc cbm cs.",
+      details: [],
+    };
+  }
+
+  const warnings = Array.isArray(response.warnings) ? response.warnings.filter(Boolean) : [];
+  if (warnings.length > 0) {
+    return {
+      type: "warning",
+      message:
+        response.message || "Đã kê thuốc còn tồn kho & ký P088 (có thuốc hết tồn kho):",
+      details: warnings,
+    };
+  }
+
+  if (actionKey === "care") {
+    const idSuffix = response.data?.toDieuTriId ? ` (Tờ #${response.data.toDieuTriId})` : "";
+    return {
+      type: "success",
+      message:
+        response.message || `Đã tạo Chăm sóc cấp 2${idSuffix} — tiếp theo: Thụt tháo.`,
+      details: [],
+    };
+  }
+  if (actionKey === "enema") {
+    return {
+      type: "success",
+      message:
+        response.message || "Đã chỉ định Thụt tháo — tiếp theo: Thuốc cbm cs.",
+      details: [],
+    };
+  }
+  if (actionKey === "medicine") {
+    return {
+      type: "success",
+      message:
+        response.message || "Đã kê bộ thuốc CBM CS & ký Tờ điều trị (P088) thành công.",
+      details: [],
+    };
+  }
+  const dateSuffix = response.data?.dateKey ? ` (${response.data.dateKey})` : "";
+  return {
+    type: "success",
+    message: response.message || `Đã đặt Suất ăn${dateSuffix} & ký P088 thành công.`,
+    details: [],
+  };
+}
+
 /**
  * Initializes the HIS Surgery Quick-View content UI, discharge & consultation autofill workflows,
  * live settings observer, and multi-origin SPA route watcher.
@@ -236,6 +309,7 @@ export function initContentApp({
   loadDischargeModules = null,
   loadConsultationModules = null,
   autofillDeps = {},
+  nowDate = new Date(),
 } = {}) {
   let currentRoute = {
     url: "",
@@ -255,8 +329,12 @@ export function initContentApp({
   let consultationStatusSequence = 0;
   let consultationFillSequence = 0;
   let consultationSignSequence = 0;
+  let preopSequence = 0;
   let activeSurgeryData = null;
   let consultationStatus = null;
+  let preopPipelineState = createDefaultPreopSessionState();
+  let preopStateLoaded = false;
+  let preopHydratePromise = null;
   let referralStateCache = {
     forms: null,
     hasExistingReferral: false,
@@ -348,6 +426,19 @@ export function initContentApp({
     }
   }
 
+  function syncWidgetAuthError(response) {
+    if (!response || typeof response !== "object") {
+      return;
+    }
+    if (response.code === "NO_TOKEN" || response.code === "UNAUTHORIZED") {
+      widget?.setAuthError?.("Chưa có token — hãy F5 trang HIS");
+      return;
+    }
+    if (response.ok === true) {
+      widget?.setAuthError?.(null);
+    }
+  }
+
   async function sendRuntimeMessage(typeOrMessage, extra = {}) {
     if (isRuntimeInvalidated(runtime)) {
       return {
@@ -372,8 +463,13 @@ export function initContentApp({
       baseMessage.hisOrigin = currentRoute.webOrigin;
     }
 
+    const gen = routeGeneration;
     try {
-      return await Promise.resolve(runtime.sendMessage(baseMessage));
+      const response = await Promise.resolve(runtime.sendMessage(baseMessage));
+      if (gen === routeGeneration) {
+        syncWidgetAuthError(response);
+      }
+      return response;
     } catch (error) {
       const rawMessage = error?.message || "Lỗi giao tiếp với Service Worker.";
       if (/Extension context invalidated/i.test(rawMessage)) {
@@ -434,6 +530,9 @@ export function initContentApp({
             patientId: resolvedId,
           });
           hydrateDomPatientAddress();
+          if (activeTab === "consultation" && !preopStateLoaded) {
+            void hydratePreopState({ patientIdOverride: resolvedId });
+          }
           return { ok: true, patientId: resolvedId };
         }
         return {
@@ -460,6 +559,7 @@ export function initContentApp({
     }
     widget = createWidget({
       doc,
+      nowDate,
       initialTemplateCase: savedSettings.templateCase,
       initialDischargeMode: savedSettings.dischargeMode,
       onCopy: (text) => copyTextToClipboard(text, { doc, nav, win }),
@@ -550,8 +650,17 @@ export function initContentApp({
           }
           return;
         }
-        if (activeTab === "consultation" && !consultationStatus) {
-          await handleCheckConsultationStatus(resolved.patientId);
+        if (activeTab === "consultation") {
+          const tasks = [];
+          if (!consultationStatus) {
+            tasks.push(handleCheckConsultationStatus(resolved.patientId));
+          }
+          if (!preopStateLoaded) {
+            tasks.push(hydratePreopState({ patientIdOverride: resolved.patientId }));
+          }
+          if (tasks.length > 0) {
+            await Promise.allSettled(tasks);
+          }
         }
       },
       onTabChange: async (tabName) => {
@@ -573,14 +682,47 @@ export function initContentApp({
           }
           return;
         }
-        if (activeTab === "consultation" && !consultationStatus) {
-          await handleCheckConsultationStatus(resolved.patientId);
+        if (activeTab === "consultation") {
+          const tasks = [];
+          if (!consultationStatus) {
+            tasks.push(handleCheckConsultationStatus(resolved.patientId));
+          }
+          if (!preopStateLoaded) {
+            tasks.push(hydratePreopState({ patientIdOverride: resolved.patientId }));
+          }
+          if (tasks.length > 0) {
+            await Promise.allSettled(tasks);
+          }
         }
       },
       onCheckConsultationStatus: (patientId) => handleCheckConsultationStatus(patientId),
       onRunConsultationAutofill: () => handleRunConsultationAutofill({ fromPopup: false }),
       onSignConsultationExtract: (consultationId) =>
         handleSignConsultationExtract(consultationId),
+      onCheckPreopState: (patientId) =>
+        hydratePreopState({ force: true, patientIdOverride: patientId }),
+      onRunPreopCare: ({ dateOffset, dateKey, templateCase } = {}) =>
+        runPreopAction(
+          "care",
+          MESSAGE_TYPES.RUN_PREOP_CARE_LEVEL2,
+          "Đang tạo Chăm sóc cấp 2...",
+          { dateOffset, dateKey, templateCase }
+        ),
+      onRunPreopEnema: () =>
+        runPreopAction("enema", MESSAGE_TYPES.RUN_PREOP_ENEMA, "Đang đặt Thụt tháo..."),
+      onRunPreopMedicine: () =>
+        runPreopAction(
+          "medicine",
+          MESSAGE_TYPES.RUN_PREOP_MEDICINE,
+          "Đang kê thuốc CBM CS & ký P088..."
+        ),
+      onRunPreopMeal: ({ dateOffset, dateKey } = {}) =>
+        runPreopAction(
+          "meal",
+          MESSAGE_TYPES.RUN_PREOP_MEAL,
+          "Đang đặt Suất ăn & ký P088...",
+          { dateOffset, dateKey }
+        ),
     });
     return widget;
   }
@@ -1689,6 +1831,34 @@ export function initContentApp({
         return response;
       }
 
+      if (response?.code === "NO_CONSULTATION_FOUND") {
+        const warnMessage =
+          response?.message || "Bệnh nhân chưa có Biên bản hội chẩn để gán ký (P205).";
+        consultationStatus = {
+          ...(consultationStatus ?? {}),
+          hasConsultations: false,
+          hasUnsignedExtract: false,
+          allSigned: false,
+          targetConsultation: null,
+        };
+        widget?.setConsultationExtractState?.({
+          checked: true,
+          loading: false,
+          busy: false,
+          hasConsultations: false,
+          hasUnsignedExtract: false,
+          allSigned: false,
+          targetConsultation: null,
+          statusType: "warning",
+          statusMessage: warnMessage,
+        });
+        return {
+          ok: false,
+          code: "NO_CONSULTATION_FOUND",
+          message: warnMessage,
+        };
+      }
+
       const errorMessage = appendReconnectGuidance(
         response?.message || "Không thể gán ký Trích biên bản hội chẩn.",
         response?.code
@@ -1709,12 +1879,145 @@ export function initContentApp({
     }
   }
 
+  async function hydratePreopState({ force = false, patientIdOverride = null } = {}) {
+    if (isRuntimeInvalidated(runtime)) {
+      if (force) {
+        widget?.setPreopStatus?.({
+          type: "error",
+          message: CONTEXT_INVALIDATED_MESSAGE,
+        });
+      }
+      return {
+        ok: false,
+        code: "CONTEXT_INVALIDATED",
+        message: CONTEXT_INVALIDATED_MESSAGE,
+      };
+    }
+
+    if (!force && preopStateLoaded && activePatientId) {
+      return { ok: true, pipelineState: preopPipelineState };
+    }
+    if (!force && preopHydratePromise) {
+      return preopHydratePromise;
+    }
+
+    const gen = routeGeneration;
+    const task = (async () => {
+      const resolved = patientIdOverride
+        ? { ok: true, patientId: String(patientIdOverride) }
+        : await ensureActivePatientResolved();
+
+      if (gen !== routeGeneration) {
+        return { ok: false, code: "ABORTED", message: "Đã hủy do chuyển trang." };
+      }
+      if (!resolved.ok) {
+        if (force) {
+          widget?.setPreopStatus?.({
+            type: "error",
+            message: resolved.message,
+          });
+        }
+        return resolved;
+      }
+
+      const reqSeq = ++preopSequence;
+      try {
+        const response = await sendRuntimeMessage(MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE, {
+          nbDotDieuTriId: resolved.patientId,
+        });
+        if (reqSeq !== preopSequence || gen !== routeGeneration) {
+          return { ok: false, code: "ABORTED", message: "Đã hủy do chuyển trang." };
+        }
+        if (response?.pipelineState) {
+          preopPipelineState = sanitizePreopSessionState(response.pipelineState);
+          if (response?.ok) {
+            preopStateLoaded = true;
+          }
+          widget?.setPreopState?.(preopPipelineState);
+        }
+        if (!response?.ok && force && response?.message) {
+          widget?.setPreopStatus?.({
+            type: "error",
+            message: appendReconnectGuidance(response.message, response.code),
+          });
+        }
+        return response;
+      } finally {
+        if (preopHydratePromise === task) {
+          preopHydratePromise = null;
+        }
+      }
+    })();
+
+    if (!force) {
+      preopHydratePromise = task;
+    }
+    return task;
+  }
+
+  async function runPreopAction(actionKey, messageType, busyLabel, payloadExtra = {}) {
+    if (isRuntimeInvalidated(runtime)) {
+      widget?.setPreopStatus?.({
+        type: "error",
+        message: CONTEXT_INVALIDATED_MESSAGE,
+      });
+      return {
+        ok: false,
+        code: "CONTEXT_INVALIDATED",
+        message: CONTEXT_INVALIDATED_MESSAGE,
+      };
+    }
+
+    const resolved = await ensureActivePatientResolved();
+    if (!resolved.ok) {
+      widget?.setPreopStatus?.({
+        type: "error",
+        message: resolved.message,
+      });
+      return resolved;
+    }
+
+    const reqSeq = ++preopSequence;
+    const gen = routeGeneration;
+    widget?.setPreopBusy?.(true, actionKey);
+    widget?.setPreopStatus?.({
+      type: "info",
+      message: busyLabel,
+    });
+
+    try {
+      const response = await sendRuntimeMessage(messageType, {
+        nbDotDieuTriId: resolved.patientId,
+        ...payloadExtra,
+      });
+      if (reqSeq !== preopSequence || gen !== routeGeneration) {
+        return { ok: false, code: "ABORTED", message: "Đã hủy do chuyển trang." };
+      }
+      if (response?.pipelineState) {
+        preopPipelineState = sanitizePreopSessionState(response.pipelineState);
+        preopStateLoaded = true;
+        widget?.setPreopState?.(preopPipelineState);
+      }
+      widget?.setPreopStatus?.(
+        formatPreopActionOutcome(actionKey, response, appendReconnectGuidance)
+      );
+      return response;
+    } finally {
+      if (reqSeq === preopSequence && gen === routeGeneration) {
+        widget?.setPreopBusy?.(false, null);
+      }
+    }
+  }
+
   // Hydrate settings and subscribe to live updates from Popup Settings via chrome.storage.local.
   if (!isRuntimeInvalidated(runtime)) {
     loadDischargeSettings({ storage, runtime })
       .then((loaded) => {
         savedSettings = loaded;
         widget?.setDefaultTemplateCase?.(loaded.templateCase);
+        widget?.setDefaultPreopTemplateCase?.(loaded.templateCase, {
+          preserveUserSelection: true,
+        });
         (widget?.setDefaultDischargeMode ?? widget?.setDischargeMode)?.(loaded.dischargeMode, {
           preserveUserSelection: true,
         });
@@ -1726,6 +2029,9 @@ export function initContentApp({
     (nextSettings) => {
       savedSettings = nextSettings;
       widget?.setDefaultTemplateCase?.(nextSettings.templateCase);
+      widget?.setDefaultPreopTemplateCase?.(nextSettings.templateCase, {
+        preserveUserSelection: true,
+      });
       (widget?.setDefaultDischargeMode ?? widget?.setDischargeMode)?.(
         nextSettings.dischargeMode,
         { preserveUserSelection: false }
@@ -1773,6 +2079,25 @@ export function initContentApp({
         return true;
       }
 
+      if (message.type === MESSAGE_TYPES.PREOP_PIPELINE_UPDATED) {
+        const currentApiOrigin =
+          currentRoute.apiOrigin ||
+          resolveHisOriginContext(currentRoute.webOrigin)?.apiOrigin ||
+          null;
+        if (
+          activePatientId &&
+          currentApiOrigin &&
+          message.apiOrigin === currentApiOrigin &&
+          String(message.patientId ?? "") === String(activePatientId) &&
+          message.pipelineState
+        ) {
+          preopPipelineState = sanitizePreopSessionState(message.pipelineState);
+          preopStateLoaded = true;
+          widget?.setPreopState?.(preopPipelineState);
+        }
+        return false;
+      }
+
       return false;
     };
     try {
@@ -1804,8 +2129,12 @@ export function initContentApp({
         consultationStatusSequence += 1;
         consultationFillSequence += 1;
         consultationSignSequence += 1;
+        preopSequence += 1;
         activeSurgeryData = null;
         consultationStatus = null;
+        preopPipelineState = createDefaultPreopSessionState();
+        preopStateLoaded = false;
+        preopHydratePromise = null;
         referralStateCache = {
           forms: null,
           hasExistingReferral: false,

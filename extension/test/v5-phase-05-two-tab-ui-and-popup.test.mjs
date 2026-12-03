@@ -545,19 +545,21 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Floating Widget & Popup Settings)
     const extractInfo = sr.querySelector(".consult-extract-info");
     const extractBadge = sr.querySelector(".consult-extract-badge");
 
-    // Loading -> hidden
+    // Loading -> always visible, disabled
     widget.setConsultationExtractState({ loading: true, checked: false });
-    assert.equal(signExtractBtn.hidden, true);
+    assert.equal(signExtractBtn.hidden, false);
+    assert.equal(signExtractBtn.disabled, true);
     assert.match(extractInfo.textContent, /Đang kiểm tra Biên bản hội chẩn/);
 
-    // No consultations -> hidden
+    // No consultations -> always visible, disabled
     widget.setConsultationExtractState({
       checked: true,
       loading: false,
       hasConsultations: false,
       hasUnsignedExtract: false,
     });
-    assert.equal(signExtractBtn.hidden, true);
+    assert.equal(signExtractBtn.hidden, false);
+    assert.equal(signExtractBtn.disabled, true);
     assert.equal(extractInfo.textContent, "Chưa có Biên bản hội chẩn");
 
     // Unsigned BBHC -> visible & clickable
@@ -595,7 +597,8 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Floating Widget & Popup Settings)
         signerName: "BS <script>alert(1)</script> Hùng",
       },
     });
-    assert.equal(signExtractBtn.hidden, true);
+    assert.equal(signExtractBtn.hidden, false);
+    assert.equal(signExtractBtn.disabled, true);
     assert.equal(extractBadge.textContent, "Đã gán ký");
     assert.ok(extractInfo.textContent.includes("BS <script>alert(1)</script> Hùng"));
     assert.equal(sr.querySelectorAll("script").length, 0);
@@ -770,7 +773,7 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Floating Widget & Popup Settings)
 
       assert.equal(doc.getElementById("origin-chip").textContent, "his.vdug.org");
       assert.equal(doc.getElementById("origin-chip").hidden, false);
-      assert.equal(doc.getElementById("patient-id").textContent, "587722");
+      assert.equal(doc.getElementById("auth-error-banner").hidden, true);
       assert.equal(popupApi.getActiveTab(), "consultation");
       assert.equal(doc.getElementById("panel-consultation").hidden, false);
       assert.equal(doc.getElementById("panel-discharge").hidden, true);
@@ -805,7 +808,8 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Floating Widget & Popup Settings)
             c.consultationId === "134593"
         )
       );
-      assert.equal(signExtractBtn.hidden, true);
+      assert.equal(signExtractBtn.hidden, false);
+      assert.equal(signExtractBtn.disabled, true);
       assert.equal(doc.getElementById("consult-extract-badge").textContent, "Đã gán ký");
     }
 
@@ -850,7 +854,8 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Floating Widget & Popup Settings)
 
       assert.equal(doc.getElementById("origin-chip").textContent, "10.212.1.100");
       assert.equal(popupApi.getActiveTab(), "discharge");
-      assert.equal(doc.getElementById("consult-extract-sign-btn").hidden, true);
+      assert.equal(doc.getElementById("consult-extract-sign-btn").hidden, false);
+      assert.equal(doc.getElementById("consult-extract-sign-btn").disabled, false);
       assert.equal(
         rpcCalls.some((c) => c.type === MESSAGE_TYPES.GET_CONSULTATION_STATUS),
         false,
@@ -862,7 +867,8 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Floating Widget & Popup Settings)
       );
       doc.getElementById("tab-consultation").click();
       await flushMicrotasks();
-      assert.equal(doc.getElementById("consult-extract-sign-btn").hidden, true);
+      assert.equal(doc.getElementById("consult-extract-sign-btn").hidden, false);
+      assert.equal(doc.getElementById("consult-extract-sign-btn").disabled, true);
       assert.equal(doc.getElementById("consult-extract-info").textContent, "Chưa có Biên bản hội chẩn");
       for (const call of rpcCalls) {
         assert.equal(call.hisOrigin, HIS_WEB_ORIGIN);

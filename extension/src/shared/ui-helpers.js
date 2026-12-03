@@ -283,53 +283,60 @@ export function computeMucADisplay(state = {}) {
 }
 
 /**
- * Computes UI descriptors for the conditional `Trích biên bản hội chẩn (P205)` card.
+ * Computes UI descriptors for the always-visible inline `Trích biên bản hội chẩn (P205)` header & action.
  *
  * @param {object} [state]
  */
 export function computeConsultationExtractDisplay(state = {}) {
-  const canSign = state.hasUnsignedExtract === true;
   const busy = Boolean(state.busy);
+  const compactBtnText = busy ? "Đang ký..." : "Gán ký";
 
   if (state.loading) {
     return {
-      canSign,
+      showSignButton: true,
+      canSign: false,
       busy,
       badgeText: "Đang kiểm tra...",
       badgeTone: "badge-muted",
       infoText: "Đang kiểm tra Biên bản hội chẩn...",
-      buttonText: "Gán ký Trích biên bản hội chẩn",
+      buttonText: "Gán ký",
+      buttonTitle: "Đang kiểm tra trạng thái Trích biên bản hội chẩn (P205)...",
     };
   }
 
   if (state.checked && state.hasConsultations === false) {
     return {
+      showSignButton: true,
       canSign: false,
       busy,
       badgeText: "Chưa có BBHC",
       badgeTone: "badge-muted",
       infoText: "Chưa có Biên bản hội chẩn",
-      buttonText: "Gán ký Trích biên bản hội chẩn",
+      buttonText: "Gán ký",
+      buttonTitle: "Bệnh nhân chưa có Biên bản hội chẩn để gán ký (P205)",
     };
   }
 
-  if (state.hasConsultations === true && canSign) {
+  if (state.hasConsultations === true && state.hasUnsignedExtract === true) {
     const targetId = state.targetConsultation?.id;
     return {
-      canSign: true,
+      showSignButton: true,
+      canSign: !busy,
       busy,
       badgeText: "Chưa gán ký",
       badgeTone: "badge-warn",
       infoText: targetId
         ? `Biên bản #${targetId} chưa gán ký Trích BBHC (P205)`
         : "Có Biên bản chưa gán ký Trích BBHC (P205)",
-      buttonText: busy ? "Đang gán ký P205..." : "Gán ký Trích biên bản hội chẩn",
+      buttonText: compactBtnText,
+      buttonTitle: "Gán ký Trích biên bản hội chẩn (P205)",
     };
   }
 
   if (state.hasConsultations === true && state.hasUnsignedExtract === false) {
     const signer = state.latestConsultation?.signerName || state.signerName || null;
     return {
+      showSignButton: true,
       canSign: false,
       busy,
       badgeText: "Đã gán ký",
@@ -337,27 +344,131 @@ export function computeConsultationExtractDisplay(state = {}) {
       infoText: signer
         ? `Đã gán ký Trích BBHC (P205) — ${signer}`
         : "Đã gán ký Trích BBHC (P205)",
-      buttonText: "Gán ký Trích biên bản hội chẩn",
+      buttonText: "Gán ký",
+      buttonTitle: "Trích biên bản hội chẩn (P205) đã được gán ký",
     };
   }
 
   if (state.checked && state.error) {
     return {
-      canSign,
+      showSignButton: true,
+      canSign: !busy,
       busy,
       badgeText: "Lỗi kiểm tra",
       badgeTone: "badge-warn",
       infoText: "Không thể kiểm tra trạng thái Biên bản hội chẩn (P205).",
-      buttonText: busy ? "Đang gán ký P205..." : "Gán ký Trích biên bản hội chẩn",
+      buttonText: compactBtnText,
+      buttonTitle: "Thử gán ký trực tiếp Trích biên bản hội chẩn (P205)",
     };
   }
 
   return {
-    canSign,
+    showSignButton: true,
+    canSign: !busy,
     busy,
     badgeText: "Chưa kiểm tra",
     badgeTone: "badge-muted",
     infoText: "Chưa kiểm tra Biên bản hội chẩn (P205)",
-    buttonText: busy ? "Đang gán ký P205..." : "Gán ký Trích biên bản hội chẩn",
+    buttonText: compactBtnText,
+    buttonTitle: "Gán ký trực tiếp Trích biên bản hội chẩn (P205) không cần kiểm tra trước",
+  };
+}
+
+const PREOP_STAGE_DESCRIPTORS = Object.freeze({
+  IDLE: Object.freeze({
+    stageBadgeText: "Bước 1/3: Chờ CS cấp 2",
+    stageBadgeTone: "badge-muted",
+  }),
+  CARE_CREATED: Object.freeze({
+    stageBadgeText: "Bước 2/3: Chờ Thụt tháo",
+    stageBadgeTone: "badge-warn",
+  }),
+  ENEMA_ORDERED: Object.freeze({
+    stageBadgeText: "Bước 3/3: Chờ Thuốc & ký",
+    stageBadgeTone: "badge-warn",
+  }),
+  COMPLETED: Object.freeze({
+    stageBadgeText: "Đã xong 3 bước CBM",
+    stageBadgeTone: "badge-ok",
+  }),
+});
+
+/**
+ * Computes pure stepper button locks, badge text/tone, and busy labels for the
+ * v5.6 Tab 2 Pre-Operative Preparation panel.
+ *
+ * @param {object} [state]
+ */
+export function computePreopPanelDisplay(state = {}) {
+  const source = state && typeof state === "object" ? state : {};
+  const hasPatient = Boolean(source.hasPatient);
+  const rawStage = typeof source.stage === "string" ? source.stage : "IDLE";
+  const stage = Object.hasOwn(PREOP_STAGE_DESCRIPTORS, rawStage) ? rawStage : "IDLE";
+  const busy = Boolean(source.busy);
+  const busyAction = typeof source.busyAction === "string" ? source.busyAction : null;
+  const mealOrderedDates = Array.isArray(source.mealOrderedDates) ? source.mealOrderedDates : [];
+  const selectedMealDateKey =
+    typeof source.selectedMealDateKey === "string" ? source.selectedMealDateKey : null;
+  const mealAlreadyOrderedForSelectedDate = Boolean(
+    source.mealAlreadyOrderedForSelectedDate ||
+      (selectedMealDateKey && mealOrderedDates.includes(selectedMealDateKey))
+  );
+
+  const careButtonText =
+    busyAction === "care" ? "Đang tạo CS cấp 2..." : "Chăm sóc cấp 2";
+  const enemaButtonText =
+    busyAction === "enema" ? "Đang đặt Thụt tháo..." : "Thụt tháo";
+  const medicineButtonText =
+    busyAction === "medicine" ? "Đang kê Thuốc & ký..." : "Thuốc cbm cs";
+  const mealButtonText =
+    busyAction === "meal"
+      ? "Đang đặt Suất ăn..."
+      : mealAlreadyOrderedForSelectedDate
+        ? "Đã đặt Suất ăn"
+        : "Suất ăn";
+
+  if (!hasPatient) {
+    return {
+      hasPatient: false,
+      stage,
+      busy,
+      busyAction,
+      stageBadgeText: "Chưa chọn BN",
+      stageBadgeTone: "badge-muted",
+      careToggleDisabled: true,
+      careDateDisabled: true,
+      careEnabled: false,
+      enemaEnabled: false,
+      medicineEnabled: false,
+      mealEnabled: false,
+      mealDateDisabled: true,
+      careButtonText,
+      enemaButtonText,
+      medicineButtonText,
+      mealButtonText,
+    };
+  }
+
+  const descriptor = PREOP_STAGE_DESCRIPTORS[stage];
+  const isIdle = stage === "IDLE";
+
+  return {
+    hasPatient: true,
+    stage,
+    busy,
+    busyAction,
+    stageBadgeText: descriptor.stageBadgeText,
+    stageBadgeTone: descriptor.stageBadgeTone,
+    careToggleDisabled: !isIdle || busy,
+    careDateDisabled: !isIdle || busy,
+    careEnabled: isIdle && !busy,
+    enemaEnabled: stage === "CARE_CREATED" && !busy,
+    medicineEnabled: stage === "ENEMA_ORDERED" && !busy,
+    mealEnabled: !busy && !mealAlreadyOrderedForSelectedDate,
+    mealDateDisabled: busy,
+    careButtonText,
+    enemaButtonText,
+    medicineButtonText,
+    mealButtonText,
   };
 }

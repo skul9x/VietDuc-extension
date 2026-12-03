@@ -514,10 +514,10 @@ describe("v5.3 Phase 01: Mode-Driven Domain (P025), Mục A View-Model & Dual-Mo
     assert.equal(rvUnchecked.buttonText, "Gán kí 4 tờ ra viện");
     assert.equal(rvUnchecked.buttonDisabledReason, null);
     assert.deepEqual(rvUnchecked.subBadges, {
-      P036: { text: "P036: Chưa kiểm tra", tone: "badge-muted" },
-      P060: { text: "P060: Chưa kiểm tra", tone: "badge-muted" },
-      P1324: { text: "P1324: Chưa kiểm tra", tone: "badge-muted" },
-      P025: { text: "P025: Chưa kiểm tra", tone: "badge-muted" },
+      P036: { text: "P036: Chưa kiểm tra", tone: "badge-muted", tooltip: "P036 — Giấy ra viện: Chưa kiểm tra" },
+      P060: { text: "P060: Chưa kiểm tra", tone: "badge-muted", tooltip: "P060 — Giấy chứng nhận PT: Chưa kiểm tra" },
+      P1324: { text: "P1324: Chưa kiểm tra", tone: "badge-muted", tooltip: "P1324 — Giấy hẹn khám: Chưa kiểm tra" },
+      P025: { text: "P025: Chưa kiểm tra", tone: "badge-muted", tooltip: "P025 — Đơn thuốc: Chưa kiểm tra" },
     });
 
     // Missing P025 highlights "Thiếu P025" and "P025: Chưa có đơn"
@@ -537,8 +537,16 @@ describe("v5.3 Phase 01: Mode-Driven Domain (P025), Mục A View-Model & Dual-Mo
     assert.equal(rvMissingRx.signedFormsCount, 2);
     assert.equal(rvMissingRx.headerBadgeText, "Thiếu P025");
     assert.equal(rvMissingRx.headerBadgeTone, "badge-warn");
-    assert.deepEqual(rvMissingRx.subBadges.P1324, { text: "P1324: Không có", tone: "badge-muted" });
-    assert.deepEqual(rvMissingRx.subBadges.P025, { text: "P025: Chưa có đơn", tone: "badge-warn" });
+    assert.deepEqual(rvMissingRx.subBadges.P1324, {
+      text: "P1324: Không có",
+      tone: "badge-muted",
+      tooltip: "P1324 — Giấy hẹn khám: Không có",
+    });
+    assert.deepEqual(rvMissingRx.subBadges.P025, {
+      text: "P025: Chưa có đơn",
+      tone: "badge-warn",
+      tooltip: "P025 — Đơn thuốc: Chưa có đơn",
+    });
     assert.equal(rvMissingRx.subBadges.P054, undefined);
     assert.equal(rvMissingRx.buttonText, "Gán kí 4 tờ ra viện");
     assert.equal(rvMissingRx.buttonDisabledReason, null);
@@ -557,7 +565,11 @@ describe("v5.3 Phase 01: Mode-Driven Domain (P025), Mục A View-Model & Dual-Mo
     assert.equal(rvPartialRx.allFourSigned, false);
     assert.equal(rvPartialRx.headerBadgeText, "2/4 đã ký");
     assert.equal(rvPartialRx.headerBadgeTone, "badge-warn");
-    assert.deepEqual(rvPartialRx.subBadges.P025, { text: "P025: 1/2 đã ký", tone: "badge-warn" });
+    assert.deepEqual(rvPartialRx.subBadges.P025, {
+      text: "P025: 1/2 đã ký",
+      tone: "badge-warn",
+      tooltip: "P025 — Đơn thuốc: 1/2 đã ký",
+    });
 
     const rvMissingP1324Only = computeFourFormsDisplay({
       dischargeMode: DISCHARGE_MODES.RA_VIEN,
@@ -574,6 +586,7 @@ describe("v5.3 Phase 01: Mode-Driven Domain (P025), Mục A View-Model & Dual-Mo
     assert.deepEqual(rvMissingP1324Only.subBadges.P025, {
       text: "P025: 2/2 đã ký",
       tone: "badge-ok",
+      tooltip: "P025 — Đơn thuốc: 2/2 đã ký",
     });
     assert.equal(rvMissingP1324Only.buttonDisabledReason, null);
 
@@ -591,7 +604,11 @@ describe("v5.3 Phase 01: Mode-Driven Domain (P025), Mục A View-Model & Dual-Mo
     });
     assert.equal(rvError.headerBadgeText, "Lỗi ở P025");
     assert.equal(rvError.headerBadgeTone, "badge-error");
-    assert.deepEqual(rvError.subBadges.P025, { text: "P025: Lỗi", tone: "badge-error" });
+    assert.deepEqual(rvError.subBadges.P025, {
+      text: "P025: Lỗi",
+      tone: "badge-error",
+      tooltip: "P025 — Đơn thuốc: Lỗi",
+    });
 
     // Strict 4/4 signed in RA_VIEN locks button
     const rvAllSigned = computeFourFormsDisplay({
@@ -634,7 +651,11 @@ describe("v5.3 Phase 01: Mode-Driven Domain (P025), Mục A View-Model & Dual-Mo
     assert.equal(ctMissingP054.fourthFormCode, "P054");
     assert.equal(ctMissingP054.headerBadgeText, "Thiếu P054");
     assert.equal(ctMissingP054.headerBadgeTone, "badge-warn");
-    assert.deepEqual(ctMissingP054.subBadges.P054, { text: "P054: Chưa tạo", tone: "badge-warn" });
+    assert.deepEqual(ctMissingP054.subBadges.P054, {
+      text: "P054: Chưa tạo",
+      tone: "badge-warn",
+      tooltip: "P054 — Giấy chuyển tuyến: Chưa tạo",
+    });
     assert.equal(ctMissingP054.buttonText, "Gán kí 4 tờ chuyển tuyến");
   });
 

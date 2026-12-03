@@ -997,8 +997,9 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
           },
         },
       });
+      assert.equal(popupDoc.getElementById("auth-error-banner").hidden, false);
       assert.equal(
-        popupDoc.getElementById("auth-status").textContent,
+        popupDoc.getElementById("auth-error-text").textContent,
         "Chưa có token — hãy F5 trang HIS"
       );
     }

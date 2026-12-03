@@ -4,6 +4,9 @@ import {
   DISCHARGE_MODES,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
+  PREOP_CARE_DEFAULT_DATE_OFFSET,
+  PREOP_MEAL_DEFAULT_DATE_OFFSET,
+  PREOP_STAGES,
   TEMPLATE_CASES,
 } from "../shared/constants.js";
 import { buildMucAEditorUrl } from "../shared/cover-sheet-domain.js";
@@ -15,19 +18,29 @@ import {
 } from "../shared/discharge-domain.js";
 import {
   loadDischargeSettings,
+  loadFormLegendOpen,
   observeDischargeSettings,
+  saveFormLegendOpen,
+  subscribeFormLegendOpen,
   updateDischargeSettings,
 } from "../shared/discharge-settings.js";
-import { computeFourFormsDisplay } from "../shared/referral-domain.js";
+import {
+  buildPreopDateOptions,
+  createDefaultPreopSessionState,
+  normalizeDateOffset,
+  sanitizePreopSessionState,
+} from "../shared/preop-domain.js";
+import { computeFourFormsDisplay, getFourFormLegendEntries } from "../shared/referral-domain.js";
 import {
   computeConsultationExtractDisplay,
   computeCoverSheetDisplay,
   computeMucADisplay,
+  computePreopPanelDisplay,
   formatOriginHostLabel,
   normalizeWidgetTab,
   setupAriaTabs,
 } from "../shared/ui-helpers.js";
-import { parseHisRoute } from "../shared/url-parser.js";
+import { parseHisRoute, resolveHisOriginContext } from "../shared/url-parser.js";
 
 const SAVE_DEBOUNCE_MS = 200;
 const COPY_FEEDBACK_MS = 1500;
@@ -50,6 +63,23 @@ function clearElement(el) {
   }
   while (el.firstChild) {
     el.removeChild(el.firstChild);
+  }
+}
+
+function renderFormLegendRows(listEl, doc) {
+  if (!listEl || !doc) {
+    return;
+  }
+  clearElement(listEl);
+  for (const entry of getFourFormLegendEntries()) {
+    const row = createEl(doc, "div", "form-legend-row");
+    row.appendChild(createEl(doc, "code", "form-legend-code", entry.code));
+    const labelEl = createEl(doc, "span", "form-legend-label", entry.label);
+    if (entry.note) {
+      labelEl.appendChild(createEl(doc, "span", "form-legend-note", ` (${entry.note})`));
+    }
+    row.appendChild(labelEl);
+    listEl.appendChild(row);
   }
 }
 
@@ -110,6 +140,77 @@ function buildReferralFailureStatus(response, fallbackMessage) {
     }
   }
   return { message, details };
+}
+
+function formatPreopActionOutcome(actionKey, response) {
+  const fallbackErrors = {
+    care: "Không thể tạo Chăm sóc cấp 2.",
+    enema: "Không thể đặt Thụt tháo.",
+    medicine: "Không thể kê thuốc CBM CS.",
+    meal: "Không thể đặt Suất ăn.",
+  };
+  if (!response?.ok) {
+    return {
+      type: "error",
+      message: appendReconnectGuidance(
+        response?.message || fallbackErrors[actionKey] || "Thao tác chuẩn bị mổ thất bại.",
+        response?.code
+      ),
+      details: [],
+    };
+  }
+
+  if (response.code === "DUPLICATE_ENEMA" || response.warning === true) {
+    return {
+      type: "warning",
+      message:
+        response.message ||
+        "Đã có Thụt tháo trên tờ điều trị này — chuyển sang bước Thuốc cbm cs.",
+      details: [],
+    };
+  }
+
+  const warnings = Array.isArray(response.warnings) ? response.warnings.filter(Boolean) : [];
+  if (warnings.length > 0) {
+    return {
+      type: "warning",
+      message:
+        response.message || "Đã kê thuốc còn tồn kho & ký P088 (có thuốc hết tồn kho):",
+      details: warnings,
+    };
+  }
+
+  if (actionKey === "care") {
+    const idSuffix = response.data?.toDieuTriId ? ` (Tờ #${response.data.toDieuTriId})` : "";
+    return {
+      type: "success",
+      message:
+        response.message || `Đã tạo Chăm sóc cấp 2${idSuffix} — tiếp theo: Thụt tháo.`,
+      details: [],
+    };
+  }
+  if (actionKey === "enema") {
+    return {
+      type: "success",
+      message:
+        response.message || "Đã chỉ định Thụt tháo — tiếp theo: Thuốc cbm cs.",
+      details: [],
+    };
+  }
+  if (actionKey === "medicine") {
+    return {
+      type: "success",
+      message:
+        response.message || "Đã kê bộ thuốc CBM CS & ký Tờ điều trị (P088) thành công.",
+      details: [],
+    };
+  }
+  const dateSuffix = response.data?.dateKey ? ` (${response.data.dateKey})` : "";
+  return {
+    type: "success",
+    message: response.message || `Đã đặt Suất ăn${dateSuffix} & ký P088 thành công.`,
+    details: [],
+  };
 }
 
 async function sendMessageToTab(tabs, runtime, tabId, message) {
@@ -450,10 +551,11 @@ export async function initPopupApp({
   storage = globalThis.chrome?.storage?.local,
   storageOnChanged = globalThis.chrome?.storage?.onChanged,
   searchDebounceMs = DEFAULT_STAFF_SEARCH_DEBOUNCE_MS,
+  nowDate = new Date(),
 } = {}) {
   const originChipEl = doc.getElementById("origin-chip");
-  const authStatusEl = doc.getElementById("auth-status");
-  const patientIdEl = doc.getElementById("patient-id");
+  const authErrorBannerEl = doc.getElementById("auth-error-banner");
+  const authErrorTextEl = doc.getElementById("auth-error-text");
 
   const mainViewEl = doc.getElementById("main-view");
   const settingsToggleBtn = doc.getElementById("settings-toggle-btn");
@@ -495,12 +597,25 @@ export async function initPopupApp({
   const dischargeSignBtn = doc.getElementById("discharge-sign-btn");
   const referralSignBtn = doc.getElementById("referral-sign-btn");
   const referralStatusEl = doc.getElementById("referral-status");
+  const formLegendEl = doc.getElementById("form-legend");
+  const formLegendListEl = doc.getElementById("form-legend-list");
 
   const mucABadgeEl = doc.getElementById("muc-a-badge");
   const mucACheckBtn = doc.getElementById("muc-a-check-btn");
   const mucASubBadgeEl = doc.getElementById("muc-a-subbadge");
   const mucAInfoEl = doc.getElementById("muc-a-info");
   const mucAOpenBtn = doc.getElementById("muc-a-open-btn");
+
+  const preopStageBadgeEl = doc.getElementById("preop-stage-badge");
+  const preopCareDateSelectEl = doc.getElementById("preop-care-date-select");
+  const preopCaseLungBtn = doc.getElementById("preop-case-lung-btn");
+  const preopCaseCoBtn = doc.getElementById("preop-case-co-btn");
+  const preopCareBtn = doc.getElementById("preop-care-btn");
+  const preopEnemaBtn = doc.getElementById("preop-enema-btn");
+  const preopMedicineBtn = doc.getElementById("preop-medicine-btn");
+  const preopMealDateSelectEl = doc.getElementById("preop-meal-date-select");
+  const preopMealBtn = doc.getElementById("preop-meal-btn");
+  const preopStatusEl = doc.getElementById("preop-status");
 
   const consultAutofillBtn = doc.getElementById("consult-autofill-btn");
   const consultAutofillStatusEl = doc.getElementById("consult-autofill-status");
@@ -590,6 +705,47 @@ export async function initPopupApp({
   let cleanedUp = false;
   let consultationLazyLoaded = false;
   let startupComplete = false;
+  const preopDateOptions = buildPreopDateOptions(nowDate);
+  let preopPipelineState = createDefaultPreopSessionState();
+  let preopBusy = false;
+  let preopBusyAction = null;
+  let preopCareDateOffset = PREOP_CARE_DEFAULT_DATE_OFFSET;
+  let preopMealDateOffset = PREOP_MEAL_DEFAULT_DATE_OFFSET;
+  let activePreopTemplateCase = savedSettings.templateCase;
+  let userSelectedPreopCase = false;
+  let preopLazyLoaded = false;
+  let preopActionSeq = 0;
+  let preopHydratePromise = null;
+  let activePatientResolvePromise = null;
+
+  function hasPreopUiElements() {
+    return Boolean(
+      preopStageBadgeEl ||
+        preopCareBtn ||
+        preopEnemaBtn ||
+        preopMedicineBtn ||
+        preopMealBtn
+    );
+  }
+
+  function populatePreopDateSelect(selectEl, defaultOffset) {
+    if (!selectEl) {
+      return;
+    }
+    clearElement(selectEl);
+    for (const opt of preopDateOptions) {
+      const optionEl = createEl(doc, "option", null, opt.label);
+      optionEl.value = String(opt.offset);
+      if (opt.offset === defaultOffset) {
+        optionEl.selected = true;
+      }
+      selectEl.appendChild(optionEl);
+    }
+    selectEl.value = String(defaultOffset);
+  }
+
+  populatePreopDateSelect(preopCareDateSelectEl, preopCareDateOffset);
+  populatePreopDateSelect(preopMealDateSelectEl, preopMealDateOffset);
 
   const ariaTabs = setupAriaTabs({
     tabList: tabListEl,
@@ -608,6 +764,9 @@ export async function initPopupApp({
         hasAuthToken &&
         (activePatientId || activeConsultationId)
       ) {
+        if (!preopLazyLoaded && hasPreopUiElements()) {
+          hydratePreopState();
+        }
         if (
           !consultationLazyLoaded &&
           (consultExtractSignBtn || consultExtractBadgeEl)
@@ -631,10 +790,18 @@ export async function initPopupApp({
       return Promise.resolve(null);
     }
     const targetOrigin = activeWebOrigin || capturedWebOrigin;
-    return runtime.sendMessage({
-      type,
-      ...payload,
-      ...(targetOrigin ? { hisOrigin: targetOrigin } : {}),
+    return Promise.resolve(
+      runtime.sendMessage({
+        type,
+        ...payload,
+        ...(targetOrigin ? { hisOrigin: targetOrigin } : {}),
+      })
+    ).then((response) => {
+      if (type !== MESSAGE_TYPES.GET_AUTH_STATUS && response?.ok === true) {
+        hasAuthToken = true;
+        setAuthErrorBanner(null);
+      }
+      return response;
     });
   }
 
@@ -797,6 +964,7 @@ export async function initPopupApp({
       if (badgeEl && descriptor) {
         badgeEl.textContent = descriptor.text;
         badgeEl.className = `badge ${descriptor.tone}`;
+        badgeEl.title = descriptor.tooltip ?? "";
       }
     }
 
@@ -805,6 +973,7 @@ export async function initPopupApp({
       if (display.subBadges.P025) {
         referralP025BadgeEl.textContent = display.subBadges.P025.text;
         referralP025BadgeEl.className = `badge ${display.subBadges.P025.tone}`;
+        referralP025BadgeEl.title = display.subBadges.P025.tooltip ?? "";
       }
     }
     if (referralP054BadgeEl) {
@@ -812,6 +981,7 @@ export async function initPopupApp({
       if (display.subBadges.P054) {
         referralP054BadgeEl.textContent = display.subBadges.P054.text;
         referralP054BadgeEl.className = `badge ${display.subBadges.P054.tone}`;
+        referralP054BadgeEl.title = display.subBadges.P054.tooltip ?? "";
       }
     }
 
@@ -986,25 +1156,107 @@ export async function initPopupApp({
         !hasContext || Boolean(consultationExtractState.loading) || display.busy;
     }
     if (consultExtractSignBtn) {
-      consultExtractSignBtn.hidden = !display.canSign;
-      consultExtractSignBtn.disabled = !display.canSign || display.busy;
+      consultExtractSignBtn.hidden = false;
+      consultExtractSignBtn.disabled = !hasContext || !display.canSign || display.busy;
       consultExtractSignBtn.textContent = display.buttonText;
+      consultExtractSignBtn.title = display.buttonTitle;
+    }
+  }
+
+  function syncPreopUI() {
+    const selectedMealOption = preopDateOptions.find(
+      (opt) => opt.offset === preopMealDateOffset
+    );
+    const display = computePreopPanelDisplay({
+      hasPatient: Boolean(activePatientId),
+      stage: preopPipelineState.stage,
+      busy: preopBusy,
+      busyAction: preopBusyAction,
+      mealOrderedDates: preopPipelineState.mealOrderedDates,
+      selectedMealDateKey: selectedMealOption?.dateKey ?? null,
+    });
+
+    if (preopStageBadgeEl) {
+      preopStageBadgeEl.textContent = display.stageBadgeText;
+      preopStageBadgeEl.className = `badge preop-stage-badge ${display.stageBadgeTone}`;
+    }
+
+    const effectiveCase =
+      preopPipelineState.stage !== PREOP_STAGES.IDLE && preopPipelineState.templateCase
+        ? normalizeTemplateCase(preopPipelineState.templateCase)
+        : activePreopTemplateCase;
+    const isLung = normalizeTemplateCase(effectiveCase) === TEMPLATE_CASES.LUNG;
+    if (preopCaseLungBtn) {
+      preopCaseLungBtn.setAttribute?.("aria-pressed", isLung ? "true" : "false");
+      preopCaseLungBtn.className = isLung
+        ? "toggle-btn toggle-btn-active preop-case-lung-btn"
+        : "toggle-btn preop-case-lung-btn";
+      preopCaseLungBtn.disabled = display.careToggleDisabled;
+    }
+    if (preopCaseCoBtn) {
+      preopCaseCoBtn.setAttribute?.("aria-pressed", isLung ? "false" : "true");
+      preopCaseCoBtn.className = isLung
+        ? "toggle-btn preop-case-co-btn"
+        : "toggle-btn toggle-btn-active preop-case-co-btn";
+      preopCaseCoBtn.disabled = display.careToggleDisabled;
+    }
+
+    if (preopCareDateSelectEl) {
+      preopCareDateSelectEl.disabled = display.careDateDisabled;
+    }
+    if (preopCareBtn) {
+      preopCareBtn.disabled = !display.careEnabled;
+      preopCareBtn.textContent = display.careButtonText;
+    }
+    if (preopEnemaBtn) {
+      preopEnemaBtn.disabled = !display.enemaEnabled;
+      preopEnemaBtn.textContent = display.enemaButtonText;
+    }
+    if (preopMedicineBtn) {
+      preopMedicineBtn.disabled = !display.medicineEnabled;
+      preopMedicineBtn.textContent = display.medicineButtonText;
+    }
+    if (preopMealDateSelectEl) {
+      preopMealDateSelectEl.disabled = display.mealDateDisabled;
+    }
+    if (preopMealBtn) {
+      preopMealBtn.disabled = !display.mealEnabled;
+      preopMealBtn.textContent = display.mealButtonText;
+    }
+  }
+
+  function setDefaultPreopTemplateCase(
+    nextCase,
+    { preserveUserSelection = false } = {}
+  ) {
+    const normalized = normalizeTemplateCase(nextCase);
+    if (!(preserveUserSelection && userSelectedPreopCase)) {
+      activePreopTemplateCase = normalized;
+    }
+    syncPreopUI();
+  }
+
+  function setAuthErrorBanner(message) {
+    const text = typeof message === "string" ? message.trim() : "";
+    if (authErrorTextEl) {
+      authErrorTextEl.textContent = text;
+    }
+    if (authErrorBannerEl) {
+      authErrorBannerEl.hidden = !text;
     }
   }
 
   function markAuthDisconnected() {
     hasAuthToken = false;
     currentSigner = null;
-    if (authStatusEl) {
-      authStatusEl.textContent = "Chưa có token — hãy F5 trang HIS";
-      authStatusEl.className = "badge badge-warn";
-    }
+    setAuthErrorBanner("Chưa có token — hãy F5 trang HIS");
     syncCoverSheetUI();
     syncMucAUI();
     syncReferralUI();
     syncPatientAddressUI();
     syncConsultationUI();
     syncConsultationExtractUI();
+    syncPreopUI();
   }
 
   function renderStatusBox(targetEl, type, message, details = []) {
@@ -1055,6 +1307,15 @@ export async function initPopupApp({
 
   function renderConsultationExtractStatus(type, message) {
     renderStatusBox(consultExtractStatusEl, type, message);
+  }
+
+  function renderPreopStatus(type, message, details = []) {
+    if (!preopStatusEl) {
+      return;
+    }
+    clearElement(preopStatusEl);
+    preopStatusEl.textContent = "";
+    renderStatusBox(preopStatusEl, type, message, details);
   }
 
   function renderSettingsSaveFeedback(ok, message) {
@@ -1159,6 +1420,7 @@ export async function initPopupApp({
     activeTemplateCase = settings.templateCase;
     activeDischargeMode = settings.dischargeMode;
     setToggleGroupState(caseLungBtn, caseCoBtn, activeTemplateCase);
+    setDefaultPreopTemplateCase(settings.templateCase, { preserveUserSelection: true });
     setToggleGroupState(settingCaseLungBtn, settingCaseCoBtn, settings.templateCase);
     setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
     setModeToggleState(settingModeRaVienBtn, settingModeChuyenTuyenBtn, settings.dischargeMode);
@@ -1276,6 +1538,25 @@ export async function initPopupApp({
       }
 
       currentSurgeryData = null;
+      if (response?.code === "NO_CONSULTATION_FOUND") {
+        consultationExtractState = {
+          ...consultationExtractState,
+          checked: true,
+          busy: false,
+          hasConsultations: false,
+          hasUnsignedExtract: false,
+          allSigned: false,
+          targetConsultation: null,
+          error: null,
+        };
+        syncConsultationExtractUI();
+        renderConsultationExtractStatus(
+          "warning",
+          response?.message || "Bệnh nhân chưa có Biên bản hội chẩn để gán ký (P205)."
+        );
+        return;
+      }
+
       if (response?.code === "NO_TOKEN" || response?.code === "UNAUTHORIZED") {
         markAuthDisconnected();
       }
@@ -1374,6 +1655,181 @@ export async function initPopupApp({
     }
   }
 
+  async function ensureActivePatientId() {
+    if (activePatientId) {
+      return { ok: true, patientId: String(activePatientId) };
+    }
+    if (!activeConsultationId || !runtime?.sendMessage) {
+      return {
+        ok: false,
+        code: "NO_ACTIVE_PATIENT",
+        message: "Không tìm thấy mã bệnh nhân đang mở trên HIS.",
+      };
+    }
+    if (activePatientResolvePromise) {
+      return activePatientResolvePromise;
+    }
+
+    activePatientResolvePromise = (async () => {
+      try {
+        const resolvedRes = await sendRuntimeRpc(MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT, {
+          consultationId: activeConsultationId,
+        });
+        if (resolvedRes?.ok && resolvedRes.data?.patientId) {
+          activePatientId = String(resolvedRes.data.patientId);
+          if (autofillBtn) {
+            autofillBtn.disabled = false;
+          }
+          syncCoverSheetUI();
+          syncPatientAddressUI();
+          syncReferralUI();
+          syncConsultationUI();
+          syncPreopUI();
+          return { ok: true, patientId: activePatientId };
+        }
+        if (resolvedRes?.code === "NO_TOKEN" || resolvedRes?.code === "UNAUTHORIZED") {
+          markAuthDisconnected();
+        }
+        return {
+          ok: false,
+          code: resolvedRes?.code || "RESOLVE_ERROR",
+          message: appendReconnectGuidance(
+            resolvedRes?.message || "Không thể xác định mã bệnh nhân từ Biên bản hội chẩn.",
+            resolvedRes?.code
+          ),
+        };
+      } catch (error) {
+        return {
+          ok: false,
+          code: "RESOLVE_ERROR",
+          message:
+            error?.message || "Không thể xác định mã bệnh nhân từ Biên bản hội chẩn.",
+        };
+      } finally {
+        activePatientResolvePromise = null;
+      }
+    })();
+
+    return activePatientResolvePromise;
+  }
+
+  async function hydratePreopState({ force = false } = {}) {
+    if ((!activePatientId && !activeConsultationId) || !runtime?.sendMessage) {
+      return null;
+    }
+    if (!force && preopLazyLoaded && activePatientId) {
+      return { ok: true, pipelineState: preopPipelineState };
+    }
+    if (!force && preopHydratePromise) {
+      return preopHydratePromise;
+    }
+
+    preopLazyLoaded = true;
+    const task = (async () => {
+      const resolved = await ensureActivePatientId();
+      if (!resolved.ok) {
+        preopLazyLoaded = false;
+        return resolved;
+      }
+
+      const reqSeq = ++preopActionSeq;
+      try {
+        const res = await sendRuntimeRpc(MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE, {
+          nbDotDieuTriId: resolved.patientId,
+        });
+        if (reqSeq !== preopActionSeq) {
+          return null;
+        }
+        if (res?.pipelineState) {
+          preopPipelineState = sanitizePreopSessionState(res.pipelineState);
+          syncPreopUI();
+        }
+        if (!res?.ok) {
+          if (res?.code === "NO_TOKEN" || res?.code === "UNAUTHORIZED") {
+            markAuthDisconnected();
+          } else if (force && res?.message) {
+            renderPreopStatus("error", appendReconnectGuidance(res.message, res.code));
+          }
+        }
+        return res;
+      } catch (error) {
+        if (reqSeq !== preopActionSeq) {
+          return null;
+        }
+        if (force) {
+          renderPreopStatus(
+            "error",
+            error?.message || "Không thể tải trạng thái chuẩn bị mổ."
+          );
+        }
+        return null;
+      } finally {
+        if (preopHydratePromise === task) {
+          preopHydratePromise = null;
+        }
+      }
+    })();
+
+    if (!force) {
+      preopHydratePromise = task;
+    }
+    return task;
+  }
+
+  async function runPreopAction(actionKey, messageType, busyLabel, payloadExtra = {}) {
+    if ((!activePatientId && !activeConsultationId) || preopBusy || !runtime?.sendMessage) {
+      return null;
+    }
+
+    const resolved = await ensureActivePatientId();
+    if (!resolved.ok) {
+      renderPreopStatus("error", resolved.message);
+      return resolved;
+    }
+
+    const reqSeq = ++preopActionSeq;
+    preopBusy = true;
+    preopBusyAction = actionKey;
+    syncPreopUI();
+    renderPreopStatus("info", busyLabel);
+
+    try {
+      const response = await sendRuntimeRpc(messageType, {
+        nbDotDieuTriId: resolved.patientId,
+        ...payloadExtra,
+      });
+      if (reqSeq !== preopActionSeq) {
+        return null;
+      }
+      if (response?.pipelineState) {
+        preopPipelineState = sanitizePreopSessionState(response.pipelineState);
+        preopLazyLoaded = true;
+        syncPreopUI();
+      }
+      if (!response?.ok && (response?.code === "NO_TOKEN" || response?.code === "UNAUTHORIZED")) {
+        markAuthDisconnected();
+      }
+      const outcome = formatPreopActionOutcome(actionKey, response);
+      renderPreopStatus(outcome.type, outcome.message, outcome.details);
+      return response;
+    } catch (error) {
+      if (reqSeq !== preopActionSeq) {
+        return null;
+      }
+      const errMessage = /Extension context invalidated/i.test(error?.message || "")
+        ? "Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS."
+        : error?.message || "Lỗi giao tiếp với Service Worker.";
+      renderPreopStatus("error", errMessage);
+      return null;
+    } finally {
+      if (reqSeq === preopActionSeq) {
+        preopBusy = false;
+        preopBusyAction = null;
+        syncPreopUI();
+      }
+    }
+  }
+
   async function checkMucAStatus() {
     if ((!activePatientId && !activeConsultationId) || !runtime?.sendMessage) {
       return null;
@@ -1386,35 +1842,16 @@ export async function initPopupApp({
     try {
       let targetPatientId = activePatientId;
       if (!targetPatientId && activeConsultationId) {
-        const resolvedRes = await sendRuntimeRpc(MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT, {
-          consultationId: activeConsultationId,
-        });
+        const resolvedRes = await ensureActivePatientId();
         if (reqSeq !== mucACheckSeq) {
           return null;
         }
-        if (resolvedRes?.ok && resolvedRes.data?.patientId) {
-          targetPatientId = String(resolvedRes.data.patientId);
-          activePatientId = targetPatientId;
-          if (patientIdEl) {
-            patientIdEl.textContent = targetPatientId;
-          }
-          if (autofillBtn) {
-            autofillBtn.disabled = false;
-          }
-          syncCoverSheetUI();
-          syncPatientAddressUI();
-          syncReferralUI();
-          syncConsultationUI();
+        if (resolvedRes?.ok && resolvedRes.patientId) {
+          targetPatientId = String(resolvedRes.patientId);
         } else {
-          if (resolvedRes?.code === "NO_TOKEN" || resolvedRes?.code === "UNAUTHORIZED") {
-            markAuthDisconnected();
-          }
           mucALoading = false;
           mucAChecked = true;
-          mucAError = appendReconnectGuidance(
-            resolvedRes?.message || "Không thể xác định mã bệnh nhân từ Biên bản hội chẩn.",
-            resolvedRes?.code
-          );
+          mucAError = resolvedRes?.message || "Không thể xác định mã bệnh nhân từ Biên bản hội chẩn.";
           syncMucAUI();
           return resolvedRes;
         }
@@ -1651,6 +2088,25 @@ export async function initPopupApp({
         return;
       }
 
+      if (response?.code === "NO_CONSULTATION_FOUND") {
+        consultationExtractState = {
+          ...consultationExtractState,
+          checked: true,
+          busy: false,
+          hasConsultations: false,
+          hasUnsignedExtract: false,
+          allSigned: false,
+          targetConsultation: null,
+          error: null,
+        };
+        syncConsultationExtractUI();
+        renderConsultationExtractStatus(
+          "warning",
+          response?.message || "Bệnh nhân chưa có Biên bản hội chẩn để gán ký (P205)."
+        );
+        return;
+      }
+
       if (response?.code === "NO_TOKEN" || response?.code === "UNAUTHORIZED") {
         markAuthDisconnected();
       }
@@ -1749,6 +2205,25 @@ export async function initPopupApp({
         patientAddress = response.patientAddress.replace(/[\s\u00a0]+/g, " ").trim();
         syncPatientAddressUI();
       }
+      if (response?.code === "NO_CONSULTATION_FOUND") {
+        consultationExtractState = {
+          ...consultationExtractState,
+          checked: true,
+          busy: false,
+          hasConsultations: false,
+          hasUnsignedExtract: false,
+          allSigned: false,
+          targetConsultation: null,
+          error: null,
+        };
+        syncConsultationExtractUI();
+        renderConsultationExtractStatus(
+          "warning",
+          response?.message || "Bệnh nhân chưa có Biên bản hội chẩn để gán ký (P205)."
+        );
+        return;
+      }
+
       if (response?.code === "NO_TOKEN" || response?.code === "UNAUTHORIZED") {
         markAuthDisconnected();
       }
@@ -1842,8 +2317,9 @@ export async function initPopupApp({
   });
 
   consultExtractSignBtn?.addEventListener("click", async () => {
+    const display = computeConsultationExtractDisplay(consultationExtractState);
     if (
-      consultationExtractState.hasUnsignedExtract !== true ||
+      !display.canSign ||
       consultationExtractState.busy ||
       (!activePatientId && !activeConsultationId) ||
       !runtime?.sendMessage
@@ -1898,6 +2374,25 @@ export async function initPopupApp({
         return;
       }
 
+      if (response?.code === "NO_CONSULTATION_FOUND") {
+        consultationExtractState = {
+          ...consultationExtractState,
+          checked: true,
+          busy: false,
+          hasConsultations: false,
+          hasUnsignedExtract: false,
+          allSigned: false,
+          targetConsultation: null,
+          error: null,
+        };
+        syncConsultationExtractUI();
+        renderConsultationExtractStatus(
+          "warning",
+          response?.message || "Bệnh nhân chưa có Biên bản hội chẩn để gán ký (P205)."
+        );
+        return;
+      }
+
       if (response?.code === "NO_TOKEN" || response?.code === "UNAUTHORIZED") {
         markAuthDisconnected();
       }
@@ -1927,6 +2422,103 @@ export async function initPopupApp({
       syncConsultationExtractUI();
       renderConsultationExtractStatus("error", errMessage);
     }
+  });
+
+  function selectPopupPreopCase(nextCase, { focusBtn = null } = {}) {
+    if (preopCaseLungBtn?.disabled || preopCaseCoBtn?.disabled) {
+      return;
+    }
+    userSelectedPreopCase = true;
+    activePreopTemplateCase = normalizeTemplateCase(nextCase);
+    syncPreopUI();
+    focusBtn?.focus?.();
+  }
+
+  preopCaseLungBtn?.addEventListener("click", () => {
+    selectPopupPreopCase(TEMPLATE_CASES.LUNG);
+  });
+
+  preopCaseCoBtn?.addEventListener("click", () => {
+    selectPopupPreopCase(TEMPLATE_CASES.CO);
+  });
+
+  function handlePopupPreopSegmentKeydown(currentCase, event) {
+    if (!event || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) {
+      return;
+    }
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    if (preopCaseLungBtn?.disabled || preopCaseCoBtn?.disabled) {
+      return;
+    }
+    const nextCase =
+      currentCase === TEMPLATE_CASES.LUNG ? TEMPLATE_CASES.CO : TEMPLATE_CASES.LUNG;
+    const targetBtn = nextCase === TEMPLATE_CASES.LUNG ? preopCaseLungBtn : preopCaseCoBtn;
+    selectPopupPreopCase(nextCase, { focusBtn: targetBtn });
+  }
+
+  preopCaseLungBtn?.addEventListener("keydown", (event) => {
+    handlePopupPreopSegmentKeydown(TEMPLATE_CASES.LUNG, event);
+  });
+
+  preopCaseCoBtn?.addEventListener("keydown", (event) => {
+    handlePopupPreopSegmentKeydown(TEMPLATE_CASES.CO, event);
+  });
+
+  preopCareDateSelectEl?.addEventListener("change", () => {
+    preopCareDateOffset = normalizeDateOffset(
+      preopCareDateSelectEl.value,
+      PREOP_CARE_DEFAULT_DATE_OFFSET
+    );
+  });
+
+  preopMealDateSelectEl?.addEventListener("change", () => {
+    preopMealDateOffset = normalizeDateOffset(
+      preopMealDateSelectEl.value,
+      PREOP_MEAL_DEFAULT_DATE_OFFSET
+    );
+    syncPreopUI();
+  });
+
+  preopCareBtn?.addEventListener("click", () => {
+    if (preopCareBtn.disabled) {
+      return;
+    }
+    const selectedOpt = preopDateOptions.find((opt) => opt.offset === preopCareDateOffset);
+    runPreopAction("care", MESSAGE_TYPES.RUN_PREOP_CARE_LEVEL2, "Đang tạo Chăm sóc cấp 2...", {
+      dateOffset: preopCareDateOffset,
+      dateKey: selectedOpt?.dateKey,
+      templateCase: activePreopTemplateCase,
+    });
+  });
+
+  preopEnemaBtn?.addEventListener("click", () => {
+    if (preopEnemaBtn.disabled) {
+      return;
+    }
+    runPreopAction("enema", MESSAGE_TYPES.RUN_PREOP_ENEMA, "Đang đặt Thụt tháo...");
+  });
+
+  preopMedicineBtn?.addEventListener("click", () => {
+    if (preopMedicineBtn.disabled) {
+      return;
+    }
+    runPreopAction(
+      "medicine",
+      MESSAGE_TYPES.RUN_PREOP_MEDICINE,
+      "Đang kê thuốc CBM CS & ký P088..."
+    );
+  });
+
+  preopMealBtn?.addEventListener("click", () => {
+    if (preopMealBtn.disabled) {
+      return;
+    }
+    const selectedOpt = preopDateOptions.find((opt) => opt.offset === preopMealDateOffset);
+    runPreopAction("meal", MESSAGE_TYPES.RUN_PREOP_MEAL, "Đang đặt Suất ăn & ký P088...", {
+      dateOffset: preopMealDateOffset,
+      dateKey: selectedOpt?.dateKey,
+    });
   });
 
   // Settings panel listeners
@@ -2011,6 +2603,34 @@ export async function initPopupApp({
   }
 
   let stopObservingSettings = () => {};
+  let preopMessageListener = null;
+
+  if (runtime?.onMessage && typeof runtime.onMessage.addListener === "function") {
+    preopMessageListener = (message) => {
+      if (!message || message.type !== MESSAGE_TYPES.PREOP_PIPELINE_UPDATED) {
+        return false;
+      }
+      const currentApiOrigin =
+        resolveHisOriginContext(activeWebOrigin || capturedWebOrigin)?.apiOrigin ?? null;
+      if (
+        activePatientId &&
+        currentApiOrigin &&
+        message.apiOrigin === currentApiOrigin &&
+        String(message.patientId ?? "") === String(activePatientId) &&
+        message.pipelineState
+      ) {
+        preopPipelineState = sanitizePreopSessionState(message.pipelineState);
+        preopLazyLoaded = true;
+        syncPreopUI();
+      }
+      return false;
+    };
+    try {
+      runtime.onMessage.addListener(preopMessageListener);
+    } catch {
+      preopMessageListener = null;
+    }
+  }
 
   function cleanupPopupResources() {
     if (cleanedUp) {
@@ -2027,6 +2647,14 @@ export async function initPopupApp({
     }
     for (const picker of Object.values(staffPickers)) {
       picker.cleanup?.();
+    }
+    if (preopMessageListener && runtime?.onMessage?.removeListener) {
+      try {
+        runtime.onMessage.removeListener(preopMessageListener);
+      } catch {
+        // Ignore cleanup errors on invalidated runtime.
+      }
+      preopMessageListener = null;
     }
     stopObservingSettings();
   }
@@ -2068,6 +2696,39 @@ export async function initPopupApp({
     { storageOnChanged, runtime }
   );
 
+  renderFormLegendRows(formLegendListEl, doc);
+  let lastSyncedLegendOpen = Boolean(formLegendEl?.open);
+  const applyFormLegendOpen = (nextOpen) => {
+    const normalized = Boolean(nextOpen);
+    lastSyncedLegendOpen = normalized;
+    if (formLegendEl && Boolean(formLegendEl.open) !== normalized) {
+      formLegendEl.open = normalized;
+    }
+  };
+  let stopObservingLegend = () => {};
+  if (formLegendEl) {
+    formLegendEl.addEventListener("toggle", () => {
+      const nextOpen = Boolean(formLegendEl.open);
+      if (nextOpen === lastSyncedLegendOpen) {
+        return;
+      }
+      lastSyncedLegendOpen = nextOpen;
+      void saveFormLegendOpen(nextOpen, { storage, runtime });
+    });
+    stopObservingLegend = subscribeFormLegendOpen(
+      (nextOpen) => {
+        applyFormLegendOpen(nextOpen);
+      },
+      { storageOnChanged, runtime }
+    );
+    void loadFormLegendOpen({ storage, runtime }).then((savedOpen) => {
+      applyFormLegendOpen(savedOpen);
+    });
+    win?.addEventListener?.("pagehide", () => {
+      stopObservingLegend();
+    });
+  }
+
   syncOriginChipUI();
   if (
     !userPinnedTab &&
@@ -2088,26 +2749,17 @@ export async function initPopupApp({
       if (auth?.ok && auth.hasToken && !auth.signer?.isExpired) {
         hasAuthToken = true;
         currentSigner = auth.signer ?? null;
-        if (authStatusEl) {
-          authStatusEl.textContent = "Đã kết nối HIS";
-          authStatusEl.className = "badge badge-ok";
-        }
+        setAuthErrorBanner(null);
       } else {
         hasAuthToken = false;
         currentSigner = null;
-        if (authStatusEl) {
-          authStatusEl.textContent = "Chưa có token — hãy F5 trang HIS";
-          authStatusEl.className = "badge badge-warn";
-        }
+        setAuthErrorBanner("Chưa có token — hãy F5 trang HIS");
       }
     }
   } catch {
     hasAuthToken = false;
     currentSigner = null;
-    if (authStatusEl) {
-      authStatusEl.textContent = "Không thể kiểm tra trạng thái";
-      authStatusEl.className = "badge badge-warn";
-    }
+    setAuthErrorBanner("Không thể kiểm tra trạng thái");
   }
   syncCoverSheetUI();
 
@@ -2123,36 +2775,14 @@ export async function initPopupApp({
     hasAuthToken &&
     runtime?.sendMessage
   ) {
-    if (patientIdEl) {
-      patientIdEl.textContent = "Đang xác định...";
-    }
-    try {
-      const resolvedRes = await sendRuntimeRpc(MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT, {
-        consultationId: activeConsultationId,
-      });
-      if (resolvedRes?.ok && resolvedRes.data?.patientId) {
-        activePatientId = String(resolvedRes.data.patientId);
-      } else if (resolvedRes?.code === "NO_TOKEN" || resolvedRes?.code === "UNAUTHORIZED") {
-        markAuthDisconnected();
-      }
-    } catch {
-      // Fall back to consultationId-only context if patient resolution fails transiently.
-    }
+    await ensureActivePatientId();
   }
 
   if (activePatientId) {
-    if (patientIdEl) {
-      patientIdEl.textContent = activePatientId;
-    }
     if (autofillBtn) {
       autofillBtn.disabled = false;
     }
   } else {
-    if (patientIdEl) {
-      patientIdEl.textContent = activeConsultationId
-        ? `BBHC #${activeConsultationId}`
-        : "Chưa mở trang bệnh nhân";
-    }
     if (autofillBtn) {
       autofillBtn.disabled = true;
     }
@@ -2164,6 +2794,7 @@ export async function initPopupApp({
   syncReferralUI();
   syncConsultationUI();
   syncConsultationExtractUI();
+  syncPreopUI();
   setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
 
   async function hydrateCoverSheetStatus() {
@@ -2303,6 +2934,9 @@ export async function initPopupApp({
     runtime?.sendMessage
   ) {
     const tab2Tasks = [];
+    if (!preopLazyLoaded && hasPreopUiElements()) {
+      tab2Tasks.push(hydratePreopState());
+    }
     if (consultExtractSignBtn || consultExtractBadgeEl) {
       consultationLazyLoaded = true;
       tab2Tasks.push(checkConsultationStatus());
@@ -2319,6 +2953,7 @@ export async function initPopupApp({
     getActiveTab: () => ariaTabs.getActiveTab(),
     setActiveTab: (tabName, options) => ariaTabs.activate(normalizeWidgetTab(tabName), options),
     getStaffPickers: () => staffPickers,
+    setDefaultPreopTemplateCase,
   };
 }
 

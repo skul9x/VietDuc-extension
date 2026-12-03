@@ -802,12 +802,13 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
         },
       },
     });
-    assert.equal(docAuthErr.getElementById("auth-status").textContent, "Đã kết nối HIS");
+    assert.equal(docAuthErr.getElementById("auth-error-banner").hidden, true);
     assert.equal(docAuthErr.getElementById("cover-sheet-badge").textContent, "Chưa kiểm tra");
 
     docAuthErr.getElementById("cover-sheet-sign-btn").click();
     await flushMicrotasks();
-    assert.equal(docAuthErr.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
+    assert.equal(docAuthErr.getElementById("auth-error-banner").hidden, false);
+    assert.equal(docAuthErr.getElementById("auth-error-text").textContent, "Chưa có token — hãy F5 trang HIS");
     assert.ok(
       docAuthErr.getElementById("cover-sheet-status").textContent.includes("Vui lòng F5 tải lại trang HIS")
     );
@@ -841,7 +842,8 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
         },
       },
     });
-    assert.equal(docInitNoToken.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
+    assert.equal(docInitNoToken.getElementById("auth-error-banner").hidden, false);
+    assert.equal(docInitNoToken.getElementById("auth-error-text").textContent, "Chưa có token — hãy F5 trang HIS");
 
     // Case D: Non-patient tab disables both #cover-sheet-sign-btn and #muc-a-open-btn
     const { doc: docNonPatient, win: winNonPatient } = createPopupDomFromHtml();
@@ -869,7 +871,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
         },
       },
     });
-    assert.equal(docNonPatient.getElementById("patient-id").textContent, "Chưa mở trang bệnh nhân");
+    assert.equal(docNonPatient.getElementById("autofill-btn").disabled, true);
     assert.equal(docNonPatient.getElementById("cover-sheet-sign-btn").disabled, true);
     assert.equal(docNonPatient.getElementById("muc-a-open-btn").disabled, true);
   });

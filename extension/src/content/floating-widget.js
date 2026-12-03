@@ -1,14 +1,32 @@
-import { DISCHARGE_MODES, TEMPLATE_CASES } from "../shared/constants.js";
+import {
+  DISCHARGE_MODES,
+  PREOP_CARE_DEFAULT_DATE_OFFSET,
+  PREOP_MEAL_DEFAULT_DATE_OFFSET,
+  PREOP_STAGES,
+  TEMPLATE_CASES,
+} from "../shared/constants.js";
 import { buildMucAEditorUrl } from "../shared/cover-sheet-domain.js";
 import {
   normalizeDischargeMode,
   normalizeTemplateCase,
 } from "../shared/discharge-domain.js";
-import { computeFourFormsDisplay } from "../shared/referral-domain.js";
+import {
+  loadFormLegendOpen,
+  saveFormLegendOpen,
+  subscribeFormLegendOpen,
+} from "../shared/discharge-settings.js";
+import {
+  buildPreopDateOptions,
+  createDefaultPreopSessionState,
+  normalizeDateOffset,
+  sanitizePreopSessionState,
+} from "../shared/preop-domain.js";
+import { computeFourFormsDisplay, getFourFormLegendEntries } from "../shared/referral-domain.js";
 import {
   computeConsultationExtractDisplay,
   computeCoverSheetDisplay,
   computeMucADisplay,
+  computePreopPanelDisplay,
   formatOriginHostLabel,
   normalizeWidgetTab,
   setupAriaTabs,
@@ -18,6 +36,7 @@ export {
   computeConsultationExtractDisplay,
   computeCoverSheetDisplay,
   computeMucADisplay,
+  computePreopPanelDisplay,
   formatOriginHostLabel,
   normalizeWidgetTab,
   setupAriaTabs,
@@ -224,6 +243,32 @@ const WIDGET_STYLES = `
     background: rgba(255, 255, 255, 0.3);
   }
 
+  .auth-error-banner {
+    display: flex;
+    align-items: center;
+    gap: var(--his-gap-sm);
+    padding: 6px 12px;
+    background: var(--his-status-warning-bg);
+    color: var(--his-status-warning-text);
+    border-bottom: 1px solid var(--his-status-warning-border);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .auth-error-banner[hidden] {
+    display: none;
+  }
+
+  .auth-error-icon {
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .auth-error-text {
+    min-width: 0;
+    word-break: break-word;
+  }
+
   .tab-list {
     display: flex;
     gap: 4px;
@@ -272,6 +317,8 @@ const WIDGET_STYLES = `
   .referral-action-btn:focus-visible,
   .muc-a-check-btn:focus-visible,
   .muc-a-open-btn:focus-visible,
+  .preop-btn:focus-visible,
+  .preop-date-select:focus-visible,
   .consult-autofill-btn:focus-visible,
   .consult-extract-check-btn:focus-visible,
   .consult-extract-sign-btn:focus-visible {
@@ -967,6 +1014,64 @@ const WIDGET_STYLES = `
     display: none;
   }
 
+  .form-legend {
+    padding: 6px 12px 8px;
+    border-top: 1px solid var(--his-border);
+    background: var(--his-surface);
+  }
+
+  .form-legend-summary {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--his-text-muted);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    list-style-position: inside;
+    border-radius: var(--his-radius-sm);
+  }
+
+  .form-legend-summary:focus-visible {
+    outline: 2px solid var(--his-primary);
+    outline-offset: 2px;
+  }
+
+  .form-legend-list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 8px;
+    align-items: baseline;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--his-border);
+  }
+
+  .form-legend-row {
+    display: contents;
+  }
+
+  .form-legend-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--his-text);
+    background: var(--his-surface-muted);
+    border: 1px solid var(--his-border);
+    border-radius: var(--his-radius-sm);
+    padding: 1px 5px;
+    white-space: nowrap;
+  }
+
+  .form-legend-label {
+    font-size: 11.5px;
+    color: var(--his-text-secondary);
+    line-height: 1.35;
+  }
+
+  .form-legend-note {
+    color: var(--his-text-subtle);
+  }
+
   .consultation-autofill-section,
   .muc-a-section,
   .consultation-extract-section {
@@ -1046,32 +1151,32 @@ const WIDGET_STYLES = `
 
   .consult-extract-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--his-gap-md);
+    gap: var(--his-gap-sm);
   }
 
   .consult-extract-header-right {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--his-gap-sm);
   }
 
   .consult-extract-sign-btn {
     appearance: none;
-    width: 100%;
     border: none;
     background: var(--his-cover);
     color: #ffffff;
-    border-radius: var(--his-radius-md);
-    padding: 8px 12px;
-    font-size: 12px;
+    border-radius: var(--his-radius-sm);
+    padding: 3px 8px;
+    font-size: 11px;
     font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
-  }
-
-  .consult-extract-sign-btn[hidden] {
-    display: none;
   }
 
   .consult-extract-sign-btn:hover:not(:disabled) {
@@ -1084,8 +1189,146 @@ const WIDGET_STYLES = `
   }
 
   .consult-autofill-status-slot:empty,
-  .consult-extract-status-slot:empty {
+  .consult-extract-status-slot:empty,
+  .preop-status-slot:empty {
     display: none;
+  }
+
+  .status-slot[hidden],
+  .preop-status-slot[hidden] {
+    display: none;
+  }
+
+  .preop-prep-section {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--his-border);
+    display: flex;
+    flex-direction: column;
+    gap: var(--his-gap-sm);
+    background: var(--his-surface);
+    min-width: 0;
+  }
+
+  .preop-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--his-gap-sm);
+    flex-wrap: wrap;
+  }
+
+  .preop-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  .preop-stage-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--his-radius-pill);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .preop-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--his-gap-sm);
+    min-width: 0;
+  }
+
+  .preop-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--his-text-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .preop-date-select {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--his-border-strong);
+    border-radius: var(--his-radius-sm);
+    padding: 4px 6px;
+    font-size: 12px;
+    color: var(--his-text);
+    background: var(--his-bg);
+  }
+
+  .preop-date-select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .preop-care-action-row {
+    display: flex;
+    align-items: center;
+    gap: var(--his-gap-sm);
+  }
+
+  .preop-case-toggle {
+    flex-shrink: 0;
+  }
+
+  .preop-case-toggle .toggle-btn {
+    padding: 4px 9px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .preop-pair-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--his-gap-sm);
+  }
+
+  .preop-btn {
+    appearance: none;
+    border-radius: var(--his-radius-md);
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .preop-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .preop-care-btn {
+    flex: 1;
+    border: none;
+    background: var(--his-primary);
+    color: #ffffff;
+  }
+
+  .preop-care-btn:hover:not(:disabled) {
+    background: var(--his-primary-hover);
+  }
+
+  .preop-enema-btn,
+  .preop-medicine-btn,
+  .preop-meal-btn {
+    border: 1px solid var(--his-border-strong);
+    background: var(--his-bg);
+    color: var(--his-text);
+  }
+
+  .preop-enema-btn:hover:not(:disabled),
+  .preop-medicine-btn:hover:not(:disabled),
+  .preop-meal-btn:hover:not(:disabled) {
+    background: var(--his-surface-muted);
+  }
+
+  .preop-meal-row .preop-meal-btn {
+    flex: 0 0 auto;
+    min-width: 82px;
   }
 `;
 
@@ -1326,6 +1569,16 @@ export function createFloatingWidget({
   onCheckConsultationStatus = () => { },
   onRunConsultationAutofill = () => { },
   onSignConsultationExtract = () => { },
+  onPreopTemplateChange = () => { },
+  onCheckPreopState = () => { },
+  onRunPreopCare = () => { },
+  onRunPreopEnema = () => { },
+  onRunPreopMedicine = () => { },
+  onRunPreopMeal = () => { },
+  storage = globalThis.chrome?.storage?.local,
+  storageOnChanged = globalThis.chrome?.storage?.onChanged,
+  runtime = globalThis.chrome?.runtime,
+  nowDate = new Date(),
 } = {}) {
   const triggerSignReferralFourForms =
     typeof onSignReferralFourForms === "function"
@@ -1632,10 +1885,40 @@ export function createFloatingWidget({
   referralSection.appendChild(referralActions);
   referralSection.appendChild(referralStatusSlot);
 
-  panelDischarge.appendChild(patientAddressSection);
+  const formLegend = createEl(doc, "details", "form-legend");
+  const formLegendSummary = createEl(
+    doc,
+    "summary",
+    "form-legend-summary",
+    "Chú thích mã phiếu (P036, P060, P1324, P025, P054)"
+  );
+  const formLegendList = createEl(doc, "div", "form-legend-list");
+  for (const entry of getFourFormLegendEntries()) {
+    const row = createEl(doc, "div", "form-legend-row");
+    row.appendChild(createEl(doc, "code", "form-legend-code", entry.code));
+    const labelEl = createEl(doc, "span", "form-legend-label", entry.label);
+    if (entry.note) {
+      labelEl.appendChild(createEl(doc, "span", "form-legend-note", ` (${entry.note})`));
+    }
+    row.appendChild(labelEl);
+    formLegendList.appendChild(row);
+  }
+  formLegend.appendChild(formLegendSummary);
+  formLegend.appendChild(formLegendList);
+
+  const authErrorBanner = createEl(doc, "div", "auth-error-banner");
+  authErrorBanner.setAttribute?.("role", "alert");
+  authErrorBanner.hidden = true;
+  const authErrorIcon = createEl(doc, "span", "auth-error-icon", "⚠️");
+  authErrorIcon.setAttribute?.("aria-hidden", "true");
+  const authErrorText = createEl(doc, "span", "auth-error-text");
+  authErrorBanner.appendChild(authErrorIcon);
+  authErrorBanner.appendChild(authErrorText);
+
   panelDischarge.appendChild(cardBody);
   panelDischarge.appendChild(coverSheetSection);
   panelDischarge.appendChild(referralSection);
+  panelDischarge.appendChild(formLegend);
 
   // Tab Panel 2: Làm Hội chẩn
   const panelConsultation = createEl(doc, "section", "tab-panel");
@@ -1643,6 +1926,86 @@ export function createFloatingWidget({
   panelConsultation.setAttribute?.("role", "tabpanel");
   panelConsultation.setAttribute?.("aria-labelledby", "tab-consultation");
   panelConsultation.hidden = true;
+
+  const preopPrepSection = createEl(doc, "div", "preop-prep-section");
+  const preopHeader = createEl(doc, "div", "preop-header");
+  preopHeader.appendChild(createEl(doc, "span", "preop-title", "Chuẩn bị mổ cột sống"));
+  const preopStageBadge = createEl(doc, "span", "preop-stage-badge badge-muted", "Chưa chọn BN");
+  preopHeader.appendChild(preopStageBadge);
+
+  const preopCareDateRow = createEl(doc, "div", "preop-row");
+  const preopCareDateLabel = createEl(doc, "label", "preop-label", "Ngày y lệnh:");
+  preopCareDateLabel.setAttribute?.("for", "preop-care-date-select");
+  preopCareDateLabel.htmlFor = "preop-care-date-select";
+  const preopCareDateSelect = createEl(doc, "select", "preop-date-select preop-care-date-select");
+  preopCareDateSelect.id = "preop-care-date-select";
+  preopCareDateRow.appendChild(preopCareDateLabel);
+  preopCareDateRow.appendChild(preopCareDateSelect);
+
+  const preopCareActionRow = createEl(doc, "div", "preop-row preop-care-action-row");
+  const preopCaseToggle = createEl(doc, "div", "template-toggle preop-case-toggle");
+  preopCaseToggle.setAttribute?.("role", "group");
+  preopCaseToggle.setAttribute?.("aria-label", "Chọn mẫu Chăm sóc cấp 2");
+
+  const preopCaseLungBtn = createEl(
+    doc,
+    "button",
+    "toggle-btn toggle-btn-active preop-case-lung-btn",
+    "Mổ lưng"
+  );
+  preopCaseLungBtn.type = "button";
+  preopCaseLungBtn.setAttribute?.("aria-pressed", "true");
+  preopCaseLungBtn.setAttribute?.("data-preop-case", TEMPLATE_CASES.LUNG);
+
+  const preopCaseCoBtn = createEl(doc, "button", "toggle-btn preop-case-co-btn", "Mổ cổ");
+  preopCaseCoBtn.type = "button";
+  preopCaseCoBtn.setAttribute?.("aria-pressed", "false");
+  preopCaseCoBtn.setAttribute?.("data-preop-case", TEMPLATE_CASES.CO);
+
+  preopCaseToggle.appendChild(preopCaseLungBtn);
+  preopCaseToggle.appendChild(preopCaseCoBtn);
+
+  const preopCareBtn = createEl(doc, "button", "preop-btn preop-care-btn", "Chăm sóc cấp 2");
+  preopCareBtn.type = "button";
+  preopCareBtn.disabled = true;
+
+  preopCareActionRow.appendChild(preopCaseToggle);
+  preopCareActionRow.appendChild(preopCareBtn);
+
+  const preopPairActions = createEl(doc, "div", "preop-pair-actions");
+  const preopEnemaBtn = createEl(doc, "button", "preop-btn preop-enema-btn", "Thụt tháo");
+  preopEnemaBtn.type = "button";
+  preopEnemaBtn.disabled = true;
+  const preopMedicineBtn = createEl(doc, "button", "preop-btn preop-medicine-btn", "Thuốc cbm cs");
+  preopMedicineBtn.type = "button";
+  preopMedicineBtn.disabled = true;
+  preopPairActions.appendChild(preopEnemaBtn);
+  preopPairActions.appendChild(preopMedicineBtn);
+
+  const preopMealRow = createEl(doc, "div", "preop-row preop-meal-row");
+  const preopMealDateLabel = createEl(doc, "label", "preop-label", "Ngày ăn:");
+  preopMealDateLabel.setAttribute?.("for", "preop-meal-date-select");
+  preopMealDateLabel.htmlFor = "preop-meal-date-select";
+  const preopMealDateSelect = createEl(doc, "select", "preop-date-select preop-meal-date-select");
+  preopMealDateSelect.id = "preop-meal-date-select";
+  const preopMealBtn = createEl(doc, "button", "preop-btn preop-meal-btn", "Suất ăn");
+  preopMealBtn.type = "button";
+  preopMealBtn.disabled = true;
+  preopMealRow.appendChild(preopMealDateLabel);
+  preopMealRow.appendChild(preopMealDateSelect);
+  preopMealRow.appendChild(preopMealBtn);
+
+  const preopStatusSlot = createEl(doc, "div", "preop-status-slot");
+  preopStatusSlot.setAttribute?.("role", "status");
+  preopStatusSlot.setAttribute?.("aria-live", "polite");
+  preopStatusSlot.hidden = true;
+
+  preopPrepSection.appendChild(preopHeader);
+  preopPrepSection.appendChild(preopCareDateRow);
+  preopPrepSection.appendChild(preopCareActionRow);
+  preopPrepSection.appendChild(preopPairActions);
+  preopPrepSection.appendChild(preopMealRow);
+  preopPrepSection.appendChild(preopStatusSlot);
 
   const consultAutofillSection = createEl(doc, "div", "consultation-autofill-section");
   consultAutofillSection.appendChild(
@@ -1713,8 +2076,20 @@ export function createFloatingWidget({
   );
   const consultExtractCheckBtn = createEl(doc, "button", "consult-extract-check-btn", "Kiểm tra");
   consultExtractCheckBtn.type = "button";
+  const consultExtractSignBtn = createEl(
+    doc,
+    "button",
+    "consult-extract-sign-btn",
+    "Gán ký"
+  );
+  consultExtractSignBtn.type = "button";
+  consultExtractSignBtn.setAttribute?.("aria-label", "Gán ký Trích biên bản hội chẩn (P205)");
+  consultExtractSignBtn.title = "Gán ký Trích biên bản hội chẩn (P205)";
+  consultExtractSignBtn.disabled = true;
+
   consultExtractHeaderRight.appendChild(consultExtractBadge);
   consultExtractHeaderRight.appendChild(consultExtractCheckBtn);
+  consultExtractHeaderRight.appendChild(consultExtractSignBtn);
   consultExtractHeader.appendChild(consultExtractHeaderRight);
 
   const consultExtractInfo = createEl(
@@ -1723,29 +2098,22 @@ export function createFloatingWidget({
     "consult-extract-info",
     "Chưa kiểm tra Biên bản hội chẩn (P205)"
   );
-  const consultExtractSignBtn = createEl(
-    doc,
-    "button",
-    "consult-extract-sign-btn",
-    "Gán ký Trích biên bản hội chẩn"
-  );
-  consultExtractSignBtn.type = "button";
-  consultExtractSignBtn.hidden = true;
-  consultExtractSignBtn.disabled = true;
 
   const consultExtractStatusSlot = createEl(doc, "div", "consult-extract-status-slot");
   consultExtractStatusSlot.setAttribute?.("aria-live", "polite");
 
   consultExtractSection.appendChild(consultExtractHeader);
   consultExtractSection.appendChild(consultExtractInfo);
-  consultExtractSection.appendChild(consultExtractSignBtn);
   consultExtractSection.appendChild(consultExtractStatusSlot);
 
+  panelConsultation.appendChild(preopPrepSection);
   panelConsultation.appendChild(consultAutofillSection);
   panelConsultation.appendChild(mucASection);
   panelConsultation.appendChild(consultExtractSection);
 
   card.appendChild(header);
+  card.appendChild(authErrorBanner);
+  card.appendChild(patientAddressSection);
   card.appendChild(tabList);
   card.appendChild(panelDischarge);
   card.appendChild(panelConsultation);
@@ -1823,6 +2191,34 @@ export function createFloatingWidget({
   let isAutofillBusy = false;
   let isConsultationBusy = false;
   const feedbackTimers = new Set();
+  const preopDateOptions = buildPreopDateOptions(nowDate);
+  let preopState = createDefaultPreopSessionState();
+  let preopBusy = false;
+  let preopBusyAction = null;
+  let defaultPreopTemplateCase = defaultTemplateCase;
+  let activePreopTemplateCase = defaultPreopTemplateCase;
+  let userSelectedPreopCase = false;
+  let preopCareDateOffset = PREOP_CARE_DEFAULT_DATE_OFFSET;
+  let preopMealDateOffset = PREOP_MEAL_DEFAULT_DATE_OFFSET;
+
+  function populatePreopDateSelect(selectEl, options, defaultOffset) {
+    if (!selectEl) {
+      return;
+    }
+    clearElement(selectEl);
+    for (const opt of options) {
+      const optionEl = createEl(doc, "option", null, opt.label);
+      optionEl.value = String(opt.offset);
+      if (opt.offset === defaultOffset) {
+        optionEl.selected = true;
+      }
+      selectEl.appendChild(optionEl);
+    }
+    selectEl.value = String(defaultOffset);
+  }
+
+  populatePreopDateSelect(preopCareDateSelect, preopDateOptions, preopCareDateOffset);
+  populatePreopDateSelect(preopMealDateSelect, preopDateOptions, preopMealDateOffset);
 
   function createDefaultCoverSheetState() {
     return {
@@ -1959,23 +2355,28 @@ export function createFloatingWidget({
 
     referralP036Badge.textContent = display.subBadges.P036.text;
     referralP036Badge.className = `referral-p036-badge ${display.subBadges.P036.tone}`;
+    referralP036Badge.title = display.subBadges.P036.tooltip ?? "";
 
     referralP060Badge.textContent = display.subBadges.P060.text;
     referralP060Badge.className = `referral-p060-badge ${display.subBadges.P060.tone}`;
+    referralP060Badge.title = display.subBadges.P060.tooltip ?? "";
 
     referralP1324Badge.textContent = display.subBadges.P1324.text;
     referralP1324Badge.className = `referral-p1324-badge ${display.subBadges.P1324.tone}`;
+    referralP1324Badge.title = display.subBadges.P1324.tooltip ?? "";
 
     referralP025Badge.hidden = !isRaVien;
     if (display.subBadges.P025) {
       referralP025Badge.textContent = display.subBadges.P025.text;
       referralP025Badge.className = `referral-p025-badge ${display.subBadges.P025.tone}`;
+      referralP025Badge.title = display.subBadges.P025.tooltip ?? "";
     }
 
     referralP054Badge.hidden = isRaVien;
     if (display.subBadges.P054) {
       referralP054Badge.textContent = display.subBadges.P054.text;
       referralP054Badge.className = `referral-p054-badge ${display.subBadges.P054.tone}`;
+      referralP054Badge.title = display.subBadges.P054.tooltip ?? "";
     }
 
     referralSection.className = isRaVien
@@ -2151,9 +2552,10 @@ export function createFloatingWidget({
     consultExtractCheckBtn.disabled =
       !hasContext || Boolean(consultationExtractState.loading) || display.busy;
 
-    consultExtractSignBtn.hidden = !display.canSign;
-    consultExtractSignBtn.disabled = !display.canSign || display.busy;
+    consultExtractSignBtn.hidden = false;
+    consultExtractSignBtn.disabled = !hasContext || !display.canSign || display.busy;
     consultExtractSignBtn.textContent = display.buttonText;
+    consultExtractSignBtn.title = display.buttonTitle;
 
     const statusPayload = consultationExtractState.statusMessage
       ? {
@@ -2167,6 +2569,64 @@ export function createFloatingWidget({
         }
         : null;
     renderStatusInto(consultExtractStatusSlot, statusPayload);
+  }
+
+  function syncPreopUI() {
+    const selectedMealOption = preopDateOptions.find(
+      (opt) => opt.offset === preopMealDateOffset
+    );
+    const display = computePreopPanelDisplay({
+      hasPatient: Boolean(currentPatientId),
+      stage: preopState.stage,
+      busy: preopBusy,
+      busyAction: preopBusyAction,
+      mealOrderedDates: preopState.mealOrderedDates,
+      selectedMealDateKey: selectedMealOption?.dateKey ?? null,
+    });
+
+    preopStageBadge.textContent = display.stageBadgeText;
+    preopStageBadge.className = `preop-stage-badge ${display.stageBadgeTone}`;
+
+    const effectiveCase =
+      preopState.stage !== PREOP_STAGES.IDLE && preopState.templateCase
+        ? normalizeTemplateCase(preopState.templateCase)
+        : activePreopTemplateCase;
+    const isLung = effectiveCase === TEMPLATE_CASES.LUNG;
+    preopCaseLungBtn.setAttribute?.("aria-pressed", isLung ? "true" : "false");
+    preopCaseCoBtn.setAttribute?.("aria-pressed", isLung ? "false" : "true");
+    preopCaseLungBtn.className = isLung
+      ? "toggle-btn toggle-btn-active preop-case-lung-btn"
+      : "toggle-btn preop-case-lung-btn";
+    preopCaseCoBtn.className = isLung
+      ? "toggle-btn preop-case-co-btn"
+      : "toggle-btn toggle-btn-active preop-case-co-btn";
+    preopCaseLungBtn.disabled = display.careToggleDisabled;
+    preopCaseCoBtn.disabled = display.careToggleDisabled;
+
+    preopCareDateSelect.disabled = display.careDateDisabled;
+    preopCareBtn.disabled = !display.careEnabled;
+    preopCareBtn.textContent = display.careButtonText;
+
+    preopEnemaBtn.disabled = !display.enemaEnabled;
+    preopEnemaBtn.textContent = display.enemaButtonText;
+
+    preopMedicineBtn.disabled = !display.medicineEnabled;
+    preopMedicineBtn.textContent = display.medicineButtonText;
+
+    preopMealDateSelect.disabled = display.mealDateDisabled;
+    preopMealBtn.disabled = !display.mealEnabled;
+    preopMealBtn.textContent = display.mealButtonText;
+  }
+
+  function setPreopStatus(status) {
+    clearElement(preopStatusSlot);
+    preopStatusSlot.textContent = "";
+    if (!status || !status.message) {
+      preopStatusSlot.hidden = true;
+      return;
+    }
+    preopStatusSlot.hidden = false;
+    renderStatusInto(preopStatusSlot, status);
   }
 
   function clearFeedbackTimers() {
@@ -2478,8 +2938,9 @@ export function createFloatingWidget({
   });
 
   consultExtractSignBtn.addEventListener("click", () => {
+    const display = computeConsultationExtractDisplay(consultationExtractState);
     if (
-      consultationExtractState.hasUnsignedExtract !== true ||
+      !display.canSign ||
       consultationExtractState.busy ||
       (!currentPatientId && !currentConsultationId)
     ) {
@@ -2490,9 +2951,112 @@ export function createFloatingWidget({
     onSignConsultationExtract(targetId);
   });
 
+  function selectPreopTemplateCase(nextCase, { focusBtn = null } = {}) {
+    if (preopCaseLungBtn.disabled || preopCaseCoBtn.disabled) {
+      return;
+    }
+    userSelectedPreopCase = true;
+    activePreopTemplateCase = normalizeTemplateCase(nextCase);
+    syncPreopUI();
+    focusBtn?.focus?.();
+    onPreopTemplateChange(activePreopTemplateCase);
+  }
+
+  preopCaseLungBtn.addEventListener("click", () => {
+    selectPreopTemplateCase(TEMPLATE_CASES.LUNG);
+  });
+
+  preopCaseCoBtn.addEventListener("click", () => {
+    selectPreopTemplateCase(TEMPLATE_CASES.CO);
+  });
+
+  function handlePreopSegmentKeydown(currentCase, event) {
+    if (!event || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) {
+      return;
+    }
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    if (preopCaseLungBtn.disabled || preopCaseCoBtn.disabled) {
+      return;
+    }
+    const nextCase =
+      currentCase === TEMPLATE_CASES.LUNG ? TEMPLATE_CASES.CO : TEMPLATE_CASES.LUNG;
+    const targetBtn = nextCase === TEMPLATE_CASES.LUNG ? preopCaseLungBtn : preopCaseCoBtn;
+    selectPreopTemplateCase(nextCase, { focusBtn: targetBtn });
+  }
+
+  preopCaseLungBtn.addEventListener("keydown", (event) => {
+    handlePreopSegmentKeydown(TEMPLATE_CASES.LUNG, event);
+  });
+
+  preopCaseCoBtn.addEventListener("keydown", (event) => {
+    handlePreopSegmentKeydown(TEMPLATE_CASES.CO, event);
+  });
+
+  preopCareDateSelect.addEventListener("change", () => {
+    preopCareDateOffset = normalizeDateOffset(
+      preopCareDateSelect.value,
+      PREOP_CARE_DEFAULT_DATE_OFFSET
+    );
+  });
+
+  preopMealDateSelect.addEventListener("change", () => {
+    preopMealDateOffset = normalizeDateOffset(
+      preopMealDateSelect.value,
+      PREOP_MEAL_DEFAULT_DATE_OFFSET
+    );
+    syncPreopUI();
+  });
+
+  preopCareBtn.addEventListener("click", () => {
+    if (preopCareBtn.disabled || !currentPatientId) {
+      return;
+    }
+    const selectedOpt = preopDateOptions.find((opt) => opt.offset === preopCareDateOffset);
+    onRunPreopCare({
+      patientId: currentPatientId,
+      dateOffset: preopCareDateOffset,
+      dateKey: selectedOpt?.dateKey,
+      templateCase: activePreopTemplateCase,
+    });
+  });
+
+  preopEnemaBtn.addEventListener("click", () => {
+    if (preopEnemaBtn.disabled || !currentPatientId) {
+      return;
+    }
+    onRunPreopEnema({
+      patientId: currentPatientId,
+    });
+  });
+
+  preopMedicineBtn.addEventListener("click", () => {
+    if (preopMedicineBtn.disabled || !currentPatientId) {
+      return;
+    }
+    onRunPreopMedicine({
+      patientId: currentPatientId,
+    });
+  });
+
+  preopMealBtn.addEventListener("click", () => {
+    if (preopMealBtn.disabled || !currentPatientId) {
+      return;
+    }
+    const selectedOpt = preopDateOptions.find((opt) => opt.offset === preopMealDateOffset);
+    onRunPreopMeal({
+      patientId: currentPatientId,
+      dateOffset: preopMealDateOffset,
+      dateKey: selectedOpt?.dateKey,
+    });
+  });
+
   refreshBtn.addEventListener("click", () => {
     if (ariaTabs.getActiveTab() === "consultation") {
       if (currentPatientId || currentConsultationId) {
+        if (!preopBusy) {
+          onCheckPreopState(currentPatientId);
+        }
         if (!mucAState.loading) {
           onCheckMucAStatus(currentPatientId);
         }
@@ -2546,6 +3110,28 @@ export function createFloatingWidget({
     card.hidden = true;
   });
 
+  function resetPreopUIState() {
+    preopState = createDefaultPreopSessionState();
+    preopBusy = false;
+    preopBusyAction = null;
+    userSelectedPreopCase = false;
+    activePreopTemplateCase = defaultPreopTemplateCase;
+    preopCareDateOffset = PREOP_CARE_DEFAULT_DATE_OFFSET;
+    preopMealDateOffset = PREOP_MEAL_DEFAULT_DATE_OFFSET;
+    populatePreopDateSelect(
+      preopCareDateSelect,
+      preopDateOptions,
+      PREOP_CARE_DEFAULT_DATE_OFFSET
+    );
+    populatePreopDateSelect(
+      preopMealDateSelect,
+      preopDateOptions,
+      PREOP_MEAL_DEFAULT_DATE_OFFSET
+    );
+    setPreopStatus(null);
+    syncPreopUI();
+  }
+
   function resetConsultationUIState() {
     isConsultationBusy = false;
     consultationExtractState = createDefaultConsultationExtractState();
@@ -2554,8 +3140,15 @@ export function createFloatingWidget({
     syncConsultationExtractUI();
   }
 
+  function setAuthError(message) {
+    const text = typeof message === "string" ? message.trim() : "";
+    authErrorText.textContent = text;
+    authErrorBanner.hidden = !text;
+  }
+
   function resetPatientScopedState(nextPatientId = null) {
     clearFeedbackTimers();
+    setAuthError(null);
     currentPatientId = nextPatientId;
     currentState = "idle";
     currentData = null;
@@ -2570,6 +3163,7 @@ export function createFloatingWidget({
     referralState = createDefaultReferralState();
     addressCopyBtn.textContent = "Copy";
     refreshBtn.disabled = false;
+    resetPreopUIState();
   }
 
   function setPatientId(patientId) {
@@ -2597,6 +3191,7 @@ export function createFloatingWidget({
       syncReferralUI();
       syncConsultationUI();
       syncConsultationExtractUI();
+      syncPreopUI();
     }
     host.hidden = false;
   }
@@ -2653,11 +3248,13 @@ export function createFloatingWidget({
     } else if (!nextPatientId && !nextConsultationId) {
       userPinnedTab = false;
       ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
+      resetPreopUIState();
     }
 
     syncMucAUI();
     syncConsultationUI();
     syncConsultationExtractUI();
+    syncPreopUI();
   }
 
   function hide() {
@@ -2677,6 +3274,7 @@ export function createFloatingWidget({
     syncMucAUI();
     syncReferralUI();
     resetConsultationUIState();
+    resetPreopUIState();
   }
 
   function setLoading() {
@@ -3008,8 +3606,61 @@ export function createFloatingWidget({
     syncConsultationExtractUI();
   }
 
+  function setPreopState(nextState = {}) {
+    const rawState =
+      nextState && typeof nextState === "object" && "pipelineState" in nextState
+        ? nextState.pipelineState
+        : nextState;
+    preopState = sanitizePreopSessionState(rawState);
+    syncPreopUI();
+  }
+
+  function setPreopBusy(busy, action = null) {
+    preopBusy = Boolean(busy);
+    preopBusyAction = preopBusy ? (typeof action === "string" ? action : null) : null;
+    syncPreopUI();
+  }
+
+  function setDefaultPreopTemplateCase(
+    nextDefaultCase,
+    { preserveUserSelection = false } = {}
+  ) {
+    defaultPreopTemplateCase = normalizeTemplateCase(nextDefaultCase);
+    if (!(preserveUserSelection && userSelectedPreopCase)) {
+      activePreopTemplateCase = defaultPreopTemplateCase;
+    }
+    syncPreopUI();
+  }
+
+  let lastSyncedLegendOpen = Boolean(formLegend.open);
+  const applyFormLegendOpen = (nextOpen) => {
+    const normalized = Boolean(nextOpen);
+    lastSyncedLegendOpen = normalized;
+    if (Boolean(formLegend.open) !== normalized) {
+      formLegend.open = normalized;
+    }
+  };
+  formLegend.addEventListener("toggle", () => {
+    const nextOpen = Boolean(formLegend.open);
+    if (nextOpen === lastSyncedLegendOpen) {
+      return;
+    }
+    lastSyncedLegendOpen = nextOpen;
+    void saveFormLegendOpen(nextOpen, { storage, runtime });
+  });
+  const stopObservingLegend = subscribeFormLegendOpen(
+    (nextOpen) => {
+      applyFormLegendOpen(nextOpen);
+    },
+    { storageOnChanged, runtime }
+  );
+  void loadFormLegendOpen({ storage, runtime }).then((savedOpen) => {
+    applyFormLegendOpen(savedOpen);
+  });
+
   function destroy() {
     clearFeedbackTimers();
+    stopObservingLegend();
     host.remove?.() ?? host.parentNode?.removeChild?.(host);
   }
 
@@ -3023,6 +3674,7 @@ export function createFloatingWidget({
   syncReferralUI();
   syncConsultationUI();
   syncConsultationExtractUI();
+  syncPreopUI();
 
   return {
     host,
@@ -3030,6 +3682,7 @@ export function createFloatingWidget({
     isSpeedDialOpen: () => speedDialOpen,
     setPatientId,
     setRouteContext,
+    setAuthError,
     setActiveTab,
     getActiveTab,
     hide,
@@ -3058,6 +3711,10 @@ export function createFloatingWidget({
     setConsultationExtractBusy,
     setConsultationExtractState,
     openCardForConsultation,
+    setPreopState,
+    setPreopBusy,
+    setPreopStatus,
+    setDefaultPreopTemplateCase,
     destroy,
   };
 }

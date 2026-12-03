@@ -28,6 +28,13 @@ import {
   signDischargeFourForms,
   signReferralFourForms,
 } from "./referral-service.js";
+import {
+  getPreopPipelineState,
+  runPreopCareLevel2,
+  runPreopEnema,
+  runPreopMeal,
+  runPreopMedicine,
+} from "./preop-service.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const storageMutexes = new WeakMap();
@@ -887,6 +894,7 @@ export function createMessageHandler(deps = {}) {
   const coverSheetInFlightMap = deps.coverSheetInFlightMap ?? deps.inFlightMap ?? new Map();
   const referralInFlightMap = deps.referralInFlightMap ?? new Map();
   const consultationInFlightMap = deps.consultationInFlightMap ?? new Map();
+  const preopInFlightMap = deps.preopInFlightMap ?? new Map();
 
   return (message, sender, sendResponse) => {
     if (!message || typeof message.type !== "string") {
@@ -1078,6 +1086,111 @@ export function createMessageHandler(deps = {}) {
             apiOrigin,
             webOrigin,
             inFlightMap: consultationInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE) {
+      return respondWithPromise(
+        getPreopPipelineState(
+          {
+            nbDotDieuTriId: message.nbDotDieuTriId,
+            patientId: message.patientId,
+            hisOrigin: message.hisOrigin,
+          },
+          {
+            ...deps,
+            storage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: preopInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.RUN_PREOP_CARE_LEVEL2) {
+      return respondWithPromise(
+        runPreopCareLevel2(
+          {
+            nbDotDieuTriId: message.nbDotDieuTriId,
+            patientId: message.patientId,
+            dateOffset: message.dateOffset,
+            dateKey: message.dateKey,
+            templateCase: message.templateCase,
+            hisOrigin: message.hisOrigin,
+          },
+          {
+            ...deps,
+            storage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: preopInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.RUN_PREOP_ENEMA) {
+      return respondWithPromise(
+        runPreopEnema(
+          {
+            nbDotDieuTriId: message.nbDotDieuTriId,
+            patientId: message.patientId,
+            hisOrigin: message.hisOrigin,
+          },
+          {
+            ...deps,
+            storage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: preopInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.RUN_PREOP_MEDICINE) {
+      return respondWithPromise(
+        runPreopMedicine(
+          {
+            nbDotDieuTriId: message.nbDotDieuTriId,
+            patientId: message.patientId,
+            hisOrigin: message.hisOrigin,
+          },
+          {
+            ...deps,
+            storage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: preopInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.RUN_PREOP_MEAL) {
+      return respondWithPromise(
+        runPreopMeal(
+          {
+            nbDotDieuTriId: message.nbDotDieuTriId,
+            patientId: message.patientId,
+            dateOffset: message.dateOffset,
+            dateKey: message.dateKey,
+            hisOrigin: message.hisOrigin,
+          },
+          {
+            ...deps,
+            storage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: preopInFlightMap,
           }
         ),
         sendResponse

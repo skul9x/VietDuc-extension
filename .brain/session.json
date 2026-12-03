@@ -1,70 +1,120 @@
 {
-  "updated_at": "2026-12-03T16:40:00+07:00",
+  "updated_at": "2026-12-04T03:42:30+07:00",
   "working_on": {
-    "feature": "v5.3 Move Mục A [HC] to Tab 2 & Dynamic Mode-Driven 4-Form Discharge/Referral Signing",
-    "task": "Completed v5.3 Phase 04 (Fixtures, Legacy Alignment, E2E Verification & QA Checklist). All v5.3 phases completed.",
-    "status": "v5_3_completed",
+    "feature": "v5.6 Tab 2 Pre-Operative Preparation Flows (Chăm sóc cấp 2, Thụt tháo, Thuốc cbm cs, Suất ăn)",
+    "phase": "v5.6-completed",
+    "task": "v5.6 completed through Phase 04 (12 anonymized preop-597314 fixtures, cross-surface E2E & static audit 3/3, full suite 226/226 across 60 suites, QA checklist)",
+    "status": "completed",
     "files": [
-      "extension/src/background/referral-service.js",
-      "extension/test/fixtures/don-thuoc-566701/phieu-in-566701-001.json",
-      "extension/test/fixtures/don-thuoc-566701/don-thuoc-29960860.json",
-      "extension/test/fixtures/don-thuoc-566701/trinh-ky-p025-response.json",
-      "extension/test/v53-phase-04-e2e-verification.test.mjs",
-      "docs/CHECKLIST-v53-muc-a-tab-and-discharge-signing.md",
-      "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/phase-04-fixtures-legacy-alignment-and-e2e.md",
-      "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/plan.md"
-    ],
-    "blockers": [],
-    "notes": "3/3 tests passing in extension/test/v53-phase-04-e2e-verification.test.mjs and 194/194 tests (51/51 suites) passing via `npm --prefix extension test`. Ready for live Chrome Load unpacked QA."
+      "extension/test/fixtures/preop-597314/",
+      "extension/test/v56-phase-04-e2e-and-static-audit.test.mjs",
+      "extension/test/v53-phase-03-muc-a-tab2-and-dynamic-mode-ui.test.mjs",
+      "extension/test/v5-phase-04-consultation-autofill-and-content-wiring.test.mjs",
+      "extension/test/v51-phase-03-ui-ux-and-four-form-ui.test.mjs",
+      "extension/test/v56-phase-01-preop-domain-and-viewmodel.test.mjs",
+      "docs/CHECKLIST-v56-preop-prep-flows.md",
+      "plans/261203-2200-v56-preop-prep-flows/phase-04-anonymized-fixtures-reconciliation-e2e-and-qa.md",
+      "plans/261203-2200-v56-preop-prep-flows/plan.md"
+    ]
   },
-  "pending_tasks": [
-    {
-      "task": "Run manual live-HIS v5.3 QA checklist (docs/CHECKLIST-v53-muc-a-tab-and-discharge-signing.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
-      "priority": "high",
-      "notes": "Verify Tab 1 Cover Sheet cleanup vs Tab 2 Mục A [HC] placement & cache reuse, Ra viện <-> Chuyển tuyến 0-traffic toggle + Speed Dial switch, Thiếu P025 warning, missing-P1324 skip, multi-Rx P025 sequential signing, and 4/4 lock."
-    },
-    {
-      "task": "Run manual live-HIS v5.2 Performance Profiling checklist (docs/CHECKLIST-v52-performance-profiling.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
-      "priority": "high",
-      "notes": "Verify DevTools Performance (0 MutationObserver callbacks, 0 DOM mounts on /danh-sach, single-pass autofill without Long Tasks), SW storage.session <= 1 get across 60+ burst + 2-tier 15m staff cache, lazy Popup Tab 2 + 2k-staff debounce smoothness, and Memory Heap Snapshot 0 Detached nodes."
-    },
-    {
-      "task": "Run manual live-HIS Mục A [HC] (P123) QA checklist (docs/CHECKLIST-muc-a-manual-verification.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
-      "priority": "high",
-      "notes": "Verify 'Bìa BA & Mục B [HC]', Mục A [HC] sub-badge states (Đã ký / Chưa ký / Không có), 'Thiếu Mục A [HC]' yellow badge with locked 'Đã gán ký' button, 'Mở Mục A [HC]' -> EMR_BA012 Editor, and 0 /nb-benh-an-muc-a requests."
-    },
-    {
-      "task": "Run manual live-HIS v5.1 QA checklist (docs/CHECKLIST-v51-four-form-and-ui-verification.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
-      "priority": "high",
-      "notes": "Verify streamlined Tab 1 (no Lấy thông tin PT / Mở trang HIS / PT preview), Ra viện / Chuyển tuyến 0-traffic toggle, silent P114 14-field autofill, Đã copy! feedback, 4-form sub-badges (P036, P060 multi-surgery, P1324, P054), strict 4/4 lock, and missing-P054/KCV recovery."
-    },
-    {
-      "task": "Run manual live-HIS v5.0 QA checklist (docs/CHECKLIST-v5-manual-verification.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
-      "priority": "high",
-      "notes": "Verify live multi-domain isolation, split Tên trưởng khoa* vs Thủ trưởng đơn vị*, AntD DatePicker Thời gian ra viện (11:00:00) persistence, P478 + P116 Mục B signing, Hội chẩn two-phase swap + manual Lưu [F4], and conditional P205 Trích BBHC hide-on-sign."
-    },
-    {
-      "task": "Run manual live-HIS visual/interaction checklist (docs/CHECKLIST-speed-dial-manual-verification.md) on Chrome Load unpacked",
-      "priority": "high",
-      "notes": "Confirm bottom-left Speed Dial placement, non-overlap with HIS left sidebar/footer, 720p/768p .card scroll with sticky header, and 2-step Escape isolation with Thông tin ra viện modal."
-    },
-    {
-      "task": "Run manual live-HIS referral flow, address copy & P054 KCV (2202) signing checklist (docs/CHECKLIST-referral-manual-verification.md) on Chrome Load unpacked",
-      "priority": "high",
-      "notes": "Confirm selectable patient address, chuyen_tuyen 13-field autofill (manual Viện chuyển đến + Lưu), 25xxx/2026/GCT creation & P054 KCV 2202 signing, and repeat-click idempotency."
-    },
-    {
-      "task": "Run manual live-HIS cover sheet signing & XML parity checklist (docs/CHECKLIST-cover-sheet-signing-verification.md) on Chrome Load unpacked",
-      "priority": "medium",
-      "notes": "Confirm live P478 1-click signing, EMR_BA001.1.xml <duLieuKy> parity, and Editor preview via Mở Tờ bìa BA."
-    },
-    {
-      "task": "Run manual live-HIS browser verification checklist (docs/CHECKLIST-discharge-manual-verification.md) on Chrome Load unpacked",
-      "priority": "medium",
-      "notes": "Confirm React state retains bold HTML, Phòng hẹn khám [2111], and VD01207 through real user Lưu / PUT /tong-ket-ra-vien/{id}."
-    }
-  ],
+  "pending_tasks": [],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-03T22:50:30+07:00",
+      "type": "feature",
+      "description": "Completed v5.6 Phase 04: created 12 anonymized schema-faithful replay fixtures under extension/test/fixtures/preop-597314/ scrubbed of all PII, clinician/patient names, CCCD/BHXH/license/phone numbers, signature asset paths, JWTs, and traces; reconciled legacy Tab 2 assertions in v53-phase-03-muc-a-tab2-and-dynamic-mode-ui.test.mjs, v5-phase-04-consultation-autofill-and-content-wiring.test.mjs, v51-phase-03-ui-ux-and-four-form-ui.test.mjs, and v56-phase-01-preop-domain-and-viewmodel.test.mjs; published docs/CHECKLIST-v56-preop-prep-flows.md covering both 10.212.1.100:2320 and https://his.vdug.org; created extension/test/v56-phase-04-e2e-and-static-audit.test.mjs verifying 4-step replay, pendingMealsByDate recovery, Popup<->Widget live sync, origin isolation, and static security/purity/PII audits (3/3 pass); verified full npm --prefix extension test (226/226 across 60 suites, 0 failures, 0 skipped); marked phase-04 and plan.md completed.",
+      "files": [
+        "extension/test/fixtures/preop-597314/",
+        "extension/test/v56-phase-04-e2e-and-static-audit.test.mjs",
+        "extension/test/v53-phase-03-muc-a-tab2-and-dynamic-mode-ui.test.mjs",
+        "extension/test/v5-phase-04-consultation-autofill-and-content-wiring.test.mjs",
+        "extension/test/v51-phase-03-ui-ux-and-four-form-ui.test.mjs",
+        "extension/test/v56-phase-01-preop-domain-and-viewmodel.test.mjs",
+        "docs/CHECKLIST-v56-preop-prep-flows.md",
+        "plans/261203-2200-v56-preop-prep-flows/phase-04-anonymized-fixtures-reconciliation-e2e-and-qa.md",
+        "plans/261203-2200-v56-preop-prep-flows/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T22:40:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.6 Phase 03: added #preop-prep-section / .preop-prep-section at top of Tab 2 (#panel-consultation, above consultationAutofillSection) in popup.html/css/js and floating-widget.js + content-main.js with root-scoped <label for>, ArrowLeft/ArrowRight segmented toggle (Mổ lưng | Mổ cổ), 6-day local calendar dropdowns (default 0 / +1), role='status' aria-live='polite' clear-then-set status slots with [hidden] CSS rules, lazy GET_PREOP_PIPELINE_STATE hydration (0 mount traffic), consultation_detail patient resolution, PREOP_PIPELINE_UPDATED live sync with pagehide/destroy cleanup, auth error banner sync, null-guarded #preop-* DOM lookups, and route exit reset; created and verified 2/2 tests passing in extension/test/v56-phase-03-tab2-preop-ui.test.mjs; marked phase-03 and plan.md row 03 completed.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v56-phase-03-tab2-preop-ui.test.mjs",
+        "plans/261203-2200-v56-preop-prep-flows/phase-03-tab2-preop-ui-popup-and-floating-widget.md",
+        "plans/261203-2200-v56-preop-prep-flows/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T22:32:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.6 Phase 02: created extension/src/background/preop-service.js (getPreopPipelineState, runPreopCareLevel2, runPreopEnema, runPreopMedicine, runPreopMeal, signTreatmentSheetP088, runWithPreopStorageLock, broadcastPreopPipelineUpdate) with TRUSTED_CONTEXTS chrome.storage.session persistence, synchronous per-(apiOrigin, patientId) preopInFlightMap locking, check-before-act duplicate guards, partial/full/all-OOS 21605 handling, and pendingMealsByDate checkpoint recovery; wired all 5 MESSAGE_TYPES in extension/src/background/his-api-service.js; created and verified 4/4 tests passing in extension/test/v56-phase-02-preop-background-service.test.mjs; marked phase-02 and plan.md row 02 completed.",
+      "files": [
+        "extension/src/background/preop-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/v56-phase-02-preop-background-service.test.mjs",
+        "plans/261203-2200-v56-preop-prep-flows/phase-02-preop-background-orchestrator-and-p088-signing.md",
+        "plans/261203-2200-v56-preop-prep-flows/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T22:24:34+07:00",
+      "type": "feature",
+      "description": "Completed v5.6 Phase 01: added PREOP_*, TREATMENT_SHEET_* (P088/EMR_BA077/369), STORAGE_KEYS.PREOP_PIPELINE_PREFIX, and 6 pre-op MESSAGE_TYPES in constants.js; created pure extension/src/shared/preop-domain.js (timezone-safe local 6-day calendar options & timestamps with zero .toISOString(), prototype-safe sanitizePreopSessionState & validatePreopStageTransition, selectLatestVitalSigns/selectLatestTreatmentSheet, extractHisBatchItemError, and builders/selectors for Care Level 2, Enema 09090090, Medicine 21605 with loaiDonThuoc=20, Meal PT00.Trưa, and P088 level-1 signing); added computePreopPanelDisplay() to extension/src/shared/ui-helpers.js; created and verified 5/5 tests passing in extension/test/v56-phase-01-preop-domain-and-viewmodel.test.mjs; marked phase-01 and plan.md row 01 completed.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/test/v56-phase-01-preop-domain-and-viewmodel.test.mjs",
+        "plans/261203-2200-v56-preop-prep-flows/phase-01-preop-domain-and-stepper-viewmodel.md",
+        "plans/261203-2200-v56-preop-prep-flows/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T19:43:30+07:00",
+      "type": "feature",
+      "description": "Completed v5.5 Phase 02: removed status-section (#auth-status/#patient-id) from popup.html/css/js; added exception-only role='alert' auth-error-banner (hidden when authenticated, auto-cleared on ok HIS RPCs) and relocated Địa chỉ bệnh nhân above role='tablist' in both Popup and Floating Widget; moved P205 Gán ký inline into the P205 header row across Popup and Widget with always-visible 1-click direct signing and NO_CONSULTATION_FOUND warning handling; wired syncWidgetAuthError and NO_CONSULTATION_FOUND handling in content-main.js; created and verified 4/4 tests passing in extension/test/v55-phase-02-header-address-and-inline-p205-ui.test.mjs; marked phase-02 and plan.md row 02 completed.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v55-phase-02-header-address-and-inline-p205-ui.test.mjs",
+        "plans/261203-1929-v55-top-address-auth-banner-and-inline-p205-sign/phase-02-header-address-auth-banner-and-inline-p205-ui.md",
+        "plans/261203-1929-v55-top-address-auth-banner-and-inline-p205-sign/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T19:37:30+07:00",
+      "type": "feature",
+      "description": "Completed v5.5 Phase 01: added explicit consultationId 1-RTT direct phieu-in fast-path (with fallback to hybrid list scan when P205 absent) in getConsultationExtractStatus() in extension/src/background/consultation-service.js; refactored computeConsultationExtractDisplay() in extension/src/shared/ui-helpers.js for always-visible inline Gán ký header button (showSignButton: true, 1-click direct signing in unchecked/unsigned/error states, compact buttonText & descriptive buttonTitle); created and verified 4/4 tests passing in extension/test/v55-phase-01-p205-direct-lookup-and-viewmodel.test.mjs; marked phase-01 and plan.md row 01 completed.",
+      "files": [
+        "extension/src/background/consultation-service.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/test/v55-phase-01-p205-direct-lookup-and-viewmodel.test.mjs",
+        "plans/261203-1929-v55-top-address-auth-banner-and-inline-p205-sign/phase-01-p205-direct-lookup-and-inline-viewmodel.md",
+        "plans/261203-1929-v55-top-address-auth-banner-and-inline-p205-sign/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T18:59:20+07:00",
+      "type": "feature",
+      "description": "Completed v5.4 Phase 01: added STORAGE_KEYS.FORM_LEGEND_OPEN = \"formLegendOpen\" in constants.js; exported frozen 5-item getFourFormLegendEntries() (P036, P060, P1324, P025, P054) from ALL_FOUR_FORM_SPECS and added subBadges[key].tooltip (\"<Code> — <Label>: <Status>\") in computeFourFormsDisplay() in referral-domain.js; added loadFormLegendOpen, saveFormLegendOpen, and subscribeFormLegendOpen in discharge-settings.js with context-invalidation guards; created and verified 4/4 tests passing in extension/test/v54-phase-01-legend-domain-and-storage.test.mjs; marked phase-01 and plan.md row 01 completed.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/src/shared/discharge-settings.js",
+        "extension/test/v54-phase-01-legend-domain-and-storage.test.mjs",
+        "plans/261203-1855-v54-form-code-legend-and-tooltips/phase-01-shared-legend-data-tooltips-and-storage.md",
+        "plans/261203-1855-v54-form-code-legend-and-tooltips/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-03T16:40:00+07:00",
       "type": "feature",
@@ -642,161 +692,15 @@
       "solution": "Gated onTabChange in extension/src/content/floating-widget.js on (userInitiated || (changed && !card.hidden)) so collapsed auto-tab switches keep zero mount network traffic.",
       "resolved": true,
       "file": "extension/src/content/floating-widget.js"
+    },
+    {
+      "error": "Clicking 'Thụt tháo' failed on live HIS with 'Dữ liệu sai định dạng' because dsLoaiHinhThanhToan items have composite string id ('2407-93852') and numeric loaiHinhThanhToanId (2), while preop-service.js checked paymentType?.id ?? paymentType?.loaiHinhThanhToanId",
+      "solution": "Added resolvePreferredPaymentTypeId() and parsePositiveInt normalization in preop-domain.js (also adding nguoiThucHienId: null to buildEnemaCreatePayload), updated preop-service.js to use resolvePreferredPaymentTypeId(paymentType), threaded optional nowDate to UI date option builders, and added real-shape regression checks in v56-phase-01/02/04 tests (226/226 passing).",
+      "resolved": true,
+      "file": "extension/src/background/preop-service.js"
     }
   ],
   "decisions_made": [
-    {
-      "decision": "Use DOM Auto-fill on user-opened 'Thông tin ra viện' modal without auto-clicking 'Lưu'",
-      "reason": "Lets clinicians review and adjust fields on-screen before saving, avoiding accidental server overwrites."
-    },
-    {
-      "decision": "Two-step UI flow: 'Lấy thông tin PT' previews data; 'Điền thông tin ra viện' triggers occupancy check and DOM fill",
-      "reason": "Prevents non-empty field conflict popups from triggering when the user only wants to view/copy surgery info."
-    },
-    {
-      "decision": "Block all 13 field writes with a clear error when chanDoan is null/missing",
-      "reason": "Prevents partially filled discharge records when surgery XML is unsigned."
-    },
-    {
-      "decision": "Support 'Lưng' (default) and 'Cổ' templates with bold HTML in Quá trình bệnh lý and Hướng điều trị",
-      "reason": "Matches clinical workflow for lumbar vs cervical spine surgery patients and preserves bold formatting in HIS contenteditable fields."
-    },
-    {
-      "decision": "Use 1 unified doctor setting (default VD01207 - Vũ Văn Cường) for both Tên trưởng khoa* and Thủ trưởng đơn vị*",
-      "reason": "Simplifies configuration while matching exact employee code to avoid VD01772 - Vũ Văn Cường (B) collision."
-    },
-    {
-      "decision": "Render conflict confirmation modal ('Chỉ điền vào ô đang trống' / 'Ghi đè tất cả' / 'Hủy') in standalone Shadow DOM host (#his-discharge-conflict-root) at z-index 2147483647",
-      "reason": "Keeps prompt centered and visible above HIS overlays whether initiated from Toolbar Popup (returning awaiting_confirmation immediately so popup blur doesn't interrupt) or Floating Widget, while keeping #his-surgery-helper-root styles backwards-compatible."
-    },
-    {
-      "decision": "Use chrome.storage.local + storage.onChanged for v2 settings",
-      "reason": "Hospital workstations may not use Chrome Sync; local storage avoids sync quotas and syncs cleanly across extension contexts."
-    },
-    {
-      "decision": "Pre-clear contenteditable child elements via Range.deleteContents() and deduplicate multi-select tags in OVERWRITE_ALL mode",
-      "reason": "Prevents nested <b><b>...</b></b> or <span style='font-weight: bolder;'><b>...</b></span> corruption and duplicate room tags across consecutive repeat fills."
-    },
-    {
-      "decision": "Decode JWT claims with Base64URL + atob + Uint8Array + TextDecoder('utf-8', { fatal: true }) without signature verification in src/shared/jwt-decoder.js",
-      "reason": "Compatible across Chrome MV3 Service Workers, content scripts, and Node.js >= 20, handles Vietnamese UTF-8 names cleanly, and rejects malformed bytes/segments with structured non-throwing errors."
-    },
-    {
-      "decision": "Coerce newly filled cdTruocPhauThuatId/cdSauPhauThuatId to strings in buildCoverSheetPutPayload while preserving pre-existing values, and flatten 1-level plain objects into duLieu in buildTrinhKyPayload",
-      "reason": "Matches exact captured HIS Editor PUT and POST trinh-ky payloads in Flows/Gan-ki-to-bia-BA/."
-    },
-    {
-      "decision": "Read raw response text before conditional JSON.parse in cover-sheet-service.js requestHisApi and yield a microtask before entering try/finally inside assignCoverSheetSigner's inFlightMap lock",
-      "reason": "Accepts 0-byte 200 OK responses from POST /nv-lich-su-ky/trinh-ky safely, surfaces HIS code!==0 permission errors, and ensures lockMap.set executes before finally cleanup."
-    },
-    {
-      "decision": "Project GET_AUTH_STATUS signer to { nhanVienId, userName, fullName, displayLabel, isExpired } | null in his-api-service.js",
-      "reason": "Satisfies Phase 02 auth status enrichment contract cleanly while keeping opaque test tokens non-throwing (signer: null)."
-    },
-    {
-      "decision": "Mount .cover-sheet-section outside .card-body in floating-widget.js and guard initial popup GET_COVER_SHEET_STATUS with (coverSheetSignBtn || coverSheetBadgeEl) and explicit NO_TOKEN/UNAUTHORIZED auth disconnect check",
-      "reason": "Preserves cover-sheet UI across P114 clearBody() cycles, prevents breaking 5-element minimal popup stubs in phase-04 tests, and tolerates unmocked { ok: false } responses in discharge-phase-03 tests."
-    },
-    {
-      "decision": "Treat auth.signer?.isExpired as disconnected in popup.js and use synthetic future-exp JWTs / deterministic nowMs in E2E replay tests",
-      "reason": "Prevents expired tokens from showing 'Đã kết nối HIS' on non-patient pages and keeps historical fixture replays deterministic regardless of wall-clock time."
-    },
-    {
-      "decision": "Parse offsetless HIS date/datetime strings directly as UTC+7 calendar components in referral-domain.js and only use Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Bangkok', hourCycle: 'h23' }) on instants/other offsets",
-      "reason": "Avoids Date.parse local-vs-UTC asymmetry across host OS timezones and guarantees 00:xx:xx midnight output without '24' hour artifacts."
-    },
-    {
-      "decision": "Only attach fallbackValues on fields that define it (tinhTrangRaVien in chuyen_tuyen mode) and reuse isPlainObject/cloneJsonSafe from cover-sheet-domain.js",
-      "reason": "Keeps ra_vien 13-field output 100% identical to v2.0 while sharing pure helper logic across shared domain modules."
-    },
-    {
-      "decision": "Parameterize requestHisApi with defaultPermissionMessage, isolate referralInFlightMap from coverSheetInFlightMap in his-api-service.js, and prioritize auth errors in parallel referral context fetches",
-      "reason": "Reuses HTTP timeout/401/empty-200/business-error handling cleanly without QK003 message leakage, prevents cover-sheet and referral locks for the same patientId from colliding, and prevents 500s from masking 401 token eviction."
-    },
-    {
-      "decision": "Implement extractPatientAddressFromDocument as a pure recursive visible-node walker in floating-widget.js and mount .patient-address-section / .referral-section outside .card-body (and outside #result-section in popup.html)",
-      "reason": "Compatible with both real Chrome DOM and minimal Node test stubs without querySelectorAll/TreeWalker assumptions, avoids background API calls on mount or P114 FAB clicks, and preserves strict 2 .field-value / 2 .copy-btn counts."
-    },
-    {
-      "decision": "Support field.fallbackValues in matchSelectOption (discharge-autofill-engine.js) and share binary toggle + reconnect guidance helpers across Widget and Popup",
-      "reason": "Honors chuyen_tuyen fallback status labels cleanly without affecting ra_vien matches and avoids duplicating ARIA toggle and NO_TOKEN/UNAUTHORIZED UI formatting."
-    },
-    {
-      "decision": "v5.0 Multi-origin bearer tokens stored per apiOrigin (HIS_ORIGIN_PAIRS mapping LAN :2320/:2301 and same-origin https://his.vdug.org) with explicit manifest host_permissions (no <all_urls>)",
-      "reason": "Prevents token cross-talk when LAN and his.vdug.org sessions are open concurrently while maintaining MV3 least-privilege boundaries."
-    },
-    {
-      "decision": "v5.0 Split departmentHead* and hospitalDirector* settings defaulting to VD01207 - Vũ Văn Cường with migration from legacy doctorCode/doctorName, plus configurable Consultation Chair/Surgeon and logged-in JWT Thư ký default",
-      "reason": "Accommodates distinct Department Head and Hospital Director signers in Discharge/Referral flows while keeping upgrade seamless."
-    },
-    {
-      "decision": "v5.0 Combine P478 Cover Sheet + P116 Mục B signing sequentially with 2-layer per-form idempotency, and render Gán ký Trích biên bản hội chẩn (P205) strictly conditionally when an unsigned consultation exists",
-      "reason": "Reduces clinician clicks without duplicating signed forms or showing stale actions when consultations are missing or already signed."
-    },
-    {
-      "decision": "v5.0 Organize Floating Widget (Shadow Root) and Popup into 2 WAI-ARIA Tabs (Ra viện + Chuyển tuyến | Làm Hội chẩn) and keep Consultation autofill strictly zero-auto-save",
-      "reason": "Maintains Shadow DOM ARIA ID validity, clean workflow separation, and clinician review safety."
-    },
-    {
-      "decision": "v5.0 Consultation autofill runs in two phases: Cấp hội chẩn ('Hội chẩn khoa') -> Tiên lượng ('Nặng' = 10) -> Loại hội chẩn ('Hội chẩn thông qua mổ') + await DOM swap -> post-swap occupancy inspection -> Phase B with auto-selected patient department in Mời khoa hội chẩn * and 12. Loại PT * = 'Theo yêu cầu'",
-      "reason": "Confirmed via live Chrome HIS inspection and user confirmation: HIS unmounts 'Hội chẩn thường' and mounts the 2-column surgical layout asynchronously on Loại hội chẩn=30, leaves Mời khoa hội chẩn * and Thư ký * empty, and requires Mời khoa hội chẩn * and 12. Loại PT *."
-    },
-    {
-      "decision": "v5.0 Phase 01: Serialize per-origin session storage writes/clears with a WeakMap<StorageArea, Promise> mutex and enforce strict frame-level sender checks in isAuthorizedSender",
-      "reason": "Prevents concurrent onSendHeaders/401 race conditions across test and Chrome storage instances without memory leaks, and blocks untrusted iframes inside allowed HIS tabs."
-    },
-    {
-      "decision": "v5.0 Phase 02: Prefer HTMLInputElement.prototype.value setter over instance-own React value wrapper and update _valueTracker before dispatching input/change in setNativeInputOrTextareaValue",
-      "reason": "React attaches an own 'value' descriptor on controlled inputs that updates _valueTracker prematurely if invoked directly; using the prototype setter first ensures rc-picker/AntD DatePicker detects value changes reliably."
-    },
-    {
-      "decision": "v5.0 Phase 02: Propagate auth errors on 201 phieu-in fallback while treating non-auth fallback errors as absent Mục B, and scope inFlightMap keys by apiOrigin only for non-default origins",
-      "reason": "Supports Mục B (P116) discovery on live HIS without breaking legacy P478-only 200 mocks or inFlightMap tests keyed by patientId."
-    },
-    {
-      "decision": "v5.0 Phase 03: Fetch nb-dot-dieu-tri/{id} lazily only when noi-tru/{id} lacks gender, age, or department, and fetch dm-nhan-vien/tong-hop?active=true best-effort when consultationSecretaryCode is blank",
-      "reason": "Avoids redundant HTTP requests on standard HIS responses while ensuring complete demographic/department/staff resolution and resilient fallback to JWT claims."
-    },
-    {
-      "decision": "v5.0 Phase 04: Extract shared AntD v4 helpers into extension/src/content/antd-dom-helpers.js and wire content-main.js to an optional widget contract (setRouteContext, onOpenWidget, onTabChange, setConsultation*)",
-      "reason": "Eliminates DOM helper duplication between Discharge and Consultation engines under MV3 web_accessible_resources ('src/content/*.js') while keeping Phase 04 decoupled from Phase 05 floating-widget.js 2-Tab UI redesign."
-    },
-    {
-      "decision": "v5.0 Phase 05: Export shared WAI-ARIA tab, origin-label, P478+P116 badge, and P205 display helpers from floating-widget.js for reuse in popup.js, and hide saved-doctor fallback in staff picker dropdowns while user types a non-empty search query",
-      "reason": "Keeps Widget and Popup 2-Tab UI behavior synchronized without duplicating ARIA keyboard or status matrix logic, and ensures accent-insensitive staff search displays only matching catalog entries."
-    },
-    {
-      "decision": "v5.0 Phase 06: Replace external gitignored Flows/ and all-flow/ test disk reads with self-contained anonymized JSON fixtures in extension/test/fixtures/, and gate widget onTabChange on (userInitiated || (changed && !card.hidden))",
-      "reason": "Guarantees deterministic offline test execution on clean clones while preserving the zero-mount-traffic invariant when Consultation routes auto-activate Tab 2 in a collapsed widget."
-    },
-    {
-      "decision": "Upgrade referral button to \"Gán kí 4 tờ chuyển tuyến\" signing P036 -> P060 (all unsigned) -> P1324 -> P054 without auto-creating P054",
-      "reason": "Clinicians always create P054 directly on HIS first; checking KCV (2202) right before P054 (Option A) lets Group 1 complete even if P054 is missing or lacks KCV."
-    },
-    {
-      "decision": "Fail-fast on any real error, lock button only at 4/4 signed, skip empty dsSoPhieu on P036/P060/P1324 as Không có",
-      "reason": "Prevents partial silent failures while allowing retry after fixing the failing form or creating P054."
-    },
-    {
-      "decision": "Remove \"Lấy thông tin PT\", \"Mở trang HIS\", and surgery preview box; mount Discharge Autofill immediately on Tab 1 and rename Speed Dial .fab-btn to \"Ra viện / Chuyển tuyến\"",
-      "reason": "Eliminates redundant clicks and clutter while keeping silent GET_LATEST_SURGERY inside \"Điền thông tin ra viện\"."
-    },
-    {
-      "decision": "v5.1 Phase 02: Skip post-check phieu-in refresh on auth errors (UNAUTHORIZED/NO_TOKEN/INVALID_TOKEN) and when completedForms.length === 0 (already_signed_available), and use distinct defaultPermissionMessage strings for Group 1 (dsQuyenKyId=3) vs P054 (KCV 2202)",
-      "reason": "Avoids futile unauthenticated requests after 401 token eviction, avoids redundant HTTP reads when all available forms are already signed, and ensures QK003 copy never appears in 4-form referral errors."
-    },
-    {
-      "decision": "v5.2 Performance: Use Navigation API (currententrychange + navigatesuccess) as primary SPA route detector with O(1) currentUrl === lastUrl guard, attaching MutationObserver fallback only when window.navigation is absent",
-      "reason": "Eliminates continuous main-thread URL parsing and regex overhead during React/AntD DOM mutations while preserving fallback compatibility."
-    },
-    {
-      "decision": "v5.2 Performance: Lazy-load Popup Tab 2 (GET_CONSULTATION_STATUS) only when Tab 2 is active or clicked, and use 2-tier RAM + chrome.storage.session cache (15m TTL, lazy eviction) for Staff Directory without adding chrome.alarms permission",
-      "reason": "Cuts Popup startup latency and redundant HIS API traffic while keeping manifest.json least-privilege."
-    },
-    {
-      "decision": "v5.2 Mục A [HC]: Check strictly P123 (EMR_BA012, baoCaoId 463, ignoring decoys P117/P035) read-only via existing phieu-in (200 -> 201 fallback when !mucBMeta || !mucAMeta) without calling GET /nb-benh-an-muc-a/{id}",
-      "reason": "Zero extra heavy payload requests (~35 KB avoided) while still reporting 'Mục A [HC]: Đã ký / Chưa ký / Không có' and keeping cover-sheet signing strictly limited to P478 + P116."
-    },
     {
       "decision": "v5.2 Mục A [HC] UI: Rename header to 'Bìa BA & Mục B [HC]', highlight missing P123 with yellow 'Thiếu Mục A [HC]' when P478+P116 are signed while keeping 'Gán ký' locked, replace 'Mở Tờ bìa BA' with 'Mở Mục A [HC]' (EMR_BA012, enabled whenever patient is active)",
       "reason": "Matches clinician workflow to check Mục A [HC] completion at a glance and open EMR_BA012 in one click, even if P123 is absent on non-surgical charts."
@@ -832,6 +736,29 @@
     {
       "decision": "v5.3 Phase 04: Added applyOptimisticCompletedFallback in referral-service.js on transient post-check errors and reconciled all 15 affected legacy test suites (11 listed in phase-04 plus phase-04-e2e-integration, referral-phase-02, discharge-phase-03, discharge-phase-04) without relaxing security, auth, or MV3 invariants.",
       "reason": "Ensures completed P054/4-form signatures are not reported unsigned if the post-check phieu-in request transiently fails with 502, and aligns legacy tests with v5.3 UI placement, RA_VIEN default mode, and ESM dynamic import timing."
+    },
+    {
+      "decision": "Use lastSyncedLegendOpen guard + pagehide cleanup for <details> legend storage sync",
+      "reason": "Native <details>.open programmatic updates queue toggle events; equality guard prevents saveFormLegendOpen feedback loops and pagehide preserves MV3 bfcache compliance."
+    },
+    {
+      "decision": "v5.6 Pre-Op Prep: Strict 3-step sequential state machine (IDLE -> CARE_CREATED -> ENEMA_ORDERED -> COMPLETED) in Service-Worker-owned chrome.storage.session (TRUSTED_CONTEXTS), no P057 signing in Thụt tháo, default Mổ lưng & +1 day Suất ăn, zero HIS page reload.",
+      "reason": "Matches user clinical workflow, prevents duplicate/orphan treatment sheets, and keeps HIS Bearer JWTs isolated from content scripts."
+    },
+    {
+      "timestamp": "2026-12-03T22:24:34+07:00",
+      "decision": "Use declarative PREOP_TRANSITION_RULES / PREOP_STAGE_DESCRIPTORS tables and prototype-safe Object.hasOwn/UNSAFE_OBJECT_KEYS sanitization in v5.6 Phase 01",
+      "reason": "Eliminates branching drift, prevents prototype pollution on pendingMealsByDate, and guarantees zero UTC shift or DOM/chrome leakage in src/shared/"
+    },
+    {
+      "timestamp": "2026-12-03T22:32:00+07:00",
+      "decision": "Acquire preopInFlightMap lock synchronously before awaiting readValidatedSigner, serialize chrome.storage.session read-modify-writes via WeakMap runWithPreopStorageLock, and unwrap PATCH /nb-to-dieu-tri array data[0] in signTreatmentSheetP088",
+      "reason": "Prevents same-tick Promise.all double-click races, eliminates lost updates on concurrent pendingMealsByDate writes, and matches live HIS PATCH /nb-to-dieu-tri array response shape while keeping TRUSTED_CONTEXTS intact."
+    },
+    {
+      "timestamp": "2026-12-03T22:40:00+07:00",
+      "decision": "Gate Popup Tab 2 lazy pre-op hydration on hasPreopUiElements(), use shared ensureActivePatientId() in popup.js, and return false synchronously from PREOP_PIPELINE_UPDATED runtime.onMessage listeners",
+      "reason": "Preserves backward compatibility with minimal legacy Popup mock DOMs, deduplicates consultation patient resolution across startup/Mục A/Pre-Op actions, and prevents broadcast listeners from holding open MV3 async sendResponse ports."
     }
   ]
 }

@@ -22,14 +22,20 @@
     </header>
 
     <div id="main-view" class="view-panel">
-      <section class="status-section">
-        <div class="status-row">
-          <span class="status-label">Phiên HIS:</span>
-          <span id="auth-status" class="badge badge-muted">Đang kiểm tra...</span>
+      <div id="auth-error-banner" class="auth-error-banner" role="alert" hidden>
+        <span class="auth-error-icon" aria-hidden="true">⚠️</span>
+        <span id="auth-error-text" class="auth-error-text"></span>
+      </div>
+
+      <section id="patient-address-section" class="patient-address-section">
+        <div class="field-header">
+          <span class="status-label">Địa chỉ bệnh nhân</span>
+          <button id="copy-address-btn" type="button" class="address-copy-btn" disabled>
+            Copy
+          </button>
         </div>
-        <div class="status-row">
-          <span class="status-label">Mã đợt điều trị:</span>
-          <span id="patient-id" class="patient-id">--</span>
+        <div id="patient-address-value" class="patient-address-value field-muted">
+          Chưa tải địa chỉ
         </div>
       </section>
 
@@ -45,18 +51,6 @@
       </div>
 
       <section id="panel-discharge" role="tabpanel" class="tab-panel" aria-labelledby="tab-discharge">
-        <section id="patient-address-section" class="patient-address-section">
-          <div class="field-header">
-            <span class="status-label">Địa chỉ bệnh nhân</span>
-            <button id="copy-address-btn" type="button" class="address-copy-btn" disabled>
-              Copy
-            </button>
-          </div>
-          <div id="patient-address-value" class="patient-address-value field-muted">
-            Chưa tải địa chỉ
-          </div>
-        </section>
-
         <section id="discharge-section" class="discharge-section">
           <div class="discharge-row">
             <span class="status-label">Chế độ:</span>
@@ -129,9 +123,56 @@
           </button>
           <div id="referral-status" class="status-slot" hidden aria-live="polite"></div>
         </section>
+
+        <details id="form-legend" class="form-legend">
+          <summary class="form-legend-summary">Chú thích mã phiếu (P036, P060, P1324, P025, P054)</summary>
+          <div id="form-legend-list" class="form-legend-list"></div>
+        </details>
       </section>
 
       <section id="panel-consultation" role="tabpanel" class="tab-panel" aria-labelledby="tab-consultation" hidden>
+        <section id="preop-prep-section" class="consultation-section preop-prep-section">
+          <div class="consultation-header preop-header">
+            <span class="status-label">Chuẩn bị mổ cột sống</span>
+            <span id="preop-stage-badge" class="badge badge-muted preop-stage-badge">Chưa chọn BN</span>
+          </div>
+          <div class="preop-row">
+            <label for="preop-care-date-select" class="preop-label">Ngày y lệnh:</label>
+            <select id="preop-care-date-select" class="select-input preop-date-select"></select>
+          </div>
+          <div class="preop-row preop-care-action-row">
+            <div class="template-toggle preop-case-toggle" role="group" aria-label="Chọn mẫu Chăm sóc cấp 2">
+              <button id="preop-case-lung-btn" type="button" class="toggle-btn toggle-btn-active preop-case-lung-btn"
+                aria-pressed="true" data-preop-case="lung">
+                Mổ lưng
+              </button>
+              <button id="preop-case-co-btn" type="button" class="toggle-btn preop-case-co-btn"
+                aria-pressed="false" data-preop-case="co">
+                Mổ cổ
+              </button>
+            </div>
+            <button id="preop-care-btn" type="button" class="btn btn-primary preop-btn preop-care-btn" disabled>
+              Chăm sóc cấp 2
+            </button>
+          </div>
+          <div class="preop-pair-actions">
+            <button id="preop-enema-btn" type="button" class="btn btn-secondary preop-btn preop-enema-btn" disabled>
+              Thụt tháo
+            </button>
+            <button id="preop-medicine-btn" type="button" class="btn btn-secondary preop-btn preop-medicine-btn" disabled>
+              Thuốc cbm cs
+            </button>
+          </div>
+          <div class="preop-row preop-meal-row">
+            <label for="preop-meal-date-select" class="preop-label">Ngày ăn:</label>
+            <select id="preop-meal-date-select" class="select-input preop-date-select"></select>
+            <button id="preop-meal-btn" type="button" class="btn btn-secondary preop-btn preop-meal-btn" disabled>
+              Suất ăn
+            </button>
+          </div>
+          <div id="preop-status" class="status-slot preop-status-slot" role="status" aria-live="polite" hidden></div>
+        </section>
+
         <section id="consultation-autofill-section" class="consultation-section">
           <div class="consultation-header">
             <span class="status-label">Tự động điền Hội chẩn</span>
@@ -170,14 +211,16 @@
               <button id="consult-extract-check-btn" type="button" class="btn-link" disabled>
                 Kiểm tra
               </button>
+              <button id="consult-extract-sign-btn" type="button" class="btn-inline-sign"
+                aria-label="Gán ký Trích biên bản hội chẩn (P205)"
+                title="Gán ký Trích biên bản hội chẩn (P205)" disabled>
+                Gán ký
+              </button>
             </div>
           </div>
           <div id="consult-extract-info" class="consult-extract-info">
             Chưa kiểm tra Biên bản hội chẩn (P205)
           </div>
-          <button id="consult-extract-sign-btn" type="button" class="btn btn-cover" hidden disabled>
-            Gán ký Trích biên bản hội chẩn
-          </button>
           <div id="consult-extract-status" class="status-slot" hidden aria-live="polite"></div>
         </section>
       </section>

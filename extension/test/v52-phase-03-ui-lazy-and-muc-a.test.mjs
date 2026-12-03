@@ -444,8 +444,8 @@ function createDomHarness(
 function buildPopupDomFromIds(doc) {
   const ids = [
     ["origin-chip", "span"],
-    ["auth-status", "span"],
-    ["patient-id", "span"],
+    ["auth-error-banner", "div"],
+    ["auth-error-text", "span"],
     ["main-view", "div"],
     ["settings-toggle-btn", "button"],
     ["settings-section", "section"],
@@ -537,7 +537,7 @@ function buildPopupDomFromIds(doc) {
   for (const [id, tag] of ids) {
     const el = doc.createElement(tag);
     el.id = id;
-    if (id === "settings-section" || id === "panel-consultation" || id === "consult-extract-sign-btn") {
+    if (id === "settings-section" || id === "panel-consultation" || id === "auth-error-banner") {
       el.hidden = true;
     }
     if (id === "tab-discharge" || id === "tab-consultation") {

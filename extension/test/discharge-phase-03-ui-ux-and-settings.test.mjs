@@ -1283,7 +1283,8 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
       storageOnChanged,
     });
 
-    assert.equal(popupDoc.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
+    assert.equal(popupDoc.getElementById("auth-error-banner").hidden, false);
+    assert.equal(popupDoc.getElementById("auth-error-text").textContent, "Chưa có token — hãy F5 trang HIS");
     assert.ok(popupDoc.getElementById("staff-status").textContent.includes("nhập mã nhân viên thủ công"));
 
     // Manual doctor entry in Settings persists without crashing when offline

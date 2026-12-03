@@ -319,3 +319,104 @@ export function observeDischargeSettings(onChange, deps = {}) {
     }
   };
 }
+
+/**
+ * Loads the persisted open/closed state of the Tab-1 form legend from `chrome.storage.local`.
+ * Defaults to `false` when unset, unavailable, or when the extension context is invalidated.
+ *
+ * @param {{ storage?: chrome.storage.StorageArea, runtime?: typeof chrome.runtime }} [deps]
+ * @returns {Promise<boolean>}
+ */
+export async function loadFormLegendOpen(deps = {}) {
+  const {
+    storage = globalThis.chrome?.storage?.local,
+    runtime = globalThis.chrome?.runtime,
+  } = deps;
+
+  if (!isExtensionContextValid(runtime) || !storage || typeof storage.get !== "function") {
+    return false;
+  }
+
+  try {
+    const stored = await storage.get(STORAGE_KEYS.FORM_LEGEND_OPEN);
+    return Boolean(stored?.[STORAGE_KEYS.FORM_LEGEND_OPEN]);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Persists the Tab-1 form legend open/closed state to `chrome.storage.local`
+ * and returns the normalized boolean.
+ *
+ * @param {unknown} open
+ * @param {{ storage?: chrome.storage.StorageArea, runtime?: typeof chrome.runtime }} [deps]
+ * @returns {Promise<boolean>}
+ */
+export async function saveFormLegendOpen(open, deps = {}) {
+  const {
+    storage = globalThis.chrome?.storage?.local,
+    runtime = globalThis.chrome?.runtime,
+  } = deps;
+
+  const normalized = Boolean(open);
+  if (!isExtensionContextValid(runtime) || !storage || typeof storage.set !== "function") {
+    return normalized;
+  }
+
+  try {
+    await storage.set({
+      [STORAGE_KEYS.FORM_LEGEND_OPEN]: normalized,
+    });
+  } catch {
+    // Ignore storage write failures when extension context is invalidated.
+  }
+
+  return normalized;
+}
+
+/**
+ * Subscribes to `chrome.storage.onChanged` for `local` changes to `STORAGE_KEYS.FORM_LEGEND_OPEN`.
+ * Returns an unsubscribe function safe to call even after extension context invalidation.
+ *
+ * @param {(open: boolean) => void} onChange
+ * @param {{ storageOnChanged?: chrome.storage.StorageChangedEvent, runtime?: typeof chrome.runtime }} [deps]
+ * @returns {() => void}
+ */
+export function subscribeFormLegendOpen(onChange, deps = {}) {
+  const {
+    storageOnChanged = globalThis.chrome?.storage?.onChanged,
+    runtime = globalThis.chrome?.runtime,
+  } = deps;
+
+  if (
+    typeof onChange !== "function" ||
+    !isExtensionContextValid(runtime) ||
+    !storageOnChanged ||
+    typeof storageOnChanged.addListener !== "function"
+  ) {
+    return () => {};
+  }
+
+  const listener = (changes, areaName) => {
+    if (areaName !== "local" || !changes || !(STORAGE_KEYS.FORM_LEGEND_OPEN in changes)) {
+      return;
+    }
+    const change = changes[STORAGE_KEYS.FORM_LEGEND_OPEN];
+    onChange(Boolean(change?.newValue));
+  };
+
+  try {
+    storageOnChanged.addListener(listener);
+  } catch {
+    return () => {};
+  }
+
+  return () => {
+    try {
+      storageOnChanged.removeListener?.(listener);
+    } catch {
+      // Ignore cleanup errors when extension context is invalidated.
+    }
+  };
+}

@@ -196,8 +196,8 @@ function createStubWindow(initialHref) {
 function createPopupDocument() {
   const doc = createStubDocument();
   const ids = [
-    ["auth-status", "span"],
-    ["patient-id", "span"],
+    ["auth-error-banner", "div"],
+    ["auth-error-text", "span"],
     ["patient-address-value", "div"],
     ["copy-address-btn", "button"],
     ["autofill-btn", "button"],
@@ -207,7 +207,7 @@ function createPopupDocument() {
     const el = doc.createElement(tag);
     el.id = id;
     if (id === "autofill-btn" || id === "copy-address-btn") el.disabled = true;
-    if (id === "autofill-status") el.hidden = true;
+    if (id === "autofill-status" || id === "auth-error-banner") el.hidden = true;
     doc.body.appendChild(el);
   }
   return doc;
@@ -459,8 +459,7 @@ test("Phase 04: Toolbar popup reports auth status, active patient ID, and disabl
     },
   });
 
-  assert.equal(docA.getElementById("auth-status").textContent, "Đã kết nối HIS");
-  assert.equal(docA.getElementById("patient-id").textContent, "571534");
+  assert.equal(docA.getElementById("auth-error-banner").hidden, true);
   assert.equal(docA.getElementById("autofill-btn").disabled, false);
 
   docA.getElementById("autofill-btn").click();
@@ -486,6 +485,7 @@ test("Phase 04: Toolbar popup reports auth status, active patient ID, and disabl
     },
   });
 
-  assert.equal(docB.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
+  assert.equal(docB.getElementById("auth-error-banner").hidden, false);
+  assert.equal(docB.getElementById("auth-error-text").textContent, "Chưa có token — hãy F5 trang HIS");
   assert.equal(docB.getElementById("autofill-btn").disabled, true);
 });

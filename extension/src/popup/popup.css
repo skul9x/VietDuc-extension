@@ -139,6 +139,7 @@ body {
 .view-panel[hidden],
 .settings-section[hidden],
 .status-slot[hidden],
+.preop-status-slot[hidden],
 .tab-panel[hidden] {
   display: none;
 }
@@ -188,6 +189,9 @@ body {
 
 .tab-btn:focus-visible,
 .btn:focus-visible,
+.btn-inline-sign:focus-visible,
+.preop-btn:focus-visible,
+.preop-date-select:focus-visible,
 .toggle-btn:focus-visible,
 .header-settings-btn:focus-visible,
 .address-copy-btn:focus-visible,
@@ -198,7 +202,33 @@ body {
   outline-offset: 1px;
 }
 
-.status-section,
+.auth-error-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--his-gap-sm);
+  padding: 6px 10px;
+  background: var(--his-status-warning-bg);
+  color: var(--his-status-warning-text);
+  border: 1px solid var(--his-status-warning-border);
+  border-radius: var(--his-radius-md);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auth-error-banner[hidden] {
+  display: none;
+}
+
+.auth-error-icon {
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.auth-error-text {
+  min-width: 0;
+  word-break: break-word;
+}
+
 .patient-address-section,
 .discharge-section,
 .cover-sheet-section,
@@ -223,7 +253,6 @@ body {
   border-color: var(--his-referral);
 }
 
-.status-row,
 .discharge-row,
 .cover-sheet-header,
 .referral-header,
@@ -236,10 +265,40 @@ body {
   gap: var(--his-gap-md);
 }
 
+.consultation-header {
+  flex-wrap: wrap;
+  gap: var(--his-gap-sm);
+}
+
 .header-badge-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--his-gap-sm);
+}
+
+.btn-inline-sign {
+  appearance: none;
+  border: none;
+  background: var(--his-cover);
+  color: #ffffff;
+  border-radius: var(--his-radius-sm);
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.btn-inline-sign:hover:not(:disabled) {
+  background: var(--his-cover-hover);
+}
+
+.btn-inline-sign:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .cover-sheet-subbadges,
@@ -337,12 +396,6 @@ body {
   color: var(--his-text);
   text-transform: uppercase;
   letter-spacing: 0.03em;
-}
-
-.patient-id {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--his-text);
 }
 
 .badge {
@@ -648,4 +701,129 @@ body {
   margin: 4px 0 0;
   padding-left: 16px;
   font-size: 11px;
+}
+
+.form-legend {
+  background: var(--his-surface);
+  border: 1px solid var(--his-border);
+  border-radius: var(--his-radius-md);
+  padding: 6px 10px;
+}
+
+.form-legend-summary {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--his-text-muted);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  list-style-position: inside;
+  border-radius: var(--his-radius-sm);
+}
+
+.form-legend-summary:focus-visible {
+  outline: 2px solid var(--his-primary);
+  outline-offset: 2px;
+}
+
+.form-legend-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 8px;
+  align-items: baseline;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--his-border);
+}
+
+.form-legend-row {
+  display: contents;
+}
+
+.form-legend-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--his-text);
+  background: var(--his-surface-muted);
+  border: 1px solid var(--his-border);
+  border-radius: var(--his-radius-sm);
+  padding: 1px 5px;
+  white-space: nowrap;
+}
+
+.form-legend-label {
+  font-size: 11.5px;
+  color: var(--his-text-secondary);
+  line-height: 1.35;
+}
+
+.form-legend-note {
+  color: var(--his-text-subtle);
+}
+
+.preop-prep-section {
+  min-width: 0;
+}
+
+.preop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--his-gap-sm);
+  min-width: 0;
+}
+
+.preop-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--his-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.preop-date-select {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+.preop-care-action-row {
+  display: flex;
+  align-items: center;
+  gap: var(--his-gap-sm);
+}
+
+.preop-case-toggle {
+  flex-shrink: 0;
+}
+
+.preop-case-toggle .toggle-btn {
+  padding: 4px 9px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.preop-btn {
+  padding: 6px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.preop-care-btn {
+  flex: 1;
+}
+
+.preop-pair-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--his-gap-sm);
+}
+
+.preop-meal-row .preop-meal-btn {
+  flex: 0 0 auto;
+  min-width: 82px;
 }

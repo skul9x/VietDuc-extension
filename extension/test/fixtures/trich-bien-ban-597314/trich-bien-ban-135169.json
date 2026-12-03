@@ -1,0 +1,33 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "baoCaoId": 41,
+      "chieuDoc": 297,
+      "chieuNgang": 210,
+      "dinhDang": null,
+      "file": {
+        "doc": "bao-cao/2026-12-03/9dee70d1-a27d-4511-8659-665a074af6b0/trich_bien_ban_themtruong_21_9_2026khth-yckeycu.docx",
+        "pageCount": 1,
+        "pdf": "bao-cao/2026-12-03/9dee70d1-a27d-4511-8659-665a074af6b0/trich_bien_ban_themtruong_21_9_2026khth-yckeycu.pdf"
+      },
+      "fileDuLieu": "dl-bao-cao/2026-12-03/c475b9d9-3681-4337-97f4-a01cd54c419a.gz",
+      "hinhThucIn": null,
+      "huongGiay": 10,
+      "id": 29980740,
+      "khoGiay": 10,
+      "khoaChiDinhId": null,
+      "khoaThucHienId": null,
+      "kySo": true,
+      "loaiIn": null,
+      "maBaoCao": "trich_bien_ban",
+      "maHoSo": "2612030173",
+      "mauBaoCao": "mau-bao-cao/2026-11-03/1adc2d90-5594-4cd0-9457-6a34e43b5a77/trich_bien_ban_themtruong_21_9_2026khth-yckeycu.docx",
+      "nbDotDieuTriId": 597314,
+      "soLanIn": null,
+      "soPhieu": "135169",
+      "tenBaoCao": "Trích biên bản hội chẩn"
+    }
+  ],
+  "message": null
+}

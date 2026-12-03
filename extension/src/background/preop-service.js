@@ -1,0 +1,1999 @@
+import {
+  HIS_API_ORIGIN,
+  HIS_WEB_ORIGIN,
+  MESSAGE_TYPES,
+  PREOP_CARE_DEFAULT_DATE_OFFSET,
+  PREOP_CARE_LEVEL_ID,
+  PREOP_CARE_PROGRESS_BY_CASE,
+  PREOP_DRUG_ACTIVE_REFUND_STATES,
+  PREOP_FALLBACK_PHARMACY_ID,
+  PREOP_MEAL_DEFAULT_DATE_OFFSET,
+  PREOP_MEAL_PROGRESS_TEXT,
+  PREOP_ORDER_SET_ID,
+  PREOP_SERVICE_ACTIVE_REFUND_STATES,
+  PREOP_STAGES,
+  TEMPLATE_CASES,
+  TREATMENT_SHEET_FORM_CODE,
+  TREATMENT_SHEET_PHIEU_IN_QUERY,
+  TREATMENT_SHEET_REPORT_CODE,
+  TREATMENT_SHEET_REPORT_ID,
+} from "../shared/constants.js";
+import { isPlainObject } from "../shared/cover-sheet-domain.js";
+import {
+  buildDeptHeadAgreePatchPayload,
+  buildDrugSttHienThiPayload,
+  buildEnemaCreatePayload,
+  buildEnemaTinhTienPayload,
+  buildMealCreatePayload,
+  buildMealTinhTienPayload,
+  buildMedicineCreatePayload,
+  buildMedicineInteractionPayload,
+  buildMedicineTinhTienPayload,
+  buildP088PreSignPatchPayload,
+  buildP088TrinhKyPayload,
+  buildPreopSessionKey,
+  buildTreatmentSheetCreatePayload,
+  composePreopLiveTimestamp,
+  composePreopMealTimestamps,
+  createDefaultPreopSessionState,
+  extractHisBatchItemError,
+  extractIsoDatePrefix,
+  extractP088SignStatus,
+  hasExistingEnemaOrder,
+  hasExistingMealOrder,
+  isDeptHeadAgreed,
+  partitionOrderSet21605Items,
+  sanitizePreopSessionState,
+  selectEnemaServiceItem,
+  selectInpatientPharmacy,
+  selectLatestTreatmentSheet,
+  selectLatestVitalSigns,
+  selectPreferredPaymentType,
+  resolvePreferredPaymentTypeId,
+  selectPreopMealServiceItem,
+  selectWardExecutionRoom,
+  validatePreopStageTransition,
+} from "../shared/preop-domain.js";
+import { resolveHisOriginContext } from "../shared/url-parser.js";
+import { readValidatedSigner, requestHisApi } from "./cover-sheet-service.js";
+
+const DEFAULT_TIMEOUT_MS = 10_000;
+const defaultInFlightMap = new Map();
+const preopStorageMutexes = new WeakMap();
+const AUTH_ERROR_CODES = new Set(["UNAUTHORIZED", "NO_TOKEN", "INVALID_TOKEN"]);
+const P088_PERMISSION_MESSAGE =
+  "Tài khoản hiện tại không có quyền ký (QK003) Tờ điều trị (P088).";
+
+function invalidPatientIdResult() {
+  return {
+    ok: false,
+    code: "INVALID_PATIENT_ID",
+    message: "Mã đợt điều trị không hợp lệ.",
+  };
+}
+
+function operationInProgressResult() {
+  return {
+    ok: false,
+    code: "OPERATION_IN_PROGRESS",
+    message: "Đang xử lý thao tác chuẩn bị mổ cho bệnh nhân này...",
+  };
+}
+
+function normalizeInputObject(rawInput) {
+  if (isPlainObject(rawInput)) {
+    return rawInput;
+  }
+  if (typeof rawInput === "string" || typeof rawInput === "number") {
+    return { nbDotDieuTriId: rawInput };
+  }
+  return {};
+}
+
+function normalizePatientId(rawValue) {
+  const patientId = String(rawValue ?? "").trim();
+  if (!/^\d+$/.test(patientId)) {
+    return null;
+  }
+  const num = Number(patientId);
+  return Number.isSafeInteger(num) && num > 0 ? patientId : null;
+}
+
+function normalizeTemplateCase(rawCase) {
+  return rawCase === TEMPLATE_CASES.CO ? TEMPLATE_CASES.CO : TEMPLATE_CASES.LUNG;
+}
+
+function resolvePreopOrigins({ apiOrigin, webOrigin } = {}) {
+  const apiCtx = apiOrigin ? resolveHisOriginContext(apiOrigin) : null;
+  const webCtx = webOrigin ? resolveHisOriginContext(webOrigin) : null;
+  return {
+    apiOrigin:
+      apiCtx?.apiOrigin ??
+      (typeof apiOrigin === "string" && apiOrigin.trim()
+        ? apiOrigin.trim().replace(/\/+$/, "")
+        : null) ??
+      webCtx?.apiOrigin ??
+      HIS_API_ORIGIN,
+    webOrigin:
+      webCtx?.webOrigin ??
+      (typeof webOrigin === "string" && webOrigin.trim()
+        ? webOrigin.trim().replace(/\/+$/, "")
+        : null) ??
+      apiCtx?.webOrigin ??
+      HIS_WEB_ORIGIN,
+  };
+}
+
+function resolveNowDate(nowDate, nowMs) {
+  if (nowDate instanceof Date && !Number.isNaN(nowDate.getTime())) {
+    return nowDate;
+  }
+  if (typeof nowMs === "number" && Number.isFinite(nowMs)) {
+    return new Date(nowMs);
+  }
+  return new Date();
+}
+
+function resolveNowMs(nowMs, nowDate) {
+  if (typeof nowMs === "number" && Number.isFinite(nowMs)) {
+    return nowMs;
+  }
+  if (nowDate instanceof Date && !Number.isNaN(nowDate.getTime())) {
+    return nowDate.getTime();
+  }
+  return Date.now();
+}
+
+function pickFirstAuthError(results) {
+  return results.find((res) => res && !res.ok && AUTH_ERROR_CODES.has(res.code)) ?? null;
+}
+
+function extractArrayData(res) {
+  if (Array.isArray(res?.data)) {
+    return res.data;
+  }
+  if (Array.isArray(res?.json?.data)) {
+    return res.json.data;
+  }
+  return [];
+}
+
+function buildP088EditorUri(patientId, toDieuTriId, webOrigin = HIS_WEB_ORIGIN) {
+  const pid = encodeURIComponent(patientId);
+  const sheetId = encodeURIComponent(toDieuTriId);
+  return (
+    `${webOrigin}/editor/bao-cao/${TREATMENT_SHEET_REPORT_CODE}/${sheetId}` +
+    `?nbDotDieuTriId=${pid}&maManHinh=007&maViTri=00701` +
+    `&chiDinhTuDichVuId=${sheetId}&dsChiDinhTuLoaiDichVu=210` +
+    `&kySo=true&maPhieuKy=${TREATMENT_SHEET_FORM_CODE}` +
+    `&baoCaoId=${TREATMENT_SHEET_REPORT_ID}&khongIn=false&soPhieu=${sheetId}`
+  );
+}
+
+function buildP088PhieuInUrl(patientId, toDieuTriId, apiOrigin = HIS_API_ORIGIN) {
+  return (
+    `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/phieu-in/${encodeURIComponent(patientId)}` +
+    `?${TREATMENT_SHEET_PHIEU_IN_QUERY}&chiDinhTuDichVuId=${encodeURIComponent(toDieuTriId)}`
+  );
+}
+
+function buildTreatmentSheetTabUri(patientId, toDieuTriId, tabIndex, webOrigin = HIS_WEB_ORIGIN) {
+  void patientId;
+  return `${webOrigin}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/to-dieu-tri/${encodeURIComponent(toDieuTriId)}?tab=${tabIndex}`;
+}
+
+function buildTreatmentSheetCreateUri(patientId, webOrigin = HIS_WEB_ORIGIN) {
+  return `${webOrigin}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/${encodeURIComponent(patientId)}/to-dieu-tri/them-moi`;
+}
+
+/**
+ * Serializes `chrome.storage.session` read-modify-write operations per storage area
+ * using a WeakMap promise chain so concurrent MV3 events never drop updates.
+ *
+ * @template T
+ * @param {chrome.storage.StorageArea | null | undefined} storage
+ * @param {() => Promise<T> | T} fn
+ * @returns {Promise<T>}
+ */
+export function runWithPreopStorageLock(storage, fn) {
+  if (!storage || typeof storage !== "object") {
+    return Promise.resolve().then(() => fn());
+  }
+  const previous = preopStorageMutexes.get(storage) ?? Promise.resolve();
+  const current = previous.catch(() => {}).then(() => fn());
+  preopStorageMutexes.set(storage, current);
+  return current;
+}
+
+/**
+ * Reads and sanitizes the patient's pre-op pipeline state from `chrome.storage.session`.
+ *
+ * @param {{ apiOrigin: string, patientId: string | number, signerNhanVienId: string | number }} scope
+ * @param {chrome.storage.StorageArea} [storage]
+ * @returns {Promise<ReturnType<typeof createDefaultPreopSessionState>>}
+ */
+export async function readPreopSessionState(
+  { apiOrigin, patientId, signerNhanVienId },
+  storage = chrome?.storage?.session
+) {
+  if (!storage || typeof storage.get !== "function") {
+    return createDefaultPreopSessionState();
+  }
+  const key = buildPreopSessionKey(apiOrigin, patientId, signerNhanVienId);
+  const stored = await storage.get(key);
+  return sanitizePreopSessionState(stored?.[key]);
+}
+
+/**
+ * Persists a sanitized pre-op pipeline state to `chrome.storage.session` under `runWithPreopStorageLock`.
+ *
+ * @param {{
+ *   apiOrigin: string,
+ *   patientId: string | number,
+ *   signerNhanVienId: string | number,
+ *   state: unknown,
+ *   nowMs?: number
+ * }} params
+ * @param {chrome.storage.StorageArea} [storage]
+ * @returns {Promise<ReturnType<typeof createDefaultPreopSessionState>>}
+ */
+export function writePreopSessionState(
+  { apiOrigin, patientId, signerNhanVienId, state, nowMs },
+  storage = chrome?.storage?.session
+) {
+  const key = buildPreopSessionKey(apiOrigin, patientId, signerNhanVienId);
+  const timestamp =
+    typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now();
+  const nextState = sanitizePreopSessionState({
+    ...(isPlainObject(state) ? state : {}),
+    updatedAt: timestamp,
+  });
+
+  return runWithPreopStorageLock(storage, async () => {
+    if (storage && typeof storage.set === "function") {
+      await storage.set({ [key]: nextState });
+    }
+    return nextState;
+  });
+}
+
+async function updatePreopSessionState(
+  { apiOrigin, patientId, signerNhanVienId, nowMs },
+  updater,
+  storage = chrome?.storage?.session
+) {
+  const key = buildPreopSessionKey(apiOrigin, patientId, signerNhanVienId);
+  const timestamp =
+    typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now();
+
+  return runWithPreopStorageLock(storage, async () => {
+    let current = createDefaultPreopSessionState();
+    if (storage && typeof storage.get === "function") {
+      const stored = await storage.get(key);
+      current = sanitizePreopSessionState(stored?.[key]);
+    }
+    const updatedDraft = await updater(current);
+    const nextState = sanitizePreopSessionState({
+      ...(isPlainObject(updatedDraft) ? updatedDraft : current),
+      updatedAt: timestamp,
+    });
+    if (storage && typeof storage.set === "function") {
+      await storage.set({ [key]: nextState });
+    }
+    return nextState;
+  });
+}
+
+/**
+ * Best-effort metadata-only live sync broadcast to matching HIS tabs and extension runtime listeners.
+ * Never includes JWTs or sensitive credentials, and never throws on disconnected tabs/listeners.
+ *
+ * @param {{
+ *   apiOrigin: string,
+ *   webOrigin?: string,
+ *   patientId: string | number,
+ *   signerNhanVienId: string | number,
+ *   pipelineState: ReturnType<typeof createDefaultPreopSessionState>
+ * }} payload
+ * @param {{ tabs?: typeof chrome.tabs, runtime?: typeof chrome.runtime }} [deps]
+ * @returns {Promise<void>}
+ */
+export async function broadcastPreopPipelineUpdate(
+  { apiOrigin, webOrigin, patientId, signerNhanVienId, pipelineState },
+  deps = {}
+) {
+  const tabsApi = deps.tabs ?? globalThis.chrome?.tabs;
+  const runtimeApi = deps.runtime ?? globalThis.chrome?.runtime;
+  const resolvedOrigins = resolvePreopOrigins({ apiOrigin, webOrigin });
+
+  const message = {
+    type: MESSAGE_TYPES.PREOP_PIPELINE_UPDATED,
+    apiOrigin: resolvedOrigins.apiOrigin,
+    patientId: String(patientId),
+    signerNhanVienId,
+    pipelineState,
+  };
+
+  if (typeof tabsApi?.query === "function" && typeof tabsApi?.sendMessage === "function") {
+    try {
+      const matchedTabs = await Promise.resolve(
+        tabsApi.query({ url: `${resolvedOrigins.webOrigin}/*` })
+      ).catch(() => []);
+      if (Array.isArray(matchedTabs)) {
+        await Promise.allSettled(
+          matchedTabs
+            .filter((tab) => {
+              if (!tab || tab.id == null) {
+                return false;
+              }
+              if (typeof tab.url !== "string" || tab.url.trim() === "") {
+                return true;
+              }
+              const tabOriginCtx = resolveHisOriginContext(tab.url);
+              return (
+                tabOriginCtx?.webOrigin === resolvedOrigins.webOrigin ||
+                tab.url.startsWith(resolvedOrigins.webOrigin)
+              );
+            })
+            .map((tab) =>
+              Promise.resolve(tabsApi.sendMessage(tab.id, message)).catch(() => undefined)
+            )
+        );
+      }
+    } catch {
+      // Best-effort tab broadcast must never block or fail clinical operations.
+    }
+  }
+
+  if (typeof runtimeApi?.sendMessage === "function") {
+    try {
+      await Promise.resolve(runtimeApi.sendMessage(message)).catch(() => undefined);
+    } catch {
+      // No open popup/listener is expected in normal background runs.
+    }
+  }
+}
+
+/**
+ * Resolves and validates `patientId`, HIS origins, and the active JWT signer.
+ *
+ * @param {unknown} rawInput
+ * @param {object} [deps]
+ * @returns {Promise<
+ *   | { ok: true, patientId: string, apiOrigin: string, webOrigin: string, bearerToken: string, signer: object, input: object }
+ *   | { ok: false, code: string, message: string }
+ * >}
+ */
+export async function resolvePreopContext(rawInput, deps = {}) {
+  const input = normalizeInputObject(rawInput);
+  const patientId = normalizePatientId(input.nbDotDieuTriId ?? input.patientId);
+  if (!patientId) {
+    return invalidPatientIdResult();
+  }
+
+  const {
+    storage = globalThis.chrome?.storage?.session,
+    nowMs,
+    clockSkewMs,
+  } = deps;
+  const { apiOrigin, webOrigin } = resolvePreopOrigins({
+    apiOrigin: deps.apiOrigin ?? input.hisOrigin,
+    webOrigin: deps.webOrigin ?? input.hisOrigin,
+  });
+
+  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
+  if (!auth.ok) {
+    return auth;
+  }
+
+  return {
+    ok: true,
+    input,
+    patientId,
+    apiOrigin,
+    webOrigin,
+    bearerToken: auth.bearerToken,
+    signer: auth.signer,
+  };
+}
+
+/**
+ * Loads patient detail, inpatient detail (`noi-tru`), latest vital signs, and latest treatment sheet.
+ *
+ * @param {{
+ *   patientId: string,
+ *   apiOrigin: string,
+ *   bearerToken: string,
+ *   fetchImpl?: typeof fetch,
+ *   storage?: chrome.storage.StorageArea,
+ *   timeoutMs?: number
+ * }} params
+ * @returns {Promise<object>}
+ */
+export async function loadPatientClinicalContext({
+  patientId,
+  apiOrigin,
+  bearerToken,
+  fetchImpl = globalThis.fetch,
+  storage = globalThis.chrome?.storage?.session,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+}) {
+  const encodedPid = encodeURIComponent(patientId);
+  const [patientRes, noiTruRes, vitalsRes] = await Promise.all([
+    requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/${encodedPid}`,
+      method: "GET",
+      timeoutMs,
+      errorLabel: "Lỗi tải thông tin đợt điều trị",
+    }),
+    requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodedPid}`,
+      method: "GET",
+      timeoutMs,
+      errorLabel: "Lỗi tải thông tin nội trú",
+    }),
+    requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-chi-so-song?nbDotDieuTriId=${encodedPid}`,
+      method: "GET",
+      timeoutMs,
+      errorLabel: "Lỗi tải chỉ số sống",
+    }),
+  ]);
+
+  const authError = pickFirstAuthError([patientRes, noiTruRes, vitalsRes]);
+  if (authError) {
+    return authError;
+  }
+  if (!patientRes.ok) {
+    return patientRes;
+  }
+  if (!noiTruRes.ok) {
+    return noiTruRes;
+  }
+  if (!vitalsRes.ok) {
+    return vitalsRes;
+  }
+
+  const patientDetail = isPlainObject(patientRes.data) ? patientRes.data : {};
+  const noiTruDetail = isPlainObject(noiTruRes.data) ? noiTruRes.data : {};
+  const khoaId = noiTruDetail.khoaNbId ?? patientDetail.khoaId ?? null;
+
+  const sheetsQuery = new URLSearchParams({
+    nbDotDieuTriId: String(patientId),
+    ...(khoaId != null ? { dsKhoaChiDinhId: String(khoaId) } : {}),
+    dsLoai: "10",
+  });
+  const sheetsRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: `${apiOrigin}/api/his/v1/nb-to-dieu-tri/tong-hop?${sheetsQuery.toString()}`,
+    method: "GET",
+    timeoutMs,
+    errorLabel: "Lỗi tải danh sách tờ điều trị",
+  });
+  if (!sheetsRes.ok) {
+    return sheetsRes;
+  }
+
+  return {
+    ok: true,
+    khoaId,
+    patientDetail,
+    noiTruDetail,
+    latestVitalSigns: selectLatestVitalSigns(extractArrayData(vitalsRes)),
+    latestSheet: selectLatestTreatmentSheet(extractArrayData(sheetsRes)),
+  };
+}
+
+/**
+ * Checks sheet existence parity endpoint (non-blocking unless auth fails) and creates a new
+ * `loai: 10, cheDoChamSocId: 2` treatment sheet via `POST /api/his/v1/nb-to-dieu-tri`.
+ *
+ * @param {object} params
+ * @returns {Promise<object>}
+ */
+export async function createNewTreatmentSheet({
+  patientId,
+  signerNhanVienId,
+  thoiGianYLenh,
+  dienBienBenh,
+  cheDoChamSocId = PREOP_CARE_LEVEL_ID,
+  clinicalContext,
+  apiOrigin,
+  webOrigin,
+  bearerToken,
+  fetchImpl = globalThis.fetch,
+  storage = globalThis.chrome?.storage?.session,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+}) {
+  const createUri = buildTreatmentSheetCreateUri(patientId, webOrigin);
+  const khoaChiDinhId =
+    clinicalContext?.khoaId ??
+    clinicalContext?.noiTruDetail?.khoaNbId ??
+    clinicalContext?.patientDetail?.khoaId ??
+    clinicalContext?.latestSheet?.khoaChiDinhId ??
+    null;
+
+  const checkUrl =
+    `${apiOrigin}/api/his/v1/nb-to-dieu-tri/ton-tai-to-dieu-tri` +
+    `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
+    `&khoaChiDinhId=${encodeURIComponent(khoaChiDinhId ?? "")}` +
+    `&tuThoiGian=${encodeURIComponent(thoiGianYLenh)}`;
+
+  const existsRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: checkUrl,
+    method: "GET",
+    headers: { uri: createUri },
+    timeoutMs,
+    errorLabel: "Lỗi kiểm tra tồn tại tờ điều trị",
+  });
+  if (!existsRes.ok && AUTH_ERROR_CODES.has(existsRes.code)) {
+    return existsRes;
+  }
+
+  const payload = buildTreatmentSheetCreatePayload({
+    patientId,
+    signerNhanVienId,
+    thoiGianYLenh,
+    dienBienBenh,
+    cheDoChamSocId,
+    patientDetail: clinicalContext?.patientDetail ?? null,
+    noiTruDetail: clinicalContext?.noiTruDetail ?? null,
+    latestVitalSigns: clinicalContext?.latestVitalSigns ?? null,
+    latestSheet: clinicalContext?.latestSheet ?? null,
+  });
+
+  const createRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: `${apiOrigin}/api/his/v1/nb-to-dieu-tri`,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      uri: createUri,
+    },
+    body: JSON.stringify(payload),
+    timeoutMs,
+    errorLabel: "Lỗi tạo tờ điều trị mới",
+  });
+  if (!createRes.ok) {
+    return createRes;
+  }
+
+  const batchErr = extractHisBatchItemError(createRes.json);
+  if (batchErr) {
+    return {
+      ok: false,
+      code: "HIS_BATCH_ERROR",
+      hisCode: batchErr.code,
+      message: batchErr.message,
+    };
+  }
+
+  const createdId = createRes.data?.id ?? createRes.json?.data?.id ?? null;
+  const parsedId = Number(createdId);
+  if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+    return {
+      ok: false,
+      code: "INVALID_RESPONSE",
+      message: "HIS không trả về mã tờ điều trị sau khi tạo mới.",
+    };
+  }
+
+  return {
+    ok: true,
+    toDieuTriId: parsedId,
+    sheet: createRes.data ?? createRes.json?.data ?? null,
+  };
+}
+
+/**
+ * Executes shared level-1 `P088` (`EMR_BA077` / `baoCaoId: 369`) signing for a treatment sheet:
+ *  1. Idempotent `phieu-in` pre-check (`maManHinh=007&maViTri=00701`)
+ *  2. `GET /api/his/v1/nb-to-dieu-tri/to-dieu-tri/{toDieuTriId}`
+ *  3. `PATCH /api/his/v1/nb-to-dieu-tri` (`[patchedSheet]`)
+ *  4. `POST /api/his/v1/nv-lich-su-ky/trinh-ky` (level-1 `chuKySo: 1, viTri: 1`)
+ *  5. Conditional `PUT /api/his/v1/nb-dich-vu/stt-hien-thi` (when `dsThuoc.length > 0`)
+ *  6. Best-effort `phieu-in` post-check verification
+ *
+ * @param {object} params
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export async function signTreatmentSheetP088(
+  {
+    patientId,
+    toDieuTriId,
+    bearerToken,
+    signer,
+    apiOrigin = HIS_API_ORIGIN,
+    webOrigin = HIS_WEB_ORIGIN,
+    forceDeptHeadAgree = false,
+  },
+  deps = {}
+) {
+  const {
+    fetchImpl = globalThis.fetch,
+    storage = globalThis.chrome?.storage?.session,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+  } = deps;
+
+  const editorUri = buildP088EditorUri(patientId, toDieuTriId, webOrigin);
+  const phieuInUrl = buildP088PhieuInUrl(patientId, toDieuTriId, apiOrigin);
+
+  const preCheckRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: phieuInUrl,
+    method: "GET",
+    headers: { uri: editorUri },
+    timeoutMs,
+    errorLabel: "Lỗi kiểm tra trạng thái ký Tờ điều trị (P088)",
+    defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+  });
+  if (!preCheckRes.ok) {
+    return preCheckRes;
+  }
+
+  const preStatus = extractP088SignStatus(preCheckRes.json, toDieuTriId);
+  if (preStatus.signed) {
+    return {
+      ok: true,
+      status: "already_signed",
+      verified: true,
+      signStatus: preStatus,
+    };
+  }
+
+  const editorUrl =
+    `${apiOrigin}/api/his/v1/nb-to-dieu-tri/to-dieu-tri/${encodeURIComponent(toDieuTriId)}` +
+    `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
+    `&maManHinh=007&maViTri=00701` +
+    `&chiDinhTuDichVuId=${encodeURIComponent(toDieuTriId)}` +
+    `&dsChiDinhTuLoaiDichVu=210&kySo=true` +
+    `&maPhieuKy=${TREATMENT_SHEET_FORM_CODE}` +
+    `&baoCaoId=${TREATMENT_SHEET_REPORT_ID}&khongIn=false` +
+    `&soPhieu=${encodeURIComponent(toDieuTriId)}`;
+
+  const editorRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: editorUrl,
+    method: "GET",
+    headers: { uri: editorUri },
+    timeoutMs,
+    errorLabel: "Lỗi tải dữ liệu in Tờ điều trị (P088)",
+    defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+  });
+  if (!editorRes.ok) {
+    return editorRes;
+  }
+
+  const editorData = editorRes.data ?? editorRes.json?.data ?? {};
+  const patchItem = buildP088PreSignPatchPayload(editorData, { forceDeptHeadAgree });
+
+  const patchRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: `${apiOrigin}/api/his/v1/nb-to-dieu-tri`,
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      uri: editorUri,
+    },
+    body: JSON.stringify([patchItem]),
+    timeoutMs,
+    errorLabel: "Lỗi chuẩn bị dữ liệu ký Tờ điều trị (P088)",
+    defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+  });
+  if (!patchRes.ok) {
+    return patchRes;
+  }
+
+  const patchBatchErr = extractHisBatchItemError(patchRes.json);
+  if (patchBatchErr) {
+    return {
+      ok: false,
+      code: "HIS_BATCH_ERROR",
+      hisCode: patchBatchErr.code,
+      message: patchBatchErr.message,
+    };
+  }
+
+  const patchedSheet =
+    (Array.isArray(patchRes.data)
+      ? patchRes.data[0]
+      : isPlainObject(patchRes.data)
+        ? patchRes.data
+        : null) ?? patchItem;
+
+  const trinhKyPayload = buildP088TrinhKyPayload({
+    patientId,
+    toDieuTriId,
+    signerNhanVienId: signer.nhanVienId,
+    editorData,
+    patchedSheet,
+  });
+
+  const trinhKyRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: `${apiOrigin}/api/his/v1/nv-lich-su-ky/trinh-ky`,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      uri: editorUri,
+    },
+    body: JSON.stringify(trinhKyPayload),
+    timeoutMs,
+    errorLabel: "Lỗi gán ký Tờ điều trị (P088)",
+    defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+  });
+  if (!trinhKyRes.ok) {
+    return trinhKyRes;
+  }
+
+  const dsThuoc = Array.isArray(patchedSheet?.dsThuoc) ? patchedSheet.dsThuoc : [];
+  if (dsThuoc.length > 0) {
+    const sttPayload = buildDrugSttHienThiPayload(dsThuoc);
+    if (sttPayload.length > 0) {
+      const sttRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/nb-dich-vu/stt-hien-thi`,
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          uri: editorUri,
+        },
+        body: JSON.stringify(sttPayload),
+        timeoutMs,
+        errorLabel: "Lỗi cập nhật thứ tự hiển thị thuốc",
+        defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+      });
+      if (!sttRes.ok && AUTH_ERROR_CODES.has(sttRes.code)) {
+        return sttRes;
+      }
+    }
+  }
+
+  let verified = false;
+  let postStatus = null;
+  const postCheckRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: phieuInUrl,
+    method: "GET",
+    headers: { uri: editorUri },
+    timeoutMs,
+    errorLabel: "Lỗi xác nhận trạng thái ký Tờ điều trị (P088)",
+    defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+  });
+  if (!postCheckRes.ok) {
+    if (AUTH_ERROR_CODES.has(postCheckRes.code)) {
+      return postCheckRes;
+    }
+  } else {
+    postStatus = extractP088SignStatus(postCheckRes.json, toDieuTriId);
+    verified = Boolean(postStatus.signed);
+  }
+
+  return {
+    ok: true,
+    status: "signed",
+    verified,
+    signStatus: postStatus,
+  };
+}
+
+async function runWithPatientPreopLock(rawInput, deps, runner) {
+  const input = normalizeInputObject(rawInput);
+  const patientId = normalizePatientId(input.nbDotDieuTriId ?? input.patientId);
+  if (!patientId) {
+    return {
+      ...invalidPatientIdResult(),
+      pipelineState: createDefaultPreopSessionState(),
+    };
+  }
+
+  const { apiOrigin, webOrigin } = resolvePreopOrigins({
+    apiOrigin: deps.apiOrigin ?? input.hisOrigin,
+    webOrigin: deps.webOrigin ?? input.hisOrigin,
+  });
+  const inFlightMap = deps.inFlightMap ?? defaultInFlightMap;
+  const lockKey = `${apiOrigin}::${patientId}`;
+
+  if (inFlightMap.has(lockKey)) {
+    return operationInProgressResult();
+  }
+
+  const promise = (async () => {
+    const auth = await readValidatedSigner(deps.storage ?? globalThis.chrome?.storage?.session, {
+      nowMs: deps.nowMs,
+      clockSkewMs: deps.clockSkewMs,
+      apiOrigin,
+    });
+    if (!auth.ok) {
+      return {
+        ...auth,
+        pipelineState: createDefaultPreopSessionState(),
+      };
+    }
+
+    return runner({
+      input,
+      patientId,
+      apiOrigin,
+      webOrigin,
+      bearerToken: auth.bearerToken,
+      signer: auth.signer,
+    });
+  })();
+
+  inFlightMap.set(lockKey, promise);
+  try {
+    return await promise;
+  } finally {
+    if (inFlightMap.get(lockKey) === promise) {
+      inFlightMap.delete(lockKey);
+    }
+  }
+}
+
+/**
+ * Reads the persisted pre-op pipeline state for the active patient and signed-in HIS user.
+ *
+ * @param {unknown} rawInput
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export async function getPreopPipelineState(rawInput, deps = {}) {
+  const storage = deps.storage ?? globalThis.chrome?.storage?.session;
+  const ctx = await resolvePreopContext(rawInput, { ...deps, storage });
+  if (!ctx.ok) {
+    return {
+      ...ctx,
+      pipelineState: createDefaultPreopSessionState(),
+    };
+  }
+
+  const pipelineState = await readPreopSessionState(
+    {
+      apiOrigin: ctx.apiOrigin,
+      patientId: ctx.patientId,
+      signerNhanVienId: ctx.signer.nhanVienId,
+    },
+    storage
+  );
+
+  return {
+    ok: true,
+    pipelineState,
+  };
+}
+
+/**
+ * Flow 1 (`IDLE -> CARE_CREATED`): Creates a Level-2 Care treatment sheet (`Mổ lưng` or `Mổ cổ`)
+ * using local calendar date + live local `HH:mm:ss` timestamp.
+ *
+ * @param {unknown} rawInput
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export async function runPreopCareLevel2(rawInput, deps = {}) {
+  const storage = deps.storage ?? globalThis.chrome?.storage?.session;
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  return runWithPatientPreopLock(rawInput, { ...deps, storage }, async (ctx) => {
+    const { input, patientId, apiOrigin, webOrigin, bearerToken, signer } = ctx;
+    const state = await readPreopSessionState(
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId },
+      storage
+    );
+
+    const transition = validatePreopStageTransition(state, "care");
+    if (!transition.valid) {
+      return {
+        ok: false,
+        code: transition.code || "STAGE_VIOLATION",
+        message: transition.message,
+        pipelineState: state,
+      };
+    }
+
+    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
+    const thoiGianYLenh = composePreopLiveTimestamp(
+      input.dateOffset ?? input.dateKey ?? PREOP_CARE_DEFAULT_DATE_OFFSET,
+      nowDate
+    );
+    const templateCase = normalizeTemplateCase(input.templateCase);
+    const dienBienBenh = PREOP_CARE_PROGRESS_BY_CASE[templateCase];
+
+    const clinicalContext = await loadPatientClinicalContext({
+      patientId,
+      apiOrigin,
+      bearerToken,
+      fetchImpl,
+      storage,
+      timeoutMs,
+    });
+    if (!clinicalContext.ok) {
+      return {
+        ...clinicalContext,
+        pipelineState: state,
+      };
+    }
+
+    const created = await createNewTreatmentSheet({
+      patientId,
+      signerNhanVienId: signer.nhanVienId,
+      thoiGianYLenh,
+      dienBienBenh,
+      cheDoChamSocId: PREOP_CARE_LEVEL_ID,
+      clinicalContext,
+      apiOrigin,
+      webOrigin,
+      bearerToken,
+      fetchImpl,
+      storage,
+      timeoutMs,
+    });
+    if (!created.ok) {
+      return {
+        ...created,
+        pipelineState: state,
+      };
+    }
+
+    const nextState = await updatePreopSessionState(
+      {
+        apiOrigin,
+        patientId,
+        signerNhanVienId: signer.nhanVienId,
+        nowMs: resolveNowMs(deps.nowMs, nowDate),
+      },
+      (current) => ({
+        ...current,
+        stage: PREOP_STAGES.CARE_CREATED,
+        toDieuTriId: created.toDieuTriId,
+        thoiGianYLenh,
+        templateCase,
+      }),
+      storage
+    );
+
+    await broadcastPreopPipelineUpdate(
+      {
+        apiOrigin,
+        webOrigin,
+        patientId,
+        signerNhanVienId: signer.nhanVienId,
+        pipelineState: nextState,
+      },
+      deps
+    );
+
+    return {
+      ok: true,
+      data: {
+        toDieuTriId: created.toDieuTriId,
+        thoiGianYLenh,
+        templateCase,
+      },
+      pipelineState: nextState,
+    };
+  });
+}
+
+/**
+ * Flow 2 (`CARE_CREATED -> ENEMA_ORDERED`): Orders Enema (`09090090`) on the active treatment
+ * sheet with check-before-act duplicate guarding and zero form signing.
+ *
+ * @param {unknown} rawInput
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export async function runPreopEnema(rawInput, deps = {}) {
+  const storage = deps.storage ?? globalThis.chrome?.storage?.session;
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  return runWithPatientPreopLock(rawInput, { ...deps, storage }, async (ctx) => {
+    const { patientId, apiOrigin, webOrigin, bearerToken, signer } = ctx;
+    const state = await readPreopSessionState(
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId },
+      storage
+    );
+
+    const transition = validatePreopStageTransition(state, "enema");
+    if (!transition.valid) {
+      return {
+        ok: false,
+        code: transition.code || "STAGE_VIOLATION",
+        message: transition.message,
+        pipelineState: state,
+      };
+    }
+
+    const toDieuTriId = state.toDieuTriId;
+    const sheetUri = buildTreatmentSheetTabUri(patientId, toDieuTriId, 0, webOrigin);
+    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
+    const nowMs = resolveNowMs(deps.nowMs, nowDate);
+
+    const existingUrl =
+      `${apiOrigin}/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tong-hop` +
+      `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
+      `&dsTrangThaiHoan=${encodeURIComponent(PREOP_SERVICE_ACTIVE_REFUND_STATES)}` +
+      `&dsChiDinhTuDichVuId=${encodeURIComponent(toDieuTriId)}` +
+      `&chiDinhTuLoaiDichVu=210`;
+
+    const existingRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: existingUrl,
+      method: "GET",
+      headers: { uri: sheetUri },
+      timeoutMs,
+      errorLabel: "Lỗi kiểm tra dịch vụ Thụt tháo trên tờ điều trị",
+    });
+    if (!existingRes.ok) {
+      return {
+        ...existingRes,
+        pipelineState: state,
+      };
+    }
+
+    if (hasExistingEnemaOrder(extractArrayData(existingRes))) {
+      const nextState = await updatePreopSessionState(
+        { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
+        (current) => ({
+          ...current,
+          stage: PREOP_STAGES.ENEMA_ORDERED,
+        }),
+        storage
+      );
+      await broadcastPreopPipelineUpdate(
+        {
+          apiOrigin,
+          webOrigin,
+          patientId,
+          signerNhanVienId: signer.nhanVienId,
+          pipelineState: nextState,
+        },
+        deps
+      );
+      return {
+        ok: true,
+        status: "already_ordered",
+        warning: true,
+        code: "DUPLICATE_ENEMA",
+        message: "Đã có Thụt tháo trên tờ điều trị này — chuyển sang bước Thuốc cbm cs.",
+        pipelineState: nextState,
+      };
+    }
+
+    const noiTruRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodeURIComponent(patientId)}`,
+      method: "GET",
+      headers: { uri: sheetUri },
+      timeoutMs,
+      errorLabel: "Lỗi tải thông tin nội trú",
+    });
+    if (!noiTruRes.ok) {
+      return {
+        ...noiTruRes,
+        pipelineState: state,
+      };
+    }
+
+    const noiTru = isPlainObject(noiTruRes.data) ? noiTruRes.data : {};
+    const khoaId = noiTru.khoaNbId ?? "";
+    const maKhoaNb = noiTru.maKhoaNb ?? null;
+    const doiTuongKcb = noiTru.doiTuongKcb ?? 3;
+    const loaiDoiTuongId = noiTru.loaiDoiTuongId ?? "";
+    const ngaySinhDate = extractIsoDatePrefix(noiTru.ngaySinh) ?? "";
+    const vaoVienDate = extractIsoDatePrefix(noiTru.thoiGianVaoVien) ?? "";
+    const thoiGianYLenh =
+      state.thoiGianYLenh ||
+      composePreopLiveTimestamp(PREOP_CARE_DEFAULT_DATE_OFFSET, nowDate);
+
+    const catalogUrl =
+      `${apiOrigin}/api/his/v1/dm-dv-ky-thuat/tong-hop` +
+      `?page=0&size=100&active=true&timKiem=09090090` +
+      `&khoaChiDinhId=${encodeURIComponent(khoaId)}` +
+      `&dsLoaiDichVu=${encodeURIComponent("10,20,30,40")}` +
+      `&doiTuongKcb=${encodeURIComponent(doiTuongKcb)}` +
+      `&nbDotDieuTriId=${encodeURIComponent(patientId)}` +
+      `&loaiDoiTuongId=${encodeURIComponent(loaiDoiTuongId)}` +
+      `&thoiGianVaoVien=${encodeURIComponent(vaoVienDate)}` +
+      `&ngaySinh=${encodeURIComponent(ngaySinhDate)}` +
+      `&thoiGianThucHien=${encodeURIComponent(thoiGianYLenh)}` +
+      `&khoaChiDinh=false&dsDoiTuongSuDung=30&dsCoSoKcbId=1`;
+
+    const [catalogRes, quayRes] = await Promise.all([
+      requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: catalogUrl,
+        method: "GET",
+        headers: { uri: sheetUri },
+        timeoutMs,
+        errorLabel: "Lỗi tra cứu dịch vụ Thụt tháo (09090090)",
+      }),
+      requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/dm-quay-tiep-don/theo-tai-khoan?active=true&dsCoSoKcbId=1`,
+        method: "GET",
+        headers: { uri: sheetUri },
+        timeoutMs,
+        errorLabel: "Lỗi tải quầy tiếp đón theo tài khoản",
+      }),
+    ]);
+
+    const authError = pickFirstAuthError([catalogRes, quayRes]);
+    if (authError) {
+      return { ...authError, pipelineState: state };
+    }
+    if (!catalogRes.ok) {
+      return { ...catalogRes, pipelineState: state };
+    }
+    if (!quayRes.ok) {
+      return { ...quayRes, pipelineState: state };
+    }
+
+    const serviceItem = selectEnemaServiceItem(extractArrayData(catalogRes));
+    if (!serviceItem) {
+      return {
+        ok: false,
+        code: "SERVICE_NOT_FOUND",
+        message: "Không tìm thấy dịch vụ Thụt tháo (09090090) trên HIS.",
+        pipelineState: state,
+      };
+    }
+
+    const room = selectWardExecutionRoom(serviceItem.dsPhongThucHien, maKhoaNb);
+    const paymentType = selectPreferredPaymentType(
+      serviceItem.dsLoaiHinhThanhToan,
+      noiTru.loaiDoiTuongId
+    );
+    const quayList = extractArrayData(quayRes);
+    const activeQuay =
+      quayList.find((item) => isPlainObject(item) && item.active !== false && item.id != null) ??
+      quayList.find((item) => isPlainObject(item) && item.id != null) ??
+      null;
+
+    const phongThucHienId = room?.phongId ?? null;
+    const loaiHinhThanhToanId = resolvePreferredPaymentTypeId(paymentType);
+    const quayTiepDonId = activeQuay?.id ?? null;
+
+    const tinhTienPayload = buildEnemaTinhTienPayload({
+      patientId,
+      toDieuTriId,
+      khoaChiDinhId: khoaId,
+      thoiGianThucHien: thoiGianYLenh,
+      serviceItem,
+      phongThucHienId,
+      loaiHinhThanhToanId,
+    });
+
+    const tinhTienRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tinh-tien`,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        uri: sheetUri,
+      },
+      body: JSON.stringify(tinhTienPayload),
+      timeoutMs,
+      errorLabel: "Lỗi tính tiền dịch vụ Thụt tháo",
+    });
+    if (!tinhTienRes.ok) {
+      return { ...tinhTienRes, pipelineState: state };
+    }
+    const tinhTienBatchErr = extractHisBatchItemError(tinhTienRes.json);
+    if (tinhTienBatchErr) {
+      return {
+        ok: false,
+        code: "HIS_BATCH_ERROR",
+        hisCode: tinhTienBatchErr.code,
+        message: tinhTienBatchErr.message,
+        pipelineState: state,
+      };
+    }
+
+    const tinhTienItem = extractArrayData(tinhTienRes)[0] ?? null;
+    const createPayload = buildEnemaCreatePayload({
+      patientId,
+      toDieuTriId,
+      khoaChiDinhId: khoaId,
+      thoiGianThucHien: thoiGianYLenh,
+      serviceItem,
+      tinhTienItem,
+      phongThucHienId,
+      loaiHinhThanhToanId,
+      quayTiepDonId,
+    });
+
+    const createRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-dv-cdha-tdcn-pt-tt`,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        uri: sheetUri,
+      },
+      body: JSON.stringify(createPayload),
+      timeoutMs,
+      errorLabel: "Lỗi kê dịch vụ Thụt tháo",
+    });
+    if (!createRes.ok) {
+      return { ...createRes, pipelineState: state };
+    }
+    const createBatchErr = extractHisBatchItemError(createRes.json);
+    if (createBatchErr) {
+      return {
+        ok: false,
+        code: "HIS_BATCH_ERROR",
+        hisCode: createBatchErr.code,
+        message: createBatchErr.message,
+        pipelineState: state,
+      };
+    }
+
+    const nextState = await updatePreopSessionState(
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
+      (current) => ({
+        ...current,
+        stage: PREOP_STAGES.ENEMA_ORDERED,
+      }),
+      storage
+    );
+
+    await broadcastPreopPipelineUpdate(
+      {
+        apiOrigin,
+        webOrigin,
+        patientId,
+        signerNhanVienId: signer.nhanVienId,
+        pipelineState: nextState,
+      },
+      deps
+    );
+
+    return {
+      ok: true,
+      status: "ordered",
+      pipelineState: nextState,
+    };
+  });
+}
+
+/**
+ * Flow 3 (`ENEMA_ORDERED -> COMPLETED`): Prescribes available items from order set `21605`
+ * (`loaiDonThuoc: 20`), fills `"Đồng ý"` on the sheet when needed, and signs level-1 `P088`
+ * (never `P058`).
+ *
+ * @param {unknown} rawInput
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export async function runPreopMedicine(rawInput, deps = {}) {
+  const storage = deps.storage ?? globalThis.chrome?.storage?.session;
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  return runWithPatientPreopLock(rawInput, { ...deps, storage }, async (ctx) => {
+    const { patientId, apiOrigin, webOrigin, bearerToken, signer } = ctx;
+    const state = await readPreopSessionState(
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId },
+      storage
+    );
+
+    const transition = validatePreopStageTransition(state, "medicine");
+    if (!transition.valid) {
+      return {
+        ok: false,
+        code: transition.code || "STAGE_VIOLATION",
+        message: transition.message,
+        pipelineState: state,
+      };
+    }
+
+    const toDieuTriId = state.toDieuTriId;
+    const medUri = buildTreatmentSheetTabUri(patientId, toDieuTriId, 2, webOrigin);
+    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
+    const nowMs = resolveNowMs(deps.nowMs, nowDate);
+    const thoiGianYLenh =
+      state.thoiGianYLenh ||
+      composePreopLiveTimestamp(PREOP_CARE_DEFAULT_DATE_OFFSET, nowDate);
+
+    const noiTruRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodeURIComponent(patientId)}`,
+      method: "GET",
+      headers: { uri: medUri },
+      timeoutMs,
+      errorLabel: "Lỗi tải thông tin nội trú",
+    });
+    if (!noiTruRes.ok) {
+      return { ...noiTruRes, pipelineState: state };
+    }
+
+    const noiTru = isPlainObject(noiTruRes.data) ? noiTruRes.data : {};
+    const khoaId = noiTru.khoaNbId ?? null;
+    const phongId = noiTru.phongId ?? null;
+    const doiTuong = noiTru.doiTuong ?? 2;
+    const loaiDoiTuongId = noiTru.loaiDoiTuongId ?? "";
+    const capCuu = Boolean(noiTru.capCuu);
+    const doiTuongKcb = noiTru.doiTuongKcb ?? 3;
+
+    const pharmacyUrl =
+      `${apiOrigin}/api/his/v1/kho-thiet-lap-chon-kho/theo-tai-khoan` +
+      `?sort=createdAt,asc&active=true` +
+      `&khoaNbId=${encodeURIComponent(khoaId ?? "")}` +
+      `&khoaChiDinhId=${encodeURIComponent(khoaId ?? "")}` +
+      `&doiTuong=${encodeURIComponent(doiTuong)}` +
+      `&loaiDoiTuongId=${encodeURIComponent(loaiDoiTuongId)}` +
+      `&capCuu=${encodeURIComponent(String(capCuu))}` +
+      `&phongThucHienId=${encodeURIComponent(phongId ?? "")}` +
+      `&noiTru=true&canLamSang=false&loaiDichVu=90` +
+      `&thoiGianChiDinh=${encodeURIComponent(thoiGianYLenh)}`;
+
+    const pharmacyRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: pharmacyUrl,
+      method: "GET",
+      headers: { uri: medUri },
+      timeoutMs,
+      errorLabel: "Lỗi tải danh sách kho thuốc nội trú",
+    });
+    if (!pharmacyRes.ok) {
+      return { ...pharmacyRes, pipelineState: state };
+    }
+
+    const pharmacy = selectInpatientPharmacy(extractArrayData(pharmacyRes));
+    const khoId = pharmacy?.id ?? PREOP_FALLBACK_PHARMACY_ID;
+
+    const stockBody = {
+      boChiDinhId: PREOP_ORDER_SET_ID,
+      khoId: Number(khoId),
+      nbDotDieuTriId: Number(patientId),
+      dsCoSoKcbId: [1],
+      timKiem: "",
+      doiTuongKcb,
+      active: true,
+      khoaChiDinhId: khoaId,
+      phongChiDinhId: phongId,
+      dsLoaiDichVu: [90, 95],
+    };
+
+    const existingDrugsUrl =
+      `${apiOrigin}/api/his/v1/nb-dv-thuoc/tong-hop` +
+      `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
+      `&chiDinhTuDichVuId=${encodeURIComponent(toDieuTriId)}` +
+      `&dsChiDinhTuLoaiDichVu=210` +
+      `&dsTrangThaiHoan=${encodeURIComponent(PREOP_DRUG_ACTIVE_REFUND_STATES)}`;
+
+    const [stockRes, existingDrugsRes] = await Promise.all([
+      requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/kho-ton-kho/tong-hop?page=0&size=50`,
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          uri: medUri,
+        },
+        body: JSON.stringify(stockBody),
+        timeoutMs,
+        errorLabel: "Lỗi tải tồn kho bộ thuốc CBM CS (21605)",
+      }),
+      requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: existingDrugsUrl,
+        method: "GET",
+        headers: { uri: medUri },
+        timeoutMs,
+        errorLabel: "Lỗi kiểm tra thuốc đã kê trên tờ điều trị",
+      }),
+    ]);
+
+    const stockAuthErr = pickFirstAuthError([stockRes, existingDrugsRes]);
+    if (stockAuthErr) {
+      return { ...stockAuthErr, pipelineState: state };
+    }
+    if (!stockRes.ok) {
+      return { ...stockRes, pipelineState: state };
+    }
+    if (!existingDrugsRes.ok) {
+      return { ...existingDrugsRes, pipelineState: state };
+    }
+
+    const { alreadyOrdered, toOrder, outOfStock } = partitionOrderSet21605Items(
+      extractArrayData(stockRes),
+      extractArrayData(existingDrugsRes)
+    );
+
+    if (toOrder.length === 0 && alreadyOrdered.length === 0) {
+      return {
+        ok: false,
+        code: "OUT_OF_STOCK_ALL",
+        message: "Cả bộ thuốc CBM CS (Seduxen, Agatop) đều hết tồn kho.",
+        outOfStockItems: outOfStock,
+        pipelineState: state,
+      };
+    }
+
+    if (toOrder.length > 0) {
+      const orderCtx = {
+        patientId,
+        toDieuTriId,
+        khoaChiDinhId: khoaId,
+        khoId,
+      };
+
+      const tinhTienRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/nb-dv-thuoc/tinh-tien`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          uri: medUri,
+        },
+        body: JSON.stringify(buildMedicineTinhTienPayload(toOrder, orderCtx)),
+        timeoutMs,
+        errorLabel: "Lỗi tính tiền bộ thuốc CBM CS",
+      });
+      if (!tinhTienRes.ok) {
+        return { ...tinhTienRes, pipelineState: state };
+      }
+      const tinhTienBatchErr = extractHisBatchItemError(tinhTienRes.json);
+      if (tinhTienBatchErr) {
+        return {
+          ok: false,
+          code: "HIS_BATCH_ERROR",
+          hisCode: tinhTienBatchErr.code,
+          message: tinhTienBatchErr.message,
+          pipelineState: state,
+        };
+      }
+
+      const interactionRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/nb-dv-thuoc/tuong-tac-thuoc`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          uri: medUri,
+        },
+        body: JSON.stringify(buildMedicineInteractionPayload(toOrder, orderCtx)),
+        timeoutMs,
+        errorLabel: "Lỗi kiểm tra tương tác thuốc CBM CS",
+      });
+      if (!interactionRes.ok) {
+        return { ...interactionRes, pipelineState: state };
+      }
+      const interactionBatchErr = extractHisBatchItemError(interactionRes.json);
+      if (interactionBatchErr) {
+        return {
+          ok: false,
+          code: "HIS_BATCH_ERROR",
+          hisCode: interactionBatchErr.code,
+          message: interactionBatchErr.message,
+          pipelineState: state,
+        };
+      }
+
+      const createDrugRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/nb-dv-thuoc`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          uri: medUri,
+        },
+        body: JSON.stringify(buildMedicineCreatePayload(toOrder, orderCtx)),
+        timeoutMs,
+        errorLabel: "Lỗi kê đơn thuốc CBM CS",
+      });
+      if (!createDrugRes.ok) {
+        return { ...createDrugRes, pipelineState: state };
+      }
+      const createDrugBatchErr = extractHisBatchItemError(createDrugRes.json);
+      if (createDrugBatchErr) {
+        return {
+          ok: false,
+          code: "HIS_BATCH_ERROR",
+          hisCode: createDrugBatchErr.code,
+          message: createDrugBatchErr.message,
+          pipelineState: state,
+        };
+      }
+    }
+
+    const sheetDetailRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-to-dieu-tri/tong-hop/${encodeURIComponent(toDieuTriId)}`,
+      method: "GET",
+      headers: { uri: medUri },
+      timeoutMs,
+      errorLabel: "Lỗi tải chi tiết tờ điều trị",
+    });
+    if (!sheetDetailRes.ok) {
+      return { ...sheetDetailRes, pipelineState: state };
+    }
+
+    const sheetDetail = sheetDetailRes.data ?? sheetDetailRes.json?.data ?? {};
+    if (!isDeptHeadAgreed(sheetDetail)) {
+      const phieuInRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: buildP088PhieuInUrl(patientId, toDieuTriId, apiOrigin),
+        method: "GET",
+        headers: { uri: medUri },
+        timeoutMs,
+        errorLabel: "Lỗi tải danh sách phiếu in tờ điều trị",
+      });
+      if (!phieuInRes.ok) {
+        return { ...phieuInRes, pipelineState: state };
+      }
+
+      const agreePayload = buildDeptHeadAgreePatchPayload(
+        sheetDetail,
+        extractArrayData(phieuInRes)
+      );
+      const agreePatchRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/nb-to-dieu-tri/${encodeURIComponent(toDieuTriId)}`,
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          uri: medUri,
+        },
+        body: JSON.stringify(agreePayload),
+        timeoutMs,
+        errorLabel: 'Lỗi cập nhật Ý kiến trưởng khoa ("Đồng ý")',
+      });
+      if (!agreePatchRes.ok) {
+        return { ...agreePatchRes, pipelineState: state };
+      }
+    }
+
+    const signResult = await signTreatmentSheetP088(
+      {
+        patientId,
+        toDieuTriId,
+        bearerToken,
+        signer,
+        apiOrigin,
+        webOrigin,
+        forceDeptHeadAgree: true,
+      },
+      { fetchImpl, storage, timeoutMs }
+    );
+    if (!signResult.ok) {
+      return { ...signResult, pipelineState: state };
+    }
+
+    const nextState = await updatePreopSessionState(
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
+      (current) => ({
+        ...current,
+        stage: PREOP_STAGES.COMPLETED,
+      }),
+      storage
+    );
+
+    await broadcastPreopPipelineUpdate(
+      {
+        apiOrigin,
+        webOrigin,
+        patientId,
+        signerNhanVienId: signer.nhanVienId,
+        pipelineState: nextState,
+      },
+      deps
+    );
+
+    const warnings = outOfStock.map(
+      (item) => `${item.ten ?? item.ma ?? "Thuốc"} hết tồn kho`
+    );
+
+    return {
+      ok: true,
+      warnings,
+      orderedItems: toOrder,
+      alreadyOrderedItems: alreadyOrdered,
+      outOfStockItems: outOfStock,
+      signResult,
+      pipelineState: nextState,
+    };
+  });
+}
+
+/**
+ * Flow 4 (Independent): Creates a standalone `06:00:00` `"suất ăn"` treatment sheet with durable
+ * `pendingMealsByDate[dateKey]` checkpointing, orders `PT00.Trưa`, and signs level-1 `P088`.
+ *
+ * @param {unknown} rawInput
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export async function runPreopMeal(rawInput, deps = {}) {
+  const storage = deps.storage ?? globalThis.chrome?.storage?.session;
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  return runWithPatientPreopLock(rawInput, { ...deps, storage }, async (ctx) => {
+    const { input, patientId, apiOrigin, webOrigin, bearerToken, signer } = ctx;
+    let state = await readPreopSessionState(
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId },
+      storage
+    );
+
+    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
+    const nowMs = resolveNowMs(deps.nowMs, nowDate);
+    const mealTimes = composePreopMealTimestamps(
+      input.dateOffset ?? input.dateKey ?? PREOP_MEAL_DEFAULT_DATE_OFFSET,
+      nowDate
+    );
+
+    if (state.mealOrderedDates.includes(mealTimes.dateKey)) {
+      return {
+        ok: false,
+        code: "DUPLICATE_MEAL_DATE",
+        message: "Đã đặt Suất ăn ngày này trong phiên.",
+        pipelineState: state,
+      };
+    }
+
+    const clinicalContext = await loadPatientClinicalContext({
+      patientId,
+      apiOrigin,
+      bearerToken,
+      fetchImpl,
+      storage,
+      timeoutMs,
+    });
+    if (!clinicalContext.ok) {
+      return { ...clinicalContext, pipelineState: state };
+    }
+
+    const pendingEntry = state.pendingMealsByDate?.[mealTimes.dateKey];
+    let mealSheetId = pendingEntry?.toDieuTriId ?? null;
+
+    if (!mealSheetId) {
+      const createdSheet = await createNewTreatmentSheet({
+        patientId,
+        signerNhanVienId: signer.nhanVienId,
+        thoiGianYLenh: mealTimes.sheetTimestamp,
+        dienBienBenh: PREOP_MEAL_PROGRESS_TEXT,
+        cheDoChamSocId: PREOP_CARE_LEVEL_ID,
+        clinicalContext,
+        apiOrigin,
+        webOrigin,
+        bearerToken,
+        fetchImpl,
+        storage,
+        timeoutMs,
+      });
+      if (!createdSheet.ok) {
+        return { ...createdSheet, pipelineState: state };
+      }
+
+      mealSheetId = createdSheet.toDieuTriId;
+      state = await updatePreopSessionState(
+        { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
+        (current) => ({
+          ...current,
+          pendingMealsByDate: {
+            ...(current.pendingMealsByDate ?? {}),
+            [mealTimes.dateKey]: {
+              toDieuTriId: mealSheetId,
+              thoiGianYLenh: mealTimes.sheetTimestamp,
+              mealOrdered: false,
+            },
+          },
+        }),
+        storage
+      );
+      await broadcastPreopPipelineUpdate(
+        {
+          apiOrigin,
+          webOrigin,
+          patientId,
+          signerNhanVienId: signer.nhanVienId,
+          pipelineState: state,
+        },
+        deps
+      );
+    }
+
+    const mealUri = buildTreatmentSheetTabUri(patientId, mealSheetId, 4, webOrigin);
+    const existingMealUrl =
+      `${apiOrigin}/api/his/v1/nb-dv-suat-an/tong-hop` +
+      `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
+      `&page=0&chiDinhTuLoaiDichVu=210` +
+      `&chiDinhTuDichVuId=${encodeURIComponent(mealSheetId)}` +
+      `&dsTrangThaiHoan=${encodeURIComponent(PREOP_SERVICE_ACTIVE_REFUND_STATES)}` +
+      `&sort=thoiGianThucHien,asc`;
+
+    const existingMealRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: existingMealUrl,
+      method: "GET",
+      headers: { uri: mealUri },
+      timeoutMs,
+      errorLabel: "Lỗi kiểm tra suất ăn đã kê trên tờ điều trị",
+    });
+    if (!existingMealRes.ok) {
+      return { ...existingMealRes, pipelineState: state };
+    }
+
+    if (!hasExistingMealOrder(extractArrayData(existingMealRes))) {
+      const noiTru = clinicalContext.noiTruDetail ?? {};
+      const khoaId = clinicalContext.khoaId ?? noiTru.khoaNbId ?? "";
+      const doiTuong = noiTru.doiTuong ?? 2;
+      const doiTuongKcb = noiTru.doiTuongKcb ?? 3;
+      const loaiDoiTuongId = noiTru.loaiDoiTuongId ?? "";
+      const ngaySinhDate = extractIsoDatePrefix(noiTru.ngaySinh) ?? "";
+      const vaoVienDate = extractIsoDatePrefix(noiTru.thoiGianVaoVien) ?? "";
+
+      const mealCatalogUrl =
+        `${apiOrigin}/api/his/v1/dm-dv-ky-thuat/tong-hop` +
+        `?page=0&size=10&active=true` +
+        `&nbDotDieuTriId=${encodeURIComponent(patientId)}` +
+        `&khoaChiDinhId=${encodeURIComponent(khoaId)}` +
+        `&doiTuong=${encodeURIComponent(doiTuong)}` +
+        `&doiTuongKcb=${encodeURIComponent(doiTuongKcb)}` +
+        `&loaiDoiTuongId=${encodeURIComponent(loaiDoiTuongId)}` +
+        `&ngaySinh=${encodeURIComponent(ngaySinhDate)}` +
+        `&thoiGianVaoVien=${encodeURIComponent(vaoVienDate)}` +
+        `&khoaChiDinh=false&dsLoaiDichVu=50&timKiem=pt00` +
+        `&thoiGianThucHien=${encodeURIComponent(mealTimes.sheetTimestamp)}` +
+        `&dsCoSoKcbId=1`;
+
+      const mealCatalogRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: mealCatalogUrl,
+        method: "GET",
+        headers: { uri: mealUri },
+        timeoutMs,
+        errorLabel: "Lỗi tra cứu suất ăn PT00.Trưa",
+      });
+      if (!mealCatalogRes.ok) {
+        return { ...mealCatalogRes, pipelineState: state };
+      }
+
+      const mealServiceItem = selectPreopMealServiceItem(extractArrayData(mealCatalogRes));
+      const tinhTienPayload = buildMealTinhTienPayload({
+        patientId,
+        toDieuTriId: mealSheetId,
+        khoaChiDinhId: khoaId,
+        serviceItem: mealServiceItem,
+      });
+
+      const tinhTienRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/nb-dv-suat-an/tinh-tien`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          uri: mealUri,
+        },
+        body: JSON.stringify(tinhTienPayload),
+        timeoutMs,
+        errorLabel: "Lỗi tính tiền Suất ăn PT00.Trưa",
+      });
+      if (!tinhTienRes.ok) {
+        return { ...tinhTienRes, pipelineState: state };
+      }
+      const tinhTienBatchErr = extractHisBatchItemError(tinhTienRes.json);
+      if (tinhTienBatchErr) {
+        return {
+          ok: false,
+          code: "HIS_BATCH_ERROR",
+          hisCode: tinhTienBatchErr.code,
+          message: tinhTienBatchErr.message,
+          pipelineState: state,
+        };
+      }
+
+      const createMealPayload = buildMealCreatePayload({
+        patientId,
+        toDieuTriId: mealSheetId,
+        khoaChiDinhId: khoaId,
+        serviceItem: mealServiceItem,
+        thoiGianThucHien: mealTimes.executionIsoTimestamp,
+      });
+
+      const createMealRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/nb-dv-suat-an`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          uri: mealUri,
+        },
+        body: JSON.stringify(createMealPayload),
+        timeoutMs,
+        errorLabel: "Lỗi chỉ định Suất ăn PT00.Trưa",
+      });
+      if (!createMealRes.ok) {
+        return { ...createMealRes, pipelineState: state };
+      }
+      const createMealBatchErr = extractHisBatchItemError(createMealRes.json);
+      if (createMealBatchErr) {
+        return {
+          ok: false,
+          code: "HIS_BATCH_ERROR",
+          hisCode: createMealBatchErr.code,
+          message: createMealBatchErr.message,
+          pipelineState: state,
+        };
+      }
+
+      state = await updatePreopSessionState(
+        { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
+        (current) => ({
+          ...current,
+          pendingMealsByDate: {
+            ...(current.pendingMealsByDate ?? {}),
+            [mealTimes.dateKey]: {
+              toDieuTriId: mealSheetId,
+              thoiGianYLenh: mealTimes.sheetTimestamp,
+              mealOrdered: true,
+            },
+          },
+        }),
+        storage
+      );
+    }
+
+    const signResult = await signTreatmentSheetP088(
+      {
+        patientId,
+        toDieuTriId: mealSheetId,
+        bearerToken,
+        signer,
+        apiOrigin,
+        webOrigin,
+        forceDeptHeadAgree: false,
+      },
+      { fetchImpl, storage, timeoutMs }
+    );
+    if (!signResult.ok) {
+      return { ...signResult, pipelineState: state };
+    }
+
+    const nextState = await updatePreopSessionState(
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
+      (current) => {
+        const nextDates = current.mealOrderedDates.includes(mealTimes.dateKey)
+          ? current.mealOrderedDates
+          : [...current.mealOrderedDates, mealTimes.dateKey];
+        const nextPending = { ...(current.pendingMealsByDate ?? {}) };
+        delete nextPending[mealTimes.dateKey];
+        return {
+          ...current,
+          mealOrderedDates: nextDates,
+          pendingMealsByDate: nextPending,
+        };
+      },
+      storage
+    );
+
+    await broadcastPreopPipelineUpdate(
+      {
+        apiOrigin,
+        webOrigin,
+        patientId,
+        signerNhanVienId: signer.nhanVienId,
+        pipelineState: nextState,
+      },
+      deps
+    );
+
+    return {
+      ok: true,
+      data: {
+        toDieuTriId: mealSheetId,
+        dateKey: mealTimes.dateKey,
+        thoiGianYLenh: mealTimes.sheetTimestamp,
+      },
+      signResult,
+      pipelineState: nextState,
+    };
+  });
+}

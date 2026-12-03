@@ -1536,11 +1536,12 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
         },
       },
     });
-    assert.equal(docUnauth.getElementById("auth-status").textContent, "Đã kết nối HIS");
+    assert.equal(docUnauth.getElementById("auth-error-banner").hidden, true);
     docUnauth.getElementById("mode-chuyentuyen-btn").click();
     docUnauth.getElementById("referral-sign-btn").click();
     await flushMicrotasks();
-    assert.equal(docUnauth.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
+    assert.equal(docUnauth.getElementById("auth-error-banner").hidden, false);
+    assert.equal(docUnauth.getElementById("auth-error-text").textContent, "Chưa có token — hãy F5 trang HIS");
     assert.ok(docUnauth.getElementById("referral-status").textContent.includes("Vui lòng F5 tải lại trang HIS"));
 
     // Case C: Non-patient tab disables #referral-sign-btn and #copy-address-btn
@@ -1573,8 +1574,8 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     // Case D: Minimal popup stub tolerance
     const { doc: minDoc, win: minWin } = createUiDomHarness();
     for (const [id, tag] of [
-      ["auth-status", "span"],
-      ["patient-id", "span"],
+      ["auth-error-banner", "div"],
+      ["auth-error-text", "span"],
       ["autofill-btn", "button"],
       ["autofill-status", "div"],
     ]) {

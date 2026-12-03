@@ -406,8 +406,8 @@ function createDomHarness(
 function buildPopupDomFromIds(doc) {
   const ids = [
     ["origin-chip", "span"],
-    ["auth-status", "span"],
-    ["patient-id", "span"],
+    ["auth-error-banner", "div"],
+    ["auth-error-text", "span"],
     ["main-view", "div"],
     ["settings-toggle-btn", "button"],
     ["settings-section", "section"],
@@ -504,7 +504,7 @@ function buildPopupDomFromIds(doc) {
     if (
       id === "settings-section" ||
       id === "panel-consultation" ||
-      id === "consult-extract-sign-btn" ||
+      id === "auth-error-banner" ||
       id === "referral-p054-badge" ||
       id === "referral-sign-btn"
     ) {
@@ -618,6 +618,7 @@ describe("v5.3 Phase 03: Move Mục A [HC] to Tab 2 & Dynamic Mode-Driven UI", (
     const panelConsultation = sr.querySelector("#panel-consultation");
     const panelChildClasses = panelConsultation.children.map((c) => c.className);
     assert.deepEqual(panelChildClasses, [
+      "preop-prep-section",
       "consultation-autofill-section",
       "muc-a-section",
       "consultation-extract-section",

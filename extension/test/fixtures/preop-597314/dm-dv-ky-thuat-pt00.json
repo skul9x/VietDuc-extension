@@ -1,0 +1,629 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "bacSiHoiChan": null,
+      "benhPhamMacDinhId": null,
+      "canhBao": null,
+      "canhBaoTrungDotDieuTri": null,
+      "chuyenKhoaId": null,
+      "coSoKcbId": null,
+      "csKcbThucHienId": null,
+      "dichVuId": 25235,
+      "donViTinhId": null,
+      "dsBaoCaoKyTruocThucHien": null,
+      "dsBenhPham": [],
+      "dsBenhPhamId": null,
+      "dsCheDoAnId": null,
+      "dsChuyenKhoaId": null,
+      "dsDoiTuongSuDung": null,
+      "dsDvOngMauXetNghiem": null,
+      "dsDvThoiGian": [
+        {
+          "dichVuId": 25235,
+          "dsLoaiBuaAn": [
+            {
+              "id": 1,
+              "ma": "SANG",
+              "ten": "Sáng",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            1
+          ],
+          "dsThu": [
+            4
+          ],
+          "id": 1220
+        },
+        {
+          "dichVuId": 25235,
+          "dsLoaiBuaAn": [
+            {
+              "id": 1,
+              "ma": "SANG",
+              "ten": "Sáng",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            1
+          ],
+          "dsThu": [
+            1
+          ],
+          "id": 1216
+        },
+        {
+          "dichVuId": 25235,
+          "dsLoaiBuaAn": [
+            {
+              "id": 1,
+              "ma": "SANG",
+              "ten": "Sáng",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            1
+          ],
+          "dsThu": [
+            2
+          ],
+          "id": 1253
+        },
+        {
+          "dichVuId": 25235,
+          "dsLoaiBuaAn": [
+            {
+              "id": 1,
+              "ma": "SANG",
+              "ten": "Sáng",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            1
+          ],
+          "dsThu": [
+            3
+          ],
+          "id": 1256
+        },
+        {
+          "dichVuId": 25235,
+          "dsLoaiBuaAn": [
+            {
+              "id": 1,
+              "ma": "SANG",
+              "ten": "Sáng",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            1
+          ],
+          "dsThu": [
+            5
+          ],
+          "id": 1304
+        },
+        {
+          "dichVuId": 25235,
+          "dsLoaiBuaAn": [
+            {
+              "id": 1,
+              "ma": "SANG",
+              "ten": "Sáng",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            1
+          ],
+          "dsThu": [
+            6
+          ],
+          "id": 1222
+        },
+        {
+          "dichVuId": 25235,
+          "dsLoaiBuaAn": [
+            {
+              "id": 1,
+              "ma": "SANG",
+              "ten": "Sáng",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            1
+          ],
+          "dsThu": [
+            7
+          ],
+          "id": 1224
+        }
+      ],
+      "dsLoaiBuaAnId": [
+        1
+      ],
+      "dsLoaiHinhThanhToan": [],
+      "dsMucDich": [],
+      "dsPhongThucHien": [],
+      "dsThongTinBatBuocKhiChiDinh": null,
+      "dsTinhChatDichVu": null,
+      "dsVanBangId": null,
+      "ghiChu": null,
+      "giaBaoHiem": 0,
+      "giaKhongBaoHiem": 20628,
+      "giaPhuThu": 0,
+      "hanCheKhoaChiDinh": false,
+      "id": 25235,
+      "loaiDichVu": 50,
+      "loaiMo": null,
+      "loaiPhieuThu": null,
+      "ma": "PT00.Sáng",
+      "maDonViTinh": null,
+      "maDungChung": null,
+      "maLoinc": null,
+      "maNguonKhac": null,
+      "maNhomDichVuCap1": "SUATAN",
+      "maNhomDichVuCap2": "PT00",
+      "maNhomDichVuCap3": null,
+      "maTt23": null,
+      "maTuongDuong": null,
+      "mucDichSuDung": false,
+      "ngayThucHien": "2026-12-03",
+      "nguonKhacId": null,
+      "nhomDichVuCap1Id": 202,
+      "nhomDichVuCap2Id": 1345,
+      "nhomDichVuCap3Id": null,
+      "nhomKetQuaKsk": null,
+      "phanLoaiPtTt": null,
+      "soLuong": null,
+      "soLuongDinhMucConLai": null,
+      "soLuongDinhMucHenKhamConLai": null,
+      "soLuongMacDinh": null,
+      "stt": 107,
+      "suaGia": false,
+      "suatAnKhan": null,
+      "tachSoLuong": false,
+      "ten": "PT00.Sáng:Chế độ tiền phẫu thuật và chế độ khởi động ruột",
+      "tenCoSoKcb": null,
+      "tenCsKcbThucHien": null,
+      "tenDonViTinh": null,
+      "tenLoinc": null,
+      "tenNguonKhac": null,
+      "tenTt23": null,
+      "tenTuongDuong": null,
+      "thanhToanSau": false,
+      "theoYeuCau": false,
+      "tyLeTrich": null,
+      "tyLeTtDv": 100,
+      "vietTat": null,
+      "yeuCauBenhPham": false,
+      "yeuCauHoiChan": null,
+      "yeuCauPhanTangNguyCo": false
+    },
+    {
+      "bacSiHoiChan": null,
+      "benhPhamMacDinhId": null,
+      "canhBao": null,
+      "canhBaoTrungDotDieuTri": null,
+      "chuyenKhoaId": null,
+      "coSoKcbId": null,
+      "csKcbThucHienId": null,
+      "dichVuId": 25237,
+      "donViTinhId": null,
+      "dsBaoCaoKyTruocThucHien": null,
+      "dsBenhPham": [],
+      "dsBenhPhamId": null,
+      "dsCheDoAnId": null,
+      "dsChuyenKhoaId": null,
+      "dsDoiTuongSuDung": null,
+      "dsDvOngMauXetNghiem": null,
+      "dsDvThoiGian": [
+        {
+          "dichVuId": 25237,
+          "dsLoaiBuaAn": [
+            {
+              "id": 3,
+              "ma": "TOI",
+              "ten": "Tối",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            3
+          ],
+          "dsThu": [
+            5
+          ],
+          "id": 1257
+        },
+        {
+          "dichVuId": 25237,
+          "dsLoaiBuaAn": [
+            {
+              "id": 3,
+              "ma": "TOI",
+              "ten": "Tối",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            3
+          ],
+          "dsThu": [
+            1
+          ],
+          "id": 1218
+        },
+        {
+          "dichVuId": 25237,
+          "dsLoaiBuaAn": [
+            {
+              "id": 3,
+              "ma": "TOI",
+              "ten": "Tối",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            3
+          ],
+          "dsThu": [
+            2
+          ],
+          "id": 1255
+        },
+        {
+          "dichVuId": 25237,
+          "dsLoaiBuaAn": [
+            {
+              "id": 3,
+              "ma": "TOI",
+              "ten": "Tối",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            3
+          ],
+          "dsThu": [
+            3
+          ],
+          "id": 1302
+        },
+        {
+          "dichVuId": 25237,
+          "dsLoaiBuaAn": [
+            {
+              "id": 3,
+              "ma": "TOI",
+              "ten": "Tối",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            3
+          ],
+          "dsThu": [
+            4
+          ],
+          "id": 1303
+        },
+        {
+          "dichVuId": 25237,
+          "dsLoaiBuaAn": [
+            {
+              "id": 3,
+              "ma": "TOI",
+              "ten": "Tối",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            3
+          ],
+          "dsThu": [
+            6
+          ],
+          "id": 1223
+        },
+        {
+          "dichVuId": 25237,
+          "dsLoaiBuaAn": [
+            {
+              "id": 3,
+              "ma": "TOI",
+              "ten": "Tối",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            3
+          ],
+          "dsThu": [
+            7
+          ],
+          "id": 1259
+        }
+      ],
+      "dsLoaiBuaAnId": [
+        3
+      ],
+      "dsLoaiHinhThanhToan": [],
+      "dsMucDich": [],
+      "dsPhongThucHien": [],
+      "dsThongTinBatBuocKhiChiDinh": null,
+      "dsTinhChatDichVu": null,
+      "dsVanBangId": null,
+      "ghiChu": null,
+      "giaBaoHiem": 0,
+      "giaKhongBaoHiem": 20628,
+      "giaPhuThu": 0,
+      "hanCheKhoaChiDinh": false,
+      "id": 25237,
+      "loaiDichVu": 50,
+      "loaiMo": null,
+      "loaiPhieuThu": null,
+      "ma": "PT00.Tối",
+      "maDonViTinh": null,
+      "maDungChung": null,
+      "maLoinc": null,
+      "maNguonKhac": null,
+      "maNhomDichVuCap1": "SUATAN",
+      "maNhomDichVuCap2": "PT00",
+      "maNhomDichVuCap3": null,
+      "maTt23": null,
+      "maTuongDuong": null,
+      "mucDichSuDung": false,
+      "ngayThucHien": "2026-12-03",
+      "nguonKhacId": null,
+      "nhomDichVuCap1Id": 202,
+      "nhomDichVuCap2Id": 1345,
+      "nhomDichVuCap3Id": null,
+      "nhomKetQuaKsk": null,
+      "phanLoaiPtTt": null,
+      "soLuong": null,
+      "soLuongDinhMucConLai": null,
+      "soLuongDinhMucHenKhamConLai": null,
+      "soLuongMacDinh": null,
+      "stt": 109,
+      "suaGia": false,
+      "suatAnKhan": null,
+      "tachSoLuong": false,
+      "ten": "PT00.Tối:Chế độ tiền phẫu thuật và chế độ khởi động ruột",
+      "tenCoSoKcb": null,
+      "tenCsKcbThucHien": null,
+      "tenDonViTinh": null,
+      "tenLoinc": null,
+      "tenNguonKhac": null,
+      "tenTt23": null,
+      "tenTuongDuong": null,
+      "thanhToanSau": false,
+      "theoYeuCau": false,
+      "tyLeTrich": null,
+      "tyLeTtDv": 100,
+      "vietTat": null,
+      "yeuCauBenhPham": false,
+      "yeuCauHoiChan": null,
+      "yeuCauPhanTangNguyCo": false
+    },
+    {
+      "bacSiHoiChan": null,
+      "benhPhamMacDinhId": null,
+      "canhBao": null,
+      "canhBaoTrungDotDieuTri": null,
+      "chuyenKhoaId": null,
+      "coSoKcbId": null,
+      "csKcbThucHienId": null,
+      "dichVuId": 25236,
+      "donViTinhId": null,
+      "dsBaoCaoKyTruocThucHien": null,
+      "dsBenhPham": [],
+      "dsBenhPhamId": null,
+      "dsCheDoAnId": null,
+      "dsChuyenKhoaId": null,
+      "dsDoiTuongSuDung": null,
+      "dsDvOngMauXetNghiem": null,
+      "dsDvThoiGian": [
+        {
+          "dichVuId": 25236,
+          "dsLoaiBuaAn": [
+            {
+              "id": 2,
+              "ma": "TRUA",
+              "ten": "Trưa",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            2
+          ],
+          "dsThu": [
+            3
+          ],
+          "id": 1219
+        },
+        {
+          "dichVuId": 25236,
+          "dsLoaiBuaAn": [
+            {
+              "id": 2,
+              "ma": "TRUA",
+              "ten": "Trưa",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            2
+          ],
+          "dsThu": [
+            1
+          ],
+          "id": 1217
+        },
+        {
+          "dichVuId": 25236,
+          "dsLoaiBuaAn": [
+            {
+              "id": 2,
+              "ma": "TRUA",
+              "ten": "Trưa",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            2
+          ],
+          "dsThu": [
+            2
+          ],
+          "id": 1254
+        },
+        {
+          "dichVuId": 25236,
+          "dsLoaiBuaAn": [
+            {
+              "id": 2,
+              "ma": "TRUA",
+              "ten": "Trưa",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            2
+          ],
+          "dsThu": [
+            4
+          ],
+          "id": 1221
+        },
+        {
+          "dichVuId": 25236,
+          "dsLoaiBuaAn": [
+            {
+              "id": 2,
+              "ma": "TRUA",
+              "ten": "Trưa",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            2
+          ],
+          "dsThu": [
+            5
+          ],
+          "id": 1305
+        },
+        {
+          "dichVuId": 25236,
+          "dsLoaiBuaAn": [
+            {
+              "id": 2,
+              "ma": "TRUA",
+              "ten": "Trưa",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            2
+          ],
+          "dsThu": [
+            7
+          ],
+          "id": 1225
+        },
+        {
+          "dichVuId": 25236,
+          "dsLoaiBuaAn": [
+            {
+              "id": 2,
+              "ma": "TRUA",
+              "ten": "Trưa",
+              "soNgayDatTruoc": 3
+            }
+          ],
+          "dsLoaiBuaAnId": [
+            2
+          ],
+          "dsThu": [
+            6
+          ],
+          "id": 1258
+        }
+      ],
+      "dsLoaiBuaAnId": [
+        2
+      ],
+      "dsLoaiHinhThanhToan": [],
+      "dsMucDich": [],
+      "dsPhongThucHien": [],
+      "dsThongTinBatBuocKhiChiDinh": null,
+      "dsTinhChatDichVu": null,
+      "dsVanBangId": null,
+      "ghiChu": null,
+      "giaBaoHiem": 0,
+      "giaKhongBaoHiem": 20628,
+      "giaPhuThu": 0,
+      "hanCheKhoaChiDinh": false,
+      "id": 25236,
+      "loaiDichVu": 50,
+      "loaiMo": null,
+      "loaiPhieuThu": null,
+      "ma": "PT00.Trưa",
+      "maDonViTinh": null,
+      "maDungChung": null,
+      "maLoinc": null,
+      "maNguonKhac": null,
+      "maNhomDichVuCap1": "SUATAN",
+      "maNhomDichVuCap2": "PT00",
+      "maNhomDichVuCap3": null,
+      "maTt23": null,
+      "maTuongDuong": null,
+      "mucDichSuDung": false,
+      "ngayThucHien": "2026-12-03",
+      "nguonKhacId": null,
+      "nhomDichVuCap1Id": 202,
+      "nhomDichVuCap2Id": 1345,
+      "nhomDichVuCap3Id": null,
+      "nhomKetQuaKsk": null,
+      "phanLoaiPtTt": null,
+      "soLuong": null,
+      "soLuongDinhMucConLai": null,
+      "soLuongDinhMucHenKhamConLai": null,
+      "soLuongMacDinh": null,
+      "stt": 108,
+      "suaGia": false,
+      "suatAnKhan": null,
+      "tachSoLuong": false,
+      "ten": "PT00.Trưa:Chế độ tiền phẫu thuật và chế độ khởi động ruột",
+      "tenCoSoKcb": null,
+      "tenCsKcbThucHien": null,
+      "tenDonViTinh": null,
+      "tenLoinc": null,
+      "tenNguonKhac": null,
+      "tenTt23": null,
+      "tenTuongDuong": null,
+      "thanhToanSau": false,
+      "theoYeuCau": false,
+      "tyLeTrich": null,
+      "tyLeTtDv": 100,
+      "vietTat": null,
+      "yeuCauBenhPham": false,
+      "yeuCauHoiChan": null,
+      "yeuCauPhanTangNguyCo": false
+    }
+  ],
+  "message": null,
+  "numberOfElements": 3,
+  "pageNumber": 0,
+  "pageSize": 10,
+  "totalElements": 3,
+  "totalPages": 1
+}

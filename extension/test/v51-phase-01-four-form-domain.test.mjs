@@ -631,10 +631,10 @@ describe("v5.1 Phase 01: 4-Form Constants, Pure Domain Selectors & Shared View-M
     assert.equal(unchecked.buttonText, "Gán kí 4 tờ chuyển tuyến");
     assert.equal(unchecked.buttonDisabledReason, null);
     assert.deepEqual(unchecked.subBadges, {
-      P036: { text: "P036: Chưa kiểm tra", tone: "badge-muted" },
-      P060: { text: "P060: Chưa kiểm tra", tone: "badge-muted" },
-      P1324: { text: "P1324: Chưa kiểm tra", tone: "badge-muted" },
-      P054: { text: "P054: Chưa kiểm tra", tone: "badge-muted" },
+      P036: { text: "P036: Chưa kiểm tra", tone: "badge-muted", tooltip: "P036 — Giấy ra viện: Chưa kiểm tra" },
+      P060: { text: "P060: Chưa kiểm tra", tone: "badge-muted", tooltip: "P060 — Giấy chứng nhận PT: Chưa kiểm tra" },
+      P1324: { text: "P1324: Chưa kiểm tra", tone: "badge-muted", tooltip: "P1324 — Giấy hẹn khám: Chưa kiểm tra" },
+      P054: { text: "P054: Chưa kiểm tra", tone: "badge-muted", tooltip: "P054 — Giấy chuyển tuyến: Chưa kiểm tra" },
     });
 
     const mixedStatus = extractFourFormStatuses({
@@ -660,10 +660,10 @@ describe("v5.1 Phase 01: 4-Form Constants, Pure Domain Selectors & Shared View-M
     assert.equal(mixedDisplay.buttonText, "Gán kí 4 tờ chuyển tuyến");
     assert.equal(mixedDisplay.buttonDisabledReason, null);
     assert.deepEqual(mixedDisplay.subBadges, {
-      P036: { text: "P036: Đã ký", tone: "badge-ok" },
-      P060: { text: "P060: 1/2 đã ký", tone: "badge-warn" },
-      P1324: { text: "P1324: Không có", tone: "badge-muted" },
-      P054: { text: "P054: Chưa tạo", tone: "badge-warn" },
+      P036: { text: "P036: Đã ký", tone: "badge-ok", tooltip: "P036 — Giấy ra viện: Đã ký" },
+      P060: { text: "P060: 1/2 đã ký", tone: "badge-warn", tooltip: "P060 — Giấy chứng nhận PT: 1/2 đã ký" },
+      P1324: { text: "P1324: Không có", tone: "badge-muted", tooltip: "P1324 — Giấy hẹn khám: Không có" },
+      P054: { text: "P054: Chưa tạo", tone: "badge-warn", tooltip: "P054 — Giấy chuyển tuyến: Chưa tạo" },
     });
 
     const failedDisplay = computeReferralFourFormsDisplay({
@@ -678,8 +678,16 @@ describe("v5.1 Phase 01: 4-Form Constants, Pure Domain Selectors & Shared View-M
     });
     assert.equal(failedDisplay.headerBadgeText, "Lỗi ở P060");
     assert.equal(failedDisplay.headerBadgeTone, "badge-error");
-    assert.deepEqual(failedDisplay.subBadges.P060, { text: "P060: Lỗi", tone: "badge-error" });
-    assert.deepEqual(failedDisplay.subBadges.P1324, { text: "P1324: Chưa ký", tone: "badge-warn" });
+    assert.deepEqual(failedDisplay.subBadges.P060, {
+      text: "P060: Lỗi",
+      tone: "badge-error",
+      tooltip: "P060 — Giấy chứng nhận PT: Lỗi",
+    });
+    assert.deepEqual(failedDisplay.subBadges.P1324, {
+      text: "P1324: Chưa ký",
+      tone: "badge-warn",
+      tooltip: "P1324 — Giấy hẹn khám: Chưa ký",
+    });
 
     const allSignedDisplay = computeReferralFourFormsDisplay({
       checked: true,
@@ -693,7 +701,11 @@ describe("v5.1 Phase 01: 4-Form Constants, Pure Domain Selectors & Shared View-M
     assert.equal(allSignedDisplay.allFourSigned, true);
     assert.equal(allSignedDisplay.headerBadgeText, "Đủ 4/4");
     assert.equal(allSignedDisplay.headerBadgeTone, "badge-ok");
-    assert.deepEqual(allSignedDisplay.subBadges.P060, { text: "P060: 2/2 đã ký", tone: "badge-ok" });
+    assert.deepEqual(allSignedDisplay.subBadges.P060, {
+      text: "P060: 2/2 đã ký",
+      tone: "badge-ok",
+      tooltip: "P060 — Giấy chứng nhận PT: 2/2 đã ký",
+    });
     assert.equal(allSignedDisplay.buttonText, "Đã gán ký");
     assert.equal(allSignedDisplay.buttonDisabledReason, "all_signed");
 

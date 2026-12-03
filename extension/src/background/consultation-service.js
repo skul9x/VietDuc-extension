@@ -372,42 +372,7 @@ export async function getConsultationExtractStatus(input, deps = {}) {
   if (!resolvedIds.ok) {
     return resolvedIds.error;
   }
-  const { patientId } = resolvedIds;
-
-  const listUrl =
-    `${apiOrigin}/api/his/v1/nb-bien-ban-hoi-chan` +
-    `?page=0&size=10&dsTrangThaiHoiChan=0%2C150&nbDotDieuTriId=${encodeURIComponent(patientId)}`;
-  const listRes = await requestHisApi({
-    fetchImpl,
-    storage,
-    bearerToken,
-    apiOrigin,
-    url: listUrl,
-    method: "GET",
-    timeoutMs,
-    errorLabel: "Lỗi tải danh sách biên bản hội chẩn",
-  });
-  if (!listRes.ok) {
-    return listRes;
-  }
-
-  const sorted = sortConsultationsLatestFirst(listRes.json ?? listRes.data);
-  if (sorted.length === 0) {
-    return {
-      ok: true,
-      data: {
-        patientId,
-        hasConsultations: false,
-        hasUnsignedExtract: false,
-        allSigned: false,
-        targetConsultation: null,
-        latestConsultation: null,
-        consultations: [],
-        totalConsultationsCount: 0,
-        currentSigner: signer,
-      },
-    };
-  }
+  const { patientId, consultationId: explicitConsultationId } = resolvedIds;
 
   const fetchRecordSummary = async (record) => {
     const recordId = String(record.id);
@@ -446,6 +411,65 @@ export async function getConsultationExtractStatus(input, deps = {}) {
       },
     };
   };
+
+  if (explicitConsultationId) {
+    const directRes = await fetchRecordSummary({ id: explicitConsultationId });
+    if (!directRes.ok) {
+      return directRes.error;
+    }
+    if (directRes.summary.exists) {
+      const summary = directRes.summary;
+      return {
+        ok: true,
+        data: {
+          patientId,
+          hasConsultations: true,
+          hasUnsignedExtract: !summary.signed,
+          allSigned: Boolean(summary.signed),
+          targetConsultation: !summary.signed ? summary : null,
+          latestConsultation: summary,
+          consultations: [summary],
+          totalConsultationsCount: 1,
+          currentSigner: signer,
+        },
+      };
+    }
+  }
+
+  const listUrl =
+    `${apiOrigin}/api/his/v1/nb-bien-ban-hoi-chan` +
+    `?page=0&size=10&dsTrangThaiHoiChan=0%2C150&nbDotDieuTriId=${encodeURIComponent(patientId)}`;
+  const listRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: listUrl,
+    method: "GET",
+    timeoutMs,
+    errorLabel: "Lỗi tải danh sách biên bản hội chẩn",
+  });
+  if (!listRes.ok) {
+    return listRes;
+  }
+
+  const sorted = sortConsultationsLatestFirst(listRes.json ?? listRes.data);
+  if (sorted.length === 0) {
+    return {
+      ok: true,
+      data: {
+        patientId,
+        hasConsultations: false,
+        hasUnsignedExtract: false,
+        allSigned: false,
+        targetConsultation: null,
+        latestConsultation: null,
+        consultations: [],
+        totalConsultationsCount: 0,
+        currentSigner: signer,
+      },
+    };
+  }
 
   const toScan = sorted.slice(0, MAX_CONSULTATIONS_TO_SCAN);
   const firstRes = await fetchRecordSummary(toScan[0]);

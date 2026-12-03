@@ -780,15 +780,19 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
       MESSAGE_TYPES.GET_REFERRAL_STATUS,
     ]);
 
-    // Header refreshBtn on Tab 2 -> calls Cover Sheet (Mục A [HC]) + Consultation status (P205)
+    // Header refreshBtn on Tab 2 -> calls Pre-Op pipeline state + Cover Sheet (Mục A [HC]) + Consultation status (P205)
     rpcLog.length = 0;
     sr.getElementById("tab-consultation").click();
     await flushMicrotasks();
-    assert.deepEqual(rpcLog, [MESSAGE_TYPES.GET_CONSULTATION_STATUS]);
+    assert.deepEqual(rpcLog, [
+      MESSAGE_TYPES.GET_CONSULTATION_STATUS,
+      MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE,
+    ]);
     rpcLog.length = 0;
     refreshBtn.click();
     await flushMicrotasks();
     assert.deepEqual(rpcLog, [
+      MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE,
       MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
       MESSAGE_TYPES.GET_CONSULTATION_STATUS,
     ]);
@@ -973,7 +977,7 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
 
     // Minimal 5-element Popup DOM null-guard check
     const { doc: minDoc, win: minWin, nav: minNav } = createDomHarness();
-    for (const id of ["auth-status", "patient-id", "autofill-btn", "referral-sign-btn"]) {
+    for (const id of ["auth-error-banner", "auth-error-text", "autofill-btn", "referral-sign-btn"]) {
       const el = minDoc.createElement(id.endsWith("btn") ? "button" : "span");
       el.id = id;
       minDoc.body.appendChild(el);
