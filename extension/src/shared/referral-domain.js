@@ -1,5 +1,10 @@
 import {
+  ALL_FOUR_FORM_SPECS,
   DEFAULT_DISCHARGE_SETTINGS,
+  DISCHARGE_FOUR_FORM_SPECS,
+  DISCHARGE_MODES,
+  FOUR_FORM_SPECS_BY_MODE,
+  PRESCRIPTION_FORM_CODE,
   REFERRAL_DEFAULTS,
   REFERRAL_FORM_CODE,
   REFERRAL_FOUR_FORM_SPECS,
@@ -11,6 +16,7 @@ import {
   buildClinicalCourseText,
   formatDoctorDisplay,
   normalizeDiagnosis,
+  normalizeDischargeMode,
   normalizeTemplateCase,
   REFERRAL_ADVICE_TEXT,
   wrapBoldHtml,
@@ -771,12 +777,24 @@ export function isFormEntrySigned(entry) {
 }
 
 /**
- * Strictly selects all 4 referral signing forms (`P036`, `P060`, `P1324`, `P054`) from a
- * `phieu-in` payload, excluding decoy forms (`P065`, `P597`, `P607`) and preserving every
- * `dsSoPhieu` entry per matched form.
+ * Returns the frozen 4-form spec list for the normalized discharge mode
+ * (`DISCHARGE_FOUR_FORM_SPECS` for `"ra_vien"`, `REFERRAL_FOUR_FORM_SPECS` for `"chuyen_tuyen"`).
+ *
+ * @param {unknown} dischargeMode
+ * @returns {readonly object[]}
+ */
+export function getFourFormSpecsForMode(dischargeMode) {
+  const mode = normalizeDischargeMode(dischargeMode);
+  return FOUR_FORM_SPECS_BY_MODE[mode] ?? DISCHARGE_FOUR_FORM_SPECS;
+}
+
+/**
+ * Strictly selects `phieu-in` form groups matching the provided declarative `specs`,
+ * excluding decoy forms and preserving every `dsSoPhieu` entry per matched form.
  *
  * @param {unknown} phieuInPayload
- * @returns {Record<"P036" | "P060" | "P1324" | "P054", {
+ * @param {readonly object[]} [specs]
+ * @returns {Record<string, {
  *   key: string,
  *   formCode: string,
  *   reportCode: string,
@@ -786,11 +804,12 @@ export function isFormEntrySigned(entry) {
  *   entries: Array<object>
  * } | null>}
  */
-export function selectFourReferralForms(phieuInPayload) {
+export function selectModeForms(phieuInPayload, specs = REFERRAL_FOUR_FORM_SPECS) {
   const result = {};
+  const specList = Array.isArray(specs) ? specs : [];
   const validPayload = isPlainObject(phieuInPayload) && Array.isArray(phieuInPayload.data);
 
-  for (const spec of REFERRAL_FOUR_FORM_SPECS) {
+  for (const spec of specList) {
     if (!validPayload) {
       result[spec.key] = null;
       continue;
@@ -833,15 +852,68 @@ export function selectFourReferralForms(phieuInPayload) {
 }
 
 /**
- * Aggregates signing status across `P036`, `P060`, `P1324`, and `P054` while keeping
- * `forms.P054.exists` and `hasExistingReferral` strictly consistent.
+ * Strictly selects all 4 referral signing forms (`P036`, `P060`, `P1324`, `P054`) from a
+ * `phieu-in` payload, excluding decoy forms (`P065`, `P597`, `P607`) and preserving every
+ * `dsSoPhieu` entry per matched form.
  *
- * @param {{ phieuInPayload?: unknown, referralList?: unknown }} [input]
+ * @param {unknown} phieuInPayload
+ * @returns {Record<"P036" | "P060" | "P1324" | "P054", {
+ *   key: string,
+ *   formCode: string,
+ *   reportCode: string,
+ *   reportId: number,
+ *   baoCaoId: number | string,
+ *   maBaoCao: string,
+ *   entries: Array<object>
+ * } | null>}
+ */
+export function selectFourReferralForms(phieuInPayload) {
+  return selectModeForms(phieuInPayload, REFERRAL_FOUR_FORM_SPECS);
+}
+
+function summarizeModeFormCounts(forms, specs) {
+  const specList = Array.isArray(specs) ? specs : [];
+  let signedFormsCount = 0;
+  let existingFormsCount = 0;
+
+  for (const spec of specList) {
+    const form = forms?.[spec.key];
+    if (form?.exists) {
+      existingFormsCount += 1;
+      if (form.signed) {
+        signedFormsCount += 1;
+      }
+    }
+  }
+
+  const allFourSigned =
+    specList.length > 0 &&
+    existingFormsCount === specList.length &&
+    signedFormsCount === specList.length;
+
+  return {
+    signedFormsCount,
+    existingFormsCount,
+    allFourSigned,
+  };
+}
+
+/**
+ * Aggregates signing status across all 5 dual-mode forms (`P036`, `P060`, `P1324`, `P054`, `P025`)
+ * in one pass, returning mode-scoped counts alongside `modeSummaries` for zero-RPC mode switching
+ * while keeping `forms.P054.exists` and `hasExistingReferral` strictly consistent.
+ *
+ * @param {{ phieuInPayload?: unknown, referralList?: unknown, mode?: unknown }} [input]
  * @returns {{
  *   forms: Record<string, object>,
  *   signedFormsCount: number,
  *   existingFormsCount: number,
  *   allFourSigned: boolean,
+ *   modeSummaries: Record<"ra_vien" | "chuyen_tuyen", {
+ *     signedFormsCount: number,
+ *     existingFormsCount: number,
+ *     allFourSigned: boolean
+ *   }>,
  *   hasExistingReferral: boolean,
  *   chuyenVienId: number | string | null,
  *   soPhieu: string | null,
@@ -853,14 +925,19 @@ export function selectFourReferralForms(phieuInPayload) {
  *   signerId: number | string | null
  * }}
  */
-export function extractFourFormStatuses({ phieuInPayload = null, referralList = null } = {}) {
-  const selected = selectFourReferralForms(phieuInPayload);
+export function extractFourFormStatuses({
+  phieuInPayload = null,
+  referralList = null,
+  mode = DISCHARGE_MODES.CHUYEN_TUYEN,
+} = {}) {
+  const activeMode = normalizeDischargeMode(mode ?? DISCHARGE_MODES.CHUYEN_TUYEN);
+  const selected = selectModeForms(phieuInPayload, ALL_FOUR_FORM_SPECS);
   const forms = {};
 
   const p054Entries = selected.P054?.entries ?? [];
   const p054State = resolveP054Correlation(p054Entries, referralList);
 
-  for (const spec of REFERRAL_FOUR_FORM_SPECS) {
+  for (const spec of ALL_FOUR_FORM_SPECS) {
     const entries = selected[spec.key]?.entries ?? [];
     let exists = false;
     let totalCount = 0;
@@ -927,28 +1004,22 @@ export function extractFourFormStatuses({ phieuInPayload = null, referralList = 
     };
   }
 
-  let signedFormsCount = 0;
-  let existingFormsCount = 0;
-  for (const spec of REFERRAL_FOUR_FORM_SPECS) {
-    const form = forms[spec.key];
-    if (form.exists) {
-      existingFormsCount += 1;
-      if (form.signed) {
-        signedFormsCount += 1;
-      }
-    }
-  }
-
-  const allFourSigned = existingFormsCount === REFERRAL_FOUR_FORM_SPECS.length &&
-    signedFormsCount === REFERRAL_FOUR_FORM_SPECS.length;
+  const modeSummaries = {
+    [DISCHARGE_MODES.RA_VIEN]: summarizeModeFormCounts(forms, DISCHARGE_FOUR_FORM_SPECS),
+    [DISCHARGE_MODES.CHUYEN_TUYEN]: summarizeModeFormCounts(forms, REFERRAL_FOUR_FORM_SPECS),
+  };
+  const activeSummary =
+    modeSummaries[activeMode] ??
+    summarizeModeFormCounts(forms, getFourFormSpecsForMode(activeMode));
 
   const p054Form = forms[REFERRAL_FORM_CODE];
 
   return {
     forms,
-    signedFormsCount,
-    existingFormsCount,
-    allFourSigned,
+    signedFormsCount: activeSummary.signedFormsCount,
+    existingFormsCount: activeSummary.existingFormsCount,
+    allFourSigned: activeSummary.allFourSigned,
+    modeSummaries,
     hasExistingReferral: p054State.hasExistingReferral,
     chuyenVienId: p054State.chuyenVienId,
     soPhieu: p054State.soPhieu,
@@ -1037,9 +1108,11 @@ export function extractPrintReportId(renderData, responseShape) {
 }
 
 /**
- * Shared pure view-model reducer driving both Floating Widget and Popup 4-form referral UI.
+ * Shared pure view-model reducer driving both Floating Widget and Popup 4-form UI
+ * across `"ra_vien"` (`P036`, `P060`, `P1324`, `P025`) and `"chuyen_tuyen"` (`P036`, `P060`, `P1324`, `P054`).
  *
  * @param {{
+ *   dischargeMode?: unknown,
  *   checked?: boolean,
  *   busy?: boolean,
  *   allFourSigned?: boolean,
@@ -1047,29 +1120,41 @@ export function extractPrintReportId(renderData, responseShape) {
  *   failedForm?: string | null,
  *   statusType?: string | null,
  *   hasExistingReferral?: boolean | null
- * }} [input]
+ * }} [state]
  * @returns {{
+ *   mode: "ra_vien" | "chuyen_tuyen",
+ *   titleText: string,
+ *   fourthFormCode: "P025" | "P054",
  *   allFourSigned: boolean,
+ *   signedFormsCount: number,
  *   headerBadgeText: string,
  *   headerBadgeTone: "badge-muted" | "badge-ok" | "badge-warn" | "badge-error",
- *   subBadges: Record<"P036" | "P060" | "P1324" | "P054", { text: string, tone: string }>,
+ *   subBadges: Record<string, { text: string, tone: string }>,
  *   buttonText: string,
  *   buttonDisabledReason: "busy" | "all_signed" | null
  * }}
  */
-export function computeReferralFourFormsDisplay({
-  checked = false,
-  busy = false,
-  forms = null,
-  failedForm = null,
-} = {}) {
+export function computeFourFormsDisplay(state = {}) {
+  const {
+    checked = false,
+    busy = false,
+    forms = null,
+    failedForm = null,
+  } = state ?? {};
+
+  const dischargeMode = normalizeDischargeMode(state?.dischargeMode ?? DISCHARGE_MODES.CHUYEN_TUYEN);
+  const activeSpecs = getFourFormSpecsForMode(dischargeMode);
+  const isRaVien = dischargeMode === DISCHARGE_MODES.RA_VIEN;
+  const fourthFormCode = isRaVien ? PRESCRIPTION_FORM_CODE : REFERRAL_FORM_CODE;
+  const titleText = isRaVien ? "4 tờ Ra viện" : "4 tờ Chuyển tuyến";
+
   const isChecked = Boolean(checked);
   const isBusy = Boolean(busy);
   const normalizedFailedForm = normalizeOptionalText(failedForm);
 
   let signedFormsCount = 0;
   let allFourSigned = isChecked;
-  for (const spec of REFERRAL_FOUR_FORM_SPECS) {
+  for (const spec of activeSpecs) {
     const form = forms?.[spec.key];
     const isFormSigned = Boolean(form?.exists === true && form?.signed === true);
     if (isFormSigned) {
@@ -1088,8 +1173,11 @@ export function computeReferralFourFormsDisplay({
     } else if (normalizedFailedForm) {
       headerBadgeText = `Lỗi ở ${normalizedFailedForm}`;
       headerBadgeTone = "badge-error";
-    } else if (forms?.P054 && !forms.P054.exists) {
+    } else if (!isRaVien && !forms?.[REFERRAL_FORM_CODE]?.exists) {
       headerBadgeText = "Thiếu P054";
+      headerBadgeTone = "badge-warn";
+    } else if (isRaVien && !forms?.[PRESCRIPTION_FORM_CODE]?.exists) {
+      headerBadgeText = "Thiếu P025";
       headerBadgeTone = "badge-warn";
     } else {
       headerBadgeText = `${signedFormsCount}/4 đã ký`;
@@ -1098,7 +1186,7 @@ export function computeReferralFourFormsDisplay({
   }
 
   const subBadges = {};
-  for (const spec of REFERRAL_FOUR_FORM_SPECS) {
+  for (const spec of activeSpecs) {
     const code = spec.formCode;
     const form = forms?.[spec.key] ?? null;
 
@@ -1111,10 +1199,13 @@ export function computeReferralFourFormsDisplay({
       continue;
     }
     if (!form?.exists) {
-      subBadges[spec.key] =
-        spec.key === REFERRAL_FORM_CODE
-          ? { text: "P054: Chưa tạo", tone: "badge-warn" }
-          : { text: `${code}: Không có`, tone: "badge-muted" };
+      if (spec.key === REFERRAL_FORM_CODE) {
+        subBadges[spec.key] = { text: "P054: Chưa tạo", tone: "badge-warn" };
+      } else if (spec.key === PRESCRIPTION_FORM_CODE) {
+        subBadges[spec.key] = { text: "P025: Chưa có đơn", tone: "badge-warn" };
+      } else {
+        subBadges[spec.key] = { text: `${code}: Không có`, tone: "badge-muted" };
+      }
       continue;
     }
     if (spec.multiItem && Number(form.totalCount) > 1) {
@@ -1131,20 +1222,38 @@ export function computeReferralFourFormsDisplay({
       : { text: `${code}: Chưa ký`, tone: "badge-warn" };
   }
 
+  const idleButtonText = isRaVien ? "Gán kí 4 tờ ra viện" : "Gán kí 4 tờ chuyển tuyến";
   const buttonText = isBusy
     ? "Đang gán kí 4 tờ..."
     : allFourSigned
       ? "Đã gán ký"
-      : "Gán kí 4 tờ chuyển tuyến";
+      : idleButtonText;
 
   const buttonDisabledReason = isBusy ? "busy" : allFourSigned ? "all_signed" : null;
 
   return {
+    mode: dischargeMode,
+    titleText,
+    fourthFormCode,
     allFourSigned,
+    signedFormsCount,
     headerBadgeText,
     headerBadgeTone,
     subBadges,
     buttonText,
     buttonDisabledReason,
   };
+}
+
+/**
+ * Backwards-compatible wrapper around `computeFourFormsDisplay` defaulting omitted `dischargeMode`
+ * to `"chuyen_tuyen"`.
+ *
+ * @param {object} [state]
+ */
+export function computeReferralFourFormsDisplay(state = {}) {
+  return computeFourFormsDisplay({
+    ...(state ?? {}),
+    dischargeMode: state?.dischargeMode ?? DISCHARGE_MODES.CHUYEN_TUYEN,
+  });
 }

@@ -1,0 +1,33 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "baoCaoId": 124,
+      "chieuDoc": 297,
+      "chieuNgang": 210,
+      "dinhDang": 20,
+      "file": {
+        "doc": "bao-cao/2026-12-03/74d72b4a-c9b8-4906-93a2-23f916ee0799/don_thuoc_3003263.docx",
+        "pageCount": 1,
+        "pdf": "bao-cao/2026-12-03/74d72b4a-c9b8-4906-93a2-23f916ee0799/don_thuoc_3003263.pdf"
+      },
+      "fileDuLieu": "dl-bao-cao/2026-12-03/5026e425-7f06-481d-b377-e351b2e53aaa.gz",
+      "hinhThucIn": null,
+      "huongGiay": 10,
+      "id": 29960860,
+      "khoGiay": 10,
+      "khoaChiDinhId": null,
+      "khoaThucHienId": null,
+      "kySo": true,
+      "loaiIn": null,
+      "maBaoCao": "don_thuoc",
+      "maHoSo": "2600005667",
+      "mauBaoCao": "mau-bao-cao/2026-09-16/4bbd103f-b971-4410-b945-7c7b7ca2d9b6/don_thuoc_3003263.docx",
+      "nbDotDieuTriId": 566701,
+      "soLanIn": null,
+      "soPhieu": "2889428",
+      "tenBaoCao": "Đơn thuốc (HC)"
+    }
+  ],
+  "message": null
+}

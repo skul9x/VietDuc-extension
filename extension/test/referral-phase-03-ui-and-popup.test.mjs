@@ -29,7 +29,7 @@ import { initPopupApp } from "../src/popup/popup.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EXTENSION_ROOT = resolve(__dirname, "..");
 
-const flushMicrotasks = () => new Promise((r) => setTimeout(r, 0));
+const flushMicrotasks = () => new Promise((r) => setTimeout(r, 15));
 
 function createTrackedLocalStorage(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -861,6 +861,17 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     assert.equal(execCalls[0].value, "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam");
     assert.equal(addressCopyBtn.textContent, "Đã copy!");
 
+    // Verify RA_VIEN default hides .fab-referral-btn & .referral-action-btn in favor of discharge equivalents; toggling Chuyển tuyến reveals them
+    const fabDischargeBtn = host.shadowRoot.querySelectorByClass("fab-discharge-btn");
+    const dischargeActionBtn = host.shadowRoot.querySelectorByClass("discharge-action-btn");
+    assert.equal(fabDischargeBtn.hidden, false);
+    assert.equal(dischargeActionBtn.hidden, false);
+    assert.equal(fabReferralBtn.hidden, true);
+    assert.equal(referralActionBtn.hidden, true);
+    host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
+    assert.equal(fabReferralBtn.hidden, false);
+    assert.equal(referralActionBtn.hidden, false);
+
     // 1-click .fab-referral-btn opens card on Tab 1, sends SIGN_REFERRAL_FOUR_FORMS only
     fabReferralBtn.click();
     assert.equal(card.hidden, false);
@@ -1214,6 +1225,9 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     const referralCheckBtn = host.shadowRoot.querySelectorByClass("referral-check-btn");
     const referralStatusSlot = host.shadowRoot.querySelectorByClass("referral-status-slot");
 
+    // Switch to Chuyển tuyến mode (0 RPCs) before checking/signing referral flow
+    host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
+
     // 3a. No slip yet
     scenario = "no_slip";
     referralCheckBtn.click();
@@ -1264,7 +1278,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     assert.equal(referralActionBtn.disabled, true);
     assert.ok(referralStatusSlot.textContent.includes("có sẵn (25733/2026/GCT)"));
 
-    // Switch patient to test already_signed and slow SPA discard
+    // Switch patient to test already_signed and slow SPA discard (resets mode to default RA_VIEN, so re-select Chuyển tuyến)
     win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1002`;
     win.navigation.dispatch("navigatesuccess");
     assert.equal(card.hidden, true);
@@ -1272,6 +1286,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     assert.equal(referralActionBtn.disabled, false);
     assert.equal(addressValueEl.textContent, "Chưa tải địa chỉ");
 
+    host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
     scenario = "already_signed";
     fabReferralBtn.click();
     await flushMicrotasks();
@@ -1281,6 +1296,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     // Slow 1001 request discarded after switching to 1002
     win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1001`;
     win.navigation.dispatch("navigatesuccess");
+    host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
     scenario = "slow_1001";
     fabReferralBtn.click();
     assert.equal(fabReferralBtn.disabled, true);
@@ -1306,6 +1322,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     assert.ok(!referralStatusSlot.textContent.includes("Stale"));
 
     // 3e. CONTEXT_INVALIDATED
+    host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
     isContextInvalidated = true;
     fabReferralBtn.click();
     assert.ok(
@@ -1426,6 +1443,14 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
 
     assert.equal(addressEl.textContent, "Xã Nguyễn Văn Linh, Hưng Yên");
     assert.equal(copyAddressBtn.disabled, false);
+
+    // Default RA_VIEN hides referralSignBtn and shows dischargeSignBtn; switching to Chuyển tuyến reveals 4-form referral state (0 RPCs)
+    assert.equal(modeRaVienBtn.getAttribute("aria-pressed"), "true");
+    assert.equal(referralSignBtn.hidden, true);
+    modeChuyenTuyenBtn.click();
+    assert.equal(modeRaVienBtn.getAttribute("aria-pressed"), "false");
+    assert.equal(modeChuyenTuyenBtn.getAttribute("aria-pressed"), "true");
+    assert.equal(referralSignBtn.hidden, false);
     assert.equal(referralBadge.textContent, "0/4 đã ký");
     assert.equal(referralBadge.className, "badge badge-warn");
     assert.equal(referralSignBtn.disabled, false);
@@ -1437,11 +1462,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     assert.equal(execCalls[0].value, "Xã Nguyễn Văn Linh, Hưng Yên");
     assert.equal(copyAddressBtn.textContent, "Đã copy!");
 
-    // Switch mode to Chuyển tuyến & trigger autofill (silently fetches P114)
-    assert.equal(modeRaVienBtn.getAttribute("aria-pressed"), "true");
-    modeChuyenTuyenBtn.click();
-    assert.equal(modeRaVienBtn.getAttribute("aria-pressed"), "false");
-    assert.equal(modeChuyenTuyenBtn.getAttribute("aria-pressed"), "true");
+    // Trigger autofill in Chuyển tuyến mode (silently fetches P114)
     autofillBtn.click();
     await flushMicrotasks();
     assert.equal(tabMessages.length, 1);
@@ -1516,6 +1537,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
       },
     });
     assert.equal(docUnauth.getElementById("auth-status").textContent, "Đã kết nối HIS");
+    docUnauth.getElementById("mode-chuyentuyen-btn").click();
     docUnauth.getElementById("referral-sign-btn").click();
     await flushMicrotasks();
     assert.equal(docUnauth.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");

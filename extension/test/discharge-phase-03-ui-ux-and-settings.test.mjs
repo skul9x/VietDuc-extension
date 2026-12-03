@@ -28,7 +28,7 @@ import { initPopupApp } from "../src/popup/popup.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const EXTENSION_ROOT = resolve(__dirname, "..");
 
-const flushMicrotasks = () => new Promise((r) => setTimeout(r, 0));
+const flushMicrotasks = () => new Promise((r) => setTimeout(r, 15));
 
 function createTrackedLocalStorage(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -1040,6 +1040,8 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     const host = doc.getElementById("his-surgery-helper-root");
     host.shadowRoot.queryAll((el) => el.className === "fab-btn")[0].click();
     await flushMicrotasks();
+    host.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0].click();
+    await flushMicrotasks();
 
     assert.ok(host.shadowRoot.textContent.includes("Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS"));
     cleanup();
@@ -1221,7 +1223,7 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
       doc: missingPopupDoc,
       win: missingPopupWin,
       nav: {},
-      runtime,
+      runtime: popupRuntime,
       tabs,
       storage,
       storageOnChanged,

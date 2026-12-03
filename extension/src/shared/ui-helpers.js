@@ -134,8 +134,7 @@ export function setupAriaTabs({
 }
 
 /**
- * Computes badge/button UI descriptors for combined Cover Sheet (`P478`) + Mục B (`P116`)
- * alongside read-only Mục A [HC] (`P123`) status.
+ * Computes badge/button UI descriptors for combined Cover Sheet (`P478`) + Mục B (`P116`).
  *
  * @param {object} [state]
  */
@@ -146,8 +145,6 @@ export function computeCoverSheetDisplay(state = {}) {
   const p478Signed = Boolean(state.coverSheet?.signed ?? state.signed);
   const hasMucB = Boolean(state.mucB?.exists);
   const mucBSigned = Boolean(state.mucB?.signed);
-  const hasMucA = Boolean(state.mucA?.exists);
-  const mucASigned = Boolean(state.mucA?.signed);
 
   const allSigned = partial
     ? false
@@ -163,13 +160,8 @@ export function computeCoverSheetDisplay(state = {}) {
     badgeText = p478Signed && !mucBSigned ? "Thiếu Mục B (P116)" : "Thiếu P478";
     badgeTone = "badge-warn";
   } else if (allSigned) {
-    if (checked && hasMucA && !mucASigned) {
-      badgeText = "Thiếu Mục A [HC]";
-      badgeTone = "badge-warn";
-    } else {
-      badgeText = "Đã gán ký";
-      badgeTone = "badge-ok";
-    }
+    badgeText = "Đã gán ký";
+    badgeTone = "badge-ok";
   } else if (checked) {
     badgeText = "Chưa gán ký";
     badgeTone = "badge-warn";
@@ -192,17 +184,6 @@ export function computeCoverSheetDisplay(state = {}) {
     mucBBadge = { text: "Mục B (P116): Chưa kiểm tra", tone: "badge-muted" };
   }
 
-  let mucABadge;
-  if (!checked) {
-    mucABadge = { text: "Mục A [HC]: Chưa kiểm tra", tone: "badge-muted" };
-  } else if (!hasMucA) {
-    mucABadge = { text: "Mục A [HC]: Không có", tone: "badge-muted" };
-  } else if (mucASigned) {
-    mucABadge = { text: "Mục A [HC]: Đã ký", tone: "badge-ok" };
-  } else {
-    mucABadge = { text: "Mục A [HC]: Chưa ký", tone: "badge-warn" };
-  }
-
   const buttonText = busy
     ? "Đang gán ký P478 & P116..."
     : allSigned
@@ -215,8 +196,89 @@ export function computeCoverSheetDisplay(state = {}) {
     badgeTone,
     p478Badge,
     mucBBadge,
-    mucABadge,
     buttonText,
+  };
+}
+
+/**
+ * Computes decoupled UI descriptors for the Tab 2 `Mục A [HC]` (`P123`) status card.
+ *
+ * @param {object} [state]
+ * @returns {{
+ *   exists: boolean,
+ *   signed: boolean,
+ *   badgeText: string,
+ *   badgeTone: string,
+ *   subBadge: { text: string, tone: string },
+ *   infoText: string,
+ *   openButtonText: string
+ * }}
+ */
+export function computeMucADisplay(state = {}) {
+  const source = state && typeof state === "object" ? state : {};
+  const mucA = source.mucA && typeof source.mucA === "object" ? source.mucA : source;
+  const checked = Boolean(source.checked);
+  const loading = Boolean(source.loading);
+  const rawError = source.error ?? mucA.error ?? null;
+  const errorText =
+    rawError == null
+      ? null
+      : typeof rawError === "string"
+        ? rawError.trim() || null
+        : String(rawError).trim() || null;
+  const exists = Boolean(mucA.exists);
+  const signed = Boolean(mucA.signed);
+  const rawSigner = mucA.signerName ?? source.signerName ?? null;
+  const signerName =
+    typeof rawSigner === "string" && rawSigner.trim() !== "" ? rawSigner.trim() : null;
+
+  let badgeText;
+  let badgeTone;
+  let subBadge;
+  let infoText;
+
+  if (loading) {
+    badgeText = "Đang kiểm tra...";
+    badgeTone = "badge-muted";
+    subBadge = { text: "Mục A [HC]: Đang kiểm tra...", tone: "badge-muted" };
+    infoText = "Đang kiểm tra trạng thái Mục A [HC] (P123)...";
+  } else if (!checked) {
+    badgeText = "Chưa kiểm tra";
+    badgeTone = "badge-muted";
+    subBadge = { text: "Mục A [HC]: Chưa kiểm tra", tone: "badge-muted" };
+    infoText = "Chưa kiểm tra Mục A [HC] (P123)";
+  } else if (errorText && !exists) {
+    badgeText = "Lỗi kiểm tra";
+    badgeTone = "badge-warn";
+    subBadge = { text: "Mục A [HC]: Lỗi kiểm tra", tone: "badge-warn" };
+    infoText = errorText;
+  } else if (!exists) {
+    badgeText = "Không có";
+    badgeTone = "badge-muted";
+    subBadge = { text: "Mục A [HC]: Không có", tone: "badge-muted" };
+    infoText = "Bệnh án không có Mục A Ngoại khoa (P123)";
+  } else if (!signed) {
+    badgeText = "Thiếu Mục A [HC]";
+    badgeTone = "badge-warn";
+    subBadge = { text: "Mục A [HC]: Chưa ký", tone: "badge-warn" };
+    infoText = "Mục A [HC] (P123) chưa được ký — bấm Mở Mục A [HC] để xử lý";
+  } else {
+    badgeText = "Đã ký";
+    badgeTone = "badge-ok";
+    subBadge = { text: "Mục A [HC]: Đã ký", tone: "badge-ok" };
+    infoText = signerName
+      ? `Mục A [HC] (P123) đã ký — ${signerName}`
+      : "Mục A [HC] (P123) đã ký";
+  }
+
+  return {
+    exists,
+    signed,
+    badgeText,
+    badgeTone,
+    subBadge,
+    infoText,
+    openButtonText: "Mở Mục A [HC]",
   };
 }
 

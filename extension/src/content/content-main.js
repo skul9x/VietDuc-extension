@@ -10,7 +10,7 @@ import {
   normalizeDischargeMode,
   normalizeTemplateCase,
 } from "../shared/discharge-domain.js";
-import { computeReferralFourFormsDisplay } from "../shared/referral-domain.js";
+import { computeFourFormsDisplay } from "../shared/referral-domain.js";
 import {
   isExtensionContextValid,
   loadDischargeSettings,
@@ -250,12 +250,21 @@ export function initContentApp({
   let routeGeneration = 0;
   let fillSequence = 0;
   let coverSheetSequence = 0;
+  let mucASequence = 0;
   let referralSequence = 0;
   let consultationStatusSequence = 0;
   let consultationFillSequence = 0;
   let consultationSignSequence = 0;
   let activeSurgeryData = null;
   let consultationStatus = null;
+  let referralStateCache = {
+    forms: null,
+    hasExistingReferral: false,
+    signed: false,
+    soPhieu: null,
+    hospitalName: null,
+    signerName: null,
+  };
   let activeTab = "discharge";
   let patientResolvePromise = null;
   let savedSettings = { ...DEFAULT_DISCHARGE_SETTINGS };
@@ -484,6 +493,15 @@ export function initContentApp({
           win?.open?.(url, "_blank", "noopener,noreferrer");
         }
       },
+      onCheckMucAStatus: (patientId) => handleCheckMucAStatus(patientId),
+      onSignDischargeFourForms: (patientId) => {
+        hydrateDomPatientAddress();
+        runReferralAction(
+          patientId,
+          MESSAGE_TYPES.SIGN_DISCHARGE_FOUR_FORMS,
+          "Đang gán kí 4 tờ ra viện (P036, P060, P1324, P025)..."
+        );
+      },
       onSignReferralFourForms: (patientId) => {
         hydrateDomPatientAddress();
         runReferralAction(
@@ -502,11 +520,14 @@ export function initContentApp({
       },
       onCheckReferralStatus: (patientId) => {
         hydrateDomPatientAddress();
-        runReferralAction(
-          patientId,
-          MESSAGE_TYPES.GET_REFERRAL_STATUS,
-          "Đang kiểm tra trạng thái 4 tờ chuyển tuyến..."
+        const mode = normalizeDischargeMode(
+          widget?.getDischargeMode?.() ?? savedSettings.dischargeMode
         );
+        const busyMessage =
+          mode === DISCHARGE_MODES.RA_VIEN
+            ? "Đang kiểm tra trạng thái 4 tờ ra viện..."
+            : "Đang kiểm tra trạng thái 4 tờ chuyển tuyến...";
+        runReferralAction(patientId, MESSAGE_TYPES.GET_REFERRAL_STATUS, busyMessage);
       },
       onOpenWidget: async (tabName) => {
         if (tabName) {
@@ -588,6 +609,13 @@ export function initContentApp({
         statusType: "error",
         statusMessage: CONTEXT_INVALIDATED_MESSAGE,
       });
+      if (messageType === MESSAGE_TYPES.GET_COVER_SHEET_STATUS) {
+        widget.setMucAState?.({
+          checked: true,
+          loading: false,
+          error: CONTEXT_INVALIDATED_MESSAGE,
+        });
+      }
       return;
     }
 
@@ -614,10 +642,119 @@ export function initContentApp({
         appendReconnectGuidance
       );
       widget.setCoverSheetState(nextState);
+      if (messageType === MESSAGE_TYPES.GET_COVER_SHEET_STATUS && !response?.ok && !response?.partial) {
+        widget.setMucAState?.({
+          checked: true,
+          loading: false,
+          error: nextState.statusMessage,
+        });
+      }
     } finally {
       if (reqSeq === coverSheetSequence && activePatientId === patientId) {
         widget.setCoverSheetBusy(false);
       }
+    }
+  }
+
+  async function handleCheckMucAStatus(patientIdOverride) {
+    if (isRuntimeInvalidated(runtime)) {
+      widget?.setMucAState?.({
+        checked: true,
+        loading: false,
+        error: CONTEXT_INVALIDATED_MESSAGE,
+      });
+      return {
+        ok: false,
+        code: "CONTEXT_INVALIDATED",
+        message: CONTEXT_INVALIDATED_MESSAGE,
+      };
+    }
+
+    const reqSeq = ++mucASequence;
+    const gen = routeGeneration;
+    widget?.setMucAState?.({
+      loading: true,
+      error: null,
+    });
+
+    try {
+      const resolved = patientIdOverride
+        ? { ok: true, patientId: String(patientIdOverride) }
+        : await ensureActivePatientResolved();
+
+      if (reqSeq !== mucASequence || gen !== routeGeneration) {
+        return { ok: false, code: "ABORTED", message: "Đã hủy do chuyển trang." };
+      }
+
+      if (!resolved.ok) {
+        widget?.setMucAState?.({
+          checked: true,
+          loading: false,
+          error: resolved.message,
+        });
+        return resolved;
+      }
+
+      const targetPatientId = resolved.patientId;
+      widget?.setMucAState?.({
+        loading: true,
+        error: null,
+      });
+
+      const response = await sendRuntimeMessage({
+        type: MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
+        nbDotDieuTriId: targetPatientId,
+      });
+
+      if (reqSeq !== mucASequence || gen !== routeGeneration) {
+        return { ok: false, code: "ABORTED", message: "Đã hủy do chuyển trang." };
+      }
+
+      if (response?.ok && response.data) {
+        const nextState = formatCoverSheetOutcome(
+          MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
+          response,
+          appendReconnectGuidance
+        );
+        widget?.setCoverSheetState?.(nextState);
+        widget?.setMucAState?.({
+          checked: true,
+          loading: false,
+          error: null,
+          mucA: response.data.mucA ?? null,
+        });
+        return response;
+      }
+
+      const errorMessage = appendReconnectGuidance(
+        response?.message || "Không thể kiểm tra trạng thái Mục A [HC].",
+        response?.code
+      );
+      widget?.setMucAState?.({
+        checked: true,
+        loading: false,
+        error: errorMessage,
+      });
+      return {
+        ok: false,
+        code: response?.code || "MUC_A_STATUS_ERROR",
+        message: errorMessage,
+      };
+    } catch (error) {
+      if (reqSeq !== mucASequence || gen !== routeGeneration) {
+        return { ok: false, code: "ABORTED", message: "Đã hủy do chuyển trang." };
+      }
+      const errorMessage = error?.message || "Không thể kiểm tra trạng thái Mục A [HC].";
+      widget?.setMucAState?.({
+        checked: true,
+        loading: false,
+        error: errorMessage,
+      });
+      return {
+        ok: false,
+        code: "MUC_A_STATUS_ERROR",
+        message: errorMessage,
+      };
     }
   }
 
@@ -635,6 +772,14 @@ export function initContentApp({
     }
 
     const reqSeq = ++referralSequence;
+    const isDischargeSign = messageType === MESSAGE_TYPES.SIGN_DISCHARGE_FOUR_FORMS;
+    const isReferralSign =
+      messageType === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS ||
+      messageType === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL;
+    const activeMode = normalizeDischargeMode(
+      widget?.getDischargeMode?.() ?? savedSettings.dischargeMode
+    );
+
     widget.setReferralBusy(true);
     widget.setReferralState({
       failedForm: null,
@@ -647,11 +792,77 @@ export function initContentApp({
       const response = await sendRuntimeMessage({
         type: messageType,
         nbDotDieuTriId: patientId,
+        ...(messageType === MESSAGE_TYPES.GET_REFERRAL_STATUS ? { mode: activeMode } : {}),
       });
 
       if (reqSeq !== referralSequence || activePatientId !== patientId) {
         return;
       }
+
+      const currentMode = normalizeDischargeMode(
+        widget?.getDischargeMode?.() ?? savedSettings.dischargeMode
+      );
+
+      const mergeReferralState = (data, failedFormValue) => {
+        const incomingForms = data.forms ?? referralStateCache.forms ?? null;
+        const mergedForms =
+          isDischargeSign &&
+          incomingForms &&
+          !incomingForms.P054?.exists &&
+          referralStateCache.forms?.P054?.exists
+            ? { ...incomingForms, P054: referralStateCache.forms.P054 }
+            : incomingForms;
+
+        const preserveP054Meta =
+          isDischargeSign && !data.hasExistingReferral && !incomingForms?.P054?.exists;
+
+        const hasExisting = preserveP054Meta
+          ? referralStateCache.hasExistingReferral
+          : Boolean(data.hasExistingReferral || mergedForms?.P054?.exists || data.signed);
+        const isSigned = preserveP054Meta
+          ? referralStateCache.signed
+          : Boolean(data.signed ?? mergedForms?.P054?.signed);
+        const soPhieu = preserveP054Meta ? referralStateCache.soPhieu : (data.soPhieu ?? null);
+        const hospitalName = preserveP054Meta
+          ? referralStateCache.hospitalName
+          : (data.hospitalName ?? null);
+        const resolvedSigner = preserveP054Meta
+          ? referralStateCache.signerName
+          : (data.signerName ??
+            mergedForms?.P054?.signerName ??
+            data.assignedDirectorSigner?.ten ??
+            data.assignedDirectorSigner?.display ??
+            data.assignedSigner?.ten ??
+            data.assignedSigner?.display ??
+            null);
+
+        const display = computeFourFormsDisplay({
+          dischargeMode: currentMode,
+          checked: true,
+          forms: mergedForms,
+          failedForm: failedFormValue,
+        });
+
+        referralStateCache = {
+          forms: mergedForms,
+          hasExistingReferral: hasExisting,
+          signed: isSigned,
+          soPhieu,
+          hospitalName,
+          signerName: resolvedSigner,
+        };
+
+        return {
+          display,
+          mergedForms,
+          allFourSigned: display.allFourSigned,
+          hasExisting,
+          isSigned,
+          soPhieu,
+          hospitalName,
+          resolvedSigner,
+        };
+      };
 
       if (response?.ok) {
         const data = response.data ?? {};
@@ -659,69 +870,71 @@ export function initContentApp({
           widget.setPatientAddress(data.patientAddress);
         }
 
-        const resolvedSigner =
-          data.signerName ??
-          data.forms?.P054?.signerName ??
-          data.assignedDirectorSigner?.ten ??
-          data.assignedDirectorSigner?.display ??
-          data.assignedSigner?.ten ??
-          data.assignedSigner?.display ??
-          null;
-        const display = computeReferralFourFormsDisplay({
-          checked: true,
-          forms: data.forms ?? null,
-          failedForm: null,
-        });
-        const allFourSigned = Boolean(data.allFourSigned ?? display.allFourSigned);
-        const hasExisting = Boolean(data.hasExistingReferral || data.forms?.P054?.exists);
-        const isSigned = Boolean(data.signed ?? data.forms?.P054?.signed);
+        const merged = mergeReferralState(data, null);
 
-        if (
-          messageType === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS ||
-          messageType === MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL
-        ) {
+        if (isDischargeSign || isReferralSign) {
+          const isNoForms = response.status === "no_available_forms";
           const isAlreadySigned =
             response.status === "already_signed" || response.status === "already_signed_available";
+          const fallbackSuccessMsg = isDischargeSign
+            ? "Đã gán kí 4 tờ ra viện thành công."
+            : "Đã gán kí 4 tờ chuyển tuyến thành công.";
 
           widget.setReferralState({
             checked: true,
-            forms: data.forms ?? null,
-            allFourSigned,
+            forms: merged.mergedForms,
+            allFourSigned: merged.allFourSigned,
             signedFormsCount: data.signedFormsCount ?? 0,
             existingFormsCount: data.existingFormsCount ?? 0,
             failedForm: null,
-            hasExistingReferral: hasExisting,
-            signed: isSigned,
-            soPhieu: data.soPhieu ?? null,
-            hospitalName: data.hospitalName ?? null,
-            signerName: resolvedSigner,
-            statusType: isAlreadySigned ? "info" : "success",
-            statusMessage: response.message || "Đã gán kí 4 tờ chuyển tuyến thành công.",
+            hasExistingReferral: merged.hasExisting,
+            signed: merged.isSigned,
+            soPhieu: merged.soPhieu,
+            hospitalName: merged.hospitalName,
+            signerName: merged.resolvedSigner,
+            statusType: isNoForms ? "warning" : isAlreadySigned ? "info" : "success",
+            statusMessage: response.message || fallbackSuccessMsg,
             statusDetails: null,
           });
           return;
         }
 
-        const slipSuffix = data.soPhieu ? ` (${data.soPhieu})` : "";
-        const statusType = allFourSigned ? "success" : hasExisting ? "info" : "warning";
-        const statusMessage = allFourSigned
-          ? `Đã gán ký đủ 4 tờ chuyển tuyến${slipSuffix}${resolvedSigner ? ` (${resolvedSigner})` : ""}.`
-          : hasExisting
-            ? `Đã kiểm tra 4 tờ chuyển tuyến (${display.headerBadgeText}).`
-            : "Chưa tạo Giấy chuyển tuyến (P054) trên HIS. Vui lòng tạo P054 trên HIS trước khi gán ký.";
+        let statusType;
+        let statusMessage;
+        if (currentMode === DISCHARGE_MODES.RA_VIEN) {
+          if (merged.allFourSigned) {
+            statusType = "success";
+            statusMessage = "Đã gán ký đủ 4 tờ ra viện.";
+          } else if (!merged.mergedForms?.P025?.exists) {
+            statusType = "warning";
+            statusMessage =
+              "Chưa có Đơn thuốc (P025) — kiểm tra lại xem đã kê đơn chưa (vẫn bấm gán ký các tờ khác được).";
+          } else {
+            statusType = "info";
+            statusMessage = `Đã kiểm tra 4 tờ ra viện (${merged.display.headerBadgeText}).`;
+          }
+        } else {
+          const slipSuffix = merged.soPhieu ? ` (${merged.soPhieu})` : "";
+          statusType = merged.allFourSigned ? "success" : merged.hasExisting ? "info" : "warning";
+          statusMessage = merged.allFourSigned
+            ? `Đã gán ký đủ 4 tờ chuyển tuyến${slipSuffix}${merged.resolvedSigner ? ` (${merged.resolvedSigner})` : ""}.`
+            : merged.hasExisting
+              ? `Đã kiểm tra 4 tờ chuyển tuyến (${merged.display.headerBadgeText}).`
+              : "Chưa tạo Giấy chuyển tuyến (P054) trên HIS. Vui lòng tạo P054 trên HIS trước khi gán ký.";
+        }
 
         widget.setReferralState({
           checked: true,
-          forms: data.forms ?? null,
-          allFourSigned,
+          forms: merged.mergedForms,
+          allFourSigned: merged.allFourSigned,
           signedFormsCount: data.signedFormsCount ?? 0,
           existingFormsCount: data.existingFormsCount ?? 0,
           failedForm: null,
-          hasExistingReferral: hasExisting,
-          signed: isSigned,
-          soPhieu: data.soPhieu ?? null,
-          hospitalName: data.hospitalName ?? null,
-          signerName: resolvedSigner,
+          hasExistingReferral: merged.hasExisting,
+          signed: merged.isSigned,
+          soPhieu: merged.soPhieu,
+          hospitalName: merged.hospitalName,
+          signerName: merged.resolvedSigner,
           statusType,
           statusMessage,
           statusDetails: null,
@@ -736,7 +949,10 @@ export function initContentApp({
       }
 
       let errorMessage = appendReconnectGuidance(
-        response?.message || "Không thể xử lý 4 tờ chuyển tuyến.",
+        response?.message ||
+          (isDischargeSign
+            ? "Không thể xử lý 4 tờ ra viện."
+            : "Không thể xử lý 4 tờ chuyển tuyến."),
         response?.code
       );
       const failedForm = response?.failedForm ? String(response.failedForm) : null;
@@ -757,31 +973,19 @@ export function initContentApp({
       }
 
       if (data) {
-        const resolvedSigner =
-          data.signerName ??
-          data.forms?.P054?.signerName ??
-          data.assignedDirectorSigner?.ten ??
-          data.assignedDirectorSigner?.display ??
-          data.assignedSigner?.ten ??
-          data.assignedSigner?.display ??
-          null;
-        const display = computeReferralFourFormsDisplay({
-          checked: true,
-          forms: data.forms ?? null,
-          failedForm,
-        });
+        const merged = mergeReferralState(data, failedForm);
         widget.setReferralState({
           checked: true,
-          forms: data.forms ?? null,
-          allFourSigned: Boolean(data.allFourSigned ?? display.allFourSigned),
+          forms: merged.mergedForms,
+          allFourSigned: merged.allFourSigned,
           signedFormsCount: data.signedFormsCount ?? 0,
           existingFormsCount: data.existingFormsCount ?? 0,
           failedForm,
-          hasExistingReferral: Boolean(data.hasExistingReferral || data.forms?.P054?.exists),
-          signed: Boolean(data.signed ?? data.forms?.P054?.signed),
-          soPhieu: data.soPhieu ?? null,
-          hospitalName: data.hospitalName ?? null,
-          signerName: resolvedSigner,
+          hasExistingReferral: merged.hasExisting,
+          signed: merged.isSigned,
+          soPhieu: merged.soPhieu,
+          hospitalName: merged.hospitalName,
+          signerName: merged.resolvedSigner,
           statusType: "error",
           statusMessage: errorMessage,
           statusDetails: details.length > 0 ? details : null,
@@ -1511,7 +1715,9 @@ export function initContentApp({
       .then((loaded) => {
         savedSettings = loaded;
         widget?.setDefaultTemplateCase?.(loaded.templateCase);
-        widget?.setDischargeMode?.(loaded.dischargeMode);
+        (widget?.setDefaultDischargeMode ?? widget?.setDischargeMode)?.(loaded.dischargeMode, {
+          preserveUserSelection: true,
+        });
       })
       .catch(() => {});
   }
@@ -1520,7 +1726,10 @@ export function initContentApp({
     (nextSettings) => {
       savedSettings = nextSettings;
       widget?.setDefaultTemplateCase?.(nextSettings.templateCase);
-      widget?.setDischargeMode?.(nextSettings.dischargeMode);
+      (widget?.setDefaultDischargeMode ?? widget?.setDischargeMode)?.(
+        nextSettings.dischargeMode,
+        { preserveUserSelection: false }
+      );
     },
     { storageOnChanged, runtime }
   );
@@ -1590,12 +1799,21 @@ export function initContentApp({
         routeGeneration += 1;
         fillSequence += 1;
         coverSheetSequence += 1;
+        mucASequence += 1;
         referralSequence += 1;
         consultationStatusSequence += 1;
         consultationFillSequence += 1;
         consultationSignSequence += 1;
         activeSurgeryData = null;
         consultationStatus = null;
+        referralStateCache = {
+          forms: null,
+          hasExistingReferral: false,
+          signed: false,
+          soPhieu: null,
+          hospitalName: null,
+          signerName: null,
+        };
         patientResolvePromise = null;
         domAddressAttemptedRouteKey = null;
         abortInFlightOperations();

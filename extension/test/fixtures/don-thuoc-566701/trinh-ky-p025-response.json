@@ -1,0 +1,29 @@
+{
+  "code": 0,
+  "data": {
+    "active": true,
+    "baoCao": null,
+    "baoCaoDaInId": 29960860,
+    "baoCaoId": 124,
+    "createdAt": "2026-12-03T15:23:40.465762835+07:00",
+    "createdBy": 10657,
+    "daKyChanKyCap1": null,
+    "duLieu": null,
+    "id": 3415085,
+    "khoaChiDinh": null,
+    "khoaChiDinhId": null,
+    "khoaThucHien": null,
+    "khoaThucHienId": null,
+    "lyDoHuy": null,
+    "maGiaoDich": null,
+    "moTa": null,
+    "nbDotDieuTriId": 566701,
+    "nguoiHuyId": null,
+    "soPhieu": "2889428",
+    "thoiGianHuy": null,
+    "trangThai": 10,
+    "updatedAt": "2026-12-03T15:23:40.465762835+07:00",
+    "updatedBy": 10657
+  },
+  "message": null
+}

@@ -510,7 +510,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     const badge = host.shadowRoot.querySelectorByClass("cover-sheet-badge");
     const signerEl = host.shadowRoot.querySelectorByClass("cover-sheet-signer");
     const signBtn = host.shadowRoot.querySelectorByClass("cover-sheet-sign-btn");
-    const openBtn = host.shadowRoot.querySelectorByClass("cover-sheet-open-btn");
+    const openBtn = host.shadowRoot.querySelectorByClass("muc-a-open-btn");
     const statusSlot = host.shadowRoot.querySelectorByClass("cover-sheet-status-slot");
 
     // 1-click sign via Floating Widget
@@ -659,7 +659,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     assert.equal(popupDocA.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
     assert.equal(popupDocA.getElementById("cover-sheet-signer").textContent, "Người ký: Lê Văn Bình");
     assert.equal(popupDocA.getElementById("cover-sheet-sign-btn").disabled, true);
-    assert.equal(popupDocA.getElementById("cover-sheet-open-btn").disabled, false);
+    assert.equal(popupDocA.getElementById("muc-a-open-btn").disabled, false);
 
     // Repeat direct ASSIGN_COVER_SHEET_SIGNER call short-circuits with zero PUT/POST
     const repeatAssign = await runtimeA.sendMessage({
@@ -675,7 +675,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
       "Idempotent signed fixture must issue zero PUT or POST requests"
     );
 
-    popupDocA.getElementById("cover-sheet-open-btn").click();
+    popupDocA.getElementById("muc-a-open-btn").click();
     assert.deepEqual(createdTabsA, [{ url: expectedMucAEditorUrl }]);
 
     // Part B: Unsigned -> Popup 1-click sign -> Mở Mục A [HC]
@@ -749,7 +749,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     assert.equal(callsB.filter((c) => c.startsWith("PUT ")).length, 1);
     assert.equal(callsB.filter((c) => c.startsWith("POST ")).length, 1);
 
-    popupDocB.getElementById("cover-sheet-open-btn").click();
+    popupDocB.getElementById("muc-a-open-btn").click();
     assert.deepEqual(createdTabsB, [{ url: expectedMucAEditorUrl }]);
   });
 

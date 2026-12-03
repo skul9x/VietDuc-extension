@@ -4,10 +4,11 @@ import {
   normalizeDischargeMode,
   normalizeTemplateCase,
 } from "../shared/discharge-domain.js";
-import { computeReferralFourFormsDisplay } from "../shared/referral-domain.js";
+import { computeFourFormsDisplay } from "../shared/referral-domain.js";
 import {
   computeConsultationExtractDisplay,
   computeCoverSheetDisplay,
+  computeMucADisplay,
   formatOriginHostLabel,
   normalizeWidgetTab,
   setupAriaTabs,
@@ -16,6 +17,7 @@ import {
 export {
   computeConsultationExtractDisplay,
   computeCoverSheetDisplay,
+  computeMucADisplay,
   formatOriginHostLabel,
   normalizeWidgetTab,
   setupAriaTabs,
@@ -265,9 +267,11 @@ const WIDGET_STYLES = `
   .autofill-btn:focus-visible,
   .cover-sheet-check-btn:focus-visible,
   .cover-sheet-sign-btn:focus-visible,
-  .cover-sheet-open-btn:focus-visible,
   .referral-check-btn:focus-visible,
+  .discharge-action-btn:focus-visible,
   .referral-action-btn:focus-visible,
+  .muc-a-check-btn:focus-visible,
+  .muc-a-open-btn:focus-visible,
   .consult-autofill-btn:focus-visible,
   .consult-extract-check-btn:focus-visible,
   .consult-extract-sign-btn:focus-visible {
@@ -596,7 +600,8 @@ const WIDGET_STYLES = `
     background: #075985;
   }
 
-  .fab-referral-btn {
+  .fab-referral-btn,
+  .fab-discharge-btn {
     appearance: none;
     border: none;
     background: var(--his-referral);
@@ -614,11 +619,13 @@ const WIDGET_STYLES = `
     -webkit-user-select: none;
   }
 
-  .fab-referral-btn:hover:not(:disabled) {
+  .fab-referral-btn:hover:not(:disabled),
+  .fab-discharge-btn:hover:not(:disabled) {
     background: var(--his-referral-hover);
   }
 
-  .fab-referral-btn:disabled {
+  .fab-referral-btn:disabled,
+  .fab-discharge-btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
   }
@@ -709,7 +716,8 @@ const WIDGET_STYLES = `
   .cover-sheet-badge,
   .cover-sheet-p478-badge,
   .cover-sheet-mucb-badge,
-  .cover-sheet-muca-badge,
+  .muc-a-badge,
+  .muc-a-subbadge,
   .consult-extract-badge,
   .referral-badge {
     display: inline-block;
@@ -728,6 +736,7 @@ const WIDGET_STYLES = `
   .referral-p036-badge,
   .referral-p060-badge,
   .referral-p1324-badge,
+  .referral-p025-badge,
   .referral-p054-badge {
     display: inline-block;
     padding: 2px 8px;
@@ -739,6 +748,15 @@ const WIDGET_STYLES = `
     text-overflow: ellipsis;
     white-space: nowrap;
     text-align: center;
+  }
+
+  .referral-p054-badge[hidden],
+  .referral-p025-badge[hidden],
+  .discharge-action-btn[hidden],
+  .referral-action-btn[hidden],
+  .fab-discharge-btn[hidden],
+  .fab-referral-btn[hidden] {
+    display: none;
   }
 
   .badge-muted {
@@ -762,6 +780,7 @@ const WIDGET_STYLES = `
   }
 
   .cover-sheet-check-btn,
+  .muc-a-check-btn,
   .consult-extract-check-btn {
     appearance: none;
     border: 1px solid var(--his-border-strong);
@@ -775,11 +794,13 @@ const WIDGET_STYLES = `
   }
 
   .cover-sheet-check-btn:hover:not(:disabled),
+  .muc-a-check-btn:hover:not(:disabled),
   .consult-extract-check-btn:hover:not(:disabled) {
     background: var(--his-surface-muted);
   }
 
   .cover-sheet-check-btn:disabled,
+  .muc-a-check-btn:disabled,
   .consult-extract-check-btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
@@ -818,8 +839,9 @@ const WIDGET_STYLES = `
     cursor: not-allowed;
   }
 
-  .cover-sheet-open-btn {
+  .muc-a-open-btn {
     appearance: none;
+    width: 100%;
     border: 1px solid var(--his-border-strong);
     background: var(--his-bg);
     color: var(--his-text);
@@ -831,11 +853,11 @@ const WIDGET_STYLES = `
     white-space: nowrap;
   }
 
-  .cover-sheet-open-btn:hover:not(:disabled) {
+  .muc-a-open-btn:hover:not(:disabled) {
     background: var(--his-surface-muted);
   }
 
-  .cover-sheet-open-btn:disabled {
+  .muc-a-open-btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
@@ -851,10 +873,6 @@ const WIDGET_STYLES = `
     flex-direction: column;
     gap: var(--his-gap-sm);
     background: var(--his-surface);
-  }
-
-  .referral-section-subtle {
-    opacity: 0.94;
   }
 
   .referral-section-emphasized {
@@ -918,7 +936,8 @@ const WIDGET_STYLES = `
     gap: var(--his-gap-md);
   }
 
-  .referral-action-btn {
+  .referral-action-btn,
+  .discharge-action-btn {
     appearance: none;
     flex: 1;
     border: none;
@@ -933,11 +952,13 @@ const WIDGET_STYLES = `
     -webkit-user-select: none;
   }
 
-  .referral-action-btn:hover:not(:disabled) {
+  .referral-action-btn:hover:not(:disabled),
+  .discharge-action-btn:hover:not(:disabled) {
     background: var(--his-referral-hover);
   }
 
-  .referral-action-btn:disabled {
+  .referral-action-btn:disabled,
+  .discharge-action-btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
@@ -947,6 +968,7 @@ const WIDGET_STYLES = `
   }
 
   .consultation-autofill-section,
+  .muc-a-section,
   .consultation-extract-section {
     padding: 10px 12px;
     display: flex;
@@ -955,16 +977,44 @@ const WIDGET_STYLES = `
     background: var(--his-bg);
   }
 
+  .muc-a-section,
   .consultation-extract-section {
     border-top: 1px solid var(--his-border);
     background: var(--his-surface);
   }
 
+  .muc-a-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--his-gap-md);
+  }
+
+  .muc-a-header-right {
+    display: flex;
+    align-items: center;
+    gap: var(--his-gap-sm);
+  }
+
+  .muc-a-subbadges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--his-gap-sm);
+  }
+
   .consultation-section-title,
+  .muc-a-title,
   .consult-extract-title {
     font-size: 12px;
     font-weight: 700;
     color: #1e293b;
+  }
+
+  .muc-a-info,
+  .consult-extract-info {
+    font-size: 12px;
+    color: var(--his-text-secondary);
+    word-break: break-word;
   }
 
   .consultation-hint {
@@ -1005,12 +1055,6 @@ const WIDGET_STYLES = `
     display: flex;
     align-items: center;
     gap: var(--his-gap-sm);
-  }
-
-  .consult-extract-info {
-    font-size: 12px;
-    color: var(--his-text-secondary);
-    word-break: break-word;
   }
 
   .consult-extract-sign-btn {
@@ -1271,6 +1315,9 @@ export function createFloatingWidget({
   onSignCoverSheet = () => { },
   onCheckCoverSheetStatus = () => { },
   onOpenCoverSheet = () => { },
+  onOpenMucA = null,
+  onCheckMucAStatus = () => { },
+  onSignDischargeFourForms = null,
   onSignReferralFourForms = null,
   onCreateAndSignReferral = () => { },
   onCheckReferralStatus = () => { },
@@ -1471,15 +1518,8 @@ export function createFloatingWidget({
     "cover-sheet-mucb-badge badge-muted",
     "Mục B (P116): Chưa kiểm tra"
   );
-  const coverSheetMucABadge = createEl(
-    doc,
-    "span",
-    "cover-sheet-muca-badge badge-muted",
-    "Mục A [HC]: Chưa kiểm tra"
-  );
   coverSheetSubBadges.appendChild(coverSheetP478Badge);
   coverSheetSubBadges.appendChild(coverSheetMucBBadge);
-  coverSheetSubBadges.appendChild(coverSheetMucABadge);
 
   const coverSheetSigner = createEl(
     doc,
@@ -1496,10 +1536,7 @@ export function createFloatingWidget({
     "Gán ký Tờ bìa BA + Mục B"
   );
   coverSheetSignBtn.type = "button";
-  const coverSheetOpenBtn = createEl(doc, "button", "cover-sheet-open-btn", "Mở Mục A [HC]");
-  coverSheetOpenBtn.type = "button";
   coverSheetActions.appendChild(coverSheetSignBtn);
-  coverSheetActions.appendChild(coverSheetOpenBtn);
 
   const coverSheetStatusSlot = createEl(doc, "div", "cover-sheet-status-slot");
   coverSheetStatusSlot.setAttribute?.("aria-live", "polite");
@@ -1510,9 +1547,9 @@ export function createFloatingWidget({
   coverSheetSection.appendChild(coverSheetActions);
   coverSheetSection.appendChild(coverSheetStatusSlot);
 
-  const referralSection = createEl(doc, "div", "referral-section referral-section-subtle");
+  const referralSection = createEl(doc, "div", "referral-section");
   const referralHeader = createEl(doc, "div", "referral-header");
-  const referralTitle = createEl(doc, "span", "referral-title", "4 tờ Chuyển tuyến");
+  const referralTitle = createEl(doc, "span", "referral-title", "4 tờ Ra viện");
   const referralHeaderRight = createEl(doc, "div", "referral-header-right");
   const referralBadge = createEl(doc, "span", "referral-badge badge-muted", "Chưa kiểm tra");
   const referralCheckBtn = createEl(doc, "button", "referral-check-btn", "Kiểm tra");
@@ -1541,25 +1578,40 @@ export function createFloatingWidget({
     "referral-p1324-badge badge-muted",
     "P1324: Chưa kiểm tra"
   );
+  const referralP025Badge = createEl(
+    doc,
+    "span",
+    "referral-p025-badge badge-muted",
+    "P025: Chưa kiểm tra"
+  );
   const referralP054Badge = createEl(
     doc,
     "span",
     "referral-p054-badge badge-muted",
     "P054: Chưa kiểm tra"
   );
+  referralP054Badge.hidden = true;
   referralSubBadges.appendChild(referralP036Badge);
   referralSubBadges.appendChild(referralP060Badge);
   referralSubBadges.appendChild(referralP1324Badge);
+  referralSubBadges.appendChild(referralP025Badge);
   referralSubBadges.appendChild(referralP054Badge);
 
   const referralInfo = createEl(
     doc,
     "div",
     "referral-info",
-    "Chưa có thông tin 4 tờ chuyển tuyến"
+    "Chưa có thông tin 4 tờ ra viện"
   );
 
   const referralActions = createEl(doc, "div", "referral-actions");
+  const dischargeActionBtn = createEl(
+    doc,
+    "button",
+    "discharge-action-btn",
+    "Gán kí 4 tờ ra viện"
+  );
+  dischargeActionBtn.type = "button";
   const referralActionBtn = createEl(
     doc,
     "button",
@@ -1567,6 +1619,8 @@ export function createFloatingWidget({
     "Gán kí 4 tờ chuyển tuyến"
   );
   referralActionBtn.type = "button";
+  referralActionBtn.hidden = true;
+  referralActions.appendChild(dischargeActionBtn);
   referralActions.appendChild(referralActionBtn);
 
   const referralStatusSlot = createEl(doc, "div", "referral-status-slot");
@@ -1614,6 +1668,37 @@ export function createFloatingWidget({
   consultAutofillSection.appendChild(consultAutofillBtn);
   consultAutofillSection.appendChild(consultAutofillStatusSlot);
 
+  const mucASection = createEl(doc, "div", "muc-a-section");
+  const mucAHeader = createEl(doc, "div", "muc-a-header");
+  mucAHeader.appendChild(createEl(doc, "span", "muc-a-title", "Mục A [HC]"));
+  const mucAHeaderRight = createEl(doc, "div", "muc-a-header-right");
+  const mucABadge = createEl(doc, "span", "muc-a-badge badge-muted", "Chưa kiểm tra");
+  const mucACheckBtn = createEl(doc, "button", "muc-a-check-btn", "Kiểm tra");
+  mucACheckBtn.type = "button";
+  mucACheckBtn.disabled = true;
+  mucAHeaderRight.appendChild(mucABadge);
+  mucAHeaderRight.appendChild(mucACheckBtn);
+  mucAHeader.appendChild(mucAHeaderRight);
+
+  const mucASubBadges = createEl(doc, "div", "muc-a-subbadges");
+  const mucASubBadge = createEl(
+    doc,
+    "span",
+    "muc-a-subbadge badge-muted",
+    "Mục A [HC]: Chưa kiểm tra"
+  );
+  mucASubBadges.appendChild(mucASubBadge);
+
+  const mucAInfo = createEl(doc, "div", "muc-a-info", "Chưa kiểm tra Mục A [HC] (P123)");
+  const mucAOpenBtn = createEl(doc, "button", "muc-a-open-btn", "Mở Mục A [HC]");
+  mucAOpenBtn.type = "button";
+  mucAOpenBtn.disabled = true;
+
+  mucASection.appendChild(mucAHeader);
+  mucASection.appendChild(mucASubBadges);
+  mucASection.appendChild(mucAInfo);
+  mucASection.appendChild(mucAOpenBtn);
+
   const consultExtractSection = createEl(doc, "div", "consultation-extract-section");
   const consultExtractHeader = createEl(doc, "div", "consult-extract-header");
   consultExtractHeader.appendChild(
@@ -1657,6 +1742,7 @@ export function createFloatingWidget({
   consultExtractSection.appendChild(consultExtractStatusSlot);
 
   panelConsultation.appendChild(consultAutofillSection);
+  panelConsultation.appendChild(mucASection);
   panelConsultation.appendChild(consultExtractSection);
 
   card.appendChild(header);
@@ -1673,6 +1759,15 @@ export function createFloatingWidget({
   fabConsultBtn.type = "button";
   fabConsultBtn.setAttribute?.("role", "menuitem");
 
+  const fabDischargeBtn = createEl(
+    doc,
+    "button",
+    "fab-discharge-btn",
+    "Gán kí 4 tờ ra viện"
+  );
+  fabDischargeBtn.type = "button";
+  fabDischargeBtn.setAttribute?.("role", "menuitem");
+
   const fabReferralBtn = createEl(
     doc,
     "button",
@@ -1681,6 +1776,7 @@ export function createFloatingWidget({
   );
   fabReferralBtn.type = "button";
   fabReferralBtn.setAttribute?.("role", "menuitem");
+  fabReferralBtn.hidden = true;
 
   const fabCoverBtn = createEl(doc, "button", "fab-cover-btn", "Gán ký Tờ bìa");
   fabCoverBtn.type = "button";
@@ -1691,6 +1787,7 @@ export function createFloatingWidget({
   fabBtn.setAttribute?.("role", "menuitem");
 
   fabBar.appendChild(fabConsultBtn);
+  fabBar.appendChild(fabDischargeBtn);
   fabBar.appendChild(fabReferralBtn);
   fabBar.appendChild(fabCoverBtn);
   fabBar.appendChild(fabBtn);
@@ -1720,7 +1817,9 @@ export function createFloatingWidget({
   let speedDialOpen = false;
   let defaultTemplateCase = normalizeTemplateCase(initialTemplateCase);
   let activeTemplateCase = defaultTemplateCase;
-  let activeDischargeMode = normalizeDischargeMode(initialDischargeMode);
+  let defaultDischargeMode = normalizeDischargeMode(initialDischargeMode);
+  let activeDischargeMode = defaultDischargeMode;
+  let userSelectedDischargeMode = false;
   let isAutofillBusy = false;
   let isConsultationBusy = false;
   const feedbackTimers = new Set();
@@ -1740,6 +1839,15 @@ export function createFloatingWidget({
       mucA: null,
       statusType: null,
       statusMessage: null,
+    };
+  }
+
+  function createDefaultMucAState() {
+    return {
+      checked: false,
+      loading: false,
+      error: null,
+      mucA: null,
     };
   }
 
@@ -1781,6 +1889,7 @@ export function createFloatingWidget({
   }
 
   let coverSheetState = createDefaultCoverSheetState();
+  let mucAState = createDefaultMucAState();
   let referralState = createDefaultReferralState();
   let consultationExtractState = createDefaultConsultationExtractState();
 
@@ -1815,11 +1924,16 @@ export function createFloatingWidget({
     fabLauncherBtn.setAttribute?.("aria-label", label);
     fabLauncherBtn.title = label;
     fabLauncherBtn.textContent = speedDialOpen ? "✕" : "☰";
-    const itemTabIndex = speedDialOpen ? "0" : "-1";
-    fabConsultBtn.setAttribute?.("tabindex", itemTabIndex);
-    fabReferralBtn.setAttribute?.("tabindex", itemTabIndex);
-    fabCoverBtn.setAttribute?.("tabindex", itemTabIndex);
-    fabBtn.setAttribute?.("tabindex", itemTabIndex);
+    const speedDialButtons = [
+      fabConsultBtn,
+      fabDischargeBtn,
+      fabReferralBtn,
+      fabCoverBtn,
+      fabBtn,
+    ];
+    for (const btn of speedDialButtons) {
+      btn.setAttribute?.("tabindex", speedDialOpen && !btn.hidden ? "0" : "-1");
+    }
   }
 
   function syncPatientAddressUI() {
@@ -1832,8 +1946,14 @@ export function createFloatingWidget({
   }
 
   function syncReferralUI() {
-    const display = computeReferralFourFormsDisplay(referralState);
+    const mode = normalizeDischargeMode(activeDischargeMode);
+    const isRaVien = mode === DISCHARGE_MODES.RA_VIEN;
+    const display = computeFourFormsDisplay({
+      ...referralState,
+      dischargeMode: mode,
+    });
 
+    referralTitle.textContent = display.titleText;
     referralBadge.textContent = display.headerBadgeText;
     referralBadge.className = `referral-badge ${display.headerBadgeTone}`;
 
@@ -1846,55 +1966,101 @@ export function createFloatingWidget({
     referralP1324Badge.textContent = display.subBadges.P1324.text;
     referralP1324Badge.className = `referral-p1324-badge ${display.subBadges.P1324.tone}`;
 
-    referralP054Badge.textContent = display.subBadges.P054.text;
-    referralP054Badge.className = `referral-p054-badge ${display.subBadges.P054.tone}`;
+    referralP025Badge.hidden = !isRaVien;
+    if (display.subBadges.P025) {
+      referralP025Badge.textContent = display.subBadges.P025.text;
+      referralP025Badge.className = `referral-p025-badge ${display.subBadges.P025.tone}`;
+    }
 
-    referralSection.className =
-      activeDischargeMode === DISCHARGE_MODES.CHUYEN_TUYEN
-        ? "referral-section referral-section-emphasized"
-        : "referral-section referral-section-subtle";
+    referralP054Badge.hidden = isRaVien;
+    if (display.subBadges.P054) {
+      referralP054Badge.textContent = display.subBadges.P054.text;
+      referralP054Badge.className = `referral-p054-badge ${display.subBadges.P054.tone}`;
+    }
+
+    referralSection.className = isRaVien
+      ? "referral-section"
+      : "referral-section referral-section-emphasized";
 
     clearElement(referralInfo);
-    const hasReferralDetails = Boolean(
-      referralState.hasExistingReferral ||
-      referralState.soPhieu ||
-      referralState.hospitalName ||
-      referralState.signerName
-    );
-    if (hasReferralDetails) {
-      referralInfo.appendChild(
-        createEl(doc, "div", null, `Số phiếu: ${referralState.soPhieu || "Chưa có"}`)
-      );
-      referralInfo.appendChild(
-        createEl(
-          doc,
-          "div",
-          null,
-          `Viện chuyển đến: ${referralState.hospitalName || "Chưa có"}`
-        )
-      );
-      referralInfo.appendChild(
-        createEl(
-          doc,
-          "div",
-          null,
-          `Người ký KCV: ${referralState.signerName || "Theo cài đặt (KCV 2202)"}`
-        )
-      );
-    } else if (referralState.checked && !referralState.hasExistingReferral) {
-      referralInfo.textContent = "P054 chưa tạo — tự tạo trên HIS trước khi gán ký";
+    if (isRaVien) {
+      const p025 = referralState.forms?.P025;
+      if (referralState.checked && p025?.exists) {
+        const totalCount = Number(p025.totalCount) || 0;
+        const signedCount = Number(p025.signedCount) || 0;
+        referralInfo.appendChild(
+          createEl(
+            doc,
+            "div",
+            null,
+            `Đơn thuốc (P025): ${totalCount} đơn (${signedCount}/${totalCount} đã ký)`
+          )
+        );
+        referralInfo.appendChild(
+          createEl(
+            doc,
+            "div",
+            null,
+            "Người ký: Tài khoản HIS đang đăng nhập (quyền cấp 1)"
+          )
+        );
+      } else if (referralState.checked && !p025?.exists) {
+        referralInfo.textContent =
+          "Chưa có Đơn thuốc (P025) — kiểm tra lại xem đã kê đơn chưa (vẫn bấm gán ký các tờ khác được)";
+      } else {
+        referralInfo.textContent = "Chưa có thông tin 4 tờ ra viện";
+      }
     } else {
-      referralInfo.textContent = "Chưa có thông tin 4 tờ chuyển tuyến";
+      const hasReferralDetails = Boolean(
+        referralState.hasExistingReferral ||
+        referralState.soPhieu ||
+        referralState.hospitalName ||
+        referralState.signerName
+      );
+      if (hasReferralDetails) {
+        referralInfo.appendChild(
+          createEl(doc, "div", null, `Số phiếu: ${referralState.soPhieu || "Chưa có"}`)
+        );
+        referralInfo.appendChild(
+          createEl(
+            doc,
+            "div",
+            null,
+            `Viện chuyển đến: ${referralState.hospitalName || "Chưa có"}`
+          )
+        );
+        referralInfo.appendChild(
+          createEl(
+            doc,
+            "div",
+            null,
+            `Người ký KCV: ${referralState.signerName || "Theo cài đặt (KCV 2202)"}`
+          )
+        );
+      } else if (referralState.checked && !referralState.hasExistingReferral) {
+        referralInfo.textContent = "P054 chưa tạo — tự tạo trên HIS trước khi gán ký";
+      } else {
+        referralInfo.textContent = "Chưa có thông tin 4 tờ chuyển tuyến";
+      }
     }
 
     const hasPatient = Boolean(currentPatientId);
     const signDisabled = !hasPatient || referralState.busy || display.allFourSigned;
-    fabReferralBtn.disabled = signDisabled;
-    referralActionBtn.disabled = signDisabled;
     referralCheckBtn.disabled = !hasPatient || referralState.busy;
 
-    fabReferralBtn.textContent = display.buttonText;
-    referralActionBtn.textContent = display.buttonText;
+    fabDischargeBtn.hidden = !isRaVien;
+    dischargeActionBtn.hidden = !isRaVien;
+    fabDischargeBtn.disabled = signDisabled;
+    dischargeActionBtn.disabled = signDisabled;
+    fabDischargeBtn.textContent = isRaVien ? display.buttonText : "Gán kí 4 tờ ra viện";
+    dischargeActionBtn.textContent = isRaVien ? display.buttonText : "Gán kí 4 tờ ra viện";
+
+    fabReferralBtn.hidden = isRaVien;
+    referralActionBtn.hidden = isRaVien;
+    fabReferralBtn.disabled = signDisabled;
+    referralActionBtn.disabled = signDisabled;
+    fabReferralBtn.textContent = !isRaVien ? display.buttonText : "Gán kí 4 tờ chuyển tuyến";
+    referralActionBtn.textContent = !isRaVien ? display.buttonText : "Gán kí 4 tờ chuyển tuyến";
 
     renderStatusInto(
       referralStatusSlot,
@@ -1919,9 +2085,6 @@ export function createFloatingWidget({
     coverSheetMucBBadge.textContent = display.mucBBadge.text;
     coverSheetMucBBadge.className = `cover-sheet-mucb-badge ${display.mucBBadge.tone}`;
 
-    coverSheetMucABadge.textContent = display.mucABadge.text;
-    coverSheetMucABadge.className = `cover-sheet-muca-badge ${display.mucABadge.tone}`;
-
     const displaySigner =
       display.allSigned && coverSheetState.signerName
         ? coverSheetState.signerName
@@ -1933,7 +2096,6 @@ export function createFloatingWidget({
     fabCoverBtn.disabled = signDisabled;
     coverSheetSignBtn.disabled = signDisabled;
     coverSheetCheckBtn.disabled = !hasPatient || coverSheetState.busy;
-    coverSheetOpenBtn.disabled = !hasPatient;
 
     if (coverSheetState.busy) {
       fabCoverBtn.textContent = "Đang gán ký...";
@@ -1953,6 +2115,22 @@ export function createFloatingWidget({
         }
         : null
     );
+  }
+
+  function syncMucAUI() {
+    const display = computeMucADisplay(mucAState);
+    mucABadge.textContent = display.badgeText;
+    mucABadge.className = `muc-a-badge ${display.badgeTone}`;
+
+    mucASubBadge.textContent = display.subBadge.text;
+    mucASubBadge.className = `muc-a-subbadge ${display.subBadge.tone}`;
+
+    mucAInfo.textContent = display.infoText;
+
+    const hasContext = Boolean(currentPatientId || currentConsultationId);
+    mucACheckBtn.disabled = !hasContext || Boolean(mucAState.loading);
+    mucAOpenBtn.disabled = !currentPatientId;
+    mucAOpenBtn.textContent = display.openButtonText;
   }
 
   function syncConsultationUI() {
@@ -2122,7 +2300,7 @@ export function createFloatingWidget({
     if (isAutofillBusy) {
       return;
     }
-    setDischargeMode(DISCHARGE_MODES.RA_VIEN);
+    setDischargeMode(DISCHARGE_MODES.RA_VIEN, { userInitiated: true });
     onDischargeModeChange(DISCHARGE_MODES.RA_VIEN);
   });
 
@@ -2130,7 +2308,7 @@ export function createFloatingWidget({
     if (isAutofillBusy) {
       return;
     }
-    setDischargeMode(DISCHARGE_MODES.CHUYEN_TUYEN);
+    setDischargeMode(DISCHARGE_MODES.CHUYEN_TUYEN, { userInitiated: true });
     onDischargeModeChange(DISCHARGE_MODES.CHUYEN_TUYEN);
   });
 
@@ -2181,28 +2359,55 @@ export function createFloatingWidget({
 
   attachCopyFeedback(addressCopyBtn, () => patientAddress ?? "");
 
-  fabReferralBtn.addEventListener("click", () => {
-    if (
-      !currentPatientId ||
-      referralState.busy ||
-      computeReferralFourFormsDisplay(referralState).allFourSigned
-    ) {
+  function triggerSignFourForms(mode, { openCard = false } = {}) {
+    const normalizedMode = normalizeDischargeMode(mode);
+    const display = computeFourFormsDisplay({
+      ...referralState,
+      dischargeMode: normalizedMode,
+    });
+    if (!currentPatientId || referralState.busy || display.allFourSigned) {
       return;
     }
-    userPinnedTab = true;
-    openCardForReferral();
+    if (openCard) {
+      userPinnedTab = true;
+      openCardForReferral();
+    }
+    if (
+      normalizedMode === DISCHARGE_MODES.RA_VIEN &&
+      typeof onSignDischargeFourForms === "function"
+    ) {
+      onSignDischargeFourForms(currentPatientId);
+      return;
+    }
     triggerSignReferralFourForms(currentPatientId);
+  }
+
+  fabDischargeBtn.addEventListener("click", () => {
+    if (fabDischargeBtn.hidden) {
+      return;
+    }
+    triggerSignFourForms(DISCHARGE_MODES.RA_VIEN, { openCard: true });
+  });
+
+  dischargeActionBtn.addEventListener("click", () => {
+    if (dischargeActionBtn.hidden) {
+      return;
+    }
+    triggerSignFourForms(DISCHARGE_MODES.RA_VIEN);
+  });
+
+  fabReferralBtn.addEventListener("click", () => {
+    if (fabReferralBtn.hidden) {
+      return;
+    }
+    triggerSignFourForms(DISCHARGE_MODES.CHUYEN_TUYEN, { openCard: true });
   });
 
   referralActionBtn.addEventListener("click", () => {
-    if (
-      !currentPatientId ||
-      referralState.busy ||
-      computeReferralFourFormsDisplay(referralState).allFourSigned
-    ) {
+    if (referralActionBtn.hidden) {
       return;
     }
-    triggerSignReferralFourForms(currentPatientId);
+    triggerSignFourForms(DISCHARGE_MODES.CHUYEN_TUYEN);
   });
 
   referralCheckBtn.addEventListener("click", () => {
@@ -2235,14 +2440,23 @@ export function createFloatingWidget({
     onCheckCoverSheetStatus(currentPatientId);
   });
 
-  coverSheetOpenBtn.addEventListener("click", () => {
+  mucACheckBtn.addEventListener("click", () => {
+    if (mucAState.loading || (!currentPatientId && !currentConsultationId)) {
+      return;
+    }
+    onCheckMucAStatus(currentPatientId);
+  });
+
+  mucAOpenBtn.addEventListener("click", () => {
     if (!currentPatientId) {
       return;
     }
     const url =
+      mucAState.mucA?.editorUrl ||
       coverSheetState.mucA?.editorUrl ||
       buildMucAEditorUrl(currentPatientId, null, currentWebOrigin || undefined);
-    onOpenCoverSheet(url);
+    const openHandler = typeof onOpenMucA === "function" ? onOpenMucA : onOpenCoverSheet;
+    openHandler(url);
   });
 
   consultAutofillBtn.addEventListener("click", () => {
@@ -2279,6 +2493,9 @@ export function createFloatingWidget({
   refreshBtn.addEventListener("click", () => {
     if (ariaTabs.getActiveTab() === "consultation") {
       if (currentPatientId || currentConsultationId) {
+        if (!mucAState.loading) {
+          onCheckMucAStatus(currentPatientId);
+        }
         onCheckConsultationStatus(currentPatientId);
       }
       return;
@@ -2337,6 +2554,24 @@ export function createFloatingWidget({
     syncConsultationExtractUI();
   }
 
+  function resetPatientScopedState(nextPatientId = null) {
+    clearFeedbackTimers();
+    currentPatientId = nextPatientId;
+    currentState = "idle";
+    currentData = null;
+    patientAddress = null;
+    speedDialOpen = false;
+    isAutofillBusy = false;
+    userSelectedDischargeMode = false;
+    activeTemplateCase = defaultTemplateCase;
+    activeDischargeMode = defaultDischargeMode;
+    coverSheetState = createDefaultCoverSheetState();
+    mucAState = createDefaultMucAState();
+    referralState = createDefaultReferralState();
+    addressCopyBtn.textContent = "Copy";
+    refreshBtn.disabled = false;
+  }
+
   function setPatientId(patientId) {
     const normalized = patientId ? String(patientId) : null;
     if (!normalized) {
@@ -2344,19 +2579,7 @@ export function createFloatingWidget({
       return;
     }
     if (normalized !== currentPatientId) {
-      clearFeedbackTimers();
-      currentPatientId = normalized;
-      currentState = "idle";
-      currentData = null;
-      patientAddress = null;
-      speedDialOpen = false;
-      isAutofillBusy = false;
-      activeTemplateCase = defaultTemplateCase;
-      activeDischargeMode = DISCHARGE_MODES.RA_VIEN;
-      coverSheetState = createDefaultCoverSheetState();
-      referralState = createDefaultReferralState();
-      addressCopyBtn.textContent = "Copy";
-      refreshBtn.disabled = false;
+      resetPatientScopedState(normalized);
       if (!currentConsultationId) {
         card.hidden = true;
         resetDischargeAutofillUI();
@@ -2370,6 +2593,7 @@ export function createFloatingWidget({
       syncSpeedDialUI();
       syncPatientAddressUI();
       syncCoverSheetUI();
+      syncMucAUI();
       syncReferralUI();
       syncConsultationUI();
       syncConsultationExtractUI();
@@ -2402,7 +2626,19 @@ export function createFloatingWidget({
     if (sessionChanged) {
       routeSessionKey = nextSessionKey;
       userPinnedTab = false;
+      if (!nextPatientId) {
+        mucAState = createDefaultMucAState();
+      }
       resetConsultationUIState();
+    }
+
+    if ("patientId" in routeContext && nextPatientId === null && currentPatientId !== null) {
+      resetPatientScopedState(null);
+      resetDischargeAutofillUI();
+      syncSpeedDialUI();
+      syncPatientAddressUI();
+      syncCoverSheetUI();
+      syncReferralUI();
     }
 
     if (nextRouteType === "consultation_create" || nextRouteType === "consultation_detail") {
@@ -2419,28 +2655,17 @@ export function createFloatingWidget({
       ariaTabs.activate("discharge", { moveFocus: false, userInitiated: false });
     }
 
+    syncMucAUI();
     syncConsultationUI();
     syncConsultationExtractUI();
   }
 
   function hide() {
-    clearFeedbackTimers();
-    currentPatientId = null;
     currentConsultationId = null;
     currentRouteType = null;
     routeSessionKey = null;
     userPinnedTab = false;
-    currentState = "idle";
-    currentData = null;
-    patientAddress = null;
-    speedDialOpen = false;
-    isAutofillBusy = false;
-    activeTemplateCase = defaultTemplateCase;
-    activeDischargeMode = DISCHARGE_MODES.RA_VIEN;
-    coverSheetState = createDefaultCoverSheetState();
-    referralState = createDefaultReferralState();
-    addressCopyBtn.textContent = "Copy";
-    refreshBtn.disabled = false;
+    resetPatientScopedState(null);
     host.hidden = true;
     card.hidden = true;
     resetDischargeAutofillUI();
@@ -2449,6 +2674,7 @@ export function createFloatingWidget({
     syncSpeedDialUI();
     syncPatientAddressUI();
     syncCoverSheetUI();
+    syncMucAUI();
     syncReferralUI();
     resetConsultationUIState();
   }
@@ -2503,10 +2729,39 @@ export function createFloatingWidget({
     return activeTemplateCase;
   }
 
-  function setDischargeMode(nextMode) {
-    activeDischargeMode = normalizeDischargeMode(nextMode);
+  function setDischargeMode(nextMode, { userInitiated = false } = {}) {
+    const normalized = normalizeDischargeMode(nextMode);
+    if (userInitiated) {
+      userSelectedDischargeMode = true;
+    }
+    if (normalized !== activeDischargeMode) {
+      referralState.statusType = null;
+      referralState.statusMessage = null;
+      referralState.statusDetails = null;
+    }
+    activeDischargeMode = normalized;
     syncToggleButtons();
     syncReferralUI();
+    syncSpeedDialUI();
+  }
+
+  function setDefaultDischargeMode(
+    nextDefaultMode,
+    { preserveUserSelection = false } = {}
+  ) {
+    defaultDischargeMode = normalizeDischargeMode(nextDefaultMode);
+    if (preserveUserSelection && userSelectedDischargeMode) {
+      return;
+    }
+    if (defaultDischargeMode !== activeDischargeMode) {
+      referralState.statusType = null;
+      referralState.statusMessage = null;
+      referralState.statusDetails = null;
+    }
+    activeDischargeMode = defaultDischargeMode;
+    syncToggleButtons();
+    syncReferralUI();
+    syncSpeedDialUI();
   }
 
   function getDischargeMode() {
@@ -2577,6 +2832,14 @@ export function createFloatingWidget({
     }
     if ("mucA" in nextState) {
       coverSheetState.mucA = nextState.mucA ?? null;
+      mucAState = {
+        ...mucAState,
+        checked: "checked" in nextState ? Boolean(nextState.checked) : true,
+        loading: false,
+        error: null,
+        mucA: nextState.mucA ?? null,
+      };
+      syncMucAUI();
     }
     if ("statusType" in nextState) {
       coverSheetState.statusType = nextState.statusType ?? null;
@@ -2585,6 +2848,26 @@ export function createFloatingWidget({
       coverSheetState.statusMessage = nextState.statusMessage ?? null;
     }
     syncCoverSheetUI();
+  }
+
+  function setMucAState(nextState = {}) {
+    if (!nextState || typeof nextState !== "object") {
+      return;
+    }
+    if ("checked" in nextState) {
+      mucAState.checked = Boolean(nextState.checked);
+    }
+    if ("loading" in nextState) {
+      mucAState.loading = Boolean(nextState.loading);
+    }
+    if ("error" in nextState) {
+      mucAState.error = nextState.error ?? null;
+    }
+    if ("mucA" in nextState) {
+      mucAState.mucA = nextState.mucA ?? null;
+      coverSheetState.mucA = nextState.mucA ?? null;
+    }
+    syncMucAUI();
   }
 
   function setReferralBusy(busy) {
@@ -2736,6 +3019,7 @@ export function createFloatingWidget({
   syncToggleButtons();
   syncAutofillButtonState();
   syncCoverSheetUI();
+  syncMucAUI();
   syncReferralUI();
   syncConsultationUI();
   syncConsultationExtractUI();
@@ -2758,11 +3042,13 @@ export function createFloatingWidget({
     setDefaultTemplateCase,
     getTemplateCase,
     setDischargeMode,
+    setDefaultDischargeMode,
     getDischargeMode,
     setAutofillBusy,
     setAutofillStatus,
     setCoverSheetBusy,
     setCoverSheetState,
+    setMucAState,
     openCardForCoverSheet,
     setReferralBusy,
     setReferralState,

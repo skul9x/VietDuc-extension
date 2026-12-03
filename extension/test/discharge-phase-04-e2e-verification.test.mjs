@@ -42,7 +42,7 @@ const PHIEU_IN_582732_PATH = resolve(CAPTURE_DIR, "phieu-in-582732.json");
 const STAFF_CATALOG_PATH = resolve(CAPTURE_DIR, "dm-nhan-vien-tong-hop.json");
 const PUT_TONG_KET_582732_PATH = resolve(CAPTURE_DIR, "put-tong-ket-ra-vien-582732.json");
 
-const flushMicrotasks = () => new Promise((r) => setTimeout(r, 0));
+const flushMicrotasks = () => new Promise((r) => setTimeout(r, 15));
 
 function toBase64Url(text) {
   const bytes = new TextEncoder().encode(text);

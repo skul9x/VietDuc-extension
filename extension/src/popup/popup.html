@@ -98,33 +98,33 @@
           <div class="cover-sheet-subbadges">
             <span id="cover-sheet-p478-badge" class="badge badge-muted">P478: Chưa kiểm tra</span>
             <span id="cover-sheet-mucb-badge" class="badge badge-muted">Mục B (P116): Chưa kiểm tra</span>
-            <span id="cover-sheet-muca-badge" class="badge badge-muted">Mục A [HC]: Chưa kiểm tra</span>
           </div>
           <div id="cover-sheet-signer" class="cover-sheet-signer">Người ký: Chưa xác định</div>
           <div class="cover-sheet-actions">
             <button id="cover-sheet-sign-btn" type="button" class="btn btn-cover" disabled>
               Gán ký Tờ bìa BA + Mục B
             </button>
-            <button id="cover-sheet-open-btn" type="button" class="btn btn-secondary" disabled>
-              Mở Mục A [HC]
-            </button>
           </div>
           <div id="cover-sheet-status" class="status-slot" hidden aria-live="polite"></div>
         </section>
 
-        <section id="referral-section" class="referral-section referral-section-subtle">
+        <section id="referral-section" class="referral-section">
           <div class="referral-header">
-            <span class="status-label">4 tờ Chuyển tuyến</span>
+            <span id="referral-title" class="status-label">4 tờ Ra viện</span>
             <span id="referral-badge" class="badge badge-muted">Chưa kiểm tra</span>
           </div>
           <div class="referral-subbadges">
             <span id="referral-p036-badge" class="badge badge-muted">P036: Chưa kiểm tra</span>
             <span id="referral-p060-badge" class="badge badge-muted">P060: Chưa kiểm tra</span>
             <span id="referral-p1324-badge" class="badge badge-muted">P1324: Chưa kiểm tra</span>
-            <span id="referral-p054-badge" class="badge badge-muted">P054: Chưa kiểm tra</span>
+            <span id="referral-p025-badge" class="badge badge-muted">P025: Chưa kiểm tra</span>
+            <span id="referral-p054-badge" class="badge badge-muted" hidden>P054: Chưa kiểm tra</span>
           </div>
-          <div id="referral-info" class="referral-info">Chưa có thông tin 4 tờ chuyển tuyến</div>
-          <button id="referral-sign-btn" type="button" class="btn btn-referral" disabled>
+          <div id="referral-info" class="referral-info">Chưa có thông tin 4 tờ ra viện</div>
+          <button id="discharge-sign-btn" type="button" class="btn btn-referral" disabled>
+            Gán kí 4 tờ ra viện
+          </button>
+          <button id="referral-sign-btn" type="button" class="btn btn-referral" hidden disabled>
             Gán kí 4 tờ chuyển tuyến
           </button>
           <div id="referral-status" class="status-slot" hidden aria-live="polite"></div>
@@ -141,6 +141,25 @@
             Điền thông tin Hội chẩn
           </button>
           <div id="consult-autofill-status" class="status-slot" hidden aria-live="polite"></div>
+        </section>
+
+        <section id="muc-a-section" class="consultation-section muc-a-section">
+          <div class="consultation-header">
+            <span class="status-label">Mục A [HC]</span>
+            <div class="header-badge-group">
+              <span id="muc-a-badge" class="badge badge-muted">Chưa kiểm tra</span>
+              <button id="muc-a-check-btn" type="button" class="btn-link" disabled>
+                Kiểm tra
+              </button>
+            </div>
+          </div>
+          <div class="muc-a-subbadges">
+            <span id="muc-a-subbadge" class="badge badge-muted">Mục A [HC]: Chưa kiểm tra</span>
+          </div>
+          <div id="muc-a-info" class="muc-a-info">Chưa kiểm tra Mục A [HC] (P123)</div>
+          <button id="muc-a-open-btn" type="button" class="btn btn-secondary" disabled>
+            Mở Mục A [HC]
+          </button>
         </section>
 
         <section id="consultation-extract-section" class="consultation-section">

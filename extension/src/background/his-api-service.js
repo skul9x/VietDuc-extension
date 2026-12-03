@@ -23,7 +23,11 @@ import {
   resolveConsultationPatientId,
   signConsultationExtract,
 } from "./consultation-service.js";
-import { getReferralStatus, signReferralFourForms } from "./referral-service.js";
+import {
+  getReferralStatus,
+  signDischargeFourForms,
+  signReferralFourForms,
+} from "./referral-service.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const storageMutexes = new WeakMap();
@@ -962,6 +966,7 @@ export function createMessageHandler(deps = {}) {
           storage,
           apiOrigin,
           webOrigin,
+          ...(message.mode !== undefined ? { mode: message.mode } : {}),
         }),
         sendResponse
       );
@@ -973,6 +978,25 @@ export function createMessageHandler(deps = {}) {
     ) {
       return respondWithPromise(
         signReferralFourForms(
+          message.nbDotDieuTriId,
+          {
+            settings: message.settings,
+          },
+          {
+            ...deps,
+            storage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: referralInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.SIGN_DISCHARGE_FOUR_FORMS) {
+      return respondWithPromise(
+        signDischargeFourForms(
           message.nbDotDieuTriId,
           {
             settings: message.settings,

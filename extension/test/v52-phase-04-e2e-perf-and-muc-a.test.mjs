@@ -1047,25 +1047,29 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
 
     const sr = dom.doc.getElementById("his-surgery-helper-root").shadowRoot;
     assert.equal(sr.querySelector(".cover-sheet-title").textContent, "Bìa BA & Mục B [HC]");
-    assert.equal(sr.querySelector(".cover-sheet-muca-badge").textContent, "Mục A [HC]: Chưa kiểm tra");
-    assert.equal(sr.querySelector(".cover-sheet-open-btn").textContent, "Mở Mục A [HC]");
+    assert.equal(sr.querySelector(".cover-sheet-muca-badge"), null);
+    assert.equal(sr.querySelector(".cover-sheet-open-btn"), null);
+    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Chưa kiểm tra");
+    assert.equal(sr.querySelector(".muc-a-open-btn").textContent, "Mở Mục A [HC]");
 
     sr.querySelector(".cover-sheet-check-btn").click();
     await flushMicrotasks();
     assert.equal(sr.querySelector(".cover-sheet-badge").textContent, "Chưa gán ký");
-    assert.equal(sr.querySelector(".cover-sheet-muca-badge").textContent, "Mục A [HC]: Chưa ký");
+    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
 
-    // Sign P478 + P116 while P123 stays unsigned -> "Thiếu Mục A [HC]" + locked sign btn + enabled "Mở Mục A [HC]"
+    // Sign P478 + P116 while P123 stays unsigned -> Tab 1 stays "Đã gán ký", Tab 2 shows "Thiếu Mục A [HC]" + enabled "Mở Mục A [HC]"
     sr.querySelector(".cover-sheet-sign-btn").click();
     await flushMicrotasks(20);
-    assert.equal(sr.querySelector(".cover-sheet-badge").textContent, "Thiếu Mục A [HC]");
-    assert.match(sr.querySelector(".cover-sheet-badge").className, /badge-warn/);
-    assert.equal(sr.querySelector(".cover-sheet-muca-badge").textContent, "Mục A [HC]: Chưa ký");
+    assert.equal(sr.querySelector(".cover-sheet-badge").textContent, "Đã gán ký");
+    assert.match(sr.querySelector(".cover-sheet-badge").className, /badge-ok/);
     assert.equal(sr.querySelector(".cover-sheet-sign-btn").textContent, "Đã gán ký");
     assert.equal(sr.querySelector(".cover-sheet-sign-btn").disabled, true);
-    assert.equal(sr.querySelector(".cover-sheet-open-btn").disabled, false);
+    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Thiếu Mục A [HC]");
+    assert.match(sr.querySelector(".muc-a-badge").className, /badge-warn/);
+    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
+    assert.equal(sr.querySelector(".muc-a-open-btn").disabled, false);
 
-    sr.querySelector(".cover-sheet-open-btn").click();
+    sr.querySelector(".muc-a-open-btn").click();
     assert.deepEqual(dom.openedWindows, [
       {
         url: buildMucAEditorUrl("587722", null, HIS_WEB_ORIGIN),
@@ -1074,17 +1078,19 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
       },
     ]);
 
-    // Mark P123 signed on server + refresh -> "Đã gán ký" (badge-ok) + "Mục A [HC]: Đã ký"
+    // Mark P123 signed on server + refresh -> Tab 2 Mục A [HC] updates to "Đã ký" (badge-ok)
     server.p123Mode = "signed";
-    sr.querySelector(".cover-sheet-check-btn").click();
+    sr.querySelector(".muc-a-check-btn").click();
     await flushMicrotasks();
     assert.equal(sr.querySelector(".cover-sheet-badge").textContent, "Đã gán ký");
     assert.match(sr.querySelector(".cover-sheet-badge").className, /badge-ok/);
-    assert.equal(sr.querySelector(".cover-sheet-muca-badge").textContent, "Mục A [HC]: Đã ký");
+    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Đã ký");
+    assert.match(sr.querySelector(".muc-a-badge").className, /badge-ok/);
+    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Đã ký");
 
     cleanupContent();
 
-    // Part B: External Origin (https://his.vdug.org) Popup with decoy-only phieu-in -> "Mục A [HC]: Không có" + enabled "Mở Mục A [HC]"
+    // Part B: External Origin (https://his.vdug.org) Popup with decoy-only phieu-in -> Tab 2 "Mục A [HC]: Không có" + enabled "Mở Mục A [HC]"
     server.p123Mode = "decoy_only";
     const popupSim = createPopupDomFromHtml(`${HIS_VDUG_ORIGIN}/popup.html`);
     const createdTabs = [];
@@ -1106,12 +1112,14 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     });
     await flushMicrotasks();
 
-    assert.equal(popupSim.doc.getElementById("cover-sheet-muca-badge").textContent, "Mục A [HC]: Không có");
     assert.equal(popupSim.doc.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
     assert.equal(popupSim.doc.getElementById("cover-sheet-sign-btn").disabled, true);
-    assert.equal(popupSim.doc.getElementById("cover-sheet-open-btn").disabled, false);
+    popupSim.doc.getElementById("tab-consultation").click();
+    await flushMicrotasks();
+    assert.equal(popupSim.doc.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Không có");
+    assert.equal(popupSim.doc.getElementById("muc-a-open-btn").disabled, false);
 
-    popupSim.doc.getElementById("cover-sheet-open-btn").click();
+    popupSim.doc.getElementById("muc-a-open-btn").click();
     assert.deepEqual(createdTabs, [
       { url: buildMucAEditorUrl("587722", null, HIS_VDUG_ORIGIN) },
     ]);
@@ -1393,7 +1401,8 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     assert.doesNotMatch(popupHtml, /<script(?![^>]*src=)[^>]*>/i);
     assert.doesNotMatch(popupHtml, /\son[a-z]+\s*=/i);
     assert.match(popupHtml, /Bìa BA &amp; Mục B \[HC\]/);
-    assert.match(popupHtml, /id="cover-sheet-muca-badge"/);
+    assert.match(popupHtml, /id="muc-a-badge"/);
+    assert.match(popupHtml, /id="muc-a-open-btn"/);
     assert.match(popupHtml, /Mở Mục A \[HC\]/);
 
     function globToRegex(glob) {

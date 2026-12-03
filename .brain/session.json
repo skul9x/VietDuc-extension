@@ -1,29 +1,28 @@
 {
-  "updated_at": "2026-12-03T02:00:00+07:00",
+  "updated_at": "2026-12-03T16:40:00+07:00",
   "working_on": {
-    "feature": "v5.2 Extension Performance Optimization & Mục A [HC] Status/Open Button",
-    "task": "Completed Phase 04 (anonymized vo-benh-an-587722 fixtures, legacy test reconciliation across phase-03/v5-phase-01/cover-sheet-phase-03..04/v5-phase-05/discharge-phase-03..04, dual live Chrome QA checklists CHECKLIST-v52-performance-profiling.md & CHECKLIST-muc-a-manual-verification.md, and unified E2E/perf/Mục A/static audit test); v5.2 plan fully completed",
-    "status": "v5_2_completed",
+    "feature": "v5.3 Move Mục A [HC] to Tab 2 & Dynamic Mode-Driven 4-Form Discharge/Referral Signing",
+    "task": "Completed v5.3 Phase 04 (Fixtures, Legacy Alignment, E2E Verification & QA Checklist). All v5.3 phases completed.",
+    "status": "v5_3_completed",
     "files": [
-      "extension/test/fixtures/vo-benh-an-587722/phieu-in-201-muc-a-signed.json",
-      "extension/test/fixtures/vo-benh-an-587722/phieu-in-201-muc-a-unsigned.json",
-      "extension/test/phase-03-content-ui.test.mjs",
-      "extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs",
-      "extension/test/cover-sheet-phase-03-ui-and-popup.test.mjs",
-      "extension/test/cover-sheet-phase-04-e2e-verification.test.mjs",
-      "extension/test/v5-phase-05-two-tab-ui-and-popup.test.mjs",
-      "extension/test/discharge-phase-03-ui-ux-and-settings.test.mjs",
-      "extension/test/discharge-phase-04-e2e-verification.test.mjs",
-      "docs/CHECKLIST-v52-performance-profiling.md",
-      "docs/CHECKLIST-muc-a-manual-verification.md",
-      "extension/test/v52-phase-04-e2e-perf-and-muc-a.test.mjs",
-      "plans/261203-0126-v52-perf-and-muc-a/phase-04-e2e-perf-and-muc-a.md",
-      "plans/261203-0126-v52-perf-and-muc-a/plan.md"
+      "extension/src/background/referral-service.js",
+      "extension/test/fixtures/don-thuoc-566701/phieu-in-566701-001.json",
+      "extension/test/fixtures/don-thuoc-566701/don-thuoc-29960860.json",
+      "extension/test/fixtures/don-thuoc-566701/trinh-ky-p025-response.json",
+      "extension/test/v53-phase-04-e2e-verification.test.mjs",
+      "docs/CHECKLIST-v53-muc-a-tab-and-discharge-signing.md",
+      "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/phase-04-fixtures-legacy-alignment-and-e2e.md",
+      "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/plan.md"
     ],
     "blockers": [],
-    "notes": "Verified 4/4 tests passing in extension/test/v52-phase-04-e2e-perf-and-muc-a.test.mjs only (strict 1-test-per-phase rule). Ready for manual Chrome Load unpacked QA."
+    "notes": "3/3 tests passing in extension/test/v53-phase-04-e2e-verification.test.mjs and 194/194 tests (51/51 suites) passing via `npm --prefix extension test`. Ready for live Chrome Load unpacked QA."
   },
   "pending_tasks": [
+    {
+      "task": "Run manual live-HIS v5.3 QA checklist (docs/CHECKLIST-v53-muc-a-tab-and-discharge-signing.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
+      "priority": "high",
+      "notes": "Verify Tab 1 Cover Sheet cleanup vs Tab 2 Mục A [HC] placement & cache reuse, Ra viện <-> Chuyển tuyến 0-traffic toggle + Speed Dial switch, Thiếu P025 warning, missing-P1324 skip, multi-Rx P025 sequential signing, and 4/4 lock."
+    },
     {
       "task": "Run manual live-HIS v5.2 Performance Profiling checklist (docs/CHECKLIST-v52-performance-profiling.md) on Chrome Load unpacked across http://10.212.1.100:2320 and https://his.vdug.org",
       "priority": "high",
@@ -66,6 +65,34 @@
     }
   ],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-03T16:40:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.3 Phase 04: created anonymized ganki-donthuoc (566701) fixtures under extension/test/fixtures/don-thuoc-566701/; added applyOptimisticCompletedFallback in referral-service.js for transient post-check failures; reconciled 15 legacy test files for v5.3 Mục A Tab 2 placement, RA_VIEN default mode toggle, and dynamic import timing; authored docs/CHECKLIST-v53-muc-a-tab-and-discharge-signing.md and extension/test/v53-phase-04-e2e-verification.test.mjs; marked phase-04 and plan.md completed; verified 3/3 in v53-phase-04-e2e-verification.test.mjs and 194/194 across 51 suites via `npm --prefix extension test`.",
+      "files": [
+        "extension/src/background/referral-service.js",
+        "extension/test/fixtures/don-thuoc-566701/phieu-in-566701-001.json",
+        "extension/test/fixtures/don-thuoc-566701/don-thuoc-29960860.json",
+        "extension/test/fixtures/don-thuoc-566701/trinh-ky-p025-response.json",
+        "extension/test/v53-phase-04-e2e-verification.test.mjs",
+        "docs/CHECKLIST-v53-muc-a-tab-and-discharge-signing.md",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/phase-04-fixtures-legacy-alignment-and-e2e.md",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T16:08:45+07:00",
+      "type": "feature",
+      "description": "Completed v5.3 Phase 01: added P025 constants (PRESCRIPTION_FORM_CODE='P025', PRESCRIPTION_REPORT_CODE='don_thuoc', PRESCRIPTION_REPORT_ID=124), factored shared frozen P036/P060/P1324 specs, exported DISCHARGE_FOUR_FORM_SPECS, FOUR_FORM_SPECS_BY_MODE, ALL_FOUR_FORM_SPECS, and MESSAGE_TYPES.SIGN_DISCHARGE_FOUR_FORMS in constants.js; added getFourFormSpecsForMode, selectModeForms (preserving selectFourReferralForms), 5-form single-pass extractFourFormStatuses with modeSummaries, and computeFourFormsDisplay (preserving computeReferralFourFormsDisplay) in referral-domain.js; decoupled Mục A [HC] from computeCoverSheetDisplay and exported standalone 6-state computeMucADisplay in ui-helpers.js; created extension/test/v53-phase-01-mode-domain-and-view-models.test.mjs; marked phase-01 and plan.md row 01 completed; and verified 4/4 tests passing via `node --test --import ./extension/test/setup.mjs extension/test/v53-phase-01-mode-domain-and-view-models.test.mjs`.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/test/v53-phase-01-mode-domain-and-view-models.test.mjs",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/phase-01-mode-domain-and-view-models.md",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-03T02:00:00+07:00",
       "type": "feature",
@@ -531,6 +558,46 @@
         "plans/261202-2323-four-form-referral-signing-and-ui-ux/phase-03-ui-ux-cleanup-and-four-form-ui.md",
         "plans/261202-2323-four-form-referral-signing-and-ui-ux/phase-04-e2e-replay-regression-alignment-and-qa.md"
       ]
+    },
+    {
+      "timestamp": "2026-12-03T15:51:30+07:00",
+      "type": "plan",
+      "description": "Completed v5.3 Brainstorm Brief & 4-Phase English Implementation Plan (Mục A [HC] moved to Tab 2 above P205; dynamic Chế độ Ra viện/Chuyển tuyến 4-form card & Speed Dial; P025 Đơn thuốc signing from ganki-donthuoc/ BN 566701).",
+      "files": [
+        "docs/BRIEF-v53-muc-a-tab-and-four-form-discharge.md",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/plan.md",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/phase-01-mode-domain-and-view-models.md",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/phase-02-discharge-four-form-background-service.md",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/phase-03-muc-a-tab2-and-dynamic-mode-ui.md",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/phase-04-fixtures-legacy-alignment-and-e2e.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T16:15:30+07:00",
+      "type": "feature",
+      "description": "Completed v5.3 Phase 02: Refactored referral-service.js onto table-driven MODE_PIPELINE_CONFIG + executeSignFourFormsPipeline, added buildPrintPrescriptionUrl (P025) and signDischargeFourForms, parameterized areCompletedFormsVerified by entry.multiItem && entry.soPhieu, returned 5-form + modeSummaries in getReferralStatus, wired SIGN_DISCHARGE_FOUR_FORMS and optional mode forwarding in his-api-service.js, and verified 5/5 tests in v53-phase-02-discharge-four-form-background-service.test.mjs.",
+      "files": [
+        "extension/src/background/referral-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/v53-phase-02-discharge-four-form-background-service.test.mjs",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/phase-02-discharge-four-form-background-service.md",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-03T16:26:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.3 Phase 03: Moved Mục A [HC] (P123) out of Tab 1 into Tab 2 (#muc-a-section/.muc-a-section) directly above P205 in popup.html/css/js and floating-widget.js with decoupled loading/error state and zero-duplicate-RPC cache sharing; implemented dynamic Ra viện <-> Chuyển tuyến 4-form card & Speed Dial buttons/badges with explicit [hidden] CSS rules, roving tabindex sync, defaultDischargeMode reset/preserveUserSelection, no_available_forms warning styling, and P054 metadata preservation during SIGN_DISCHARGE_FOUR_FORMS; verified 4/4 tests in v53-phase-03-muc-a-tab2-and-dynamic-mode-ui.test.mjs.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/src/content/floating-widget.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v53-phase-03-muc-a-tab2-and-dynamic-mode-ui.test.mjs",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/phase-03-muc-a-tab2-and-dynamic-mode-ui.md",
+        "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/plan.md"
+      ]
     }
   ],
   "errors_encountered": [
@@ -741,6 +808,30 @@
     {
       "decision": "v5.2 Phase 02: Avoid querySelectorAll('*') even in Node stub pickFollowingControl fallback and handle standalone detached containers in waitForConsultationSurgicalSwap",
       "reason": "Replaces pickFollowingControl's '*' fallback with an early-exit Element.children walk and tracks initial attachment state (initiallyAttached) so both real DOM detachment re-anchoring and standalone stub unit tests work with 0 querySelectorAll('*') calls."
+    },
+    {
+      "decision": "v5.3 Mục A [HC] Relocation: Move full Mục A [HC] (badge, \"Thiếu Mục A [HC]\" warning, \"Mở Mục A [HC]\" button) from Tab 1 Cover Sheet to Tab 2 (Làm Hội chẩn) directly above P205, reusing Tab 1 cached mucA in Popup and preserving zero-mount-traffic in Floating Widget.",
+      "reason": "User requested Mục A [HC] in Consultation workflow; avoids duplicate phieu-in 200->201 requests when switching tabs."
+    },
+    {
+      "decision": "v5.3 Dynamic Mode UI & P025 Signing: Toggle 4-form card & Speed Dial between \"4 tờ Ra viện\" (P036, P060, P1324, P025, \"Gán kí 4 tờ ra viện\") and \"4 tờ Chuyển tuyến\" (P036, P060, P1324, P054, \"Gán kí 4 tờ chuyển tuyến\") with 0 API calls; P025 signs all unsigned prescriptions via GET /nb-dv-thuoc/don-thuoc -> POST /nv-lich-su-ky/trinh-ky using JWT dsQuyenKyId=3, warns \"Thiếu P025\" when absent but skips missing forms gracefully on sign while keeping strict 4/4 button lock.",
+      "reason": "Verified against ganki-donthuoc/ (BN 566701, where P1324 is absent) and aligned with user edge-case choices."
+    },
+    {
+      "decision": "v5.3 Phase 01: Factor shared frozen P036/P060/P1324 spec objects in constants.js, default omitted mode in extractFourFormStatuses/computeFourFormsDisplay to CHUYEN_TUYEN while computing 5-form modeSummaries in one pass, and decouple computeMucADisplay loading/error from Tab 1 busy state.",
+      "reason": "Avoids spec duplication, guarantees zero breaking changes to legacy CHUYEN_TUYEN callers/tests, enables zero-RPC mode switching in UI, and keeps Tab 2 Mục A [HC] state independent of Tab 1 signing."
+    },
+    {
+      "decision": "v5.3 Phase 02: Table-driven MODE_PIPELINE_CONFIG + failWithRefresh helper + entry.multiItem verification in referral-service.js, skipping /nb-chuyen-vien, dsQuyenKyId=2202, and loadDischargeSettings in RA_VIEN while sharing referralInFlightMap lock across modes",
+      "reason": "Eliminates pipeline duplication between RA_VIEN and CHUYEN_TUYEN, matches ganki-donthuoc/ BN 566701 network trace, and prevents cross-mode concurrent signing races on the same patient."
+    },
+    {
+      "decision": "v5.3 Phase 03: Share coverSheetMucAData cache between Tab 1 and Tab 2 with decoupled mucALoading/mucAError state, track referralStateCache in content-main.js to preserve P054 metadata across SIGN_DISCHARGE_FOUR_FORMS, and reset stale patient state in floating-widget.js setRouteContext when navigating to patientId: null consultation routes.",
+      "reason": "Prevents duplicate GET_COVER_SHEET_STATUS RPCs on Tab 2 switch, isolates Tab 1 cover-sheet busy state from Tab 2 Mục A status, avoids losing pre-print P054 state when signing RA_VIEN forms, and ensures .muc-a-open-btn is disabled when leaving a patient route directly for a consultation_detail route."
+    },
+    {
+      "decision": "v5.3 Phase 04: Added applyOptimisticCompletedFallback in referral-service.js on transient post-check errors and reconciled all 15 affected legacy test suites (11 listed in phase-04 plus phase-04-e2e-integration, referral-phase-02, discharge-phase-03, discharge-phase-04) without relaxing security, auth, or MV3 invariants.",
+      "reason": "Ensures completed P054/4-form signatures are not reported unsigned if the post-check phieu-in request transiently fails with 502, and aligns legacy tests with v5.3 UI placement, RA_VIEN default mode, and ESM dynamic import timing."
     }
   ]
 }

@@ -120,59 +120,105 @@ export const APPOINTMENT_FORM_CODE = "P1324";
 export const APPOINTMENT_REPORT_CODE = "EMR_BA125";
 export const APPOINTMENT_REPORT_ID = 53;
 
+export const PRESCRIPTION_FORM_CODE = "P025";
+export const PRESCRIPTION_REPORT_CODE = "don_thuoc";
+export const PRESCRIPTION_REPORT_ID = 124;
+
+const DISCHARGE_CERT_FORM_SPEC = Object.freeze({
+  key: DISCHARGE_CERT_FORM_CODE,
+  formCode: DISCHARGE_CERT_FORM_CODE,
+  reportCode: DISCHARGE_CERT_REPORT_CODE,
+  reportId: DISCHARGE_CERT_REPORT_ID,
+  label: "Giấy ra viện",
+  shortLabel: DISCHARGE_CERT_FORM_CODE,
+  signerGroup: "jwt",
+  permissionId: LOGIN_SIGN_PERMISSION_ID,
+  multiItem: false,
+  responseShape: "object",
+  required: false,
+});
+
+const SURGERY_CERT_FORM_SPEC = Object.freeze({
+  key: SURGERY_CERT_FORM_CODE,
+  formCode: SURGERY_CERT_FORM_CODE,
+  reportCode: SURGERY_CERT_REPORT_CODE,
+  reportId: SURGERY_CERT_REPORT_ID,
+  label: "Giấy chứng nhận PT",
+  shortLabel: SURGERY_CERT_FORM_CODE,
+  signerGroup: "jwt",
+  permissionId: LOGIN_SIGN_PERMISSION_ID,
+  multiItem: true,
+  responseShape: "array",
+  required: false,
+});
+
+const APPOINTMENT_FORM_SPEC = Object.freeze({
+  key: APPOINTMENT_FORM_CODE,
+  formCode: APPOINTMENT_FORM_CODE,
+  reportCode: APPOINTMENT_REPORT_CODE,
+  reportId: APPOINTMENT_REPORT_ID,
+  label: "Giấy hẹn khám",
+  shortLabel: APPOINTMENT_FORM_CODE,
+  signerGroup: "jwt",
+  permissionId: LOGIN_SIGN_PERMISSION_ID,
+  multiItem: false,
+  responseShape: "object",
+  required: false,
+});
+
+const REFERRAL_FORM_SPEC = Object.freeze({
+  key: REFERRAL_FORM_CODE,
+  formCode: REFERRAL_FORM_CODE,
+  reportCode: REFERRAL_REPORT_CODE,
+  reportId: REFERRAL_REPORT_ID,
+  label: "Giấy chuyển tuyến",
+  shortLabel: REFERRAL_FORM_CODE,
+  signerGroup: "director_kcv",
+  permissionId: REFERRAL_SIGN_PERMISSION_ID,
+  multiItem: false,
+  responseShape: "object",
+  required: true,
+});
+
+const PRESCRIPTION_FORM_SPEC = Object.freeze({
+  key: PRESCRIPTION_FORM_CODE,
+  formCode: PRESCRIPTION_FORM_CODE,
+  reportCode: PRESCRIPTION_REPORT_CODE,
+  reportId: PRESCRIPTION_REPORT_ID,
+  label: "Đơn thuốc",
+  shortLabel: PRESCRIPTION_FORM_CODE,
+  signerGroup: "jwt",
+  permissionId: LOGIN_SIGN_PERMISSION_ID,
+  multiItem: true,
+  responseShape: "array",
+  required: false,
+});
+
 export const REFERRAL_FOUR_FORM_SPECS = Object.freeze([
-  Object.freeze({
-    key: DISCHARGE_CERT_FORM_CODE,
-    formCode: DISCHARGE_CERT_FORM_CODE,
-    reportCode: DISCHARGE_CERT_REPORT_CODE,
-    reportId: DISCHARGE_CERT_REPORT_ID,
-    label: "Giấy ra viện",
-    shortLabel: DISCHARGE_CERT_FORM_CODE,
-    signerGroup: "jwt",
-    permissionId: LOGIN_SIGN_PERMISSION_ID,
-    multiItem: false,
-    responseShape: "object",
-    required: false,
-  }),
-  Object.freeze({
-    key: SURGERY_CERT_FORM_CODE,
-    formCode: SURGERY_CERT_FORM_CODE,
-    reportCode: SURGERY_CERT_REPORT_CODE,
-    reportId: SURGERY_CERT_REPORT_ID,
-    label: "Giấy chứng nhận PT",
-    shortLabel: SURGERY_CERT_FORM_CODE,
-    signerGroup: "jwt",
-    permissionId: LOGIN_SIGN_PERMISSION_ID,
-    multiItem: true,
-    responseShape: "array",
-    required: false,
-  }),
-  Object.freeze({
-    key: APPOINTMENT_FORM_CODE,
-    formCode: APPOINTMENT_FORM_CODE,
-    reportCode: APPOINTMENT_REPORT_CODE,
-    reportId: APPOINTMENT_REPORT_ID,
-    label: "Giấy hẹn khám",
-    shortLabel: APPOINTMENT_FORM_CODE,
-    signerGroup: "jwt",
-    permissionId: LOGIN_SIGN_PERMISSION_ID,
-    multiItem: false,
-    responseShape: "object",
-    required: false,
-  }),
-  Object.freeze({
-    key: REFERRAL_FORM_CODE,
-    formCode: REFERRAL_FORM_CODE,
-    reportCode: REFERRAL_REPORT_CODE,
-    reportId: REFERRAL_REPORT_ID,
-    label: "Giấy chuyển tuyến",
-    shortLabel: REFERRAL_FORM_CODE,
-    signerGroup: "director_kcv",
-    permissionId: REFERRAL_SIGN_PERMISSION_ID,
-    multiItem: false,
-    responseShape: "object",
-    required: true,
-  }),
+  DISCHARGE_CERT_FORM_SPEC,
+  SURGERY_CERT_FORM_SPEC,
+  APPOINTMENT_FORM_SPEC,
+  REFERRAL_FORM_SPEC,
+]);
+
+export const DISCHARGE_FOUR_FORM_SPECS = Object.freeze([
+  DISCHARGE_CERT_FORM_SPEC,
+  SURGERY_CERT_FORM_SPEC,
+  APPOINTMENT_FORM_SPEC,
+  PRESCRIPTION_FORM_SPEC,
+]);
+
+export const FOUR_FORM_SPECS_BY_MODE = Object.freeze({
+  [DISCHARGE_MODES.RA_VIEN]: DISCHARGE_FOUR_FORM_SPECS,
+  [DISCHARGE_MODES.CHUYEN_TUYEN]: REFERRAL_FOUR_FORM_SPECS,
+});
+
+export const ALL_FOUR_FORM_SPECS = Object.freeze([
+  DISCHARGE_CERT_FORM_SPEC,
+  SURGERY_CERT_FORM_SPEC,
+  APPOINTMENT_FORM_SPEC,
+  REFERRAL_FORM_SPEC,
+  PRESCRIPTION_FORM_SPEC,
 ]);
 
 export const REFERRAL_DEFAULTS = Object.freeze({
@@ -233,6 +279,7 @@ export const MESSAGE_TYPES = Object.freeze({
   GET_REFERRAL_STATUS: "GET_REFERRAL_STATUS",
   CREATE_AND_SIGN_REFERRAL: "CREATE_AND_SIGN_REFERRAL",
   SIGN_REFERRAL_FOUR_FORMS: "SIGN_REFERRAL_FOUR_FORMS",
+  SIGN_DISCHARGE_FOUR_FORMS: "SIGN_DISCHARGE_FOUR_FORMS",
   GET_CONSULTATION_CONTEXT: "GET_CONSULTATION_CONTEXT",
   GET_CONSULTATION_STATUS: "GET_CONSULTATION_STATUS",
   SIGN_CONSULTATION_EXTRACT: "SIGN_CONSULTATION_EXTRACT",

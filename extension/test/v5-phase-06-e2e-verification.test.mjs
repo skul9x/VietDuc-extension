@@ -36,7 +36,7 @@ const COVER_FIXTURES_DIR = resolve(FIXTURES_DIR, "cover-sheet-582732");
 const REFERRAL_FIXTURES_DIR = resolve(FIXTURES_DIR, "referral-582732");
 const DISCHARGE_FIXTURES_DIR = resolve(FIXTURES_DIR, "discharge-582732");
 
-const flushMicrotasks = () => new Promise((r) => setTimeout(r, 0));
+const flushMicrotasks = () => new Promise((r) => setTimeout(r, 15));
 
 function readJsonFixture(filePath) {
   return JSON.parse(readFileSync(filePath, "utf8"));
@@ -1565,7 +1565,11 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     await flushMicrotasks();
     assert.equal(serverState.trinhKyPosts.length + serverState.mucBPutBodies.length, txBeforeRepeat);
 
-    // Step D: 4-Form Referral signing honoring JWT (4586) for Group 1 & split hospitalDirectorCode (VD01207 -> 4584) for P054
+    // Step D: Switch to Chuyển tuyến mode (0 RPCs) -> 4-Form Referral signing honoring JWT (4586) for Group 1 & split hospitalDirectorCode (VD01207 -> 4584) for P054
+    const chuyenTuyenBtn = host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]');
+    assert.ok(chuyenTuyenBtn);
+    chuyenTuyenBtn.click();
+    assert.equal(host.shadowRoot.querySelector(".fab-referral-btn").hidden, false);
     host.shadowRoot.querySelector(".fab-referral-btn").click();
     for (let i = 0; i < 10; i += 1) {
       await flushMicrotasks();

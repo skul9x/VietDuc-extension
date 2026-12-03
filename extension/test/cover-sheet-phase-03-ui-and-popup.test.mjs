@@ -324,7 +324,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     const badge = host.shadowRoot.querySelectorByClass("cover-sheet-badge");
     const signerEl = host.shadowRoot.querySelectorByClass("cover-sheet-signer");
     const signBtn = host.shadowRoot.querySelectorByClass("cover-sheet-sign-btn");
-    const openBtn = host.shadowRoot.querySelectorByClass("cover-sheet-open-btn");
+    const openBtn = host.shadowRoot.querySelectorByClass("muc-a-open-btn");
     const checkBtn = host.shadowRoot.querySelectorByClass("cover-sheet-check-btn");
     const statusSlot = host.shadowRoot.querySelectorByClass("cover-sheet-status-slot");
 
@@ -381,7 +381,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     assert.equal(openBtn.disabled, false);
     assert.ok(statusSlot.textContent.includes("Đã gán ký Tờ bìa bệnh án thành công."));
 
-    // Open editor via .cover-sheet-open-btn ("Mở Mục A [HC]") with noopener,noreferrer
+    // Open editor via .muc-a-open-btn ("Mở Mục A [HC]") in Tab 2 with noopener,noreferrer
     assert.equal(openBtn.textContent, "Mở Mục A [HC]");
     openBtn.click();
     assert.deepEqual(openedWindows, [
@@ -583,7 +583,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
       onOpenCoverSheet: (url) => directOpened.push(url),
     });
     widget.setPatientId("582732");
-    widget.shadowRoot.querySelectorByClass("cover-sheet-open-btn").click();
+    widget.shadowRoot.querySelectorByClass("muc-a-open-btn").click();
     assert.deepEqual(directOpened, [buildMucAEditorUrl("582732")]);
     widget.destroy();
   });
@@ -669,7 +669,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     const badge = popupDoc.getElementById("cover-sheet-badge");
     const signerEl = popupDoc.getElementById("cover-sheet-signer");
     const signBtn = popupDoc.getElementById("cover-sheet-sign-btn");
-    const openBtn = popupDoc.getElementById("cover-sheet-open-btn");
+    const openBtn = popupDoc.getElementById("muc-a-open-btn");
     const statusEl = popupDoc.getElementById("cover-sheet-status");
 
     assert.equal(badge.textContent, "Chưa gán ký");
@@ -763,7 +763,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     assert.equal(docSigned.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
     assert.equal(docSigned.getElementById("cover-sheet-signer").textContent, "Người ký: BS. Đã Ký Sẵn");
     assert.equal(docSigned.getElementById("cover-sheet-sign-btn").disabled, true);
-    assert.equal(docSigned.getElementById("cover-sheet-open-btn").disabled, false);
+    assert.equal(docSigned.getElementById("muc-a-open-btn").disabled, false);
 
     // Case B: Unmocked { ok: false } on initial GET_COVER_SHEET_STATUS must NOT disconnect auth,
     // whereas UNAUTHORIZED on #cover-sheet-sign-btn click MUST call markAuthDisconnected() & show F5 guidance
@@ -843,7 +843,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     });
     assert.equal(docInitNoToken.getElementById("auth-status").textContent, "Chưa có token — hãy F5 trang HIS");
 
-    // Case D: Non-patient tab disables both #cover-sheet-sign-btn and #cover-sheet-open-btn
+    // Case D: Non-patient tab disables both #cover-sheet-sign-btn and #muc-a-open-btn
     const { doc: docNonPatient, win: winNonPatient } = createPopupDomFromHtml();
     await initPopupApp({
       doc: docNonPatient,
@@ -871,6 +871,6 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     });
     assert.equal(docNonPatient.getElementById("patient-id").textContent, "Chưa mở trang bệnh nhân");
     assert.equal(docNonPatient.getElementById("cover-sheet-sign-btn").disabled, true);
-    assert.equal(docNonPatient.getElementById("cover-sheet-open-btn").disabled, true);
+    assert.equal(docNonPatient.getElementById("muc-a-open-btn").disabled, true);
   });
 });

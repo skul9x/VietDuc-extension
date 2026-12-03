@@ -41,7 +41,7 @@ const flushMicrotasks = async (cycles = 10) => {
   for (let i = 0; i < cycles; i += 1) {
     await Promise.resolve();
   }
-  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 15));
 };
 
 function readJsonFixture(filePath) {
@@ -1372,6 +1372,8 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
       await flushMicrotasks();
       assert.equal(simServer.requestLog.length, 0, "Zero RPCs when opening Tab 1");
 
+      sr.querySelector('[data-mode="chuyen_tuyen"]').click();
+      assert.equal(simServer.requestLog.length, 0, "Zero RPCs when toggling Chuyển tuyến");
       sr.querySelector(".referral-check-btn").click();
       await flushMicrotasks();
 
@@ -1493,6 +1495,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
 
       const { doc: pDoc } = popupSim;
       assert.equal(pDoc.getElementById("origin-chip").textContent, "his.vdug.org");
+      pDoc.getElementById("mode-chuyentuyen-btn").click();
       assert.equal(pDoc.getElementById("referral-badge").textContent, "0/4 đã ký");
       assert.equal(pDoc.getElementById("referral-p036-badge").textContent, "P036: Chưa ký");
       assert.equal(pDoc.getElementById("referral-p060-badge").textContent, "P060: Chưa ký");
@@ -1571,6 +1574,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
       await flushMicrotasks();
 
       const sr = dom.doc.getElementById("his-surgery-helper-root").shadowRoot;
+      sr.querySelector('[data-mode="chuyen_tuyen"]').click();
       sr.querySelector(".referral-action-btn").click();
       await flushMicrotasks(20);
 
@@ -1707,6 +1711,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
       });
       await flushMicrotasks();
 
+      popupSim.doc.getElementById("mode-chuyentuyen-btn").click();
       popupSim.doc.getElementById("referral-sign-btn").click();
       await flushMicrotasks(20);
 

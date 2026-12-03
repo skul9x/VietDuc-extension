@@ -90,7 +90,7 @@ const SYNTHETIC_CLINICIAN_JWT = createSyntheticJwt({
   exp: VALID_EXP_SEC,
 });
 
-const flushMicrotasks = () => new Promise((r) => setTimeout(r, 0));
+const flushMicrotasks = () => new Promise((r) => setTimeout(r, 15));
 
 function extractCurlResponseJson(filePath) {
   if (filePath === POST_TRINH_KY_PATH) {
@@ -1545,6 +1545,12 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       const referralStatusSlot = host.shadowRoot.querySelectorByClass("referral-status-slot");
       const addrValueEl = host.shadowRoot.querySelectorByClass("patient-address-value");
 
+      const chuyenTuyenToggle = host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]');
+      assert.ok(chuyenTuyenToggle);
+      assert.equal(fabReferralBtn.hidden, true);
+      chuyenTuyenToggle.click();
+      assert.equal(fabReferralBtn.hidden, false);
+
       fabReferralBtn.click();
       await flushMicrotasks();
       await flushMicrotasks();
@@ -1649,6 +1655,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       });
 
       assert.equal(popupSim.doc.getElementById("patient-address-value").textContent, noiTruCapture.data.diaChi);
+      popupSim.doc.getElementById("mode-chuyentuyen-btn").click();
       assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "0/4 đã ký");
       assert.equal(popupSim.doc.getElementById("referral-sign-btn").disabled, false);
 
@@ -1657,6 +1664,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       await flushMicrotasks();
       await flushMicrotasks();
 
+      popupSim.doc.getElementById("mode-chuyentuyen-btn").click();
       assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "1/4 đã ký");
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("25733/2026/GCT"));
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("Vũ Văn Cường"));
@@ -1779,6 +1787,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
         },
       });
 
+      popupSim.doc.getElementById("mode-chuyentuyen-btn").click();
       assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "1/4 đã ký");
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("25733/2026/GCT"));
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("Vũ Văn Cường"));
@@ -1928,8 +1937,13 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
 
       contentSim.doc
         .getElementById("his-surgery-helper-root")
+        .shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]')
+        .click();
+      contentSim.doc
+        .getElementById("his-surgery-helper-root")
         .shadowRoot.querySelectorByClass("fab-referral-btn")
         .click();
+      popupSim.doc.getElementById("mode-chuyentuyen-btn").click();
       popupSim.doc.getElementById("referral-sign-btn").click();
       await flushMicrotasks();
 
@@ -1987,6 +2001,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       });
 
       const host = expiredSim.doc.getElementById("his-surgery-helper-root");
+      host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
       host.shadowRoot.querySelectorByClass("fab-referral-btn").click();
       await flushMicrotasks();
 
@@ -2044,6 +2059,12 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       const fabReferralBtn = spaHost.shadowRoot.querySelectorByClass("fab-referral-btn");
       const referralBadge = spaHost.shadowRoot.querySelectorByClass("referral-badge");
       const referralStatusSlot = spaHost.shadowRoot.querySelectorByClass("referral-status-slot");
+
+      const chuyenTuyenToggle = spaHost.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]');
+      assert.ok(chuyenTuyenToggle);
+      assert.equal(fabReferralBtn.hidden, true);
+      chuyenTuyenToggle.click();
+      assert.equal(fabReferralBtn.hidden, false);
 
       fabReferralBtn.click();
       assert.equal(fabReferralBtn.disabled, true);

@@ -18,6 +18,7 @@ import {
 import {
   computeConsultationExtractDisplay,
   computeCoverSheetDisplay,
+  computeMucADisplay,
   formatOriginHostLabel,
   normalizeWidgetTab,
   setupAriaTabs,
@@ -464,11 +465,16 @@ function buildPopupDomFromIds(doc) {
     ["cover-sheet-badge", "span"],
     ["cover-sheet-p478-badge", "span"],
     ["cover-sheet-mucb-badge", "span"],
-    ["cover-sheet-muca-badge", "span"],
     ["cover-sheet-signer", "div"],
     ["cover-sheet-sign-btn", "button"],
-    ["cover-sheet-open-btn", "button"],
     ["cover-sheet-status", "div"],
+    ["muc-a-section", "section"],
+    ["muc-a-badge", "span"],
+    ["muc-a-subbadge", "span"],
+    ["muc-a-info", "div"],
+    ["muc-a-check-btn", "button"],
+    ["muc-a-open-btn", "button"],
+    ["muc-a-status", "div"],
     ["referral-section", "section"],
     ["referral-badge", "span"],
     ["referral-p036-badge", "span"],
@@ -596,8 +602,7 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
     const unchecked = computeCoverSheetDisplay();
     assert.equal(unchecked.badgeText, "Chưa kiểm tra");
     assert.equal(unchecked.badgeTone, "badge-muted");
-    assert.equal(unchecked.mucABadge.text, "Mục A [HC]: Chưa kiểm tra");
-    assert.equal(unchecked.mucABadge.tone, "badge-muted");
+    assert.equal("mucABadge" in unchecked, false);
     assert.equal(unchecked.allSigned, false);
 
     const missingBoth = computeCoverSheetDisplay({
@@ -605,20 +610,16 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
       signed: false,
       coverSheet: { signed: false },
       mucB: { exists: false, signed: false },
-      mucA: { exists: false, signed: false },
     });
     assert.equal(missingBoth.badgeText, "Chưa gán ký");
     assert.equal(missingBoth.badgeTone, "badge-warn");
     assert.equal(missingBoth.mucBBadge.text, "Mục B (P116): Không có");
-    assert.equal(missingBoth.mucABadge.text, "Mục A [HC]: Không có");
-    assert.equal(missingBoth.mucABadge.tone, "badge-muted");
 
     const partialMucB = computeCoverSheetDisplay({
       checked: true,
       partial: true,
       coverSheet: { signed: true },
       mucB: { exists: true, signed: false },
-      mucA: { exists: true, signed: false },
     });
     assert.equal(partialMucB.allSigned, false);
     assert.equal(partialMucB.badgeText, "Thiếu Mục B (P116)");
@@ -628,47 +629,44 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
       checked: true,
       coverSheet: { signed: false },
       mucB: { exists: true, signed: true },
-      mucA: { exists: true, signed: true },
     });
     assert.equal(missingP478.allSigned, false);
     assert.equal(missingP478.badgeText, "Thiếu P478");
     assert.equal(missingP478.badgeTone, "badge-warn");
 
-    const missingMucA = computeCoverSheetDisplay({
+    const signedCoverAndMucB = computeCoverSheetDisplay({
       checked: true,
       coverSheet: { signed: true },
       mucB: { exists: true, signed: true },
       mucA: { exists: true, signed: false },
     });
-    assert.equal(missingMucA.allSigned, true);
-    assert.equal(missingMucA.badgeText, "Thiếu Mục A [HC]");
-    assert.equal(missingMucA.badgeTone, "badge-warn");
-    assert.equal(missingMucA.buttonText, "Đã gán ký");
-    assert.equal(missingMucA.mucABadge.text, "Mục A [HC]: Chưa ký");
-    assert.equal(missingMucA.mucABadge.tone, "badge-warn");
+    assert.equal(signedCoverAndMucB.allSigned, true);
+    assert.equal(signedCoverAndMucB.badgeText, "Đã gán ký");
+    assert.equal(signedCoverAndMucB.badgeTone, "badge-ok");
+    assert.equal(signedCoverAndMucB.buttonText, "Đã gán ký");
 
-    const allWithMucASigned = computeCoverSheetDisplay({
-      checked: true,
-      coverSheet: { signed: true },
-      mucB: { exists: true, signed: true },
-      mucA: { exists: true, signed: true },
-    });
-    assert.equal(allWithMucASigned.allSigned, true);
-    assert.equal(allWithMucASigned.badgeText, "Đã gán ký");
-    assert.equal(allWithMucASigned.badgeTone, "badge-ok");
-    assert.equal(allWithMucASigned.mucABadge.text, "Mục A [HC]: Đã ký");
-    assert.equal(allWithMucASigned.mucABadge.tone, "badge-ok");
+    // Decoupled Mục A [HC] view-model assertions
+    const mucAUnchecked = computeMucADisplay();
+    assert.equal(mucAUnchecked.badgeText, "Chưa kiểm tra");
+    assert.equal(mucAUnchecked.subBadge.text, "Mục A [HC]: Chưa kiểm tra");
+    assert.equal(mucAUnchecked.subBadge.tone, "badge-muted");
 
-    const signedWithoutMucA = computeCoverSheetDisplay({
-      checked: true,
-      coverSheet: { signed: true },
-      mucB: { exists: true, signed: true },
-      mucA: { exists: false, signed: false },
-    });
-    assert.equal(signedWithoutMucA.allSigned, true);
-    assert.equal(signedWithoutMucA.badgeText, "Đã gán ký");
-    assert.equal(signedWithoutMucA.badgeTone, "badge-ok");
-    assert.equal(signedWithoutMucA.mucABadge.text, "Mục A [HC]: Không có");
+    const mucAMissing = computeMucADisplay({ checked: true, mucA: { exists: false, signed: false } });
+    assert.equal(mucAMissing.badgeText, "Không có");
+    assert.equal(mucAMissing.subBadge.text, "Mục A [HC]: Không có");
+    assert.equal(mucAMissing.subBadge.tone, "badge-muted");
+
+    const mucAUnsigned = computeMucADisplay({ checked: true, mucA: { exists: true, signed: false } });
+    assert.equal(mucAUnsigned.badgeText, "Thiếu Mục A [HC]");
+    assert.equal(mucAUnsigned.badgeTone, "badge-warn");
+    assert.equal(mucAUnsigned.subBadge.text, "Mục A [HC]: Chưa ký");
+    assert.equal(mucAUnsigned.subBadge.tone, "badge-warn");
+
+    const mucASigned = computeMucADisplay({ checked: true, mucA: { exists: true, signed: true } });
+    assert.equal(mucASigned.badgeText, "Đã ký");
+    assert.equal(mucASigned.badgeTone, "badge-ok");
+    assert.equal(mucASigned.subBadge.text, "Mục A [HC]: Đã ký");
+    assert.equal(mucASigned.subBadge.tone, "badge-ok");
   });
 
   it("2. enforces lazy Shadow DOM mount on /danh-sach, Mục A widget UX, single address DOM walk, dynamic autofill, and smart P205 rescan skip", async () => {
@@ -827,11 +825,13 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
 
     const sr = host.shadowRoot;
     assert.equal(sr.querySelector(".cover-sheet-title").textContent, "Bìa BA & Mục B [HC]");
+    assert.equal(sr.querySelector(".cover-sheet-muca-badge"), null);
+    assert.equal(sr.querySelector(".cover-sheet-open-btn"), null);
     assert.equal(
-      sr.querySelector(".cover-sheet-muca-badge").textContent,
+      sr.querySelector(".muc-a-subbadge").textContent,
       "Mục A [HC]: Chưa kiểm tra"
     );
-    assert.equal(sr.querySelector(".cover-sheet-open-btn").textContent, "Mở Mục A [HC]");
+    assert.equal(sr.querySelector(".muc-a-open-btn").textContent, "Mở Mục A [HC]");
 
     // Clicking check twice walks address DOM 0 additional times on the same no-address route
     sr.querySelector(".cover-sheet-check-btn").click();
@@ -840,15 +840,17 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
     await flushMicrotasks();
     assert.equal(addressWalkCount, 1);
 
-    // Mục A unsigned + P478 & P116 signed -> "Thiếu Mục A [HC]" & locked sign btn & open btn enabled
-    assert.equal(sr.querySelector(".cover-sheet-badge").textContent, "Thiếu Mục A [HC]");
-    assert.match(sr.querySelector(".cover-sheet-badge").className, /badge-warn/);
-    assert.equal(sr.querySelector(".cover-sheet-muca-badge").textContent, "Mục A [HC]: Chưa ký");
+    // Tab 1 stays "Đã gán ký" while Tab 2 Mục A [HC] shows "Thiếu Mục A [HC]" & open btn enabled
+    assert.equal(sr.querySelector(".cover-sheet-badge").textContent, "Đã gán ký");
+    assert.match(sr.querySelector(".cover-sheet-badge").className, /badge-ok/);
     assert.equal(sr.querySelector(".cover-sheet-sign-btn").disabled, true);
     assert.equal(sr.querySelector(".cover-sheet-sign-btn").textContent, "Đã gán ký");
-    assert.equal(sr.querySelector(".cover-sheet-open-btn").disabled, false);
+    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Thiếu Mục A [HC]");
+    assert.match(sr.querySelector(".muc-a-badge").className, /badge-warn/);
+    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
+    assert.equal(sr.querySelector(".muc-a-open-btn").disabled, false);
 
-    sr.querySelector(".cover-sheet-open-btn").click();
+    sr.querySelector(".muc-a-open-btn").click();
     assert.equal(harness.windowOpens.length, 1);
     assert.match(harness.windowOpens[0].url, /\/editor\/bao-cao\/EMR_BA012\/587722/);
     assert.equal(harness.windowOpens[0].target, "_blank");
@@ -919,7 +921,12 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
   it("3. verifies Popup parallel startup/Tab 1 hydration, lazy Tab 2, Mục A UI parity, and pagehide-only lifecycle", async () => {
     const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
     assert.match(popupHtml, /Bìa BA &amp; Mục B \[HC\]/);
-    assert.match(popupHtml, /id="cover-sheet-muca-badge"/);
+    assert.doesNotMatch(popupHtml, /id="cover-sheet-muca-badge"/);
+    assert.doesNotMatch(popupHtml, /id="cover-sheet-open-btn"/);
+    assert.match(popupHtml, /id="muc-a-section"/);
+    assert.match(popupHtml, /id="muc-a-badge"/);
+    assert.match(popupHtml, /id="muc-a-subbadge"/);
+    assert.match(popupHtml, /id="muc-a-open-btn"/);
     assert.match(popupHtml, /Mở Mục A \[HC\]/);
 
     // Case A: patient_detail route -> parallel startup, parallel Tab 1, 0 Tab 2 calls until click
@@ -1044,21 +1051,27 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
       rpcCalls.filter((t) => t === MESSAGE_TYPES.GET_CONSULTATION_STATUS).length,
       0
     );
-    assert.equal(elsA["cover-sheet-muca-badge"].textContent, "Mục A [HC]: Không có");
     assert.equal(elsA["cover-sheet-badge"].textContent, "Đã gán ký");
     assert.equal(elsA["cover-sheet-sign-btn"].disabled, true);
-    assert.equal(elsA["cover-sheet-open-btn"].disabled, false);
 
-    // Clicking "Mở Mục A [HC]" opens EMR_BA012 even when Mục A [HC]: Không có
-    elsA["cover-sheet-open-btn"].click();
+    // Tab 2 shares cached Mục A state from Tab 1 with 0 duplicate GET_COVER_SHEET_STATUS calls
+    elsA["tab-consultation"].click();
+    await flushMicrotasks();
+    assert.equal(
+      rpcCalls.filter((t) => t === MESSAGE_TYPES.GET_COVER_SHEET_STATUS).length,
+      1
+    );
+    assert.equal(elsA["muc-a-subbadge"].textContent, "Mục A [HC]: Không có");
+    assert.equal(elsA["muc-a-open-btn"].disabled, false);
+
+    // Clicking "Mở Mục A [HC]" in Tab 2 opens EMR_BA012 even when Mục A [HC]: Không có
+    elsA["muc-a-open-btn"].click();
     assert.equal(createdTabs.length, 1);
     assert.match(createdTabs[0].url, /\/editor\/bao-cao\/EMR_BA012\/587722/);
     assert.match(createdTabs[0].url, /maPhieuKy=P123/);
     assert.match(createdTabs[0].url, /baoCaoId=463/);
 
-    // Switching to Tab 2 lazy-loads GET_CONSULTATION_STATUS once
-    elsA["tab-consultation"].click();
-    await flushMicrotasks();
+    // Tab 2 lazy-loaded GET_CONSULTATION_STATUS once and does not re-fetch on tab bounce
     assert.equal(
       rpcCalls.filter((t) => t === MESSAGE_TYPES.GET_CONSULTATION_STATUS).length,
       1
@@ -1140,10 +1153,12 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
       rpcCallsB.filter((t) => t === MESSAGE_TYPES.GET_CONSULTATION_STATUS).length,
       1
     );
-    assert.equal(elsB["cover-sheet-badge"].textContent, "Thiếu Mục A [HC]");
-    assert.match(elsB["cover-sheet-badge"].className, /badge-warn/);
+    assert.equal(elsB["cover-sheet-badge"].textContent, "Đã gán ký");
     assert.equal(elsB["cover-sheet-sign-btn"].disabled, true);
-    assert.equal(elsB["cover-sheet-open-btn"].disabled, false);
+    assert.equal(elsB["muc-a-badge"].textContent, "Thiếu Mục A [HC]");
+    assert.match(elsB["muc-a-badge"].className, /badge-warn/);
+    assert.equal(elsB["muc-a-subbadge"].textContent, "Mục A [HC]: Chưa ký");
+    assert.equal(elsB["muc-a-open-btn"].disabled, false);
 
     harnessB.win.dispatchWindowEvent("pagehide");
   });

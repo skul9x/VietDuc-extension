@@ -437,7 +437,15 @@ describe("Speed Dial Phase 02: Viewport Hardening, Content-App Integration & E2E
     const coverSection = host.shadowRoot.querySelectorByClass("cover-sheet-section");
     assert.ok(coverSection.textContent.includes("Vũ Văn Cường"));
 
-    // 3) 4-Form Referral sign
+    // 3) Toggle to Chuyển tuyến mode (0 RPCs) -> 4-Form Referral sign
+    const chuyenTuyenToggle = host.shadowRoot
+      .queryAll((el) => el.getAttribute?.("data-mode") === "chuyen_tuyen")[0];
+    assert.ok(chuyenTuyenToggle);
+    assert.equal(fabReferralBtn.hidden, true);
+    chuyenTuyenToggle.click();
+    assert.equal(fabReferralBtn.hidden, false);
+    assert.equal(sentMessages.length, 1);
+
     fabReferralBtn.click();
     await flushMicrotasks();
     assert.equal(card.hidden, false);

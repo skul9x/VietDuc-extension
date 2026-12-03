@@ -23,7 +23,7 @@ const flushMicrotasks = async (cycles = 8) => {
   for (let i = 0; i < cycles; i += 1) {
     await Promise.resolve();
   }
-  await new Promise((resolvePromise) => setTimeout(resolvePromise, 0));
+  await new Promise((resolvePromise) => setTimeout(resolvePromise, 15));
 };
 
 const flushPromises = async (cycles = 12) => {
@@ -730,6 +730,15 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     assert.equal(card.hidden, true);
     assert.equal(rpcLog.length, 0);
 
+    // Default RA_VIEN shows .fab-discharge-btn and hides .fab-referral-btn; toggling Chuyển tuyến (0 RPCs) reveals .fab-referral-btn
+    const fabDischargeBtn = sr.querySelector(".fab-discharge-btn");
+    assert.equal(fabDischargeBtn.hidden, false);
+    assert.equal(fabReferralBtn.hidden, true);
+    sr.querySelector('[data-mode="chuyen_tuyen"]').click();
+    assert.equal(fabDischargeBtn.hidden, true);
+    assert.equal(fabReferralBtn.hidden, false);
+    assert.equal(rpcLog.length, 0);
+
     // Click "Gán kí 4 tờ chuyển tuyến" -> opens Tab 1 and dispatches SIGN_REFERRAL_FOUR_FORMS
     fabReferralBtn.click();
     await flushMicrotasks(2);
@@ -771,7 +780,7 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
       MESSAGE_TYPES.GET_REFERRAL_STATUS,
     ]);
 
-    // Header refreshBtn on Tab 2 -> calls Consultation status
+    // Header refreshBtn on Tab 2 -> calls Cover Sheet (Mục A [HC]) + Consultation status (P205)
     rpcLog.length = 0;
     sr.getElementById("tab-consultation").click();
     await flushMicrotasks();
@@ -779,7 +788,10 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     rpcLog.length = 0;
     refreshBtn.click();
     await flushMicrotasks();
-    assert.deepEqual(rpcLog, [MESSAGE_TYPES.GET_CONSULTATION_STATUS]);
+    assert.deepEqual(rpcLog, [
+      MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
+      MESSAGE_TYPES.GET_CONSULTATION_STATUS,
+    ]);
 
     cleanup();
   });
@@ -789,6 +801,7 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     const { doc: wDoc } = createDomHarness();
     const widget = createFloatingWidget({ doc: wDoc });
     widget.setPatientId("587722");
+    widget.setDischargeMode(DISCHARGE_MODES.CHUYEN_TUYEN);
     const sr = widget.shadowRoot;
 
     const headerBadge = sr.querySelector(".referral-badge");
@@ -943,13 +956,13 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     });
     await flushMicrotasks();
 
+    pDoc.getElementById("mode-chuyentuyen-btn").click();
     assert.equal(pDoc.getElementById("referral-p036-badge").textContent, "P036: Đã ký");
     assert.equal(pDoc.getElementById("referral-p060-badge").textContent, "P060: 1/2 đã ký");
     assert.equal(pDoc.getElementById("referral-p1324-badge").textContent, "P1324: Không có");
     assert.equal(pDoc.getElementById("referral-p054-badge").textContent, "P054: Đã ký");
     assert.equal(pDoc.getElementById("referral-sign-btn").disabled, false, "Button must NOT lock until 4/4");
 
-    pDoc.getElementById("mode-chuyentuyen-btn").click();
     assert.match(pDoc.getElementById("referral-section").className, /referral-section-emphasized/);
 
     pDoc.getElementById("referral-sign-btn").click();
@@ -1072,6 +1085,7 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     await flushMicrotasks();
 
     const sr = wDoc.getElementById("his-surgery-helper-root").shadowRoot;
+    sr.querySelector('[data-mode="chuyen_tuyen"]').click();
     const refSection = sr.querySelector(".referral-section");
     const refBtn = sr.querySelector(".referral-action-btn");
     const refStatus = sr.querySelector(".referral-status-slot");
@@ -1128,6 +1142,7 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     assert.equal(pRefStatus.getAttribute("aria-live"), "polite");
     assert.equal(pRefSection.children[pRefSection.children.length - 1], pRefStatus);
 
+    pDoc.getElementById("mode-chuyentuyen-btn").click();
     pRefSignBtn.click();
     await flushMicrotasks();
     assert.equal(pDoc.getElementById("referral-p054-badge").textContent, "P054: Lỗi");
@@ -1136,6 +1151,7 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     assert.equal(pDoc.querySelectorAll("script").length, 0);
     assert.equal(pDoc.querySelectorAll("img").length, 0);
 
+    pDoc.getElementById("mode-chuyentuyen-btn").click();
     pRefSignBtn.click();
     await flushMicrotasks();
     assert.equal(pDoc.getElementById("referral-p054-badge").textContent, "P054: Đã ký");

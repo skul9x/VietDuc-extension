@@ -451,7 +451,7 @@ test("Phase 04: Toolbar popup reports auth status, active patient ID, and disabl
     runtime,
     tabs: {
       async query() {
-        return [{ url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534` }];
+        return [{ id: 1, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534` }];
       },
       async sendMessage() {
         return { ok: true, message: "Đã điền thành công 14 trường." };

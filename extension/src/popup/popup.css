@@ -242,7 +242,8 @@ body {
   gap: var(--his-gap-sm);
 }
 
-.cover-sheet-subbadges {
+.cover-sheet-subbadges,
+.muc-a-subbadges {
   display: flex;
   flex-wrap: wrap;
   gap: var(--his-gap-sm);
@@ -302,7 +303,8 @@ body {
 }
 
 .referral-info,
-.consult-extract-info {
+.consult-extract-info,
+.muc-a-info {
   font-size: 12px;
   color: var(--his-text-secondary);
   word-break: break-word;
@@ -349,6 +351,10 @@ body {
   border-radius: var(--his-radius-pill);
   font-size: 11px;
   font-weight: 600;
+}
+
+.badge[hidden] {
+  display: none;
 }
 
 .badge-ok {
