@@ -323,6 +323,36 @@ export const PREOP_DRUG_ORDER_TYPE = 20;
 export const PREOP_DRUG_ACTIVE_REFUND_STATES = "0,10,20";
 export const PREOP_SERVICE_ACTIVE_REFUND_STATES = "0,10,20,40,42";
 
+export const PREOP_AGATOP_DRUG_ID = 46161;
+export const PREOP_AGATOP_DRUG_CODE = "26.13124.4";
+export const PREOP_STIPROL_DRUG_ID = 46119;
+export const PREOP_STIPROL_DRUG_CODE = "26.13062.4";
+export const PREOP_STIPROL_ROUTE_ID = 29;
+
+export const PREOP_DRUG_SUBSTITUTIONS = Object.freeze([
+  Object.freeze({
+    id: "agatop_to_stiprol",
+    original: Object.freeze({
+      dichVuId: PREOP_AGATOP_DRUG_ID,
+      ma: PREOP_AGATOP_DRUG_CODE,
+      ten: "Agatop - 133ml",
+    }),
+    replacement: Object.freeze({
+      dichVuId: PREOP_STIPROL_DRUG_ID,
+      ma: PREOP_STIPROL_DRUG_CODE,
+      ten: "Stiprol - 6.75g/9g",
+      searchKeyword: "stip",
+      soLuongChiDinh: 1,
+      soLuong1Lan: 1,
+      soLan1Ngay: 1,
+      soNgay: 1,
+      defaultDuongDungId: PREOP_STIPROL_ROUTE_ID,
+      cachDung: "Thụt hậu môn - trực tràng ngày 1 lần, mỗi lần 1 tuýp",
+      chiDinhDichVuKemTheo: true,
+    }),
+  }),
+]);
+
 export const PREOP_MEAL_SERVICE_CODE = "PT00.Trưa";
 export const PREOP_MEAL_FALLBACK_ID = 25236;
 export const PREOP_MEAL_TYPE_ID = 2;

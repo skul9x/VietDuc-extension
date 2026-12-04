@@ -5,7 +5,7 @@ import {
 } from "./constants.js";
 
 const STRICT_PATIENT_DETAIL_REGEX =
-  /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/(\d+)$/;
+  /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/(\d+)(?:\/\d+)?$/;
 
 const EMPTY_ROUTE = Object.freeze({
   webOrigin: null,
@@ -120,13 +120,16 @@ export function parseHisRoute(urlString) {
 
   const patientMatch = pathname.match(STRICT_PATIENT_DETAIL_REGEX);
   if (patientMatch) {
-    return {
-      webOrigin: originContext.webOrigin,
-      apiOrigin: originContext.apiOrigin,
-      routeType: "patient_detail",
-      patientId: patientMatch[1],
-      consultationId: null,
-    };
+    const patientId = parsePositiveIntegerString(patientMatch[1]);
+    if (patientId) {
+      return {
+        webOrigin: originContext.webOrigin,
+        apiOrigin: originContext.apiOrigin,
+        routeType: "patient_detail",
+        patientId,
+        consultationId: null,
+      };
+    }
   }
 
   if (CONSULTATION_CREATE_ROUTE_REGEX.test(pathname)) {

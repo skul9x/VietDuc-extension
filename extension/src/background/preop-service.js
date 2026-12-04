@@ -6,6 +6,7 @@ import {
   PREOP_CARE_LEVEL_ID,
   PREOP_CARE_PROGRESS_BY_CASE,
   PREOP_DRUG_ACTIVE_REFUND_STATES,
+  PREOP_DRUG_SUBSTITUTIONS,
   PREOP_FALLBACK_PHARMACY_ID,
   PREOP_MEAL_DEFAULT_DATE_OFFSET,
   PREOP_MEAL_PROGRESS_TEXT,
@@ -39,6 +40,8 @@ import {
   extractHisBatchItemError,
   extractIsoDatePrefix,
   extractP088SignStatus,
+  findDrugSubstitutionRule,
+  getNeededPreopSubstitutions,
   hasExistingEnemaOrder,
   hasExistingMealOrder,
   isDeptHeadAgreed,
@@ -51,6 +54,7 @@ import {
   selectPreferredPaymentType,
   resolvePreferredPaymentTypeId,
   selectPreopMealServiceItem,
+  selectReplacementDrugStockItem,
   selectWardExecutionRoom,
   validatePreopStageTransition,
 } from "../shared/preop-domain.js";
@@ -1320,9 +1324,188 @@ export async function runPreopEnema(rawInput, deps = {}) {
 }
 
 /**
+ * Lazily queries warehouse stock for needed fallback drug substitutions (outside order set 21605),
+ * optionally resolves `duongDungId` via `GET /api/his/v1/dm-dv-kho/{dichVuId}` when omitted, and
+ * fails closed on HTTP/auth errors.
+ *
+ * @param {object} params
+ * @returns {Promise<object>}
+ */
+async function resolveSubstitutionsForOutOfStock({
+  neededSubstitutions,
+  patientId,
+  khoId,
+  doiTuongKcb,
+  khoaId,
+  phongId,
+  medUri,
+  apiOrigin,
+  bearerToken,
+  fetchImpl,
+  storage,
+  timeoutMs,
+}) {
+  const resolvedItems = [];
+  const substitutedItems = [];
+  const outOfStockReplacements = [];
+
+  for (const { rule, originalItem } of neededSubstitutions) {
+    const replacement = rule.replacement;
+    const lookupBody = {
+      dsCoSoKcbId: [1],
+      timKiem: replacement.searchKeyword,
+      khoId: Number(khoId),
+      nbDotDieuTriId: Number(patientId),
+      doiTuongKcb,
+      donViTinhId: null,
+      active: true,
+      khoaChiDinhId: khoaId,
+      phongChiDinhId: phongId,
+      dsLoaiDichVu: [90, 95],
+    };
+
+    const lookupRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/kho-ton-kho/tong-hop?page=0&size=50`,
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        uri: medUri,
+      },
+      body: JSON.stringify(lookupBody),
+      timeoutMs,
+      errorLabel: `Lỗi tải tồn kho thuốc thay thế (${replacement.ten ?? replacement.ma})`,
+    });
+    if (!lookupRes.ok) {
+      return lookupRes;
+    }
+
+    const stockRows = extractArrayData(lookupRes);
+    let selection = selectReplacementDrugStockItem(stockRows, rule);
+
+    if (selection.status === "available" && !selection.hasCatalogRoute) {
+      const detailRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/dm-dv-kho/${encodeURIComponent(replacement.dichVuId)}`,
+        method: "GET",
+        headers: { uri: medUri },
+        timeoutMs,
+        errorLabel: `Lỗi tải đường dùng thuốc thay thế (${replacement.ten ?? replacement.ma})`,
+      });
+      if (!detailRes.ok && AUTH_ERROR_CODES.has(detailRes.code)) {
+        return detailRes;
+      }
+      if (detailRes.ok) {
+        const detailData = isPlainObject(detailRes.data)
+          ? detailRes.data
+          : isPlainObject(detailRes.json?.data)
+            ? detailRes.json.data
+            : null;
+        const overrideDuongDungId =
+          (Array.isArray(detailData?.dsDuongDungId) ? detailData.dsDuongDungId[0] : null) ??
+          detailData?.duongDungId ??
+          (Array.isArray(detailData?.dsDuongDung) ? detailData.dsDuongDung[0]?.id : null) ??
+          null;
+        if (overrideDuongDungId != null) {
+          selection = selectReplacementDrugStockItem(stockRows, rule, {
+            overrideDuongDungId,
+          });
+        }
+      }
+    }
+
+    if (selection.status === "available" && selection.item) {
+      resolvedItems.push(selection.item);
+      substitutedItems.push({
+        original: rule.original,
+        replacement: selection.item,
+      });
+    } else {
+      outOfStockReplacements.push({
+        rule,
+        originalItem,
+        status: selection.status,
+        item: selection.item,
+      });
+    }
+  }
+
+  return {
+    ok: true,
+    resolvedItems,
+    substitutedItems,
+    outOfStockReplacements,
+  };
+}
+
+function hasOrderedReplacementDrug(existingDrugs) {
+  if (!Array.isArray(existingDrugs) || existingDrugs.length === 0) {
+    return false;
+  }
+  return existingDrugs.some((drug) => {
+    if (!isPlainObject(drug)) {
+      return false;
+    }
+    const drugDvId = Number(drug.dichVuId ?? drug.nbDichVu?.dichVuId);
+    const drugCode = drug.maDichVu ?? drug.ma ?? drug.nbDichVu?.dichVu?.ma;
+    return PREOP_DRUG_SUBSTITUTIONS.some((rule) => {
+      const replId = Number(rule.replacement?.dichVuId);
+      const replCode = rule.replacement?.ma;
+      return (replId && drugDvId === replId) || (replCode && drugCode === replCode);
+    });
+  });
+}
+
+function buildMedicineOutcomeSummary(outOfStock, substitutedItems, outOfStockReplacements) {
+  const substitutedByRuleId = new Map();
+  for (const sub of substitutedItems) {
+    const rule = findDrugSubstitutionRule(sub.original);
+    if (rule) {
+      substitutedByRuleId.set(rule.id, sub);
+    }
+  }
+
+  const warnings = [];
+  for (const item of outOfStock) {
+    const rule = findDrugSubstitutionRule(item);
+    const sub = rule ? substitutedByRuleId.get(rule.id) : null;
+    const origLabel = item.ten ?? item.ma ?? "Thuốc";
+    if (sub) {
+      const replLabel = sub.replacement?.ten ?? sub.replacement?.ma ?? "Thuốc thay thế";
+      warnings.push(`${origLabel} hết tồn kho — đã thay thế bằng ${replLabel}`);
+    } else {
+      warnings.push(`${origLabel} hết tồn kho`);
+    }
+  }
+
+  for (const failed of outOfStockReplacements) {
+    const replLabel =
+      failed.rule?.replacement?.ten ?? failed.rule?.replacement?.ma ?? "Thuốc thay thế";
+    if (failed.status === "missing") {
+      warnings.push(`Không tìm thấy ${replLabel} trong kho`);
+    } else {
+      warnings.push(`${replLabel} hết tồn kho`);
+    }
+  }
+
+  const resultMessage =
+    substitutedItems.length > 0
+      ? "Đã kê thuốc thay thế (Agatop hết kho → Stiprol) & ký P088:"
+      : null;
+
+  return { warnings, resultMessage };
+}
+
+/**
  * Flow 3 (`ENEMA_ORDERED -> COMPLETED`): Prescribes available items from order set `21605`
- * (`loaiDonThuoc: 20`), fills `"Đồng ý"` on the sheet when needed, and signs level-1 `P088`
- * (never `P058`).
+ * (`loaiDonThuoc: 20`) with lazy fallback drug substitution, fills `"Đồng ý"` on the sheet
+ * when needed, and signs level-1 `P088` (never `P058`).
  *
  * @param {unknown} rawInput
  * @param {object} [deps]
@@ -1471,16 +1654,54 @@ export async function runPreopMedicine(rawInput, deps = {}) {
       return { ...existingDrugsRes, pipelineState: state };
     }
 
+    const existingDrugs = extractArrayData(existingDrugsRes);
     const { alreadyOrdered, toOrder, outOfStock } = partitionOrderSet21605Items(
       extractArrayData(stockRes),
-      extractArrayData(existingDrugsRes)
+      existingDrugs
     );
 
-    if (toOrder.length === 0 && alreadyOrdered.length === 0) {
+    const neededSubstitutions = getNeededPreopSubstitutions(
+      { alreadyOrdered, toOrder, outOfStock },
+      existingDrugs
+    );
+
+    let substitutedItems = [];
+    let outOfStockReplacements = [];
+
+    if (neededSubstitutions.length > 0) {
+      const subRes = await resolveSubstitutionsForOutOfStock({
+        neededSubstitutions,
+        patientId,
+        khoId,
+        doiTuongKcb,
+        khoaId,
+        phongId,
+        medUri,
+        apiOrigin,
+        bearerToken,
+        fetchImpl,
+        storage,
+        timeoutMs,
+      });
+      if (!subRes.ok) {
+        return { ...subRes, pipelineState: state };
+      }
+      if (subRes.resolvedItems.length > 0) {
+        toOrder.push(...subRes.resolvedItems);
+      }
+      substitutedItems = subRes.substitutedItems;
+      outOfStockReplacements = subRes.outOfStockReplacements;
+    }
+
+    if (
+      toOrder.length === 0 &&
+      alreadyOrdered.length === 0 &&
+      !hasOrderedReplacementDrug(existingDrugs)
+    ) {
       return {
         ok: false,
         code: "OUT_OF_STOCK_ALL",
-        message: "Cả bộ thuốc CBM CS (Seduxen, Agatop) đều hết tồn kho.",
+        message: "Cả bộ thuốc CBM CS (Seduxen, Agatop, Stiprol) đều hết tồn kho.",
         outOfStockItems: outOfStock,
         pipelineState: state,
       };
@@ -1674,16 +1895,20 @@ export async function runPreopMedicine(rawInput, deps = {}) {
       deps
     );
 
-    const warnings = outOfStock.map(
-      (item) => `${item.ten ?? item.ma ?? "Thuốc"} hết tồn kho`
+    const { warnings, resultMessage } = buildMedicineOutcomeSummary(
+      outOfStock,
+      substitutedItems,
+      outOfStockReplacements
     );
 
     return {
       ok: true,
+      ...(resultMessage ? { message: resultMessage } : {}),
       warnings,
       orderedItems: toOrder,
       alreadyOrderedItems: alreadyOrdered,
       outOfStockItems: outOfStock,
+      substitutedItems,
       signResult,
       pipelineState: nextState,
     };

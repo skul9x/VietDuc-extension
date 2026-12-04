@@ -14,6 +14,7 @@ import {
   PREOP_CARE_PROGRESS_BY_CASE,
   PREOP_DATE_MAX_OFFSET,
   PREOP_DRUG_ORDER_TYPE,
+  PREOP_DRUG_SUBSTITUTIONS,
   PREOP_ENEMA_FALLBACK_ID,
   PREOP_ENEMA_SERVICE_CODE,
   PREOP_FALLBACK_PHARMACY_ID,
@@ -979,6 +980,45 @@ export function selectInpatientPharmacy(pharmacies) {
   );
 }
 
+function collectExistingDrugKeys(items, { includeItemId = false, target = null } = {}) {
+  const ids = target?.ids instanceof Set ? target.ids : new Set();
+  const codes = target?.codes instanceof Set ? target.codes : new Set();
+  if (!Array.isArray(items)) {
+    return { ids, codes };
+  }
+
+  for (const drug of items) {
+    if (!isPlainObject(drug)) {
+      continue;
+    }
+    const dvId = parsePositiveInt(
+      drug.dichVuId ?? drug.nbDichVu?.dichVuId ?? (includeItemId ? drug.id : null)
+    );
+    if (dvId) {
+      ids.add(dvId);
+    }
+    const code = normalizeOptionalText(
+      drug.maDichVu ?? drug.ma ?? drug.nbDichVu?.dichVu?.ma
+    );
+    if (code) {
+      codes.add(code);
+    }
+  }
+
+  return { ids, codes };
+}
+
+function hasDrugKey(keySets, spec) {
+  if (!isPlainObject(spec)) {
+    return false;
+  }
+  const specId = parsePositiveInt(spec.dichVuId ?? spec.id);
+  const specCode = normalizeOptionalText(spec.ma ?? spec.maDichVu);
+  return Boolean(
+    (specId && keySets.ids.has(specId)) || (specCode && keySets.codes.has(specCode))
+  );
+}
+
 /**
  * Partitions order-set `21605` stock items against existing sheet drugs and available stock.
  *
@@ -994,21 +1034,7 @@ export function partitionOrderSet21605Items(stockItems, existingDrugItems = []) 
   const stockList = Array.isArray(stockItems) ? stockItems : [];
   const existingList = Array.isArray(existingDrugItems) ? existingDrugItems : [];
 
-  const existingIds = new Set();
-  const existingCodes = new Set();
-  for (const drug of existingList) {
-    if (!isPlainObject(drug)) {
-      continue;
-    }
-    const dvId = parsePositiveInt(drug.dichVuId ?? drug.nbDichVu?.dichVuId);
-    if (dvId) {
-      existingIds.add(dvId);
-    }
-    const code = normalizeOptionalText(drug.maDichVu ?? drug.ma);
-    if (code) {
-      existingCodes.add(code);
-    }
-  }
+  const { ids: existingIds, codes: existingCodes } = collectExistingDrugKeys(existingList);
 
   const alreadyOrdered = [];
   const toOrder = [];
@@ -1056,6 +1082,174 @@ export function partitionOrderSet21605Items(stockItems, existingDrugItems = []) 
 }
 
 /**
+ * Finds the matching substitution rule for an out-of-stock drug item by `dichVuId` or `ma`.
+ *
+ * @param {unknown} drugItem
+ * @param {readonly Record<string, any>[]} [rules]
+ * @returns {Record<string, any> | null}
+ */
+export function findDrugSubstitutionRule(drugItem, rules = PREOP_DRUG_SUBSTITUTIONS) {
+  if (!isPlainObject(drugItem) || !Array.isArray(rules)) {
+    return null;
+  }
+  const itemId = parsePositiveInt(drugItem.dichVuId ?? drugItem.id);
+  const itemCode = normalizeOptionalText(drugItem.ma ?? drugItem.maDichVu);
+  if (!itemId && !itemCode) {
+    return null;
+  }
+
+  return (
+    rules.find((rule) => {
+      if (!isPlainObject(rule) || !isPlainObject(rule.original)) {
+        return false;
+      }
+      const origId = parsePositiveInt(rule.original.dichVuId);
+      const origCode = normalizeOptionalText(rule.original.ma);
+      return Boolean(
+        (itemId && origId && itemId === origId) ||
+          (itemCode && origCode && itemCode === origCode)
+      );
+    }) ?? null
+  );
+}
+
+/**
+ * Determines which fallback drug substitutions are needed for `outOfStock` items,
+ * skipping any rule whose original or replacement drug is already ordered or queued.
+ *
+ * @param {{
+ *   alreadyOrdered?: unknown[],
+ *   toOrder?: unknown[],
+ *   outOfStock?: unknown[]
+ * }} [partitionResult]
+ * @param {unknown[]} [existingDrugItems]
+ * @param {readonly Record<string, any>[]} [rules]
+ * @returns {Array<{ rule: Record<string, any>, originalItem: Record<string, unknown> }>}
+ */
+export function getNeededPreopSubstitutions(
+  partitionResult = {},
+  existingDrugItems = [],
+  rules = PREOP_DRUG_SUBSTITUTIONS
+) {
+  const source = isPlainObject(partitionResult) ? partitionResult : {};
+  const alreadyOrdered = Array.isArray(source.alreadyOrdered) ? source.alreadyOrdered : [];
+  const toOrder = Array.isArray(source.toOrder) ? source.toOrder : [];
+  const outOfStock = Array.isArray(source.outOfStock) ? source.outOfStock : [];
+
+  const keySets = collectExistingDrugKeys(existingDrugItems);
+  collectExistingDrugKeys(alreadyOrdered, { includeItemId: true, target: keySets });
+  collectExistingDrugKeys(toOrder, { includeItemId: true, target: keySets });
+
+  const seenRuleIds = new Set();
+  const needed = [];
+
+  for (const item of outOfStock) {
+    const rule = findDrugSubstitutionRule(item, rules);
+    if (!rule || seenRuleIds.has(rule.id)) {
+      continue;
+    }
+    if (hasDrugKey(keySets, rule.original) || hasDrugKey(keySets, rule.replacement)) {
+      continue;
+    }
+    seenRuleIds.add(rule.id);
+    needed.push({ rule, originalItem: item });
+  }
+
+  return needed;
+}
+
+/**
+ * Strictly selects the replacement drug from `kho-ton-kho` results by `dichVuId` or `ma`
+ * (never blindly picking index `[0]`) and normalizes dosage, route (`duongDungId`), and stock state.
+ *
+ * @param {unknown} stockItems
+ * @param {Record<string, any>} rule
+ * @param {{ overrideDuongDungId?: number | string | null }} [options]
+ * @returns {{
+ *   status: "available" | "out_of_stock" | "missing",
+ *   item: Record<string, unknown> | null,
+ *   hasCatalogRoute?: boolean,
+ *   reason?: string
+ * }}
+ */
+export function selectReplacementDrugStockItem(
+  stockItems,
+  rule,
+  { overrideDuongDungId = null } = {}
+) {
+  if (!isPlainObject(rule) || !isPlainObject(rule.replacement)) {
+    return { status: "missing", item: null, reason: "NOT_FOUND" };
+  }
+
+  const list = Array.isArray(stockItems)
+    ? stockItems
+    : isPlainObject(stockItems) && Array.isArray(stockItems.data)
+      ? stockItems.data
+      : [];
+
+  const replacement = rule.replacement;
+  const targetId = parsePositiveInt(replacement.dichVuId);
+  const targetCode = normalizeOptionalText(replacement.ma);
+
+  const match =
+    list.find((item) => {
+      if (!isPlainObject(item)) {
+        return false;
+      }
+      const itemId = parsePositiveInt(item.dichVuId ?? item.id);
+      const itemCode = normalizeOptionalText(item.ma);
+      return Boolean(
+        (targetId && itemId && itemId === targetId) ||
+          (targetCode && itemCode && itemCode === targetCode)
+      );
+    }) ?? null;
+
+  if (!match) {
+    return { status: "missing", item: null, reason: "NOT_FOUND" };
+  }
+
+  const soLuongChiDinh = parsePositiveInt(replacement.soLuongChiDinh) ?? 1;
+  const soLuong1Lan = parsePositiveInt(replacement.soLuong1Lan) ?? 1;
+  const soLan1Ngay = parsePositiveInt(replacement.soLan1Ngay) ?? 1;
+  const soNgay = parsePositiveInt(replacement.soNgay) ?? 1;
+  const cachDung =
+    normalizeOptionalText(replacement.cachDung) || `Ngày ${soLan1Ngay} lần`;
+
+  const catalogRouteId =
+    parsePositiveInt(overrideDuongDungId) ??
+    parsePositiveInt(match.duongDungId) ??
+    parsePositiveInt(Array.isArray(match.dsDuongDungId) ? match.dsDuongDungId[0] : null);
+  const hasCatalogRoute = Boolean(catalogRouteId);
+  const duongDungId =
+    catalogRouteId ?? parsePositiveInt(replacement.defaultDuongDungId) ?? null;
+  const chiDinhDichVuKemTheo =
+    typeof replacement.chiDinhDichVuKemTheo === "boolean"
+      ? replacement.chiDinhDichVuKemTheo
+      : null;
+  const soLuongKhaDung = Number.isFinite(Number(match.soLuongKhaDung))
+    ? Number(match.soLuongKhaDung)
+    : 0;
+
+  const normalized = {
+    ...match,
+    soLuongChiDinh,
+    soLuong1Lan,
+    soLan1Ngay,
+    soNgay,
+    cachDung,
+    duongDungId,
+    chiDinhDichVuKemTheo,
+    soLuongKhaDung,
+  };
+
+  return {
+    status: soLuongKhaDung >= soLuongChiDinh ? "available" : "out_of_stock",
+    item: normalized,
+    hasCatalogRoute,
+  };
+}
+
+/**
  * Builds the batched array payload for `POST /api/his/v1/nb-dv-thuoc/tinh-tien`.
  *
  * @param {Array<Record<string, unknown>>} items
@@ -1092,6 +1286,9 @@ function buildMedicineOrderEntry(item, ctx, includeInteractionFields) {
   const cachDung = normalizeOptionalText(item.cachDung) || `Ngày ${soLan1Ngay} lần`;
   const dichVuId = Number(item.dichVuId ?? item.id);
   const khoId = Number(ctx.khoId ?? item.khoId ?? PREOP_FALLBACK_PHARMACY_ID);
+  const duongDungId = parsePositiveInt(item.duongDungId);
+  const chiDinhDichVuKemTheo =
+    typeof item.chiDinhDichVuKemTheo === "boolean" ? item.chiDinhDichVuKemTheo : null;
 
   const entry = {
     ...(includeInteractionFields ? { _dichVuId: dichVuId } : {}),
@@ -1103,6 +1300,7 @@ function buildMedicineOrderEntry(item, ctx, includeInteractionFields) {
     soLuong1Lan,
     soLuong1Thang: 0,
     lieuDungId: item.lieuDungId ?? null,
+    ...(duongDungId ? { duongDungId } : {}),
     nguonKhacId: null,
     ...(includeInteractionFields ? { lyDoChiDinh: null } : {}),
     cachDung,
@@ -1130,7 +1328,7 @@ function buildMedicineOrderEntry(item, ctx, includeInteractionFields) {
       khongTinhTien: false,
       ghiChu: null,
       nguonKhacId: null,
-      chiDinhDichVuKemTheo: null,
+      chiDinhDichVuKemTheo,
     },
     nbDvKho: {
       khoId,

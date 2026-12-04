@@ -95,6 +95,7 @@ function createJsonResponse(body, status = 200) {
 function createMockHisEnvironment({
   patientId = "597314",
   stockMode = "partial",
+  stiprolStock = 0,
   initialStage = null,
   signedP088Initially = false,
   duplicateEnemaOnSheet = false,
@@ -287,6 +288,24 @@ function createMockHisEnvironment({
       });
     }
     if (method === "PUT" && pathname === "/api/his/v1/kho-ton-kho/tong-hop") {
+      if (body?.timKiem === "stip") {
+        return createJsonResponse({
+          code: 0,
+          data:
+            typeof stiprolStock === "number"
+              ? [
+                  {
+                    dichVuId: 46119,
+                    ma: "26.13062.4",
+                    ten: "Stiprol - 6.75g/9g",
+                    loaiDichVu: 90,
+                    dsDuongDungId: [29],
+                    soLuongKhaDung: stiprolStock,
+                  },
+                ]
+              : [],
+        });
+      }
       return createJsonResponse({
         code: 0,
         data: [stockAgatop, stockSeduxen],
@@ -525,7 +544,10 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     );
     assert.equal(medRes.ok, true);
     assert.equal(medRes.pipelineState.stage, PREOP_STAGES.COMPLETED);
-    assert.deepEqual(medRes.warnings, ["Agatop - 133ml hết tồn kho"]);
+    assert.deepEqual(medRes.warnings, [
+      "Agatop - 133ml hết tồn kho",
+      "Stiprol - 6.75g/9g hết tồn kho",
+    ]);
     assert.equal(medRes.orderedItems.length, 1);
     assert.equal(medRes.orderedItems[0].dichVuId, 46074);
     assert.equal(medRes.signResult.verified, true);
@@ -786,7 +808,10 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     );
     assert.equal(secondMedAttempt.ok, true);
     assert.equal(secondMedAttempt.pipelineState.stage, PREOP_STAGES.COMPLETED);
-    assert.deepEqual(secondMedAttempt.warnings, ["Agatop - 133ml hết tồn kho"]);
+    assert.deepEqual(secondMedAttempt.warnings, [
+      "Agatop - 133ml hết tồn kho",
+      "Stiprol - 6.75g/9g hết tồn kho",
+    ]);
     const retryCalls = retryMedEnv.calls.slice(callsBeforeRetry);
     assert.equal(
       retryCalls.some((c) => c.method === "POST" && c.pathname.startsWith("/api/his/v1/nb-dv-thuoc")),

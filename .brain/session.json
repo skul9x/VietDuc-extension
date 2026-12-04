@@ -1,24 +1,67 @@
 {
-  "updated_at": "2026-12-04T03:42:30+07:00",
+  "updated_at": "2026-12-04T22:36:36+07:00",
   "working_on": {
-    "feature": "v5.6 Tab 2 Pre-Operative Preparation Flows (Chăm sóc cấp 2, Thụt tháo, Thuốc cbm cs, Suất ăn)",
-    "phase": "v5.6-completed",
-    "task": "v5.6 completed through Phase 04 (12 anonymized preop-597314 fixtures, cross-surface E2E & static audit 3/3, full suite 226/226 across 60 suites, QA checklist)",
+    "feature": "Patient Detail Route Parsing Fix (trailing maHoSo segment)",
+    "phase": "bugfix-completed",
+    "task": "Updated STRICT_PATIENT_DETAIL_REGEX in url-parser.js to support optional /{maHoSo} segment and validate via parsePositiveIntegerString(); added regression tests in v5-phase-01-multi-domain-routes-and-settings.test.mjs; verified 240/240 across 63 suites",
     "status": "completed",
     "files": [
-      "extension/test/fixtures/preop-597314/",
-      "extension/test/v56-phase-04-e2e-and-static-audit.test.mjs",
-      "extension/test/v53-phase-03-muc-a-tab2-and-dynamic-mode-ui.test.mjs",
-      "extension/test/v5-phase-04-consultation-autofill-and-content-wiring.test.mjs",
-      "extension/test/v51-phase-03-ui-ux-and-four-form-ui.test.mjs",
-      "extension/test/v56-phase-01-preop-domain-and-viewmodel.test.mjs",
-      "docs/CHECKLIST-v56-preop-prep-flows.md",
-      "plans/261203-2200-v56-preop-prep-flows/phase-04-anonymized-fixtures-reconciliation-e2e-and-qa.md",
-      "plans/261203-2200-v56-preop-prep-flows/plan.md"
+      "extension/src/shared/url-parser.js",
+      "extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs"
     ]
   },
   "pending_tasks": [],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-04T22:36:36+07:00",
+      "type": "bugfix",
+      "description": "Fixed 'Chưa tải địa chỉ' bug on HIS patient detail URLs with trailing numeric maHoSo (e.g. /chi-tiet-nguoi-benh-noi-tru/594441/2612011190): updated STRICT_PATIENT_DETAIL_REGEX in extension/src/shared/url-parser.js to /^\\/quan-ly-noi-tru\\/chi-tiet-nguoi-benh-noi-tru\\/(\\d+)(?:\\/\\d+)?$/ and validated captured patientId via parsePositiveIntegerString(); added LAN/his.vdug.org positive and invalid sub-route rejection tests in extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs; verified 17/17 targeted route tests and 240/240 full suite across 63 suites.",
+      "files": [
+        "extension/src/shared/url-parser.js",
+        "extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs"
+      ]
+    },
+    {
+      "timestamp": "2026-12-04T18:56:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.7 Phase 03: created 6 scrubbed JSON fixtures under extension/test/fixtures/stiprol-594809/; reconciled PUT kho-ton-kho routers in v56-phase-02-preop-background-service.test.mjs and v56-phase-04-e2e-and-static-audit.test.mjs plus BS_KIEM_THU JWT stub in v57-phase-02-stiprol-fallback-service-and-ui.test.mjs; authored docs/CHECKLIST-v57-cbm-cs-stiprol-fallback.md; created extension/test/v57-phase-03-stiprol-e2e-and-audit.test.mjs (3/3 pass); verified full npm --prefix extension test (240/240 across 63 suites, 0 failures, 0 skipped); marked phase-03 and plan.md completed.",
+      "files": [
+        "extension/test/fixtures/stiprol-594809/",
+        "extension/test/v56-phase-02-preop-background-service.test.mjs",
+        "extension/test/v56-phase-04-e2e-and-static-audit.test.mjs",
+        "extension/test/v57-phase-02-stiprol-fallback-service-and-ui.test.mjs",
+        "extension/test/v57-phase-03-stiprol-e2e-and-audit.test.mjs",
+        "docs/CHECKLIST-v57-cbm-cs-stiprol-fallback.md",
+        "plans/261204-1334-v57-cbm-cs-stiprol-fallback/phase-03-anonymized-stiprol-fixtures-reconciliation-e2e-and-qa.md",
+        "plans/261204-1334-v57-cbm-cs-stiprol-fallback/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-04T13:50:30+07:00",
+      "type": "feature",
+      "description": "Completed v5.7 Phase 02: added resolveSubstitutionsForOutOfStock(), hasOrderedReplacementDrug(), and buildMedicineOutcomeSummary() in extension/src/background/preop-service.js and wired lazy Stiprol fallback into runPreopMedicine() (PUT kho-ton-kho/tong-hop omitting boChiDinhId & theoSoLuongTonKho, optional GET /dm-dv-kho/46119 route fallback, fail-closed ENEMA_ORDERED guard, single batched tinh-tien -> tuong-tac-thuoc -> nb-dv-thuoc with 0 kiem-tra-tuoi-thuoc/kiem-tra-trung-nhom-thuoc calls, OUT_OF_STOCK_ALL post-substitution gate, yellow warnings/message/substitutedItems); removed duplicated formatPreopActionOutcome() from extension/src/popup/popup.js and extension/src/content/content-main.js in favor of shared import from ../shared/ui-helpers.js; created extension/test/v57-phase-02-stiprol-fallback-service-and-ui.test.mjs and verified 5/5 tests passing; marked phase-02 and plan.md row 02 completed.",
+      "files": [
+        "extension/src/background/preop-service.js",
+        "extension/src/popup/popup.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v57-phase-02-stiprol-fallback-service-and-ui.test.mjs",
+        "plans/261204-1334-v57-cbm-cs-stiprol-fallback/phase-02-background-stiprol-fallback-and-ui-wiring.md",
+        "plans/261204-1334-v57-cbm-cs-stiprol-fallback/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-04T13:44:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.7 Phase 01: added PREOP_AGATOP_DRUG_ID/CODE, PREOP_STIPROL_DRUG_ID/CODE, PREOP_STIPROL_ROUTE_ID, and deeply frozen PREOP_DRUG_SUBSTITUTIONS in extension/src/shared/constants.js; extracted shared collectExistingDrugKeys() and implemented findDrugSubstitutionRule(), getNeededPreopSubstitutions(), selectReplacementDrugStockItem(), and parameterized buildMedicineOrderEntry() (conditional duongDungId + boolean chiDinhDichVuKemTheo, loaiDonThuoc: 20) in extension/src/shared/preop-domain.js; centralized formatPreopActionOutcome() in extension/src/shared/ui-helpers.js; created extension/test/v57-phase-01-stiprol-substitution-domain.test.mjs and verified 6/6 tests passing; marked phase-01 and plan.md row 01 completed.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/test/v57-phase-01-stiprol-substitution-domain.test.mjs",
+        "plans/261204-1334-v57-cbm-cs-stiprol-fallback/phase-01-stiprol-substitution-domain-and-shared-formatter.md",
+        "plans/261204-1334-v57-cbm-cs-stiprol-fallback/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-03T22:50:30+07:00",
       "type": "feature",

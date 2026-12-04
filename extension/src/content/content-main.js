@@ -12,6 +12,7 @@ import {
 } from "../shared/discharge-domain.js";
 import { createDefaultPreopSessionState, sanitizePreopSessionState } from "../shared/preop-domain.js";
 import { computeFourFormsDisplay } from "../shared/referral-domain.js";
+import { formatPreopActionOutcome } from "../shared/ui-helpers.js";
 import {
   isExtensionContextValid,
   loadDischargeSettings,
@@ -206,77 +207,6 @@ function formatCoverSheetOutcome(messageType, response, appendReconnectGuidance)
       response?.message || "Không thể xử lý Tờ bìa bệnh án.",
       response?.code
     ),
-  };
-}
-
-function formatPreopActionOutcome(actionKey, response, appendReconnectGuidance) {
-  const fallbackErrors = {
-    care: "Không thể tạo Chăm sóc cấp 2.",
-    enema: "Không thể đặt Thụt tháo.",
-    medicine: "Không thể kê thuốc CBM CS.",
-    meal: "Không thể đặt Suất ăn.",
-  };
-  if (!response?.ok) {
-    return {
-      type: "error",
-      message: appendReconnectGuidance(
-        response?.message || fallbackErrors[actionKey] || "Thao tác chuẩn bị mổ thất bại.",
-        response?.code
-      ),
-      details: [],
-    };
-  }
-
-  if (response.code === "DUPLICATE_ENEMA" || response.warning === true) {
-    return {
-      type: "warning",
-      message:
-        response.message ||
-        "Đã có Thụt tháo trên tờ điều trị này — chuyển sang bước Thuốc cbm cs.",
-      details: [],
-    };
-  }
-
-  const warnings = Array.isArray(response.warnings) ? response.warnings.filter(Boolean) : [];
-  if (warnings.length > 0) {
-    return {
-      type: "warning",
-      message:
-        response.message || "Đã kê thuốc còn tồn kho & ký P088 (có thuốc hết tồn kho):",
-      details: warnings,
-    };
-  }
-
-  if (actionKey === "care") {
-    const idSuffix = response.data?.toDieuTriId ? ` (Tờ #${response.data.toDieuTriId})` : "";
-    return {
-      type: "success",
-      message:
-        response.message || `Đã tạo Chăm sóc cấp 2${idSuffix} — tiếp theo: Thụt tháo.`,
-      details: [],
-    };
-  }
-  if (actionKey === "enema") {
-    return {
-      type: "success",
-      message:
-        response.message || "Đã chỉ định Thụt tháo — tiếp theo: Thuốc cbm cs.",
-      details: [],
-    };
-  }
-  if (actionKey === "medicine") {
-    return {
-      type: "success",
-      message:
-        response.message || "Đã kê bộ thuốc CBM CS & ký Tờ điều trị (P088) thành công.",
-      details: [],
-    };
-  }
-  const dateSuffix = response.data?.dateKey ? ` (${response.data.dateKey})` : "";
-  return {
-    type: "success",
-    message: response.message || `Đã đặt Suất ăn${dateSuffix} & ký P088 thành công.`,
-    details: [],
   };
 }
 

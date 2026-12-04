@@ -143,6 +143,7 @@ function createJsonResponse(body, status = 200) {
 
 function createFixtureReplayFetch({
   stockMode = "partial",
+  stiprolStock = 0,
   failMealPostOnce = false,
 } = {}) {
   const fPatient = loadJsonFixture("nb-dot-dieu-tri-597314.json");
@@ -274,6 +275,24 @@ function createFixtureReplayFetch({
       return createJsonResponse(fKho);
     }
     if (method === "PUT" && pathname === "/api/his/v1/kho-ton-kho/tong-hop") {
+      if (body?.timKiem === "stip") {
+        return createJsonResponse({
+          code: 0,
+          data:
+            typeof stiprolStock === "number"
+              ? [
+                  {
+                    dichVuId: 46119,
+                    ma: "26.13062.4",
+                    ten: "Stiprol - 6.75g/9g",
+                    loaiDichVu: 90,
+                    dsDuongDungId: [29],
+                    soLuongKhaDung: stiprolStock,
+                  },
+                ]
+              : [],
+        });
+      }
       return createJsonResponse(fTonKho);
     }
     if (method === "GET" && pathname === "/api/his/v1/nb-dv-thuoc/tong-hop") {
@@ -948,6 +967,7 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
 
       assert.match(popupDom.els["preop-status"].children[0].className, /status-warning/);
       assert.match(popupDom.els["preop-status"].textContent, /Agatop - 133ml hết tồn kho/);
+      assert.match(popupDom.els["preop-status"].textContent, /Stiprol - 6\.75g\/9g hết tồn kho/);
       assert.match(popupDom.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
 
       // Step 4: Suất ăn — first attempt fails mid-flow on POST /nb-dv-suat-an after sheet 1281923 is checkpointed

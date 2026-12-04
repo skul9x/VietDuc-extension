@@ -311,6 +311,38 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
       }
     );
 
+    // 2b. Trailing numeric maHoSo segment (e.g. /594441/2612011190) on LAN & his.vdug.org
+    assert.deepEqual(
+      parseHisRoute(
+        "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594441/2612011190"
+      ),
+      {
+        webOrigin: "http://10.212.1.100:2320",
+        apiOrigin: "http://10.212.1.100:2301",
+        routeType: "patient_detail",
+        patientId: "594441",
+        consultationId: null,
+      }
+    );
+    assert.deepEqual(
+      parseHisRoute(
+        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594441/2612011190/?tab=0"
+      ),
+      {
+        webOrigin: "https://his.vdug.org",
+        apiOrigin: "https://his.vdug.org",
+        routeType: "patient_detail",
+        patientId: "594441",
+        consultationId: null,
+      }
+    );
+    assert.equal(
+      extractPatientIdFromUrl(
+        "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594441/2612011190"
+      ),
+      "594441"
+    );
+
     // 3. Consultation create with ?nbDotDieuTriId=587722
     assert.deepEqual(
       parseHisRoute(
@@ -401,6 +433,20 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
       ),
       null
     );
+    for (const invalidPatientRoute of [
+      "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594441/to-dieu-tri/them-moi",
+      "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594441/2612011190/extra",
+      "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594441/abc",
+      "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/0/2612011190",
+    ]) {
+      assert.deepEqual(parseHisRoute(invalidPatientRoute), {
+        webOrigin: "http://10.212.1.100:2320",
+        apiOrigin: "http://10.212.1.100:2301",
+        routeType: "other",
+        patientId: null,
+        consultationId: null,
+      });
+    }
   });
 });
 

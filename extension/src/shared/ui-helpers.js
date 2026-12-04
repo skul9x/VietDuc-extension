@@ -472,3 +472,95 @@ export function computePreopPanelDisplay(state = {}) {
     mealButtonText,
   };
 }
+
+const PREOP_FALLBACK_ERROR_MESSAGES = Object.freeze({
+  care: "Không thể tạo Chăm sóc cấp 2.",
+  enema: "Không thể đặt Thụt tháo.",
+  medicine: "Không thể kê thuốc CBM CS.",
+  meal: "Không thể đặt Suất ăn.",
+});
+
+/**
+ * Formats the UI outcome (`type`, `message`, `details`) for a pre-op action response
+ * across both the Toolbar Popup and Floating Widget.
+ *
+ * @param {string} actionKey
+ * @param {Record<string, unknown> | null | undefined} response
+ * @param {(message: string, code?: unknown) => string} [appendReconnectGuidance]
+ * @returns {{ type: "success" | "warning" | "error", message: string, details: string[] }}
+ */
+export function formatPreopActionOutcome(
+  actionKey,
+  response,
+  appendReconnectGuidance = (msg) => msg
+) {
+  const formatGuidance =
+    typeof appendReconnectGuidance === "function"
+      ? appendReconnectGuidance
+      : (msg) => msg;
+
+  if (!response?.ok) {
+    const rawMessage =
+      response?.message ||
+      PREOP_FALLBACK_ERROR_MESSAGES[actionKey] ||
+      "Thao tác chuẩn bị mổ thất bại.";
+    return {
+      type: "error",
+      message: formatGuidance(rawMessage, response?.code),
+      details: [],
+    };
+  }
+
+  if (response.code === "DUPLICATE_ENEMA" || response.warning === true) {
+    return {
+      type: "warning",
+      message:
+        response.message ||
+        "Đã có Thụt tháo trên tờ điều trị này — chuyển sang bước Thuốc cbm cs.",
+      details: [],
+    };
+  }
+
+  const warnings = Array.isArray(response.warnings) ? response.warnings.filter(Boolean) : [];
+  if (warnings.length > 0) {
+    return {
+      type: "warning",
+      message:
+        response.message || "Đã kê thuốc còn tồn kho & ký P088 (có thuốc hết tồn kho):",
+      details: warnings,
+    };
+  }
+
+  if (actionKey === "care") {
+    const idSuffix = response.data?.toDieuTriId ? ` (Tờ #${response.data.toDieuTriId})` : "";
+    return {
+      type: "success",
+      message:
+        response.message || `Đã tạo Chăm sóc cấp 2${idSuffix} — tiếp theo: Thụt tháo.`,
+      details: [],
+    };
+  }
+  if (actionKey === "enema") {
+    return {
+      type: "success",
+      message:
+        response.message || "Đã chỉ định Thụt tháo — tiếp theo: Thuốc cbm cs.",
+      details: [],
+    };
+  }
+  if (actionKey === "medicine") {
+    return {
+      type: "success",
+      message:
+        response.message || "Đã kê bộ thuốc CBM CS & ký Tờ điều trị (P088) thành công.",
+      details: [],
+    };
+  }
+
+  const dateSuffix = response.data?.dateKey ? ` (${response.data.dateKey})` : "";
+  return {
+    type: "success",
+    message: response.message || `Đã đặt Suất ăn${dateSuffix} & ký P088 thành công.`,
+    details: [],
+  };
+}
