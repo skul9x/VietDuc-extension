@@ -276,12 +276,13 @@
       "When SPA navigation moves directly from a patient detail route to a consultation_detail route lacking nbDotDieuTriId, content-main.js calls widget.setRouteContext({ patientId: null, consultationId }) without calling hide(); setRouteContext must clear stale patient state (resetPatientScopedState(null)) when \"patientId\" in routeContext && nextPatientId === null && currentPatientId !== null.",
       "Legacy tests using flushMicrotasks = () => new Promise(r => setTimeout(r, 0)) after autofillBtn.click() can race dynamic import(\"./discharge-autofill-engine.js\") in Node ESM; allow >= 15ms or microtask+timer drain, and pass explicit tab.id in Popup tabs.query stubs since popup.js guards activeTabId == null.",
       "Raw HIS nb-dv-thuoc/tong-hop items use id as the prescription line ID (e.g. 20629994) rather than dichVuId (46119), so collectExistingDrugKeys() must only fall back to item.id on stock catalog items (alreadyOrdered/toOrder) and read dichVuId/nbDichVu.dichVuId/maDichVu/ma on existing sheet items.",
-      "Live HIS patient detail URLs can include an optional trailing numeric maHoSo segment (/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{nbDotDieuTriId}/{maHoSo}); STRICT_PATIENT_DETAIL_REGEX in url-parser.js must match (\\d+)(?:\\/\\d+)?$ and validate via parsePositiveIntegerString() so Popup & Floating Widget hydrate patientId and patientAddress properly without misclassifying sub-routes like /to-dieu-tri/... or /bien-ban-hoi-chan/...."
+      "Live HIS patient detail URLs can include an optional trailing numeric maHoSo segment (/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{nbDotDieuTriId}/{maHoSo}); STRICT_PATIENT_DETAIL_REGEX in url-parser.js must match (\\d+)(?:\\/\\d+)?$ and validate via parsePositiveIntegerString() so Popup & Floating Widget hydrate patientId and patientAddress properly without misclassifying sub-routes like /to-dieu-tri/... or /bien-ban-hoi-chan/....",
+      "In P088 signing (signTreatmentSheetP088), PATCH /api/his/v1/nb-to-dieu-tri returns a bare NbToDieuTri entity omitting dsThuoc, dsPtTt, dsSuatAn, and returning null for display labels (tenCheDoChamSoc, YKienTruongKhoa); always merge via mergeP088PatchedSheet(patchItem, rawPatchedSheet) instead of replacing patchItem so POST /nv-lich-su-ky/trinh-ky retains dsThuoc and PUT /nb-dich-vu/stt-hien-thi is not skipped."
     ],
     "conventions": [
       "Zero external npm runtime dependencies; strict ES Modules ('type': 'module').",
       "Least-privilege manifest permissions (activeTab, storage, webRequest, clipboardWrite) and scoped host_permissions."
     ]
   },
-  "updated_at": "2026-12-04T22:36:36+07:00"
+  "updated_at": "2026-12-06T19:31:13+07:00"
 }

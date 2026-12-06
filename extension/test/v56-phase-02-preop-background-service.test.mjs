@@ -1041,4 +1041,124 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     assert.equal(preopServiceSource.includes("setAccessLevel"), false);
     assert.equal(hisApiServiceSource.includes("setAccessLevel"), false);
   });
+
+  it("5. preserves dsThuoc, dsPtTt, dsSuatAn, labels, and stt-hien-thi when PATCH /nb-to-dieu-tri returns a bare entity", async () => {
+    const storage = createMemoryStorage();
+    await writeBearerToken(storage, createFakeJwt(), HIS_API_ORIGIN);
+    const nowDate = new Date(2026, 11, 4, 13, 0, 0);
+
+    const baseEnv = createMockHisEnvironment({
+      patientId: "597350",
+      stockMode: "full",
+      withDrugsInEditor: true,
+    });
+
+    const wrappedFetch = async (url, options = {}) => {
+      const parsedUrl = new URL(url);
+      const method = String(options.method || "GET").toUpperCase();
+      const body = options.body ? JSON.parse(options.body) : null;
+
+      if (method === "GET" && parsedUrl.pathname.startsWith("/api/his/v1/nb-to-dieu-tri/to-dieu-tri/")) {
+        const sheetId = Number(parsedUrl.pathname.split("/").pop());
+        const isCareSheet = sheetId === baseEnv.state.careSheetId;
+        return createJsonResponse({
+          code: 0,
+          data: {
+            dsToDieuTri: [
+              {
+                id: sheetId,
+                yKienTruongKhoa: baseEnv.state.deptHeadAgreed ? "Đồng ý" : null,
+                tenCheDoChamSoc: "Chế độ CS Cấp II",
+                tenBacSiDieuTri: "BS Test Preop",
+                dsThuoc: isCareSheet
+                  ? [
+                      { id: 7001, dichVuId: 46074, sttHienThi: 1, thuocChiDinhNgoai: false },
+                      { id: 7002, dichVuId: 46161, sttHienThi: 2, thuocChiDinhNgoai: false },
+                    ]
+                  : [],
+                dsPtTt: isCareSheet ? [{ id: 901, tenDichVu: "Thụt tháo" }] : [],
+                dsSuatAn: isCareSheet ? [] : [{ id: 8801, maDichVu: "PT00.Trưa" }],
+              },
+            ],
+            duLieu1: { thanhTien: null },
+          },
+        });
+      }
+
+      if (method === "PATCH" && parsedUrl.pathname === "/api/his/v1/nb-to-dieu-tri") {
+        // Simulate real HIS Spring JPA CRUD entity response omitting report arrays & labels
+        return createJsonResponse({
+          code: 0,
+          data: body.map((item) => ({
+            id: item.id,
+            nbDotDieuTriId: item.nbDotDieuTriId,
+            cheDoChamSocId: 2,
+            trangThai: 10,
+            tenCheDoChamSoc: null,
+            YKienTruongKhoa: null,
+            yKienTruongKhoa: "Đồng ý",
+            moTaChanDoan: {},
+            updatedAt: "2026-12-04T13:02:06+07:00",
+          })),
+        });
+      }
+
+      return baseEnv.fetchImpl(url, options);
+    };
+
+    // Spy calls through wrappedFetch
+    const recordedCalls = [];
+    const spyFetch = async (url, options = {}) => {
+      recordedCalls.push({
+        method: String(options.method || "GET").toUpperCase(),
+        pathname: new URL(url).pathname,
+        body: options.body ? JSON.parse(options.body) : null,
+      });
+      return wrappedFetch(url, options);
+    };
+
+    await runPreopCareLevel2({ nbDotDieuTriId: "597350" }, { storage, fetchImpl: spyFetch, nowDate });
+    await runPreopEnema({ nbDotDieuTriId: "597350" }, { storage, fetchImpl: spyFetch, nowDate });
+    const medRes = await runPreopMedicine({ nbDotDieuTriId: "597350" }, { storage, fetchImpl: spyFetch, nowDate });
+    assert.equal(medRes.ok, true);
+
+    const medTrinhKy = recordedCalls.find(
+      (c) => c.method === "POST" && c.pathname === "/api/his/v1/nv-lich-su-ky/trinh-ky"
+    );
+    assert.ok(medTrinhKy);
+    const signedCareSheet = medTrinhKy.body.duLieu.dsToDieuTri[0];
+    assert.deepEqual(
+      signedCareSheet.dsThuoc.map((d) => d.id),
+      [7001, 7002]
+    );
+    assert.equal(signedCareSheet.dsPtTt.length, 1);
+    assert.equal(signedCareSheet.tenCheDoChamSoc, "Chế độ CS Cấp II");
+    assert.equal(signedCareSheet.tenBacSiDieuTri, "BS Test Preop");
+    assert.equal(signedCareSheet.YKienTruongKhoa, "Đồng ý");
+    assert.equal(signedCareSheet.yKienTruongKhoa, "Đồng ý");
+    assert.equal(signedCareSheet.updatedAt, "2026-12-04T13:02:06+07:00");
+
+    const sttCall = recordedCalls.find(
+      (c) => c.method === "PUT" && c.pathname === "/api/his/v1/nb-dich-vu/stt-hien-thi"
+    );
+    assert.ok(sttCall, "PUT /nb-dich-vu/stt-hien-thi must NOT be skipped when PATCH returns bare entity");
+    assert.deepEqual(
+      sttCall.body.map((item) => item.id),
+      [7001, 7002]
+    );
+
+    const mealRes = await runPreopMeal(
+      { nbDotDieuTriId: "597350", dateOffset: 1 },
+      { storage, fetchImpl: spyFetch, nowDate }
+    );
+    assert.equal(mealRes.ok, true);
+
+    const trinhKyCalls = recordedCalls.filter(
+      (c) => c.method === "POST" && c.pathname === "/api/his/v1/nv-lich-su-ky/trinh-ky"
+    );
+    assert.equal(trinhKyCalls.length, 2);
+    assert.deepEqual(trinhKyCalls[1].body.duLieu.dsToDieuTri[0].dsSuatAn, [
+      { id: 8801, maDichVu: "PT00.Trưa" },
+    ]);
+  });
 });

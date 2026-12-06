@@ -45,6 +45,7 @@ import {
   hasExistingEnemaOrder,
   hasExistingMealOrder,
   isDeptHeadAgreed,
+  mergeP088PatchedSheet,
   partitionOrderSet21605Items,
   sanitizePreopSessionState,
   selectEnemaServiceItem,
@@ -730,12 +731,12 @@ export async function signTreatmentSheetP088(
     };
   }
 
-  const patchedSheet =
-    (Array.isArray(patchRes.data)
-      ? patchRes.data[0]
-      : isPlainObject(patchRes.data)
-        ? patchRes.data
-        : null) ?? patchItem;
+  const rawPatchedSheet = Array.isArray(patchRes.data)
+    ? patchRes.data[0]
+    : isPlainObject(patchRes.data)
+      ? patchRes.data
+      : null;
+  const patchedSheet = mergeP088PatchedSheet(patchItem, rawPatchedSheet);
 
   const trinhKyPayload = buildP088TrinhKyPayload({
     patientId,

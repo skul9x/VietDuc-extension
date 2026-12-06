@@ -57,6 +57,7 @@ import {
   hasExistingEnemaOrder,
   hasExistingMealOrder,
   isDeptHeadAgreed,
+  mergeP088PatchedSheet,
   normalizeDateOffset,
   partitionOrderSet21605Items,
   resolvePreferredPaymentTypeId,
@@ -659,6 +660,54 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
     assert.equal(trinhKy.nguoiKyId, 11152);
     assert.deepEqual(trinhKy.duLieu.duLieu1, { thanhTien: null });
     assert.equal(trinhKy.duLieu.dsToDieuTri[0].yKienTruongKhoa, "Đồng ý");
+
+    // Non-destructive merge when PATCH /nb-to-dieu-tri returns a bare CRUD entity
+    const richPatchItem = buildP088PreSignPatchPayload(
+      {
+        id: 597314,
+        dsToDieuTri: [
+          {
+            id: 1281905,
+            moTa: "S12.90 - Gãy cổ",
+            trangThai: 10,
+            tenCheDoChamSoc: "Chế độ CS Cấp II",
+            tenBacSiDieuTri: "Bác sĩ Kiểm thử",
+            soHieuGiuong: "C15 (H055)",
+            moTaChanDoan: { dsCdChinh: [{ id: 8606 }] },
+            dsThuoc: [
+              { id: 20629993, dichVuId: 46074, sttHienThi: 1, thuocChiDinhNgoai: false },
+              { id: 20629994, dichVuId: 46119, sttHienThi: 2, thuocChiDinhNgoai: false },
+            ],
+            dsPtTt: [{ id: 9901, tenDichVu: "Thụt tháo" }],
+            dsSuatAn: [],
+          },
+        ],
+      },
+      { forceDeptHeadAgree: true }
+    );
+    const bareCrudResponse = {
+      id: 1281905,
+      trangThai: 20,
+      updatedAt: "2026-12-04T13:02:06+07:00",
+      tenCheDoChamSoc: null,
+      YKienTruongKhoa: null,
+      yKienTruongKhoa: null,
+      moTaChanDoan: {},
+      dsThuoc: [],
+      ["__proto__"]: { polluted: true },
+    };
+    const mergedSheet = mergeP088PatchedSheet(richPatchItem, bareCrudResponse);
+    assert.equal(mergedSheet.trangThai, 20);
+    assert.equal(mergedSheet.updatedAt, "2026-12-04T13:02:06+07:00");
+    assert.equal(mergedSheet.tenCheDoChamSoc, "Chế độ CS Cấp II");
+    assert.equal(mergedSheet.tenBacSiDieuTri, "Bác sĩ Kiểm thử");
+    assert.equal(mergedSheet.soHieuGiuong, "C15 (H055)");
+    assert.equal(mergedSheet.yKienTruongKhoa, "Đồng ý");
+    assert.equal(mergedSheet.YKienTruongKhoa, "Đồng ý");
+    assert.deepEqual(mergedSheet.moTaChanDoan, { dsCdChinh: [{ id: 8606 }] });
+    assert.equal(mergedSheet.dsThuoc.length, 2);
+    assert.equal(mergedSheet.dsPtTt.length, 1);
+    assert.equal(({}).polluted, undefined);
   });
 
   it("4. verifies computePreopPanelDisplay() across no-patient, all pipeline stages, busyAction labels, and mealOrderedDates lock", () => {

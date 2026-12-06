@@ -383,6 +383,7 @@ function createStiprolReplayFetch({
         } else {
           cloned.data.dsToDieuTri[0].dsThuoc = state.orderedDrugs.map((d, idx) => ({
             id: d.id ?? 20629993 + idx,
+            dichVuId: d.dichVuId,
             sttHienThi: idx + 1,
             thuocChiDinhNgoai: false,
           }));
@@ -391,7 +392,23 @@ function createStiprolReplayFetch({
       return createJsonResponse(cloned);
     }
     if (method === "PATCH" && pathname === "/api/his/v1/nb-to-dieu-tri") {
-      return createJsonResponse({ code: 0, data: body });
+      // Simulate real HIS Spring JPA CRUD entity response omitting report arrays & display labels
+      return createJsonResponse({
+        code: 0,
+        data: body.map((item) => ({
+          id: item.id,
+          nbDotDieuTriId: item.nbDotDieuTriId,
+          cheDoChamSocId: item.cheDoChamSocId ?? 2,
+          trangThai: 10,
+          tenCheDoChamSoc: null,
+          tenKhoaChiDinh: null,
+          tenPhong: null,
+          YKienTruongKhoa: null,
+          yKienTruongKhoa: item.yKienTruongKhoa ?? null,
+          moTaChanDoan: {},
+          updatedAt: "2026-12-04T13:02:06+07:00",
+        })),
+      });
     }
     if (method === "POST" && pathname === "/api/his/v1/nv-lich-su-ky/trinh-ky") {
       if (state.trinhKyFailuresLeft > 0) {
@@ -1010,6 +1027,24 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       assert.ok(trinhKy);
       assert.equal(trinhKy.body.baoCaoId, TREATMENT_SHEET_REPORT_ID);
       assert.equal(trinhKy.body.soPhieu, "1286926");
+      const signedSheet = trinhKy.body.duLieu?.dsToDieuTri?.[0];
+      assert.ok(signedSheet, "Expected duLieu.dsToDieuTri[0] in P088 trinh-ky payload");
+      assert.deepEqual(
+        signedSheet.dsThuoc.map((d) => d.dichVuId),
+        [46074, PREOP_STIPROL_DRUG_ID],
+        "P088 trinh-ky duLieu must retain Seduxen + Stiprol even when PATCH returns bare entity"
+      );
+      assert.equal(signedSheet.YKienTruongKhoa, "Đồng ý");
+      assert.equal(signedSheet.yKienTruongKhoa, "Đồng ý");
+      assert.ok(signedSheet.tenCheDoChamSoc);
+      const sttReq = medReqs.find(
+        (r) => r.method === "PUT" && r.pathname === "/api/his/v1/nb-dich-vu/stt-hien-thi"
+      );
+      assert.ok(sttReq, "Expected PUT /nb-dich-vu/stt-hien-thi after P088 trinh-ky");
+      assert.deepEqual(
+        sttReq.body.map((d) => d.id),
+        [20629993, 20629994]
+      );
       assert.equal(
         medReqs.some((r) => r.body?.baoCaoId === 124 || r.body?.maPhieu === "P058"),
         false,

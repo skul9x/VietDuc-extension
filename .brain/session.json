@@ -1,17 +1,32 @@
 {
-  "updated_at": "2026-12-04T22:36:36+07:00",
+  "updated_at": "2026-12-06T19:25:00+07:00",
   "working_on": {
-    "feature": "Patient Detail Route Parsing Fix (trailing maHoSo segment)",
+    "feature": "Pre-Op P088 Signing Fix (preserve dsThuoc/dsPtTt/dsSuatAn after bare PATCH /nb-to-dieu-tri)",
     "phase": "bugfix-completed",
-    "task": "Updated STRICT_PATIENT_DETAIL_REGEX in url-parser.js to support optional /{maHoSo} segment and validate via parsePositiveIntegerString(); added regression tests in v5-phase-01-multi-domain-routes-and-settings.test.mjs; verified 240/240 across 63 suites",
+    "task": "Added non-destructive mergeP088PatchedSheet() in preop-domain.js and wired it into signTreatmentSheetP088() in preop-service.js so bare PATCH /nb-to-dieu-tri entity responses never wipe dsThuoc, dsPtTt, dsSuatAn, display labels, or forced Đồng ý before POST trinh-ky and PUT stt-hien-thi; added regression tests across v56-phase-01, v56-phase-02, and v57-phase-03; verified 241/241 across 63 suites",
     "status": "completed",
     "files": [
-      "extension/src/shared/url-parser.js",
-      "extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs"
+      "extension/src/shared/preop-domain.js",
+      "extension/src/background/preop-service.js",
+      "extension/test/v56-phase-01-preop-domain-and-viewmodel.test.mjs",
+      "extension/test/v56-phase-02-preop-background-service.test.mjs",
+      "extension/test/v57-phase-03-stiprol-e2e-and-audit.test.mjs"
     ]
   },
   "pending_tasks": [],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-06T19:25:00+07:00",
+      "type": "bugfix",
+      "description": "Fixed missing dsThuoc (and dsPtTt/dsSuatAn/display labels) on signed P088 treatment sheets: signTreatmentSheetP088() previously replaced buildP088PreSignPatchPayload() completely with PATCH /api/his/v1/nb-to-dieu-tri response data[0], which in live HIS is a bare entity omitting dsThuoc/dsPtTt/dsSuatAn and returning null for tenCheDoChamSoc/YKienTruongKhoa — wiping dsThuoc out of POST /nv-lich-su-ky/trinh-ky and skipping PUT /nb-dich-vu/stt-hien-thi. Added pure mergeP088PatchedSheet() in extension/src/shared/preop-domain.js, wired it in extension/src/background/preop-service.js, added bare-entity regression tests in v56-phase-01, v56-phase-02, and v57-phase-03, and verified 13/13 targeted + 241/241 full suite across 63 suites.",
+      "files": [
+        "extension/src/shared/preop-domain.js",
+        "extension/src/background/preop-service.js",
+        "extension/test/v56-phase-01-preop-domain-and-viewmodel.test.mjs",
+        "extension/test/v56-phase-02-preop-background-service.test.mjs",
+        "extension/test/v57-phase-03-stiprol-e2e-and-audit.test.mjs"
+      ]
+    },
     {
       "timestamp": "2026-12-04T22:36:36+07:00",
       "type": "bugfix",
@@ -802,6 +817,14 @@
       "timestamp": "2026-12-03T22:40:00+07:00",
       "decision": "Gate Popup Tab 2 lazy pre-op hydration on hasPreopUiElements(), use shared ensureActivePatientId() in popup.js, and return false synchronously from PREOP_PIPELINE_UPDATED runtime.onMessage listeners",
       "reason": "Preserves backward compatibility with minimal legacy Popup mock DOMs, deduplicates consultation patient resolution across startup/Mục A/Pre-Op actions, and prevents broadcast listeners from holding open MV3 async sendResponse ports."
+    }
+  ],
+  "errors_encountered": [
+    {
+      "error": "Signed P088 treatment sheet rendered without drugs (dsThuoc) after Thuốc cbm cs because PATCH /api/his/v1/nb-to-dieu-tri bare entity response replaced buildP088PreSignPatchPayload() output",
+      "solution": "Added non-destructive mergeP088PatchedSheet() in preop-domain.js and wired into signTreatmentSheetP088() in preop-service.js to preserve dsThuoc/dsPtTt/dsSuatAn, display labels, and forced Đồng ý while keeping PUT /nb-dich-vu/stt-hien-thi active",
+      "resolved": true,
+      "file": "extension/src/background/preop-service.js"
     }
   ]
 }

@@ -1709,6 +1709,52 @@ export function buildP088PreSignPatchPayload(editorData, { forceDeptHeadAgree = 
 }
 
 /**
+ * Non-destructively merges a `PATCH /api/his/v1/nb-to-dieu-tri` entity response back onto
+ * the full `buildP088PreSignPatchPayload()` object so bare CRUD responses from HIS never wipe
+ * report-only arrays (`dsThuoc`, `dsPtTt`, `dsSuatAn`), display labels, or `"Đồng ý"` fields.
+ *
+ * @param {unknown} patchItem
+ * @param {unknown} patchResponseSheet
+ * @returns {Record<string, unknown>}
+ */
+export function mergeP088PatchedSheet(patchItem, patchResponseSheet) {
+  const base = isPlainObject(patchItem) ? cloneJsonSafe(patchItem) : {};
+  if (!isPlainObject(patchResponseSheet)) {
+    return base;
+  }
+
+  const returned = cloneJsonSafe(patchResponseSheet);
+  const merged = { ...base };
+
+  for (const [key, value] of Object.entries(returned)) {
+    if (UNSAFE_OBJECT_KEYS.has(key) || value === null || value === undefined) {
+      continue;
+    }
+    if (Array.isArray(value) && value.length === 0 && Array.isArray(base[key]) && base[key].length > 0) {
+      continue;
+    }
+    if (
+      isPlainObject(value) &&
+      Object.keys(value).length === 0 &&
+      isPlainObject(base[key]) &&
+      Object.keys(base[key]).length > 0
+    ) {
+      continue;
+    }
+    merged[key] = value;
+  }
+
+  if (normalizeOptionalText(base.yKienTruongKhoa) && !normalizeOptionalText(merged.yKienTruongKhoa)) {
+    merged.yKienTruongKhoa = base.yKienTruongKhoa;
+  }
+  if (normalizeOptionalText(base.YKienTruongKhoa) && !normalizeOptionalText(merged.YKienTruongKhoa)) {
+    merged.YKienTruongKhoa = base.YKienTruongKhoa;
+  }
+
+  return merged;
+}
+
+/**
  * Builds the `POST /api/his/v1/nv-lich-su-ky/trinh-ky` payload for level-1 `P088` signing.
  *
  * @param {object} params
