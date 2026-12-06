@@ -368,8 +368,32 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
       ).patientId,
       null
     );
+    assert.deepEqual(
+      parseHisRoute(
+        "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi/594441/2612011190"
+      ),
+      {
+        webOrigin: "http://10.212.1.100:2320",
+        apiOrigin: "http://10.212.1.100:2301",
+        routeType: "consultation_create",
+        patientId: "594441",
+        consultationId: null,
+      }
+    );
+    assert.deepEqual(
+      parseHisRoute(
+        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi/594441"
+      ),
+      {
+        webOrigin: "https://his.vdug.org",
+        apiOrigin: "https://his.vdug.org",
+        routeType: "consultation_create",
+        patientId: "594441",
+        consultationId: null,
+      }
+    );
 
-    // 4. Consultation detail: consultationId === "134593", patientId === null unless query param given
+    // 4. Consultation detail: legacy 1-segment + updated 3-segment ({nbDotDieuTriId}/{maHoSo}/{bienBanHoiChanId})
     assert.deepEqual(
       parseHisRoute(
         "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593"
@@ -393,6 +417,36 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
         patientId: "587722",
         consultationId: "134593",
       }
+    );
+    assert.deepEqual(
+      parseHisRoute(
+        "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/594441/2612011190/135169"
+      ),
+      {
+        webOrigin: "http://10.212.1.100:2320",
+        apiOrigin: "http://10.212.1.100:2301",
+        routeType: "consultation_detail",
+        patientId: "594441",
+        consultationId: "135169",
+      }
+    );
+    assert.deepEqual(
+      parseHisRoute(
+        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/594441/2612011190/135169/"
+      ),
+      {
+        webOrigin: "https://his.vdug.org",
+        apiOrigin: "https://his.vdug.org",
+        routeType: "consultation_detail",
+        patientId: "594441",
+        consultationId: "135169",
+      }
+    );
+    assert.equal(
+      extractPatientIdFromUrl(
+        "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/594441/2612011190/135169"
+      ),
+      "594441"
     );
 
     // 5. Other route & invalid / rejected origins
@@ -438,6 +492,13 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
       "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594441/2612011190/extra",
       "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594441/abc",
       "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/0/2612011190",
+      "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/0",
+      "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/0/2612011190/135169",
+      "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/594441/2612011190/0",
+      "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/594441/135169",
+      "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/594441/2612011190/135169/extra",
+      "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi/0/2612011190",
+      "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi/594441/2612011190/extra",
     ]) {
       assert.deepEqual(parseHisRoute(invalidPatientRoute), {
         webOrigin: "http://10.212.1.100:2320",

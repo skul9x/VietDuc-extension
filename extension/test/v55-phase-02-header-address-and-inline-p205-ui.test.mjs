@@ -823,4 +823,77 @@ describe("v5.5 Phase 02: Minimalist Header, Top Address, Auth Error Banner & Inl
 
     cleanupApp();
   });
+
+  it("5. 3-segment consultation detail URL (/chi-tiet/{nbDotDieuTriId}/{maHoSo}/{bienBanHoiChanId}) enables inline P205 Gán ký without RESOLVE_CONSULTATION_PATIENT", async () => {
+    const env = createDomEnv(
+      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/597314/2612011190/135169`
+    );
+    const { storage, storageOnChanged } = createTrackedStorage();
+    const sentMessages = [];
+
+    const cleanupApp = initContentApp({
+      doc: env.doc,
+      win: env.win,
+      storage,
+      storageOnChanged,
+      runtime: {
+        id: "ext-test",
+        sendMessage: async (msg) => {
+          sentMessages.push(msg);
+          if (msg.type === MESSAGE_TYPES.SIGN_CONSULTATION_EXTRACT) {
+            return {
+              ok: true,
+              status: "assigned",
+              message: "Đã gán ký thành công.",
+              data: { consultationId: 135169, signed: true, signerName: "BS A" },
+            };
+          }
+          if (msg.type === MESSAGE_TYPES.GET_CONSULTATION_STATUS) {
+            return {
+              ok: true,
+              data: {
+                hasConsultations: true,
+                hasUnsignedExtract: false,
+                allSigned: true,
+                totalConsultationsCount: 1,
+                consultations: [{ id: 135169, exists: true, signed: true }],
+              },
+            };
+          }
+          return { ok: true, data: {} };
+        },
+        onMessage: { addListener: () => {}, removeListener: () => {} },
+      },
+      createWidget: floatingWidgetMod.createFloatingWidget,
+    });
+    await flushMicrotasks();
+
+    const host = env.doc.body.querySelector("#his-surgery-helper-root");
+    assert.ok(host, "Floating widget must mount on 3-segment consultation detail URL");
+    const sr = host.shadowRoot;
+    assert.equal(sr.querySelector("#panel-consultation").hidden, false);
+
+    const signBtn = sr.querySelector(".consult-extract-sign-btn");
+    assert.equal(signBtn.hidden, false);
+    assert.equal(signBtn.disabled, false);
+
+    // 0 RPCs on mount
+    assert.equal(sentMessages.length, 0);
+
+    signBtn.click();
+    await flushMicrotasks();
+
+    assert.equal(
+      sentMessages.some((m) => m.type === MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT),
+      false
+    );
+    const signCall = sentMessages.find((m) => m.type === MESSAGE_TYPES.SIGN_CONSULTATION_EXTRACT);
+    assert.ok(signCall);
+    assert.equal(signCall.nbDotDieuTriId, "597314");
+    assert.equal(signCall.consultationId, "135169");
+    assert.equal(sr.querySelector(".consult-extract-badge").textContent, "Đã gán ký");
+    assert.equal(signBtn.disabled, true);
+
+    cleanupApp();
+  });
 });

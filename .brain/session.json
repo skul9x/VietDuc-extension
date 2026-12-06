@@ -1,20 +1,30 @@
 {
-  "updated_at": "2026-12-06T19:25:00+07:00",
+  "updated_at": "2026-12-06T19:37:00+07:00",
   "working_on": {
-    "feature": "Pre-Op P088 Signing Fix (preserve dsThuoc/dsPtTt/dsSuatAn after bare PATCH /nb-to-dieu-tri)",
+    "feature": "Consultation Detail/Create 3-Segment Route Parsing Fix (enable P205 Gán ký)",
     "phase": "bugfix-completed",
-    "task": "Added non-destructive mergeP088PatchedSheet() in preop-domain.js and wired it into signTreatmentSheetP088() in preop-service.js so bare PATCH /nb-to-dieu-tri entity responses never wipe dsThuoc, dsPtTt, dsSuatAn, display labels, or forced Đồng ý before POST trinh-ky and PUT stt-hien-thi; added regression tests across v56-phase-01, v56-phase-02, and v57-phase-03; verified 241/241 across 63 suites",
+    "task": "Updated CONSULTATION_CREATE_ROUTE_REGEX and CONSULTATION_DETAIL_ROUTE_REGEX in constants.js and parseHisRoute() in url-parser.js to support HIS 3-segment consultation detail URLs (/bien-ban-hoi-chan/chi-tiet/{nbDotDieuTriId}/{maHoSo}/{bienBanHoiChanId}) and path-based consultation create URLs (/bien-ban-hoi-chan/them-moi/{nbDotDieuTriId}(/{maHoSo})) while preserving legacy 1-segment compatibility; added route and content-main P205 regression tests; verified 11/11 targeted + 242/242 across 63 suites",
     "status": "completed",
     "files": [
-      "extension/src/shared/preop-domain.js",
-      "extension/src/background/preop-service.js",
-      "extension/test/v56-phase-01-preop-domain-and-viewmodel.test.mjs",
-      "extension/test/v56-phase-02-preop-background-service.test.mjs",
-      "extension/test/v57-phase-03-stiprol-e2e-and-audit.test.mjs"
+      "extension/src/shared/constants.js",
+      "extension/src/shared/url-parser.js",
+      "extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs",
+      "extension/test/v55-phase-02-header-address-and-inline-p205-ui.test.mjs"
     ]
   },
   "pending_tasks": [],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-06T19:37:00+07:00",
+      "type": "bugfix",
+      "description": "Fixed disabled P205 'Gán ký' button (and 'Chưa chọn BN' / 'Chưa tải địa chỉ' / disabled Tab 2 actions) on HIS 3-segment consultation detail URLs (/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/{nbDotDieuTriId}/{maHoSo}/{bienBanHoiChanId}): updated CONSULTATION_CREATE_ROUTE_REGEX and CONSULTATION_DETAIL_ROUTE_REGEX in constants.js and parseHisRoute() in url-parser.js to parse path-embedded nbDotDieuTriId and bienBanHoiChanId while preserving legacy 1-segment & ?nbDotDieuTriId= fallback and rejecting zero/malformed segments; added positive/negative route tests in v5-phase-01 and 3-segment P205 UI test in v55-phase-02; verified 11/11 targeted + 242/242 across 63 suites.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/url-parser.js",
+        "extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs",
+        "extension/test/v55-phase-02-header-address-and-inline-p205-ui.test.mjs"
+      ]
+    },
     {
       "timestamp": "2026-12-06T19:25:00+07:00",
       "type": "bugfix",
@@ -825,6 +835,12 @@
       "solution": "Added non-destructive mergeP088PatchedSheet() in preop-domain.js and wired into signTreatmentSheetP088() in preop-service.js to preserve dsThuoc/dsPtTt/dsSuatAn, display labels, and forced Đồng ý while keeping PUT /nb-dich-vu/stt-hien-thi active",
       "resolved": true,
       "file": "extension/src/background/preop-service.js"
+    },
+    {
+      "error": "P205 'Gán ký' and Tab 2 controls disabled on HIS 3-segment consultation detail URLs (/bien-ban-hoi-chan/chi-tiet/{nbDotDieuTriId}/{maHoSo}/{bienBanHoiChanId}) because CONSULTATION_DETAIL_ROUTE_REGEX only matched 1-segment /chi-tiet/{id}",
+      "solution": "Updated CONSULTATION_CREATE_ROUTE_REGEX and CONSULTATION_DETAIL_ROUTE_REGEX in constants.js and parseHisRoute() in url-parser.js to parse optional {nbDotDieuTriId}/{maHoSo} path prefix while preserving legacy 1-segment & query param behavior",
+      "resolved": true,
+      "file": "extension/src/shared/url-parser.js"
     }
   ]
 }

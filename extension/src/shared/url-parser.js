@@ -132,25 +132,35 @@ export function parseHisRoute(urlString) {
     }
   }
 
-  if (CONSULTATION_CREATE_ROUTE_REGEX.test(pathname)) {
-    return {
-      webOrigin: originContext.webOrigin,
-      apiOrigin: originContext.apiOrigin,
-      routeType: "consultation_create",
-      patientId: parsePositiveIntegerString(parsed.searchParams.get("nbDotDieuTriId")),
-      consultationId: null,
-    };
+  const consultCreateMatch = pathname.match(CONSULTATION_CREATE_ROUTE_REGEX);
+  if (consultCreateMatch) {
+    const hasPathPatient = consultCreateMatch[1] !== undefined;
+    const pathPatientId = hasPathPatient ? parsePositiveIntegerString(consultCreateMatch[1]) : null;
+    if (!hasPathPatient || pathPatientId) {
+      return {
+        webOrigin: originContext.webOrigin,
+        apiOrigin: originContext.apiOrigin,
+        routeType: "consultation_create",
+        patientId: pathPatientId ?? parsePositiveIntegerString(parsed.searchParams.get("nbDotDieuTriId")),
+        consultationId: null,
+      };
+    }
   }
 
   const consultDetailMatch = pathname.match(CONSULTATION_DETAIL_ROUTE_REGEX);
   if (consultDetailMatch) {
-    return {
-      webOrigin: originContext.webOrigin,
-      apiOrigin: originContext.apiOrigin,
-      routeType: "consultation_detail",
-      patientId: parsePositiveIntegerString(parsed.searchParams.get("nbDotDieuTriId")),
-      consultationId: consultDetailMatch[1],
-    };
+    const hasPathPatient = consultDetailMatch[1] !== undefined;
+    const pathPatientId = hasPathPatient ? parsePositiveIntegerString(consultDetailMatch[1]) : null;
+    const consultationId = parsePositiveIntegerString(consultDetailMatch[2]);
+    if ((!hasPathPatient || pathPatientId) && consultationId) {
+      return {
+        webOrigin: originContext.webOrigin,
+        apiOrigin: originContext.apiOrigin,
+        routeType: "consultation_detail",
+        patientId: pathPatientId ?? parsePositiveIntegerString(parsed.searchParams.get("nbDotDieuTriId")),
+        consultationId,
+      };
+    }
   }
 
   return {
@@ -164,7 +174,7 @@ export function parseHisRoute(urlString) {
 
 /**
  * Extracts the numeric inpatient treatment ID (`nbDotDieuTriId`) from a HIS SPA URL.
- * Supports all allowed HIS web origins, patient detail routes, and consultation routes with `?nbDotDieuTriId=`.
+ * Supports all allowed HIS web origins, patient detail routes, and consultation routes (path-based or `?nbDotDieuTriId=`).
  *
  * @param {string} urlString
  * @returns {string | null}

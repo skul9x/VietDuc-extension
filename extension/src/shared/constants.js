@@ -29,9 +29,9 @@ export const HIS_ALLOWED_API_ORIGINS = new Set(
 
 export const PATIENT_ROUTE_REGEX = /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/(\d+)(?:\/|$)/;
 export const CONSULTATION_CREATE_ROUTE_REGEX =
-  /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/bien-ban-hoi-chan\/them-moi$/;
+  /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/bien-ban-hoi-chan\/them-moi(?:\/(\d+)(?:\/\d+)?)?$/;
 export const CONSULTATION_DETAIL_ROUTE_REGEX =
-  /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/bien-ban-hoi-chan\/chi-tiet\/(\d+)$/;
+  /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/bien-ban-hoi-chan\/chi-tiet\/(?:(\d+)\/\d+\/)?(\d+)$/;
 
 export const SURGERY_REPORT_CODE = "phieu_phau_thuat";
 export const SURGERY_FORM_CODE = "P114";
