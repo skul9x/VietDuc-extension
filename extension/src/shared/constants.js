@@ -366,3 +366,17 @@ export const TREATMENT_SHEET_PHIEU_IN_QUERY =
 export const PREOP_DATE_MAX_OFFSET = 5;
 export const PREOP_CARE_DEFAULT_DATE_OFFSET = 0;
 export const PREOP_MEAL_DEFAULT_DATE_OFFSET = 1;
+
+export const PREOP_DIAGNOSIS_SOURCES = Object.freeze({
+  LATEST_SHEET: "latest_sheet",
+  NOI_TRU_MAIN: "noi_tru_main",
+  OTHER_WARD_SHEET: "other_ward_sheet",
+  ADMISSION: "admission",
+  COVER_SHEET: "cover_sheet",
+  TONG_KET: "tong_ket",
+  NONE: "none",
+});
+
+export const PREOP_MISSING_DIAGNOSIS_CODE = "MISSING_DIAGNOSIS";
+export const PREOP_MISSING_DIAGNOSIS_MESSAGE =
+  "Bệnh nhân chưa có chẩn đoán nào trên HIS (kể cả CĐ vào viện) — vui lòng nhập chẩn đoán trước khi tạo tờ điều trị.";

@@ -327,6 +327,10 @@ function createStiprolHisEnvironment({
             {
               id: toDieuTriId,
               yKienTruongKhoa: "Đồng ý",
+              dsCdChinh: [{ id: 8606, ma: "S12.90", ten: "Gãy cổ" }],
+              dsCdChinhId: [8606],
+              dsCdKemTheo: [],
+              dsCdKemTheoId: [],
               dsThuoc: state.orderedDrugs.map((d, i) => ({
                 id: d.id ?? 20629990 + i,
                 sttHienThi: i + 1,

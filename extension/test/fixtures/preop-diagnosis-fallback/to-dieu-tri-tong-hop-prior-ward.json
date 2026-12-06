@@ -1,0 +1,48 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 1290002,
+      "nbDotDieuTriId": 598102,
+      "khoaChiDinhId": 180,
+      "tenKhoaChiDinh": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "thoiGianYLenh": "2026-12-06 08:30:00",
+      "loai": 10,
+      "dsCdChinh": [],
+      "dsCdChinhId": [],
+      "dsCdKemTheo": [],
+      "dsCdKemTheoId": [],
+      "moTa": ""
+    },
+    {
+      "id": 1290001,
+      "nbDotDieuTriId": 598102,
+      "khoaChiDinhId": 188,
+      "tenKhoaChiDinh": "KHOA CẤP CỨU",
+      "thoiGianYLenh": "2026-12-06 06:10:00",
+      "loai": 10,
+      "dsCdChinh": [
+        {
+          "id": 9214,
+          "ma": "M51.1",
+          "ten": "Bệnh lý đĩa đệm thắt lưng có bệnh lý rễ thần kinh"
+        }
+      ],
+      "dsCdChinhId": [
+        9214
+      ],
+      "dsCdKemTheo": [
+        {
+          "id": 15528,
+          "ma": "V27.1",
+          "ten": "Tai nạn giao thông mô phỏng"
+        }
+      ],
+      "dsCdKemTheoId": [
+        15528
+      ],
+      "moTa": "M51.1 - Bệnh lý đĩa đệm thắt lưng có bệnh lý rễ thần kinh/ V27.1 - Tai nạn giao thông mô phỏng"
+    }
+  ],
+  "message": null
+}

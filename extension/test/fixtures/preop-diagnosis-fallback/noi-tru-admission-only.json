@@ -1,0 +1,78 @@
+{
+  "code": 0,
+  "data": {
+    "id": 598101,
+    "khoaNbId": 180,
+    "maKhoaNb": "B015",
+    "tenKhoaNb": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+    "khoaNbVietTat": "PTCS",
+    "phongId": 2471,
+    "maPhong": "B015.LS27.CANG",
+    "tenPhong": "CS-CANG",
+    "doiTuong": 2,
+    "doiTuongKcb": 3,
+    "loaiDoiTuongId": 104,
+    "capCuu": false,
+    "gioiTinh": 1,
+    "tuoi": 54,
+    "ngaySinh": "1972-01-01T00:00:00+07:00",
+    "ngaySinh2": "01/01/1972",
+    "thoiGianVaoVien": "2026-12-06T07:15:00+07:00",
+    "thoiGianVaoKhoa": "2026-12-06T07:30:00+07:00",
+    "tenNb": "Bệnh nhân Kiểm thử Nhập viện",
+    "tenNbKhongDau": "benh nhan kiem thu nhap vien",
+    "diaChi": "Địa chỉ Kiểm thử",
+    "diaChiTheBhyt": "Địa chỉ BHYT Kiểm thử",
+    "soDienThoai": "0000000000",
+    "maNb": "TEST26120101",
+    "maHoSo": "2612000101",
+    "maBenhAn": "2689101",
+    "maTheBhyt": "TEST_BHYT_0101",
+    "tenBacSiDieuTri": "Bác sĩ Kiểm thử",
+    "maBacSiDieuTri": "BS_KIEM_THU",
+    "qr": null,
+    "dsCdChinh": [],
+    "dsCdChinhId": [],
+    "dsCdKemTheo": [],
+    "dsCdKemTheoId": [],
+    "cdChinh": null,
+    "cdChinhMoTa": null,
+    "maCdChinh": null,
+    "tenCdChinh": null,
+    "cdKemTheo": null,
+    "maCdKemTheo": null,
+    "tenCdKemTheo": null,
+    "moTa": null,
+    "dsCdVaoVien": [
+      {
+        "active": true,
+        "id": 8606,
+        "ma": "S12.90",
+        "maChuongBenh": "S00-T98",
+        "ten": "Gãy cổ, phần không xác định, gãy kín"
+      }
+    ],
+    "dsCdVaoVienId": [
+      8606
+    ],
+    "maCdVaoVien": "S12.90",
+    "tenCdVaoVien": "Gãy cổ, phần không xác định, gãy kín",
+    "cdVaoVien": "S12.90-Gãy cổ, phần không xác định, gãy kín",
+    "dsCdVaoVienKemTheo": [
+      {
+        "active": true,
+        "id": 15528,
+        "ma": "V27.1",
+        "maChuongBenh": "V01-Y98",
+        "ten": "Tai nạn giao thông mô phỏng"
+      }
+    ],
+    "dsCdVaoVienKemTheoId": [
+      15528
+    ],
+    "maCdVaoVienKemTheo": "V27.1",
+    "tenCdVaoVienKemTheo": "Tai nạn giao thông mô phỏng",
+    "cdVaoVienKemTheo": "V27.1-Tai nạn giao thông mô phỏng"
+  },
+  "message": null
+}

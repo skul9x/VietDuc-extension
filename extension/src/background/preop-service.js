@@ -1,15 +1,19 @@
 import {
+  COVER_SHEET_API_PATH,
   HIS_API_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PREOP_CARE_DEFAULT_DATE_OFFSET,
   PREOP_CARE_LEVEL_ID,
   PREOP_CARE_PROGRESS_BY_CASE,
+  PREOP_DIAGNOSIS_SOURCES,
   PREOP_DRUG_ACTIVE_REFUND_STATES,
   PREOP_DRUG_SUBSTITUTIONS,
   PREOP_FALLBACK_PHARMACY_ID,
   PREOP_MEAL_DEFAULT_DATE_OFFSET,
   PREOP_MEAL_PROGRESS_TEXT,
+  PREOP_MISSING_DIAGNOSIS_CODE,
+  PREOP_MISSING_DIAGNOSIS_MESSAGE,
   PREOP_ORDER_SET_ID,
   PREOP_SERVICE_ACTIVE_REFUND_STATES,
   PREOP_STAGES,
@@ -34,6 +38,7 @@ import {
   buildP088TrinhKyPayload,
   buildPreopSessionKey,
   buildTreatmentSheetCreatePayload,
+  buildTreatmentSheetDiagnosisPatchPayload,
   composePreopLiveTimestamp,
   composePreopMealTimestamps,
   createDefaultPreopSessionState,
@@ -41,16 +46,21 @@ import {
   extractIsoDatePrefix,
   extractP088SignStatus,
   findDrugSubstitutionRule,
+  formatPreopDiagnosisFallbackWarning,
   getNeededPreopSubstitutions,
   hasExistingEnemaOrder,
   hasExistingMealOrder,
+  hasTreatmentSheetDiagnosis,
   isDeptHeadAgreed,
+  isTreatmentSheetDiagnosisEmpty,
   mergeP088PatchedSheet,
   partitionOrderSet21605Items,
+  resolvePreopDiagnosis,
   sanitizePreopSessionState,
   selectEnemaServiceItem,
   selectInpatientPharmacy,
   selectLatestTreatmentSheet,
+  selectLatestTreatmentSheetWithDiagnosis,
   selectLatestVitalSigns,
   selectPreferredPaymentType,
   resolvePreferredPaymentTypeId,
@@ -151,6 +161,93 @@ function resolveNowMs(nowMs, nowDate) {
 
 function pickFirstAuthError(results) {
   return results.find((res) => res && !res.ok && AUTH_ERROR_CODES.has(res.code)) ?? null;
+}
+
+function isLazyFallbackAuthError(res) {
+  if (!res || res.ok) {
+    return false;
+  }
+  return Boolean(
+    AUTH_ERROR_CODES.has(res.code) ||
+      res.code === "SIGNING_PERMISSION_DENIED" ||
+      res.status === 401 ||
+      res.status === 403 ||
+      res.hisCode === 401 ||
+      res.hisCode === 403
+  );
+}
+
+function dedupeWarnings(...lists) {
+  const seen = new Set();
+  const out = [];
+  for (const list of lists) {
+    if (!Array.isArray(list)) {
+      continue;
+    }
+    for (const raw of list) {
+      if (typeof raw !== "string") {
+        continue;
+      }
+      const trimmed = raw.trim();
+      if (!trimmed || seen.has(trimmed)) {
+        continue;
+      }
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+
+function buildDiagnosisFallbackMetadata(resolved, { selfHealed = false } = {}) {
+  if (!resolved?.valid || (!resolved.usedFallback && !selfHealed)) {
+    return null;
+  }
+  return {
+    source: resolved.source,
+    tier: resolved.tier,
+    usedFallback: Boolean(resolved.usedFallback),
+    selfHealed: Boolean(selfHealed),
+    summaryLabel: resolved.summaryLabel || "",
+    dsCdChinhId: Array.isArray(resolved.dsCdChinhId) ? [...resolved.dsCdChinhId] : [],
+    warning: formatPreopDiagnosisFallbackWarning(resolved, { selfHealed }),
+  };
+}
+
+function missingDiagnosisResult() {
+  return {
+    ok: false,
+    code: PREOP_MISSING_DIAGNOSIS_CODE,
+    message: PREOP_MISSING_DIAGNOSIS_MESSAGE,
+  };
+}
+
+function applyHealedDiagnosisToEditorData(editorData, healedDiagnosis) {
+  if (!isPlainObject(editorData) || !isPlainObject(healedDiagnosis)) {
+    return editorData;
+  }
+  const cloned = { ...editorData };
+  const fieldMappings = [
+    ["cdChinh", healedDiagnosis.cdChinh],
+    ["cdChinhMoTa", healedDiagnosis.cdChinhMoTa],
+    ["cdToDieuTri", healedDiagnosis.cdChinh],
+    ["maCdChinh", healedDiagnosis.maCdChinh],
+    ["tenCdChinh", healedDiagnosis.tenCdChinh],
+    ["cdKemTheo", healedDiagnosis.cdKemTheo],
+    ["cdKemTheoMoTa", healedDiagnosis.cdKemTheoMoTa],
+    ["cdToDieuTriKemTheo", healedDiagnosis.cdKemTheo],
+    ["maCdKemTheo", healedDiagnosis.maCdKemTheo],
+    ["tenCdKemTheo", healedDiagnosis.tenCdKemTheo],
+    ["moTa", healedDiagnosis.moTa],
+    ["moTa2", healedDiagnosis.moTa],
+  ];
+  for (const [targetKey, value] of fieldMappings) {
+    const existing = typeof cloned[targetKey] === "string" ? cloned[targetKey].trim() : "";
+    if (!existing && typeof value === "string" && value.trim() !== "") {
+      cloned[targetKey] = value.trim();
+    }
+  }
+  return cloned;
 }
 
 function extractArrayData(res) {
@@ -494,14 +591,254 @@ export async function loadPatientClinicalContext({
     return sheetsRes;
   }
 
+  const sameWardSheets = extractArrayData(sheetsRes);
   return {
     ok: true,
     khoaId,
     patientDetail,
     noiTruDetail,
     latestVitalSigns: selectLatestVitalSigns(extractArrayData(vitalsRes)),
-    latestSheet: selectLatestTreatmentSheet(extractArrayData(sheetsRes)),
+    latestSheet: selectLatestTreatmentSheet(sameWardSheets),
+    sameWardSheets,
+    sheetsFilteredByKhoa: khoaId != null,
   };
+}
+
+/**
+ * Lazily resolves a patient's diagnosis across the 4-tier same-episode cascade while issuing
+ * zero extra HTTP requests on the happy path (when Tiers 1–2 already have `{ ma, ten }` metadata).
+ * Fails closed immediately on auth/permission errors (`401`/`403`/`UNAUTHORIZED`/`NO_TOKEN`/`INVALID_TOKEN`).
+ *
+ * @param {object} params
+ * @returns {Promise<object>}
+ */
+export async function resolvePatientDiagnosisWithLazyFallback({
+  patientId,
+  clinicalContext = {},
+  excludeSheetId = null,
+  allowLazyPatientDetailFetch = false,
+  uri = null,
+  apiOrigin,
+  bearerToken,
+  fetchImpl = globalThis.fetch,
+  storage = globalThis.chrome?.storage?.session,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+}) {
+  const sameWardSheets = Array.isArray(clinicalContext?.sameWardSheets)
+    ? clinicalContext.sameWardSheets
+    : null;
+  const latestSheet = clinicalContext?.latestSheet ?? null;
+  const noiTruDetail = isPlainObject(clinicalContext?.noiTruDetail)
+    ? clinicalContext.noiTruDetail
+    : null;
+  let patientDetail = isPlainObject(clinicalContext?.patientDetail)
+    ? clinicalContext.patientDetail
+    : null;
+  let otherWardSheets = Array.isArray(clinicalContext?.otherWardSheets)
+    ? clinicalContext.otherWardSheets
+    : null;
+  let coverSheetData = isPlainObject(clinicalContext?.coverSheetData)
+    ? clinicalContext.coverSheetData
+    : null;
+  const reqHeaders = uri ? { uri } : {};
+
+  // Stage 1: Check Tiers 1–2 with zero extra HTTP requests
+  const stage1 = resolvePreopDiagnosis({
+    patientId,
+    sameWardSheets,
+    latestSheet,
+    noiTruDetail,
+    otherWardSheets,
+    coverSheetData,
+    excludeSheetId,
+  });
+  const hasTier1Or2 = stage1.valid && (stage1.tier === 1 || stage1.tier === 2);
+  if (hasTier1Or2 && !stage1.needsMetadataLookup) {
+    return { ok: true, resolved: stage1 };
+  }
+
+  // Stage 2: Lazily fetch cross-ward treatment sheets ONLY when Tiers 1–2 yielded no primary diagnosis
+  if (!hasTier1Or2) {
+    if (otherWardSheets === null && clinicalContext?.sheetsFilteredByKhoa !== false) {
+      const crossWardQuery = new URLSearchParams({
+        nbDotDieuTriId: String(patientId),
+        dsLoai: "10",
+      });
+      const otherWardRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/nb-to-dieu-tri/tong-hop?${crossWardQuery.toString()}`,
+        method: "GET",
+        headers: reqHeaders,
+        timeoutMs,
+        errorLabel: "Lỗi tải tờ điều trị liên khoa",
+      });
+      if (isLazyFallbackAuthError(otherWardRes)) {
+        return otherWardRes;
+      }
+      otherWardSheets = otherWardRes.ok ? extractArrayData(otherWardRes) : [];
+      if (isPlainObject(clinicalContext)) {
+        clinicalContext.otherWardSheets = otherWardSheets;
+      }
+    }
+
+    // Intentionally omit patientDetail here so Tier 4.2 cover_sheet runs before Tier 4.3 tong_ket
+    const stage2 = resolvePreopDiagnosis({
+      patientId,
+      sameWardSheets,
+      latestSheet,
+      noiTruDetail,
+      otherWardSheets,
+      coverSheetData,
+      excludeSheetId,
+    });
+    if (stage2.valid && !stage2.needsMetadataLookup) {
+      return { ok: true, resolved: stage2 };
+    }
+  }
+
+  // Stage 3: Lazily fetch nb-benh-an-to-bia/{id} for missing diagnosis or bare-ID metadata hydration
+  if (coverSheetData === null) {
+    const coverRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/${COVER_SHEET_API_PATH}/${encodeURIComponent(patientId)}`,
+      method: "GET",
+      headers: reqHeaders,
+      timeoutMs,
+      errorLabel: "Lỗi tải tờ bìa bệnh án để lấy chẩn đoán",
+    });
+    if (isLazyFallbackAuthError(coverRes)) {
+      return coverRes;
+    }
+    if (coverRes.ok) {
+      const data = isPlainObject(coverRes.data)
+        ? coverRes.data
+        : isPlainObject(coverRes.json?.data)
+          ? coverRes.json.data
+          : null;
+      coverSheetData = data;
+      if (isPlainObject(clinicalContext) && data) {
+        clinicalContext.coverSheetData = data;
+      }
+    }
+  }
+
+  // Stage 4: Evaluate full cascade including patientDetail.nbTongKetRaVien (fetch lazily if allowed)
+  let finalResolved = resolvePreopDiagnosis({
+    patientId,
+    sameWardSheets,
+    latestSheet,
+    noiTruDetail,
+    otherWardSheets,
+    coverSheetData,
+    patientDetail,
+    excludeSheetId,
+  });
+
+  if (!finalResolved.valid && allowLazyPatientDetailFetch && !patientDetail) {
+    const patientRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/${encodeURIComponent(patientId)}`,
+      method: "GET",
+      headers: reqHeaders,
+      timeoutMs,
+      errorLabel: "Lỗi tải thông tin đợt điều trị",
+    });
+    if (isLazyFallbackAuthError(patientRes)) {
+      return patientRes;
+    }
+    if (patientRes.ok && isPlainObject(patientRes.data)) {
+      patientDetail = patientRes.data;
+      if (isPlainObject(clinicalContext)) {
+        clinicalContext.patientDetail = patientDetail;
+      }
+      finalResolved = resolvePreopDiagnosis({
+        patientId,
+        sameWardSheets,
+        latestSheet,
+        noiTruDetail,
+        otherWardSheets,
+        coverSheetData,
+        patientDetail,
+        excludeSheetId,
+      });
+    }
+  }
+
+  return { ok: true, resolved: finalResolved };
+}
+
+async function ensureDiagnosisContextForSelfHeal({
+  patientId,
+  clinicalContext,
+  apiOrigin,
+  bearerToken,
+  fetchImpl,
+  storage,
+  timeoutMs,
+  uri,
+}) {
+  const ctx = isPlainObject(clinicalContext) ? clinicalContext : {};
+  const reqHeaders = uri ? { uri } : {};
+
+  if (!isPlainObject(ctx.noiTruDetail)) {
+    const noiTruRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodeURIComponent(patientId)}`,
+      method: "GET",
+      headers: reqHeaders,
+      timeoutMs,
+      errorLabel: "Lỗi tải thông tin nội trú",
+    });
+    if (isLazyFallbackAuthError(noiTruRes)) {
+      return noiTruRes;
+    }
+    if (noiTruRes.ok && isPlainObject(noiTruRes.data)) {
+      ctx.noiTruDetail = noiTruRes.data;
+    }
+  }
+
+  const khoaId =
+    ctx.khoaId ?? ctx.noiTruDetail?.khoaNbId ?? ctx.patientDetail?.khoaId ?? null;
+  ctx.khoaId = khoaId;
+
+  if (!Array.isArray(ctx.sameWardSheets)) {
+    const sheetsQuery = new URLSearchParams({
+      nbDotDieuTriId: String(patientId),
+      ...(khoaId != null ? { dsKhoaChiDinhId: String(khoaId) } : {}),
+      dsLoai: "10",
+    });
+    const sameWardRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-to-dieu-tri/tong-hop?${sheetsQuery.toString()}`,
+      method: "GET",
+      headers: reqHeaders,
+      timeoutMs,
+      errorLabel: "Lỗi tải danh sách tờ điều trị",
+    });
+    if (isLazyFallbackAuthError(sameWardRes)) {
+      return sameWardRes;
+    }
+    ctx.sameWardSheets = sameWardRes.ok ? extractArrayData(sameWardRes) : [];
+    ctx.latestSheet = selectLatestTreatmentSheet(ctx.sameWardSheets);
+    ctx.sheetsFilteredByKhoa = khoaId != null;
+  }
+
+  return { ok: true, clinicalContext: ctx };
 }
 
 /**
@@ -518,6 +855,7 @@ export async function createNewTreatmentSheet({
   dienBienBenh,
   cheDoChamSocId = PREOP_CARE_LEVEL_ID,
   clinicalContext,
+  resolvedDiagnosis = null,
   apiOrigin,
   webOrigin,
   bearerToken,
@@ -525,6 +863,27 @@ export async function createNewTreatmentSheet({
   storage = globalThis.chrome?.storage?.session,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }) {
+  const effectiveDiagnosis =
+    resolvedDiagnosis?.valid && Array.isArray(resolvedDiagnosis.dsCdChinhId)
+      ? resolvedDiagnosis
+      : resolvePreopDiagnosis({
+          patientId,
+          sameWardSheets: clinicalContext?.sameWardSheets ?? null,
+          latestSheet: clinicalContext?.latestSheet ?? null,
+          noiTruDetail: clinicalContext?.noiTruDetail ?? null,
+          otherWardSheets: clinicalContext?.otherWardSheets ?? null,
+          coverSheetData: clinicalContext?.coverSheetData ?? null,
+          patientDetail: clinicalContext?.patientDetail ?? null,
+        });
+
+  if (
+    !effectiveDiagnosis?.valid ||
+    !Array.isArray(effectiveDiagnosis.dsCdChinhId) ||
+    effectiveDiagnosis.dsCdChinhId.length === 0
+  ) {
+    return missingDiagnosisResult();
+  }
+
   const createUri = buildTreatmentSheetCreateUri(patientId, webOrigin);
   const khoaChiDinhId =
     clinicalContext?.khoaId ??
@@ -564,6 +923,10 @@ export async function createNewTreatmentSheet({
     noiTruDetail: clinicalContext?.noiTruDetail ?? null,
     latestVitalSigns: clinicalContext?.latestVitalSigns ?? null,
     latestSheet: clinicalContext?.latestSheet ?? null,
+    sameWardSheets: clinicalContext?.sameWardSheets ?? null,
+    otherWardSheets: clinicalContext?.otherWardSheets ?? null,
+    coverSheetData: clinicalContext?.coverSheetData ?? null,
+    resolvedDiagnosis: effectiveDiagnosis,
   });
 
   const createRes = await requestHisApi({
@@ -634,6 +997,8 @@ export async function signTreatmentSheetP088(
     apiOrigin = HIS_API_ORIGIN,
     webOrigin = HIS_WEB_ORIGIN,
     forceDeptHeadAgree = false,
+    clinicalContext = null,
+    sheetDetail = null,
   },
   deps = {}
 ) {
@@ -669,6 +1034,8 @@ export async function signTreatmentSheetP088(
       status: "already_signed",
       verified: true,
       signStatus: preStatus,
+      warnings: [],
+      diagnosisFallback: null,
     };
   }
 
@@ -699,7 +1066,106 @@ export async function signTreatmentSheetP088(
   }
 
   const editorData = editorRes.data ?? editorRes.json?.data ?? {};
-  const patchItem = buildP088PreSignPatchPayload(editorData, { forceDeptHeadAgree });
+  const editorSheet = Array.isArray(editorData?.dsToDieuTri) ? editorData.dsToDieuTri[0] : null;
+  let healedDiagnosis = null;
+  let effectiveEditorData = editorData;
+  let diagnosisFallback = null;
+  let signWarnings = [];
+
+  if (isTreatmentSheetDiagnosisEmpty(editorSheet)) {
+    const ctxRes = await ensureDiagnosisContextForSelfHeal({
+      patientId,
+      clinicalContext,
+      apiOrigin,
+      bearerToken,
+      fetchImpl,
+      storage,
+      timeoutMs,
+      uri: editorUri,
+    });
+    if (!ctxRes.ok) {
+      return ctxRes;
+    }
+
+    const diagRes = await resolvePatientDiagnosisWithLazyFallback({
+      patientId,
+      clinicalContext: ctxRes.clinicalContext,
+      excludeSheetId: toDieuTriId,
+      allowLazyPatientDetailFetch: true,
+      uri: editorUri,
+      apiOrigin,
+      bearerToken,
+      fetchImpl,
+      storage,
+      timeoutMs,
+    });
+    if (!diagRes.ok) {
+      return diagRes;
+    }
+
+    if (
+      !diagRes.resolved?.valid ||
+      !Array.isArray(diagRes.resolved.dsCdChinhId) ||
+      diagRes.resolved.dsCdChinhId.length === 0
+    ) {
+      return missingDiagnosisResult();
+    }
+
+    healedDiagnosis = diagRes.resolved;
+    const baseBackfillSheet = {
+      ...(isPlainObject(sheetDetail) ? sheetDetail : {}),
+      ...(isPlainObject(editorSheet) ? editorSheet : {}),
+      id: editorSheet?.id ?? sheetDetail?.id ?? Number(toDieuTriId),
+      nbDotDieuTriId:
+        editorSheet?.nbDotDieuTriId ?? sheetDetail?.nbDotDieuTriId ?? Number(patientId),
+      ...(forceDeptHeadAgree
+        ? { yKienTruongKhoa: "Đồng ý", YKienTruongKhoa: "Đồng ý" }
+        : {}),
+    };
+    const backfillPayload = buildTreatmentSheetDiagnosisPatchPayload(
+      baseBackfillSheet,
+      healedDiagnosis,
+      { listPhieu: extractArrayData(preCheckRes) }
+    );
+
+    const backfillPatchRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-to-dieu-tri/${encodeURIComponent(toDieuTriId)}`,
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        uri: editorUri,
+      },
+      body: JSON.stringify(backfillPayload),
+      timeoutMs,
+      errorLabel: "Lỗi bổ sung chẩn đoán cho Tờ điều trị trước khi ký P088",
+      defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+    });
+    if (!backfillPatchRes.ok) {
+      return backfillPatchRes;
+    }
+    const backfillBatchErr = extractHisBatchItemError(backfillPatchRes.json);
+    if (backfillBatchErr) {
+      return {
+        ok: false,
+        code: "HIS_BATCH_ERROR",
+        hisCode: backfillBatchErr.code,
+        message: backfillBatchErr.message,
+      };
+    }
+
+    effectiveEditorData = applyHealedDiagnosisToEditorData(editorData, healedDiagnosis);
+    diagnosisFallback = buildDiagnosisFallbackMetadata(healedDiagnosis, { selfHealed: true });
+    signWarnings = dedupeWarnings(diagnosisFallback?.warning ? [diagnosisFallback.warning] : []);
+  }
+
+  const patchItem = buildP088PreSignPatchPayload(effectiveEditorData, {
+    forceDeptHeadAgree,
+    resolvedDiagnosis: healedDiagnosis,
+  });
 
   const patchRes = await requestHisApi({
     fetchImpl,
@@ -742,7 +1208,7 @@ export async function signTreatmentSheetP088(
     patientId,
     toDieuTriId,
     signerNhanVienId: signer.nhanVienId,
-    editorData,
+    editorData: effectiveEditorData,
     patchedSheet,
   });
 
@@ -820,6 +1286,8 @@ export async function signTreatmentSheetP088(
     status: "signed",
     verified,
     signStatus: postStatus,
+    warnings: signWarnings,
+    diagnosisFallback,
   };
 }
 
@@ -962,6 +1430,33 @@ export async function runPreopCareLevel2(rawInput, deps = {}) {
       };
     }
 
+    const diagRes = await resolvePatientDiagnosisWithLazyFallback({
+      patientId,
+      clinicalContext,
+      uri: buildTreatmentSheetCreateUri(patientId, webOrigin),
+      apiOrigin,
+      bearerToken,
+      fetchImpl,
+      storage,
+      timeoutMs,
+    });
+    if (!diagRes.ok) {
+      return {
+        ...diagRes,
+        pipelineState: state,
+      };
+    }
+    if (
+      !diagRes.resolved?.valid ||
+      !Array.isArray(diagRes.resolved.dsCdChinhId) ||
+      diagRes.resolved.dsCdChinhId.length === 0
+    ) {
+      return {
+        ...missingDiagnosisResult(),
+        pipelineState: state,
+      };
+    }
+
     const created = await createNewTreatmentSheet({
       patientId,
       signerNhanVienId: signer.nhanVienId,
@@ -969,6 +1464,7 @@ export async function runPreopCareLevel2(rawInput, deps = {}) {
       dienBienBenh,
       cheDoChamSocId: PREOP_CARE_LEVEL_ID,
       clinicalContext,
+      resolvedDiagnosis: diagRes.resolved,
       apiOrigin,
       webOrigin,
       bearerToken,
@@ -1011,8 +1507,17 @@ export async function runPreopCareLevel2(rawInput, deps = {}) {
       deps
     );
 
+    const diagnosisFallback = buildDiagnosisFallbackMetadata(diagRes.resolved, {
+      selfHealed: false,
+    });
+    const warnings = dedupeWarnings(
+      diagnosisFallback?.warning ? [diagnosisFallback.warning] : []
+    );
+
     return {
       ok: true,
+      warnings,
+      ...(diagnosisFallback ? { diagnosisFallback } : {}),
       data: {
         toDieuTriId: created.toDieuTriId,
         thoiGianYLenh,
@@ -1869,6 +2374,8 @@ export async function runPreopMedicine(rawInput, deps = {}) {
         apiOrigin,
         webOrigin,
         forceDeptHeadAgree: true,
+        clinicalContext: { khoaId, noiTruDetail: noiTru },
+        sheetDetail,
       },
       { fetchImpl, storage, timeoutMs }
     );
@@ -1896,16 +2403,25 @@ export async function runPreopMedicine(rawInput, deps = {}) {
       deps
     );
 
-    const { warnings, resultMessage } = buildMedicineOutcomeSummary(
+    const { warnings: medWarnings, resultMessage: medMessage } = buildMedicineOutcomeSummary(
       outOfStock,
       substitutedItems,
       outOfStockReplacements
     );
+    const combinedWarnings = dedupeWarnings(medWarnings, signResult.warnings);
+    const finalMessage = medMessage
+      ? medMessage
+      : outOfStock.length === 0 &&
+          outOfStockReplacements.length === 0 &&
+          combinedWarnings.length > 0
+        ? "Đã kê bộ thuốc CBM CS & ký Tờ điều trị (P088) thành công (lưu ý):"
+        : null;
 
     return {
       ok: true,
-      ...(resultMessage ? { message: resultMessage } : {}),
-      warnings,
+      ...(finalMessage ? { message: finalMessage } : {}),
+      warnings: combinedWarnings,
+      ...(signResult.diagnosisFallback ? { diagnosisFallback: signResult.diagnosisFallback } : {}),
       orderedItems: toOrder,
       alreadyOrderedItems: alreadyOrdered,
       outOfStockItems: outOfStock,
@@ -1966,8 +2482,37 @@ export async function runPreopMeal(rawInput, deps = {}) {
 
     const pendingEntry = state.pendingMealsByDate?.[mealTimes.dateKey];
     let mealSheetId = pendingEntry?.toDieuTriId ?? null;
+    let createDiagnosisFallback = null;
 
     if (!mealSheetId) {
+      const diagRes = await resolvePatientDiagnosisWithLazyFallback({
+        patientId,
+        clinicalContext,
+        uri: buildTreatmentSheetCreateUri(patientId, webOrigin),
+        apiOrigin,
+        bearerToken,
+        fetchImpl,
+        storage,
+        timeoutMs,
+      });
+      if (!diagRes.ok) {
+        return { ...diagRes, pipelineState: state };
+      }
+      if (
+        !diagRes.resolved?.valid ||
+        !Array.isArray(diagRes.resolved.dsCdChinhId) ||
+        diagRes.resolved.dsCdChinhId.length === 0
+      ) {
+        return {
+          ...missingDiagnosisResult(),
+          pipelineState: state,
+        };
+      }
+
+      createDiagnosisFallback = buildDiagnosisFallbackMetadata(diagRes.resolved, {
+        selfHealed: false,
+      });
+
       const createdSheet = await createNewTreatmentSheet({
         patientId,
         signerNhanVienId: signer.nhanVienId,
@@ -1975,6 +2520,7 @@ export async function runPreopMeal(rawInput, deps = {}) {
         dienBienBenh: PREOP_MEAL_PROGRESS_TEXT,
         cheDoChamSocId: PREOP_CARE_LEVEL_ID,
         clinicalContext,
+        resolvedDiagnosis: diagRes.resolved,
         apiOrigin,
         webOrigin,
         bearerToken,
@@ -2176,6 +2722,7 @@ export async function runPreopMeal(rawInput, deps = {}) {
         apiOrigin,
         webOrigin,
         forceDeptHeadAgree: false,
+        clinicalContext,
       },
       { fetchImpl, storage, timeoutMs }
     );
@@ -2211,8 +2758,16 @@ export async function runPreopMeal(rawInput, deps = {}) {
       deps
     );
 
+    const warnings = dedupeWarnings(
+      createDiagnosisFallback?.warning ? [createDiagnosisFallback.warning] : [],
+      signResult.warnings
+    );
+    const diagnosisFallback = signResult.diagnosisFallback ?? createDiagnosisFallback ?? null;
+
     return {
       ok: true,
+      warnings,
+      ...(diagnosisFallback ? { diagnosisFallback } : {}),
       data: {
         toDieuTriId: mealSheetId,
         dateKey: mealTimes.dateKey,

@@ -397,6 +397,10 @@ function createMockHisEnvironment({
             {
               id: sheetId,
               yKienTruongKhoa: state.deptHeadAgreed ? "Đồng ý" : null,
+              dsCdChinh: [{ id: 8606, ma: "S12.90", ten: "Gãy cổ" }],
+              dsCdChinhId: [8606],
+              dsCdKemTheo: [],
+              dsCdKemTheoId: [],
               dsThuoc,
             },
           ],
@@ -1070,6 +1074,10 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
                 yKienTruongKhoa: baseEnv.state.deptHeadAgreed ? "Đồng ý" : null,
                 tenCheDoChamSoc: "Chế độ CS Cấp II",
                 tenBacSiDieuTri: "BS Test Preop",
+                dsCdChinh: [{ id: 8606, ma: "S12.90", ten: "Gãy cổ" }],
+                dsCdChinhId: [8606],
+                dsCdKemTheo: [],
+                dsCdKemTheoId: [],
                 dsThuoc: isCareSheet
                   ? [
                       { id: 7001, dichVuId: 46074, sttHienThi: 1, thuocChiDinhNgoai: false },

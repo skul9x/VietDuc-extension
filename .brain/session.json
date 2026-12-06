@@ -1,19 +1,60 @@
 {
-  "updated_at": "2026-12-06T19:37:00+07:00",
+  "updated_at": "2026-12-06T21:20:00+07:00",
   "working_on": {
-    "feature": "Consultation Detail/Create 3-Segment Route Parsing Fix (enable P205 Gán ký)",
-    "phase": "bugfix-completed",
-    "task": "Updated CONSULTATION_CREATE_ROUTE_REGEX and CONSULTATION_DETAIL_ROUTE_REGEX in constants.js and parseHisRoute() in url-parser.js to support HIS 3-segment consultation detail URLs (/bien-ban-hoi-chan/chi-tiet/{nbDotDieuTriId}/{maHoSo}/{bienBanHoiChanId}) and path-based consultation create URLs (/bien-ban-hoi-chan/them-moi/{nbDotDieuTriId}(/{maHoSo})) while preserving legacy 1-segment compatibility; added route and content-main P205 regression tests; verified 11/11 targeted + 242/242 across 63 suites",
+    "feature": "v5.8 Pre-Op Treatment Sheet Multi-Source Diagnosis Fallback, Pre-Flight Guard & P088 Self-Healing",
+    "phase": "phase-03-completed",
+    "task": "Completed v5.8 Phase 03: created 6 anonymized PII/JWT-free fixtures under extension/test/fixtures/preop-diagnosis-fallback/, reconciled v56-phase-02 and v57-phase-02 editor mocks, published docs/CHECKLIST-v58-preop-diagnosis-fallback.md, verified 3/3 in extension/test/v58-phase-03-diagnosis-fallback-e2e-and-audit.test.mjs and 284/284 across 66 suites (0 failures, 0 skipped) via npm --prefix extension test, and marked phase-03 and plan.md completed.",
     "status": "completed",
     "files": [
-      "extension/src/shared/constants.js",
-      "extension/src/shared/url-parser.js",
-      "extension/test/v5-phase-01-multi-domain-routes-and-settings.test.mjs",
-      "extension/test/v55-phase-02-header-address-and-inline-p205-ui.test.mjs"
+      "extension/test/fixtures/preop-diagnosis-fallback/",
+      "extension/test/v56-phase-02-preop-background-service.test.mjs",
+      "extension/test/v57-phase-02-stiprol-fallback-service-and-ui.test.mjs",
+      "extension/test/v58-phase-03-diagnosis-fallback-e2e-and-audit.test.mjs",
+      "docs/CHECKLIST-v58-preop-diagnosis-fallback.md",
+      "plans/261206-2008-v58-preop-diagnosis-fallback/phase-03-fixtures-reconciliation-e2e-audit-and-qa.md",
+      "plans/261206-2008-v58-preop-diagnosis-fallback/plan.md"
     ]
   },
   "pending_tasks": [],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-06T21:20:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.8 Phase 03: created 6 anonymized fixtures under extension/test/fixtures/preop-diagnosis-fallback/; reconciled inline editor mock dsCdChinh/dsCdChinhId in v56-phase-02-preop-background-service.test.mjs and v57-phase-02-stiprol-fallback-service-and-ui.test.mjs without weakening existing assertions; published docs/CHECKLIST-v58-preop-diagnosis-fallback.md; created extension/test/v58-phase-03-diagnosis-fallback-e2e-and-audit.test.mjs (3/3 pass); verified full npm --prefix extension test (284/284 across 66 suites, 0 failures, 0 skipped); marked phase-03 and plan.md completed.",
+      "files": [
+        "extension/test/fixtures/preop-diagnosis-fallback/",
+        "extension/test/v56-phase-02-preop-background-service.test.mjs",
+        "extension/test/v57-phase-02-stiprol-fallback-service-and-ui.test.mjs",
+        "extension/test/v58-phase-03-diagnosis-fallback-e2e-and-audit.test.mjs",
+        "docs/CHECKLIST-v58-preop-diagnosis-fallback.md",
+        "plans/261206-2008-v58-preop-diagnosis-fallback/phase-03-fixtures-reconciliation-e2e-audit-and-qa.md",
+        "plans/261206-2008-v58-preop-diagnosis-fallback/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-06T21:05:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.8 Phase 02: updated extension/src/background/preop-service.js with sameWardSheets/sheetsFilteredByKhoa preservation in loadPatientClinicalContext(), resolvePatientDiagnosisWithLazyFallback() (zero happy-path overhead, lazy cross-ward tong-hop & nb-benh-an-to-bia/{id} hydration, fail-closed auth errors, non-auth 500 tolerance), pre-flight MISSING_DIAGNOSIS guard in createNewTreatmentSheet()/runPreopCareLevel2()/runPreopMeal(), idempotent P088 diagnosis backfill & editorData/patchItem preservation in signTreatmentSheetP088(), and deduplicated provenance warnings across Care/Medicine/Meal; created extension/test/v58-phase-02-diagnosis-fallback-service-and-self-heal.test.mjs and verified 18/18 passing; marked phase-02 and plan.md row 02 completed.",
+      "files": [
+        "extension/src/background/preop-service.js",
+        "extension/test/v58-phase-02-diagnosis-fallback-service-and-self-heal.test.mjs",
+        "plans/261206-2008-v58-preop-diagnosis-fallback/phase-02-background-lazy-fallback-preflight-and-p088-self-heal.md",
+        "plans/261206-2008-v58-preop-diagnosis-fallback/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-06T20:46:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.8 Phase 01: added frozen PREOP_DIAGNOSIS_SOURCES, PREOP_MISSING_DIAGNOSIS_CODE, and PREOP_MISSING_DIAGNOSIS_MESSAGE in constants.js; implemented pure 4-tier same-episode diagnosis resolver (resolvePreopDiagnosis), sheet diagnosis completeness helpers (hasTreatmentSheetDiagnosis, isTreatmentSheetDiagnosisEmpty, selectLatestTreatmentSheetWithDiagnosis), provenance formatter (formatPreopDiagnosisFallbackWarning), shared projectDiagnosisFields projection, buildTreatmentSheetDiagnosisPatchPayload, updated buildTreatmentSheetCreatePayload, buildP088PreSignPatchPayload, and non-destructive mergeP088PatchedSheet in preop-domain.js; generalized formatPreopActionOutcome() warning headlines for care/enema/meal/medicine in ui-helpers.js; created extension/test/v58-phase-01-diagnosis-domain-and-formatter.test.mjs and verified 21/21 passing; marked phase-01 and plan.md row 01 completed.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/test/v58-phase-01-diagnosis-domain-and-formatter.test.mjs",
+        "plans/261206-2008-v58-preop-diagnosis-fallback/phase-01-preop-diagnosis-domain-and-outcome-formatting.md",
+        "plans/261206-2008-v58-preop-diagnosis-fallback/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-06T19:37:00+07:00",
       "type": "bugfix",

@@ -480,6 +480,24 @@ const PREOP_FALLBACK_ERROR_MESSAGES = Object.freeze({
   meal: "Không thể đặt Suất ăn.",
 });
 
+function buildPreopWarningFallbackHeadline(actionKey, response) {
+  if (actionKey === "care") {
+    const idSuffix = response?.data?.toDieuTriId ? ` (Tờ #${response.data.toDieuTriId})` : "";
+    return `Đã tạo Chăm sóc cấp 2${idSuffix} — tiếp theo: Thụt tháo (lưu ý):`;
+  }
+  if (actionKey === "enema") {
+    return "Đã chỉ định Thụt tháo — tiếp theo: Thuốc cbm cs (lưu ý):";
+  }
+  if (actionKey === "meal") {
+    const dateSuffix = response?.data?.dateKey ? ` (${response.data.dateKey})` : "";
+    return `Đã đặt Suất ăn${dateSuffix} & ký P088 thành công (lưu ý):`;
+  }
+  if (actionKey === "medicine") {
+    return "Đã kê thuốc còn tồn kho & ký P088 (có thuốc hết tồn kho):";
+  }
+  return "Thao tác chuẩn bị mổ hoàn tất (có lưu ý):";
+}
+
 /**
  * Formats the UI outcome (`type`, `message`, `details`) for a pre-op action response
  * across both the Toolbar Popup and Floating Widget.
@@ -499,11 +517,18 @@ export function formatPreopActionOutcome(
       ? appendReconnectGuidance
       : (msg) => msg;
 
+  const explicitMessage =
+    typeof response?.message === "string" && response.message.trim() !== ""
+      ? response.message.trim()
+      : null;
+
   if (!response?.ok) {
+    const fallbackError =
+      typeof actionKey === "string" && Object.hasOwn(PREOP_FALLBACK_ERROR_MESSAGES, actionKey)
+        ? PREOP_FALLBACK_ERROR_MESSAGES[actionKey]
+        : null;
     const rawMessage =
-      response?.message ||
-      PREOP_FALLBACK_ERROR_MESSAGES[actionKey] ||
-      "Thao tác chuẩn bị mổ thất bại.";
+      explicitMessage || fallbackError || "Thao tác chuẩn bị mổ thất bại.";
     return {
       type: "error",
       message: formatGuidance(rawMessage, response?.code),
@@ -511,22 +536,26 @@ export function formatPreopActionOutcome(
     };
   }
 
+  const warnings = Array.isArray(response.warnings)
+    ? response.warnings
+        .filter((item) => typeof item === "string" && item.trim() !== "")
+        .map((item) => item.trim())
+    : [];
+
   if (response.code === "DUPLICATE_ENEMA" || response.warning === true) {
     return {
       type: "warning",
       message:
-        response.message ||
+        explicitMessage ||
         "Đã có Thụt tháo trên tờ điều trị này — chuyển sang bước Thuốc cbm cs.",
-      details: [],
+      details: warnings,
     };
   }
 
-  const warnings = Array.isArray(response.warnings) ? response.warnings.filter(Boolean) : [];
   if (warnings.length > 0) {
     return {
       type: "warning",
-      message:
-        response.message || "Đã kê thuốc còn tồn kho & ký P088 (có thuốc hết tồn kho):",
+      message: explicitMessage || buildPreopWarningFallbackHeadline(actionKey, response),
       details: warnings,
     };
   }
@@ -536,7 +565,7 @@ export function formatPreopActionOutcome(
     return {
       type: "success",
       message:
-        response.message || `Đã tạo Chăm sóc cấp 2${idSuffix} — tiếp theo: Thụt tháo.`,
+        explicitMessage || `Đã tạo Chăm sóc cấp 2${idSuffix} — tiếp theo: Thụt tháo.`,
       details: [],
     };
   }
@@ -544,7 +573,7 @@ export function formatPreopActionOutcome(
     return {
       type: "success",
       message:
-        response.message || "Đã chỉ định Thụt tháo — tiếp theo: Thuốc cbm cs.",
+        explicitMessage || "Đã chỉ định Thụt tháo — tiếp theo: Thuốc cbm cs.",
       details: [],
     };
   }
@@ -552,7 +581,7 @@ export function formatPreopActionOutcome(
     return {
       type: "success",
       message:
-        response.message || "Đã kê bộ thuốc CBM CS & ký Tờ điều trị (P088) thành công.",
+        explicitMessage || "Đã kê bộ thuốc CBM CS & ký Tờ điều trị (P088) thành công.",
       details: [],
     };
   }
@@ -560,7 +589,7 @@ export function formatPreopActionOutcome(
   const dateSuffix = response.data?.dateKey ? ` (${response.data.dateKey})` : "";
   return {
     type: "success",
-    message: response.message || `Đã đặt Suất ăn${dateSuffix} & ký P088 thành công.`,
+    message: explicitMessage || `Đã đặt Suất ăn${dateSuffix} & ký P088 thành công.`,
     details: [],
   };
 }

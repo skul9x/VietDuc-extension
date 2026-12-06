@@ -13,6 +13,7 @@ import {
   PREOP_CARE_LEVEL_ID,
   PREOP_CARE_PROGRESS_BY_CASE,
   PREOP_DATE_MAX_OFFSET,
+  PREOP_DIAGNOSIS_SOURCES,
   PREOP_DRUG_ORDER_TYPE,
   PREOP_DRUG_SUBSTITUTIONS,
   PREOP_ENEMA_FALLBACK_ID,
@@ -38,6 +39,21 @@ const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const ISO_DATE_PREFIX_REGEX = /^(\d{4})-(\d{2})-(\d{2})/;
 const STRICT_DATE_KEY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const INTEGER_STRING_REGEX = /^-?\d+$/;
+const ICD_CODE_NAME_REGEX = /^([A-Za-z][0-9A-Za-z.]{1,9})\s*[-–—:]\s*(.+)$/;
+const ICD_CODE_ONLY_REGEX = /^([A-Za-z][0-9A-Za-z.]{1,9})$/;
+const DIAGNOSIS_MOTA_SPLIT_REGEX = /\s*\/\s*(?=[A-Za-z]\d{2})/;
+const DIAGNOSIS_TEXT_PRESERVE_FIELDS = Object.freeze([
+  "cdChinh",
+  "cdChinhMoTa",
+  "maCdChinh",
+  "tenCdChinh",
+  "cdKemTheo",
+  "cdKemTheoMoTa",
+  "maCdKemTheo",
+  "tenCdKemTheo",
+  "moTa",
+  "moTaToDieuTri",
+]);
 
 function pad2(num) {
   return String(num).padStart(2, "0");
@@ -160,6 +176,328 @@ function pickLatestByTimeAndId(items, timeField) {
   return best;
 }
 
+function sanitizeSafeValue(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeSafeValue(item));
+  }
+  if (isPlainObject(value)) {
+    const out = {};
+    for (const key of Object.keys(value)) {
+      if (UNSAFE_OBJECT_KEYS.has(key)) {
+        continue;
+      }
+      out[key] = sanitizeSafeValue(value[key]);
+    }
+    return out;
+  }
+  return value;
+}
+
+function sanitizeSafePlainObject(value) {
+  return isPlainObject(value) ? sanitizeSafeValue(value) : {};
+}
+
+function isSameEpisodeObject(obj, expectedPatientId, idFields = ["nbDotDieuTriId", "id"]) {
+  if (!isPlainObject(obj)) {
+    return false;
+  }
+  if (!expectedPatientId) {
+    return true;
+  }
+  for (const field of idFields) {
+    const parsed = parsePositiveInt(obj[field]);
+    if (parsed !== null) {
+      return parsed === expectedPatientId;
+    }
+  }
+  return true;
+}
+
+function isSameCoverSheetEpisode(coverSheetData, expectedPatientId) {
+  if (!isPlainObject(coverSheetData)) {
+    return false;
+  }
+  if (!expectedPatientId) {
+    return true;
+  }
+  const directId =
+    parsePositiveInt(coverSheetData.nbDotDieuTriId) ?? parsePositiveInt(coverSheetData.id);
+  if (directId !== null) {
+    return directId === expectedPatientId;
+  }
+  const benhAnId = parsePositiveInt(coverSheetData.benhAn?.id);
+  if (benhAnId !== null) {
+    return benhAnId === expectedPatientId;
+  }
+  return true;
+}
+
+function parseIcdCodeAndNameFromCombined(rawText) {
+  const trimmed = normalizeOptionalText(rawText);
+  if (!trimmed) {
+    return { ma: "", ten: "" };
+  }
+  const combinedMatch = ICD_CODE_NAME_REGEX.exec(trimmed);
+  if (combinedMatch) {
+    return {
+      ma: combinedMatch[1].trim(),
+      ten: combinedMatch[2].trim(),
+    };
+  }
+  const codeOnlyMatch = ICD_CODE_ONLY_REGEX.exec(trimmed);
+  if (codeOnlyMatch) {
+    return {
+      ma: codeOnlyMatch[1].trim(),
+      ten: "",
+    };
+  }
+  return { ma: "", ten: trimmed };
+}
+
+function splitMoTaIntoPrimaryAndSecondary(moTaText) {
+  const trimmed = normalizeOptionalText(moTaText);
+  if (!trimmed) {
+    return { mainText: null, secondaryText: null };
+  }
+  const parts = trimmed.split(DIAGNOSIS_MOTA_SPLIT_REGEX).map((part) => part.trim()).filter(Boolean);
+  if (parts.length <= 1) {
+    return { mainText: trimmed, secondaryText: null };
+  }
+  return {
+    mainText: parts[0],
+    secondaryText: parts.slice(1).join("/ "),
+  };
+}
+
+function hasCompleteIcdMetadata(item) {
+  return Boolean(
+    isPlainObject(item) &&
+      normalizeOptionalText(item.ma ?? item.maChanDoan) &&
+      normalizeOptionalText(item.ten ?? item.tenChanDoan)
+  );
+}
+
+function registerIcdCatalogEntries(catalog, rawInput) {
+  const list = Array.isArray(rawInput)
+    ? rawInput
+    : isPlainObject(rawInput)
+      ? [rawInput]
+      : [];
+  for (const item of list) {
+    if (!isPlainObject(item)) {
+      continue;
+    }
+    const id = parsePositiveInt(item.id);
+    if (!id) {
+      continue;
+    }
+    const ma = normalizeOptionalText(item.ma ?? item.maChanDoan) ?? "";
+    const ten = normalizeOptionalText(item.ten ?? item.tenChanDoan) ?? "";
+    if (!ma && !ten) {
+      continue;
+    }
+    const existing = catalog.get(id);
+    const existingScore = existing ? (existing.ma ? 1 : 0) + (existing.ten ? 1 : 0) : -1;
+    const nextScore = (ma ? 1 : 0) + (ten ? 1 : 0);
+    if (!existing || nextScore > existingScore) {
+      catalog.set(id, {
+        ...sanitizeSafePlainObject(item),
+        id,
+        ma: ma || existing?.ma || "",
+        ten: ten || existing?.ten || "",
+      });
+    }
+  }
+}
+
+function buildIcdMetadataCatalog({
+  sameWardSheets = null,
+  latestSheet = null,
+  otherWardSheets = null,
+  noiTruDetail = null,
+  coverSheetData = null,
+  expectedPatientId = null,
+} = {}) {
+  const catalog = new Map();
+
+  if (isSameCoverSheetEpisode(coverSheetData, expectedPatientId)) {
+    registerIcdCatalogEntries(catalog, [
+      coverSheetData.cdVaoDieuTri,
+      coverSheetData.cdKhoaKhamBenh,
+      coverSheetData.cdTruocPhauThuat,
+      coverSheetData.cdSauPhauThuat,
+    ]);
+    registerIcdCatalogEntries(catalog, coverSheetData.dsCdVaoVien);
+    registerIcdCatalogEntries(catalog, coverSheetData.dsCdVaoVienKemTheo);
+    registerIcdCatalogEntries(catalog, coverSheetData.dsCdChinh);
+    registerIcdCatalogEntries(catalog, coverSheetData.dsCdKemTheo);
+    registerIcdCatalogEntries(catalog, coverSheetData.benhAn?.dsCdChinh);
+    registerIcdCatalogEntries(catalog, coverSheetData.benhAn?.dsCdKemTheo);
+  }
+
+  if (isSameEpisodeObject(noiTruDetail, expectedPatientId, ["nbDotDieuTriId", "id"])) {
+    registerIcdCatalogEntries(catalog, noiTruDetail.dsCdChinh);
+    registerIcdCatalogEntries(catalog, noiTruDetail.dsCdKemTheo);
+    registerIcdCatalogEntries(catalog, noiTruDetail.dsCdVaoVien);
+    registerIcdCatalogEntries(catalog, noiTruDetail.dsCdVaoVienKemTheo);
+    registerIcdCatalogEntries(catalog, noiTruDetail.dsCdRaVien);
+  }
+
+  const sheetLists = [
+    ...(Array.isArray(sameWardSheets) ? sameWardSheets : []),
+    ...(isPlainObject(latestSheet) ? [latestSheet] : []),
+    ...(Array.isArray(otherWardSheets) ? otherWardSheets : []),
+  ];
+  for (const sheet of sheetLists) {
+    if (!isSameEpisodeObject(sheet, expectedPatientId, ["nbDotDieuTriId"])) {
+      continue;
+    }
+    registerIcdCatalogEntries(catalog, sheet.dsCdChinh);
+    registerIcdCatalogEntries(catalog, sheet.dsCdKemTheo);
+  }
+
+  return catalog;
+}
+
+function normalizeIcdGroup({
+  objects = null,
+  ids = null,
+  maText = null,
+  tenText = null,
+  combinedText = null,
+  metadataCatalog = null,
+} = {}) {
+  const objectsList = Array.isArray(objects)
+    ? objects
+    : isPlainObject(objects)
+      ? [objects]
+      : [];
+  const idsList = Array.isArray(ids)
+    ? ids
+    : parsePositiveInt(ids) !== null
+      ? [ids]
+      : [];
+
+  const byId = new Map();
+  const orderedIds = [];
+  const seenIds = new Set();
+
+  for (const rawItem of objectsList) {
+    if (!isPlainObject(rawItem)) {
+      continue;
+    }
+    const id = parsePositiveInt(rawItem.id);
+    if (!id) {
+      continue;
+    }
+    const sanitized = sanitizeSafePlainObject(rawItem);
+    const ma = normalizeOptionalText(sanitized.ma ?? sanitized.maChanDoan) ?? "";
+    const ten = normalizeOptionalText(sanitized.ten ?? sanitized.tenChanDoan) ?? "";
+    const prev = byId.get(id);
+    byId.set(id, {
+      ...(prev || {}),
+      ...sanitized,
+      id,
+      ma: ma || prev?.ma || "",
+      ten: ten || prev?.ten || "",
+    });
+    if (!seenIds.has(id)) {
+      seenIds.add(id);
+      orderedIds.push(id);
+    }
+  }
+
+  for (const rawId of idsList) {
+    const id = parsePositiveInt(rawId);
+    if (!id || seenIds.has(id)) {
+      continue;
+    }
+    seenIds.add(id);
+    orderedIds.push(id);
+  }
+
+  if (orderedIds.length === 0) {
+    return {
+      items: [],
+      ids: [],
+      hasMissingMetadata: false,
+    };
+  }
+
+  const singleItem = orderedIds.length === 1;
+  const maParts =
+    !singleItem && typeof maText === "string"
+      ? maText
+          .split(/[,;]/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+  const tenParts =
+    !singleItem && typeof tenText === "string"
+      ? tenText
+          .split(";")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+  const combinedParts =
+    !singleItem && typeof combinedText === "string"
+      ? combinedText
+          .split(";")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+
+  const items = orderedIds.map((id, index) => {
+    const existing = byId.get(id);
+    const catalogEntry = metadataCatalog instanceof Map ? metadataCatalog.get(id) : null;
+
+    let synthMa = "";
+    let synthTen = "";
+    if (singleItem) {
+      synthMa = normalizeOptionalText(maText) ?? "";
+      synthTen = normalizeOptionalText(tenText) ?? "";
+      if (!synthMa || !synthTen) {
+        const parsed = parseIcdCodeAndNameFromCombined(combinedText);
+        if (!synthMa) {
+          synthMa = parsed.ma;
+        }
+        if (!synthTen) {
+          synthTen = parsed.ten;
+        }
+      }
+    } else {
+      synthMa = maParts.length === orderedIds.length ? maParts[index] : "";
+      synthTen = tenParts.length === orderedIds.length ? tenParts[index] : "";
+      if ((!synthMa || !synthTen) && combinedParts.length === orderedIds.length) {
+        const parsed = parseIcdCodeAndNameFromCombined(combinedParts[index]);
+        if (!synthMa) {
+          synthMa = parsed.ma;
+        }
+        if (!synthTen) {
+          synthTen = parsed.ten;
+        }
+      }
+    }
+
+    const ma = existing?.ma || synthMa || catalogEntry?.ma || "";
+    const ten = existing?.ten || synthTen || catalogEntry?.ten || "";
+
+    return {
+      ...(catalogEntry || {}),
+      ...(existing || {}),
+      id,
+      ma,
+      ten,
+    };
+  });
+
+  return {
+    items,
+    ids: orderedIds,
+    hasMissingMetadata: items.some((item) => !hasCompleteIcdMetadata(item)),
+  };
+}
+
 function mapDiagnosisToDescriptionItem(item) {
   const maChanDoan = item?.maChanDoan ?? item?.ma ?? "";
   const tenChanDoan = item?.tenChanDoan ?? item?.ten ?? "";
@@ -190,6 +528,131 @@ function formatDiagnosisMoTa(dsCdChinh, dsCdKemTheo) {
     return `${mainText}/ ${secondaryText}`;
   }
   return mainText || secondaryText || "";
+}
+
+function formatFlatDiagnosisStrings(items) {
+  const list = Array.isArray(items) ? items : [];
+  if (list.length === 0) {
+    return { combined: null, maText: null, tenText: null };
+  }
+  const combinedList = [];
+  const maList = [];
+  const tenList = [];
+
+  for (const item of list) {
+    if (!isPlainObject(item)) {
+      continue;
+    }
+    const ma = normalizeOptionalText(item.ma ?? item.maChanDoan);
+    const ten = normalizeOptionalText(item.ten ?? item.tenChanDoan);
+    if (ma && !maList.includes(ma)) {
+      maList.push(ma);
+    }
+    if (ten) {
+      tenList.push(ten);
+    }
+    if (ma && ten) {
+      combinedList.push(`${ma}-${ten}`);
+    } else if (ma || ten) {
+      combinedList.push(ma || ten);
+    }
+  }
+
+  return {
+    combined: combinedList.length > 0 ? combinedList.join(", ") : null,
+    maText: maList.length > 0 ? maList.join(", ") : null,
+    tenText: tenList.length > 0 ? tenList.join("; ") : null,
+  };
+}
+
+function buildSummaryLabel(dsCdChinh, dsCdChinhId) {
+  const codes = [];
+  for (const item of dsCdChinh) {
+    const code = normalizeOptionalText(item?.ma ?? item?.maChanDoan);
+    if (code && !codes.includes(code)) {
+      codes.push(code);
+    }
+  }
+  if (codes.length > 0) {
+    return codes.join(", ");
+  }
+  const firstTen = normalizeOptionalText(dsCdChinh[0]?.ten ?? dsCdChinh[0]?.tenChanDoan);
+  if (firstTen) {
+    return firstTen;
+  }
+  return dsCdChinhId.length > 0 ? `ICD #${dsCdChinhId[0]}` : "";
+}
+
+function projectDiagnosisFields({ dsCdChinh = [], dsCdKemTheo = [], explicitMoTa = null } = {}) {
+  const primaryItems = Array.isArray(dsCdChinh) ? dsCdChinh : [];
+  const secondaryItems = Array.isArray(dsCdKemTheo) ? dsCdKemTheo : [];
+  const dsCdChinhId = primaryItems
+    .map((item) => parsePositiveInt(item?.id))
+    .filter((id) => id !== null);
+  const dsCdKemTheoId = secondaryItems
+    .map((item) => parsePositiveInt(item?.id))
+    .filter((id) => id !== null);
+
+  const dsMoTaChinh = primaryItems.map(mapDiagnosisToDescriptionItem);
+  const dsMoTaKemTheo = secondaryItems.map(mapDiagnosisToDescriptionItem);
+
+  const primaryFlat = formatFlatDiagnosisStrings(primaryItems);
+  const secondaryFlat = formatFlatDiagnosisStrings(secondaryItems);
+
+  const moTa =
+    normalizeOptionalText(explicitMoTa) ??
+    formatDiagnosisMoTa(primaryItems, secondaryItems);
+
+  const needsMetadataLookup =
+    dsCdChinhId.length > 0 &&
+    [...primaryItems, ...secondaryItems].some((item) => !hasCompleteIcdMetadata(item));
+
+  return {
+    dsCdChinh: primaryItems,
+    dsCdChinhId,
+    dsCdKemTheo: secondaryItems,
+    dsCdKemTheoId,
+    dsMoTaChinh,
+    dsMoTaKemTheo,
+    moTaChanDoan: {
+      dsCdChinh: dsMoTaChinh.map((item) => ({ ...item })),
+      dsCdKemTheo: dsMoTaKemTheo.map((item) => ({ ...item })),
+    },
+    moTa,
+    cdChinh: primaryFlat.combined,
+    cdChinhMoTa: primaryFlat.combined,
+    maCdChinh: primaryFlat.maText,
+    tenCdChinh: primaryFlat.tenText,
+    cdKemTheo: secondaryFlat.combined,
+    cdKemTheoMoTa: secondaryFlat.combined,
+    maCdKemTheo: secondaryFlat.maText,
+    tenCdKemTheo: secondaryFlat.tenText,
+    summaryLabel: buildSummaryLabel(primaryItems, dsCdChinhId),
+    needsMetadataLookup,
+  };
+}
+
+function isEmptyMoTaChanDoan(value) {
+  if (!isPlainObject(value)) {
+    return true;
+  }
+  const keys = Object.keys(value).filter((key) => !UNSAFE_OBJECT_KEYS.has(key));
+  if (keys.length === 0) {
+    return true;
+  }
+  return keys.every((key) => {
+    const entry = value[key];
+    if (entry === null || entry === undefined) {
+      return true;
+    }
+    if (Array.isArray(entry)) {
+      return entry.length === 0;
+    }
+    if (isPlainObject(entry)) {
+      return Object.keys(entry).length === 0;
+    }
+    return typeof entry === "string" && entry.trim() === "";
+  });
 }
 
 /**
@@ -556,6 +1019,479 @@ export function selectLatestTreatmentSheet(sheets) {
 }
 
 /**
+ * Checks whether a treatment sheet already carries at least one valid positive-integer
+ * primary ICD diagnosis ID (`dsCdChinhId` or `dsCdChinh[].id`).
+ *
+ * @param {unknown} sheet
+ * @returns {boolean}
+ */
+export function hasTreatmentSheetDiagnosis(sheet) {
+  if (!isPlainObject(sheet)) {
+    return false;
+  }
+  if (
+    Array.isArray(sheet.dsCdChinhId) &&
+    sheet.dsCdChinhId.some((id) => parsePositiveInt(id) !== null)
+  ) {
+    return true;
+  }
+  if (
+    Array.isArray(sheet.dsCdChinh) &&
+    sheet.dsCdChinh.some((item) => isPlainObject(item) && parsePositiveInt(item.id) !== null)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Checks whether a treatment sheet lacks a valid primary ICD diagnosis.
+ *
+ * @param {unknown} sheet
+ * @returns {boolean}
+ */
+export function isTreatmentSheetDiagnosisEmpty(sheet) {
+  return !hasTreatmentSheetDiagnosis(sheet);
+}
+
+/**
+ * Selects the latest treatment sheet in `sheets` that belongs to the same episode (if
+ * `patientId` is provided) and actually contains a non-empty primary diagnosis.
+ *
+ * @param {unknown} sheets
+ * @param {{ patientId?: string | number | null, excludeSheetId?: string | number | null }} [options]
+ * @returns {Record<string, unknown> | null}
+ */
+export function selectLatestTreatmentSheetWithDiagnosis(
+  sheets,
+  { patientId = null, excludeSheetId = null } = {}
+) {
+  const list = Array.isArray(sheets)
+    ? sheets
+    : isPlainObject(sheets)
+      ? [sheets]
+      : [];
+  const expectedPatientId = parsePositiveInt(patientId);
+  const excludedId = parsePositiveInt(excludeSheetId);
+
+  const validSheets = list.filter((sheet) => {
+    if (!isPlainObject(sheet)) {
+      return false;
+    }
+    if (excludedId !== null && parsePositiveInt(sheet.id) === excludedId) {
+      return false;
+    }
+    if (!isSameEpisodeObject(sheet, expectedPatientId, ["nbDotDieuTriId"])) {
+      return false;
+    }
+    return hasTreatmentSheetDiagnosis(sheet);
+  });
+
+  return pickLatestByTimeAndId(validSheets, "thoiGianYLenh");
+}
+
+/**
+ * Formats a concise Vietnamese provenance warning message when fallback diagnosis
+ * resolution or `P088` self-healing backfill is applied.
+ *
+ * @param {unknown} resolved
+ * @param {{ selfHealed?: boolean }} [options]
+ * @returns {string | null}
+ */
+export function formatPreopDiagnosisFallbackWarning(resolved, { selfHealed = false } = {}) {
+  if (!isPlainObject(resolved) || !resolved.valid) {
+    return null;
+  }
+  const summaryLabel = normalizeOptionalText(resolved.summaryLabel);
+  const labelSuffix = summaryLabel ? ` (${summaryLabel})` : "";
+
+  if (selfHealed) {
+    switch (resolved.source) {
+      case PREOP_DIAGNOSIS_SOURCES.LATEST_SHEET:
+        return `Đã tự bổ sung chẩn đoán từ tờ điều trị cùng khoa${labelSuffix} trước khi ký P088.`;
+      case PREOP_DIAGNOSIS_SOURCES.NOI_TRU_MAIN:
+        return `Đã tự bổ sung chẩn đoán nội trú${labelSuffix} trước khi ký P088.`;
+      case PREOP_DIAGNOSIS_SOURCES.OTHER_WARD_SHEET:
+        return `Đã tự bổ sung chẩn đoán từ tờ điều trị khoa khác${labelSuffix} trước khi ký P088.`;
+      case PREOP_DIAGNOSIS_SOURCES.ADMISSION:
+        return `Đã tự bổ sung CĐ vào viện${labelSuffix} trước khi ký P088.`;
+      case PREOP_DIAGNOSIS_SOURCES.COVER_SHEET:
+        return `Đã tự bổ sung CĐ từ Tờ bìa bệnh án${labelSuffix} trước khi ký P088.`;
+      case PREOP_DIAGNOSIS_SOURCES.TONG_KET:
+        return `Đã tự bổ sung CĐ từ tổng kết bệnh án${labelSuffix} trước khi ký P088.`;
+      default:
+        return null;
+    }
+  }
+
+  if (!resolved.usedFallback) {
+    return null;
+  }
+
+  switch (resolved.source) {
+    case PREOP_DIAGNOSIS_SOURCES.OTHER_WARD_SHEET:
+      return `Đã tự lấy CĐ từ tờ điều trị khoa khác${labelSuffix} vì chưa có tờ điều trị tại khoa hiện tại.`;
+    case PREOP_DIAGNOSIS_SOURCES.ADMISSION:
+      return `Đã tự lấy CĐ vào viện${labelSuffix} vì chưa có tờ điều trị trước đó.`;
+    case PREOP_DIAGNOSIS_SOURCES.COVER_SHEET:
+      return `Đã tự lấy CĐ từ Tờ bìa bệnh án${labelSuffix} vì chưa có tờ điều trị trước đó.`;
+    case PREOP_DIAGNOSIS_SOURCES.TONG_KET:
+      return `Đã tự lấy CĐ từ tổng kết bệnh án${labelSuffix} vì chưa có tờ điều trị trước đó.`;
+    default:
+      return null;
+  }
+}
+
+function buildFinalResolvedDiagnosis({
+  valid,
+  source,
+  tier,
+  usedFallback,
+  primaryItems = [],
+  secondaryItems = [],
+  explicitMoTa = null,
+}) {
+  if (!valid) {
+    return {
+      valid: false,
+      source: PREOP_DIAGNOSIS_SOURCES.NONE,
+      tier: null,
+      usedFallback: false,
+      needsMetadataLookup: false,
+      summaryLabel: "",
+      warningMessage: null,
+      ...projectDiagnosisFields({ dsCdChinh: [], dsCdKemTheo: [], explicitMoTa: null }),
+    };
+  }
+
+  const projected = projectDiagnosisFields({
+    dsCdChinh: primaryItems,
+    dsCdKemTheo: secondaryItems,
+    explicitMoTa,
+  });
+  const baseResult = {
+    valid: true,
+    source,
+    tier,
+    usedFallback: Boolean(usedFallback),
+    ...projected,
+  };
+  return {
+    ...baseResult,
+    warningMessage: formatPreopDiagnosisFallbackWarning(baseResult, { selfHealed: false }),
+  };
+}
+
+function resolveSheetDiagnosisGroup(sheet, metadataCatalog) {
+  const primary = normalizeIcdGroup({
+    objects: sheet.dsCdChinh,
+    ids: sheet.dsCdChinhId,
+    maText: sheet.maCdChinh,
+    tenText: sheet.tenCdChinh,
+    combinedText: sheet.cdChinh ?? sheet.cdChinhMoTa,
+    metadataCatalog,
+  });
+  if (primary.ids.length === 0) {
+    return null;
+  }
+  const secondary = normalizeIcdGroup({
+    objects: sheet.dsCdKemTheo,
+    ids: sheet.dsCdKemTheoId,
+    maText: sheet.maCdKemTheo,
+    tenText: sheet.tenCdKemTheo,
+    combinedText: sheet.cdKemTheo ?? sheet.cdKemTheoMoTa,
+    metadataCatalog,
+  });
+  return {
+    primaryItems: primary.items,
+    secondaryItems: secondary.items,
+    explicitMoTa: sheet.moTa,
+  };
+}
+
+/**
+ * Resolves primary and secondary ICD diagnoses across a strict 4-tier cascade within
+ * the same treatment episode:
+ *  1. Same-ward treatment sheet (`latest_sheet`)
+ *  2. Inpatient main diagnosis (`noi_tru_main`)
+ *  3. Cross-ward treatment sheet (`other_ward_sheet`)
+ *  4. Admission (`admission`) -> Cover Sheet (`cover_sheet`) -> Discharge Summary (`tong_ket`)
+ *
+ * @param {object} [params]
+ * @returns {{
+ *   valid: boolean,
+ *   source: string,
+ *   tier: number | null,
+ *   usedFallback: boolean,
+ *   needsMetadataLookup: boolean,
+ *   summaryLabel: string,
+ *   warningMessage: string | null,
+ *   dsCdChinh: Array<Record<string, unknown>>,
+ *   dsCdChinhId: number[],
+ *   dsCdKemTheo: Array<Record<string, unknown>>,
+ *   dsCdKemTheoId: number[],
+ *   dsMoTaChinh: Array<Record<string, unknown>>,
+ *   dsMoTaKemTheo: Array<Record<string, unknown>>,
+ *   moTaChanDoan: { dsCdChinh: Array<Record<string, unknown>>, dsCdKemTheo: Array<Record<string, unknown>> },
+ *   moTa: string,
+ *   cdChinh: string | null,
+ *   cdChinhMoTa: string | null,
+ *   maCdChinh: string | null,
+ *   tenCdChinh: string | null,
+ *   cdKemTheo: string | null,
+ *   cdKemTheoMoTa: string | null,
+ *   maCdKemTheo: string | null,
+ *   tenCdKemTheo: string | null
+ * }}
+ */
+export function resolvePreopDiagnosis(params = {}) {
+  const input = isPlainObject(params) ? params : {};
+  const {
+    patientId = null,
+    latestSheet = null,
+    sameWardSheets = null,
+    noiTruDetail = null,
+    otherWardSheets = null,
+    coverSheetData = null,
+    patientDetail = null,
+    excludeSheetId = null,
+  } = input;
+
+  const expectedPatientId = parsePositiveInt(patientId);
+  const metadataCatalog = buildIcdMetadataCatalog({
+    sameWardSheets,
+    latestSheet,
+    otherWardSheets,
+    noiTruDetail,
+    coverSheetData,
+    expectedPatientId,
+  });
+
+  // Tier 1: Same-ward treatment sheet (skip newer sheets with empty diagnosis)
+  const sameWardCandidates = [
+    ...(Array.isArray(sameWardSheets) ? sameWardSheets : []),
+    ...(isPlainObject(latestSheet) ? [latestSheet] : []),
+  ];
+  const tier1Sheet = selectLatestTreatmentSheetWithDiagnosis(sameWardCandidates, {
+    patientId: expectedPatientId,
+    excludeSheetId,
+  });
+  if (tier1Sheet) {
+    const resolved = resolveSheetDiagnosisGroup(tier1Sheet, metadataCatalog);
+    if (resolved) {
+      return buildFinalResolvedDiagnosis({
+        valid: true,
+        source: PREOP_DIAGNOSIS_SOURCES.LATEST_SHEET,
+        tier: 1,
+        usedFallback: false,
+        ...resolved,
+      });
+    }
+  }
+
+  // Tier 2: Inpatient current diagnosis (`noiTruDetail.dsCdChinh` / `dsCdChinhId`)
+  const sameNoiTruEpisode = isSameEpisodeObject(noiTruDetail, expectedPatientId, [
+    "nbDotDieuTriId",
+    "id",
+  ]);
+  if (sameNoiTruEpisode) {
+    const tier2Primary = normalizeIcdGroup({
+      objects: noiTruDetail.dsCdChinh,
+      ids: noiTruDetail.dsCdChinhId,
+      maText: noiTruDetail.maCdChinh,
+      tenText: noiTruDetail.tenCdChinh,
+      combinedText: noiTruDetail.cdChinh ?? noiTruDetail.cdChinhMoTa,
+      metadataCatalog,
+    });
+    if (tier2Primary.ids.length > 0) {
+      const tier2Secondary = normalizeIcdGroup({
+        objects: noiTruDetail.dsCdKemTheo,
+        ids: noiTruDetail.dsCdKemTheoId,
+        maText: noiTruDetail.maCdKemTheo,
+        tenText: noiTruDetail.tenCdKemTheo,
+        combinedText: noiTruDetail.cdKemTheo ?? noiTruDetail.cdKemTheoMoTa,
+        metadataCatalog,
+      });
+      return buildFinalResolvedDiagnosis({
+        valid: true,
+        source: PREOP_DIAGNOSIS_SOURCES.NOI_TRU_MAIN,
+        tier: 2,
+        usedFallback: false,
+        primaryItems: tier2Primary.items,
+        secondaryItems: tier2Secondary.items,
+        explicitMoTa: noiTruDetail.moTa,
+      });
+    }
+  }
+
+  // Tier 3: Cross-ward treatment sheet in the same episode
+  const tier3Sheet = selectLatestTreatmentSheetWithDiagnosis(otherWardSheets, {
+    patientId: expectedPatientId,
+    excludeSheetId,
+  });
+  if (tier3Sheet) {
+    const resolved = resolveSheetDiagnosisGroup(tier3Sheet, metadataCatalog);
+    if (resolved) {
+      return buildFinalResolvedDiagnosis({
+        valid: true,
+        source: PREOP_DIAGNOSIS_SOURCES.OTHER_WARD_SHEET,
+        tier: 3,
+        usedFallback: true,
+        ...resolved,
+      });
+    }
+  }
+
+  // Tier 4.1: Admission diagnosis from `noiTruDetail`
+  if (sameNoiTruEpisode) {
+    const admissionPrimary = normalizeIcdGroup({
+      objects: noiTruDetail.dsCdVaoVien,
+      ids: noiTruDetail.dsCdVaoVienId,
+      maText: noiTruDetail.maCdVaoVien,
+      tenText: noiTruDetail.tenCdVaoVien,
+      combinedText: noiTruDetail.cdVaoVien ?? noiTruDetail.cdChinhVaoVienMoTa,
+      metadataCatalog,
+    });
+    if (admissionPrimary.ids.length > 0) {
+      const admissionSecondary = normalizeIcdGroup({
+        objects: noiTruDetail.dsCdVaoVienKemTheo,
+        ids: noiTruDetail.dsCdVaoVienKemTheoId,
+        maText: noiTruDetail.maCdVaoVienKemTheo,
+        tenText: noiTruDetail.tenCdVaoVienKemTheo,
+        combinedText: noiTruDetail.cdVaoVienKemTheo ?? noiTruDetail.cdKemTheoMoTaVaoVien,
+        metadataCatalog,
+      });
+      const admissionMoTa =
+        normalizeOptionalText(noiTruDetail.moTaVaoVien) ??
+        (formatDiagnosisMoTa(admissionPrimary.items, admissionSecondary.items) ||
+          normalizeOptionalText(noiTruDetail.cdVaoVien));
+      return buildFinalResolvedDiagnosis({
+        valid: true,
+        source: PREOP_DIAGNOSIS_SOURCES.ADMISSION,
+        tier: 4,
+        usedFallback: true,
+        primaryItems: admissionPrimary.items,
+        secondaryItems: admissionSecondary.items,
+        explicitMoTa: admissionMoTa,
+      });
+    }
+  }
+
+  // Tier 4.2: Cover sheet (`nb-benh-an-to-bia`)
+  if (isSameCoverSheetEpisode(coverSheetData, expectedPatientId)) {
+    const coverPrimarySources = [
+      { objects: coverSheetData.cdVaoDieuTri, ids: coverSheetData.cdVaoDieuTriId },
+      { objects: coverSheetData.cdKhoaKhamBenh, ids: coverSheetData.cdKhoaKhamBenhId },
+      { objects: coverSheetData.dsCdVaoVien, ids: coverSheetData.dsCdVaoVienId },
+      { objects: coverSheetData.benhAn?.dsCdChinh, ids: coverSheetData.benhAn?.dsCdChinhId },
+      { objects: coverSheetData.dsCdChinh, ids: coverSheetData.dsCdChinhId },
+    ];
+    let coverPrimary = null;
+    for (const candidate of coverPrimarySources) {
+      const normalized = normalizeIcdGroup({
+        objects: candidate.objects,
+        ids: candidate.ids,
+        metadataCatalog,
+      });
+      if (normalized.ids.length > 0) {
+        coverPrimary = normalized;
+        break;
+      }
+    }
+
+    if (coverPrimary) {
+      const coverSecondarySources = [
+        { objects: coverSheetData.dsCdVaoVienKemTheo, ids: coverSheetData.dsCdVaoVienKemTheoId },
+        { objects: coverSheetData.dsCdKemTheo, ids: coverSheetData.dsCdKemTheoId },
+        { objects: coverSheetData.benhAn?.dsCdKemTheo, ids: coverSheetData.benhAn?.dsCdKemTheoId },
+      ];
+      let coverSecondaryItems = [];
+      for (const candidate of coverSecondarySources) {
+        const normalized = normalizeIcdGroup({
+          objects: candidate.objects,
+          ids: candidate.ids,
+          metadataCatalog,
+        });
+        if (normalized.ids.length > 0) {
+          coverSecondaryItems = normalized.items;
+          break;
+        }
+      }
+
+      return buildFinalResolvedDiagnosis({
+        valid: true,
+        source: PREOP_DIAGNOSIS_SOURCES.COVER_SHEET,
+        tier: 4,
+        usedFallback: true,
+        primaryItems: coverPrimary.items,
+        secondaryItems: coverSecondaryItems,
+        explicitMoTa: coverSheetData.moTa,
+      });
+    }
+  }
+
+  // Tier 4.3: Discharge summary / admission text inside `patientDetail.nbTongKetRaVien`
+  if (
+    isSameEpisodeObject(patientDetail, expectedPatientId, ["id", "nbDotDieuTriId"]) &&
+    isPlainObject(patientDetail.nbTongKetRaVien)
+  ) {
+    const tk = patientDetail.nbTongKetRaVien;
+    const tkPrimaryIds =
+      Array.isArray(tk.dsCdChinhId) && tk.dsCdChinhId.some((id) => parsePositiveInt(id) !== null)
+        ? tk.dsCdChinhId
+        : tk.dsCdVaoVienId;
+    const tkSecondaryIds =
+      Array.isArray(tk.dsCdKemTheoId) && tk.dsCdKemTheoId.some((id) => parsePositiveInt(id) !== null)
+        ? tk.dsCdKemTheoId
+        : Array.isArray(tk.dsCdVaoVienKemTheoId) &&
+            tk.dsCdVaoVienKemTheoId.some((id) => parsePositiveInt(id) !== null)
+          ? tk.dsCdVaoVienKemTheoId
+          : tk.dsCdKemTheoTongHopId;
+
+    const rawTkMoTa = normalizeOptionalText(tk.moTa) ?? normalizeOptionalText(tk.moTaVaoVien);
+    const { mainText, secondaryText } = splitMoTaIntoPrimaryAndSecondary(rawTkMoTa);
+
+    const tkPrimary = normalizeIcdGroup({
+      objects: tk.dsCdChinh,
+      ids: tkPrimaryIds,
+      maText: tk.maCdChinh,
+      tenText: tk.tenCdChinh,
+      combinedText: normalizeOptionalText(tk.cdChinh) ?? mainText ?? tk.cdSoBo,
+      metadataCatalog,
+    });
+    if (tkPrimary.ids.length > 0) {
+      const tkSecondary = normalizeIcdGroup({
+        objects: tk.dsCdKemTheo,
+        ids: tkSecondaryIds,
+        maText: tk.maCdKemTheo,
+        tenText: tk.tenCdKemTheo,
+        combinedText:
+          normalizeOptionalText(tk.cdKemTheo) ??
+          normalizeOptionalText(tk.cdVaoVienKemTheo) ??
+          secondaryText,
+        metadataCatalog,
+      });
+      return buildFinalResolvedDiagnosis({
+        valid: true,
+        source: PREOP_DIAGNOSIS_SOURCES.TONG_KET,
+        tier: 4,
+        usedFallback: true,
+        primaryItems: tkPrimary.items,
+        secondaryItems: tkSecondary.items,
+        explicitMoTa: rawTkMoTa ?? tk.cdSoBo,
+      });
+    }
+  }
+
+  return buildFinalResolvedDiagnosis({
+    valid: false,
+    source: PREOP_DIAGNOSIS_SOURCES.NONE,
+    tier: null,
+    usedFallback: false,
+  });
+}
+
+/**
  * Inspects a HIS batch array response (`resJson.data`) for per-item business errors
  * (e.g. HTTP 200 `{ code: 0, data: [{ code: 7902, message: "..." }] }`).
  *
@@ -578,9 +1514,38 @@ export function extractHisBatchItemError(resJson) {
   return null;
 }
 
+function normalizeResolvedDiagnosisInput(resolvedDiagnosis) {
+  if (!isPlainObject(resolvedDiagnosis)) {
+    return null;
+  }
+  const primary = normalizeIcdGroup({
+    objects: resolvedDiagnosis.dsCdChinh,
+    ids: resolvedDiagnosis.dsCdChinhId,
+    maText: resolvedDiagnosis.maCdChinh,
+    tenText: resolvedDiagnosis.tenCdChinh,
+    combinedText: resolvedDiagnosis.cdChinh ?? resolvedDiagnosis.cdChinhMoTa,
+  });
+  const secondary = normalizeIcdGroup({
+    objects: resolvedDiagnosis.dsCdKemTheo,
+    ids: resolvedDiagnosis.dsCdKemTheoId,
+    maText: resolvedDiagnosis.maCdKemTheo,
+    tenText: resolvedDiagnosis.tenCdKemTheo,
+    combinedText: resolvedDiagnosis.cdKemTheo ?? resolvedDiagnosis.cdKemTheoMoTa,
+  });
+  if (primary.ids.length === 0) {
+    return null;
+  }
+  return projectDiagnosisFields({
+    dsCdChinh: primary.items,
+    dsCdKemTheo: secondary.items,
+    explicitMoTa: resolvedDiagnosis.moTa,
+  });
+}
+
 /**
  * Builds the `POST /api/his/v1/nb-to-dieu-tri` payload for creating a Level-2 Care or Meal sheet.
- * Synthesizes `dsMoTaChinh`, `dsMoTaKemTheo`, and `moTaChanDoan` from `latestSheet` or `noiTruDetail`.
+ * Resolves primary and secondary diagnoses from `resolvedDiagnosis` or the 4-tier cascade across
+ * `latestSheet`, `sameWardSheets`, `noiTruDetail`, `otherWardSheets`, `coverSheetData`, and `patientDetail`.
  *
  * @param {object} params
  * @returns {Record<string, unknown>}
@@ -595,6 +1560,10 @@ export function buildTreatmentSheetCreatePayload({
   noiTruDetail = null,
   latestVitalSigns = null,
   latestSheet = null,
+  sameWardSheets = null,
+  otherWardSheets = null,
+  coverSheetData = null,
+  resolvedDiagnosis = null,
 }) {
   const khoaChiDinhId =
     noiTruDetail?.khoaNbId ??
@@ -602,50 +1571,22 @@ export function buildTreatmentSheetCreatePayload({
     latestSheet?.khoaChiDinhId ??
     null;
 
-  const dsCdChinh =
-    Array.isArray(latestSheet?.dsCdChinh) && latestSheet.dsCdChinh.length > 0
-      ? cloneJsonSafe(latestSheet.dsCdChinh)
-      : Array.isArray(noiTruDetail?.dsCdChinh)
-        ? cloneJsonSafe(noiTruDetail.dsCdChinh)
-        : [];
-
-  const dsCdKemTheo =
-    Array.isArray(latestSheet?.dsCdKemTheo) && latestSheet.dsCdKemTheo.length > 0
-      ? cloneJsonSafe(latestSheet.dsCdKemTheo)
-      : Array.isArray(noiTruDetail?.dsCdKemTheo)
-        ? cloneJsonSafe(noiTruDetail.dsCdKemTheo)
-        : [];
-
-  const dsMoTaChinh = dsCdChinh.map(mapDiagnosisToDescriptionItem);
-  const dsMoTaKemTheo = dsCdKemTheo.map(mapDiagnosisToDescriptionItem);
-
-  const dsCdChinhId =
-    dsCdChinh.length > 0
-      ? dsCdChinh.map((item) => item.id).filter((id) => id !== null && id !== undefined)
-      : Array.isArray(latestSheet?.dsCdChinhId)
-        ? [...latestSheet.dsCdChinhId]
-        : Array.isArray(noiTruDetail?.dsCdChinhId)
-          ? [...noiTruDetail.dsCdChinhId]
-          : [];
-
-  const dsCdKemTheoId =
-    dsCdKemTheo.length > 0
-      ? dsCdKemTheo.map((item) => item.id).filter((id) => id !== null && id !== undefined)
-      : Array.isArray(latestSheet?.dsCdKemTheoId)
-        ? [...latestSheet.dsCdKemTheoId]
-        : Array.isArray(noiTruDetail?.dsCdKemTheoId)
-          ? [...noiTruDetail.dsCdKemTheoId]
-          : [];
-
-  const moTa =
-    normalizeOptionalText(latestSheet?.moTa) ??
-    normalizeOptionalText(noiTruDetail?.moTa) ??
-    formatDiagnosisMoTa(dsCdChinh, dsCdKemTheo);
+  const projected =
+    normalizeResolvedDiagnosisInput(resolvedDiagnosis) ??
+    resolvePreopDiagnosis({
+      patientId,
+      latestSheet,
+      sameWardSheets,
+      noiTruDetail,
+      otherWardSheets,
+      coverSheetData,
+      patientDetail,
+    });
 
   const resolvedVitals = Array.isArray(latestVitalSigns)
     ? selectLatestVitalSigns(latestVitalSigns)
     : isPlainObject(latestVitalSigns)
-      ? cloneJsonSafe(latestVitalSigns)
+      ? sanitizeSafePlainObject(latestVitalSigns)
       : null;
 
   return {
@@ -654,8 +1595,8 @@ export function buildTreatmentSheetCreatePayload({
     bacSiDieuTriId: signerNhanVienId,
     bacSiTrucId: signerNhanVienId,
     theoDoiDacBiet: false,
-    dsMoTaChinh,
-    dsMoTaKemTheo,
+    dsMoTaChinh: projected.dsMoTaChinh,
+    dsMoTaKemTheo: projected.dsMoTaKemTheo,
     dsCdPhanBiet: [],
     thongTinChiSoSong: resolvedVitals,
     dienBienChuyenKhoa: {
@@ -666,20 +1607,80 @@ export function buildTreatmentSheetCreatePayload({
     },
     cheDoAn: null,
     dsCheDoAnId: null,
-    dsCdKemTheoId,
-    dsCdChinhId,
-    dsCdChinh,
+    dsCdKemTheoId: projected.dsCdKemTheoId,
+    dsCdChinhId: projected.dsCdChinhId,
+    dsCdChinh: projected.dsCdChinh,
     dsMoTaPhanBiet: [],
-    moTa,
+    moTa: projected.moTa,
     dienBienBenh,
     khoaChiDinhId,
     cheDoChamSocId,
     nbDotDieuTriId: String(patientId),
-    moTaChanDoan: {
-      dsCdChinh: dsMoTaChinh.map((item) => ({ ...item })),
-      dsCdKemTheo: dsMoTaKemTheo.map((item) => ({ ...item })),
-    },
+    moTaChanDoan: projected.moTaChanDoan,
     loai: PREOP_TREATMENT_SHEET_TYPE,
+  };
+}
+
+/**
+ * Builds the `PATCH /api/his/v1/nb-to-dieu-tri/{id}` payload to backfill missing primary
+ * and secondary diagnosis fields onto an existing treatment sheet while preserving all
+ * existing sheet attributes and numeric `nbDotDieuTriId`.
+ *
+ * @param {unknown} sheetDetail
+ * @param {unknown} resolvedDiagnosis
+ * @param {{ listPhieu?: unknown[] }} [options]
+ * @returns {Record<string, unknown>}
+ */
+export function buildTreatmentSheetDiagnosisPatchPayload(
+  sheetDetail,
+  resolvedDiagnosis,
+  { listPhieu = [] } = {}
+) {
+  const source = sanitizeSafePlainObject(sheetDetail);
+  const projected =
+    normalizeResolvedDiagnosisInput(resolvedDiagnosis) ??
+    projectDiagnosisFields({ dsCdChinh: [], dsCdKemTheo: [], explicitMoTa: null });
+
+  const existingPhanBietInMoTa = Array.isArray(source.moTaChanDoan?.dsCdPhanBiet)
+    ? sanitizeSafeValue(source.moTaChanDoan.dsCdPhanBiet)
+    : [];
+  const rawPatientId = source.nbDotDieuTriId;
+  const numericPatientId =
+    parsePositiveInt(rawPatientId) ??
+    (rawPatientId !== null &&
+    rawPatientId !== undefined &&
+    rawPatientId !== "" &&
+    Number.isFinite(Number(rawPatientId))
+      ? Number(rawPatientId)
+      : null);
+
+  return {
+    ...source,
+    listPhieu: Array.isArray(listPhieu) ? sanitizeSafeValue(listPhieu) : [],
+    dsCdChinh: projected.dsCdChinh,
+    dsCdChinhId: projected.dsCdChinhId,
+    dsCdKemTheo: projected.dsCdKemTheo,
+    dsCdKemTheoId: projected.dsCdKemTheoId,
+    dsMoTaChinh: projected.dsMoTaChinh,
+    dsMoTaKemTheo: projected.dsMoTaKemTheo,
+    dsMoTaPhanBiet: Array.isArray(source.dsMoTaPhanBiet) ? source.dsMoTaPhanBiet : [],
+    dsCdPhanBiet: Array.isArray(source.dsCdPhanBiet) ? source.dsCdPhanBiet : [],
+    moTaChanDoan: {
+      dsCdChinh: projected.dsMoTaChinh.map((item) => ({ ...item })),
+      dsCdKemTheo: projected.dsMoTaKemTheo.map((item) => ({ ...item })),
+      dsCdPhanBiet: existingPhanBietInMoTa,
+    },
+    moTa: projected.moTa,
+    cdChinh: projected.cdChinh,
+    cdChinhMoTa: projected.cdChinhMoTa,
+    maCdChinh: projected.maCdChinh,
+    tenCdChinh: projected.tenCdChinh,
+    cdKemTheo: projected.cdKemTheo,
+    cdKemTheoMoTa: projected.cdKemTheoMoTa,
+    maCdKemTheo: projected.maCdKemTheo,
+    tenCdKemTheo: projected.tenCdKemTheo,
+    dienBienThuong: source.dienBienThuong ?? true,
+    nbDotDieuTriId: numericPatientId,
   };
 }
 
@@ -1669,14 +2670,74 @@ export function buildDrugSttHienThiPayload(dsThuoc) {
 /**
  * Builds the single patched treatment-sheet object for `PATCH /api/his/v1/nb-to-dieu-tri`
  * prior to `POST /api/his/v1/nv-lich-su-ky/trinh-ky` for `P088`.
+ * Preserves or applies backfilled diagnosis fields cleanly.
  *
  * @param {Record<string, unknown>} editorData
- * @param {{ forceDeptHeadAgree?: boolean }} [options]
+ * @param {{ forceDeptHeadAgree?: boolean, resolvedDiagnosis?: unknown }} [options]
  * @returns {Record<string, unknown>}
  */
-export function buildP088PreSignPatchPayload(editorData, { forceDeptHeadAgree = false } = {}) {
+export function buildP088PreSignPatchPayload(
+  editorData,
+  { forceDeptHeadAgree = false, resolvedDiagnosis = null } = {}
+) {
   const rawSheet = Array.isArray(editorData?.dsToDieuTri) ? editorData.dsToDieuTri[0] : null;
-  const sheet = isPlainObject(rawSheet) ? cloneJsonSafe(rawSheet) : {};
+  const sheet = sanitizeSafePlainObject(rawSheet);
+
+  const explicitProjected = normalizeResolvedDiagnosisInput(resolvedDiagnosis);
+  if (explicitProjected) {
+    sheet.dsCdChinh = explicitProjected.dsCdChinh;
+    sheet.dsCdChinhId = explicitProjected.dsCdChinhId;
+    sheet.dsCdKemTheo = explicitProjected.dsCdKemTheo;
+    sheet.dsCdKemTheoId = explicitProjected.dsCdKemTheoId;
+    sheet.dsMoTaChinh = explicitProjected.dsMoTaChinh;
+    sheet.dsMoTaKemTheo = explicitProjected.dsMoTaKemTheo;
+    sheet.moTaChanDoan = explicitProjected.moTaChanDoan;
+    sheet.moTa = explicitProjected.moTa;
+    sheet.cdChinh = explicitProjected.cdChinh;
+    sheet.cdChinhMoTa = explicitProjected.cdChinhMoTa;
+    sheet.maCdChinh = explicitProjected.maCdChinh;
+    sheet.tenCdChinh = explicitProjected.tenCdChinh;
+    sheet.cdKemTheo = explicitProjected.cdKemTheo;
+    sheet.cdKemTheoMoTa = explicitProjected.cdKemTheoMoTa;
+    sheet.maCdKemTheo = explicitProjected.maCdKemTheo;
+    sheet.tenCdKemTheo = explicitProjected.tenCdKemTheo;
+  } else if (hasTreatmentSheetDiagnosis(sheet)) {
+    const sheetProjected = normalizeResolvedDiagnosisInput(sheet);
+    if (sheetProjected) {
+      if (!Array.isArray(sheet.dsCdChinh) || sheet.dsCdChinh.length === 0) {
+        sheet.dsCdChinh = sheetProjected.dsCdChinh;
+      }
+      if (!Array.isArray(sheet.dsCdChinhId) || sheet.dsCdChinhId.length === 0) {
+        sheet.dsCdChinhId = sheetProjected.dsCdChinhId;
+      }
+      if (!Array.isArray(sheet.dsCdKemTheo) || sheet.dsCdKemTheo.length === 0) {
+        sheet.dsCdKemTheo = sheetProjected.dsCdKemTheo;
+      }
+      if (!Array.isArray(sheet.dsCdKemTheoId) || sheet.dsCdKemTheoId.length === 0) {
+        sheet.dsCdKemTheoId = sheetProjected.dsCdKemTheoId;
+      }
+      if (!Array.isArray(sheet.dsMoTaChinh) || sheet.dsMoTaChinh.length === 0) {
+        sheet.dsMoTaChinh = sheetProjected.dsMoTaChinh;
+      }
+      if (!Array.isArray(sheet.dsMoTaKemTheo) || sheet.dsMoTaKemTheo.length === 0) {
+        sheet.dsMoTaKemTheo = sheetProjected.dsMoTaKemTheo;
+      }
+      if (isEmptyMoTaChanDoan(sheet.moTaChanDoan)) {
+        sheet.moTaChanDoan = sheetProjected.moTaChanDoan;
+      }
+      if (!normalizeOptionalText(sheet.moTa)) {
+        sheet.moTa = sheetProjected.moTa;
+      }
+      for (const field of DIAGNOSIS_TEXT_PRESERVE_FIELDS) {
+        if (field === "moTa" || field === "moTaToDieuTri") {
+          continue;
+        }
+        if (!normalizeOptionalText(sheet[field]) && sheetProjected[field]) {
+          sheet[field] = sheetProjected[field];
+        }
+      }
+    }
+  }
 
   const currentOpinion =
     normalizeOptionalText(sheet.yKienTruongKhoa) ??
@@ -1692,11 +2753,16 @@ export function buildP088PreSignPatchPayload(editorData, { forceDeptHeadAgree = 
       thuocChiDinhNgoai: Boolean(item.thuocChiDinhNgoai),
     }));
 
+  const resolvedMoTaToDieuTri =
+    normalizeOptionalText(sheet.moTaToDieuTri) ??
+    normalizeOptionalText(sheet.moTa) ??
+    null;
+
   return {
     ...sheet,
     YKienTruongKhoa: opinion,
     yKienTruongKhoa: opinion,
-    moTaToDieuTri: sheet.moTaToDieuTri ?? sheet.moTa ?? null,
+    moTaToDieuTri: resolvedMoTaToDieuTri,
     cdPhanBietToDieuTri: sheet.cdPhanBietToDieuTri ?? sheet.cdPhanBiet ?? null,
     thiLuc: sheet.thiLuc ?? sheet.thiLucToDieuTri ?? null,
     thoiGianDiBuongTruocKy: sheet.thoiGianDiBuong ?? null,
@@ -1711,26 +2777,33 @@ export function buildP088PreSignPatchPayload(editorData, { forceDeptHeadAgree = 
 /**
  * Non-destructively merges a `PATCH /api/his/v1/nb-to-dieu-tri` entity response back onto
  * the full `buildP088PreSignPatchPayload()` object so bare CRUD responses from HIS never wipe
- * report-only arrays (`dsThuoc`, `dsPtTt`, `dsSuatAn`), display labels, or `"Đồng ý"` fields.
+ * report-only arrays (`dsThuoc`, `dsPtTt`, `dsSuatAn`), diagnosis fields, display labels,
+ * or `"Đồng ý"` fields.
  *
  * @param {unknown} patchItem
  * @param {unknown} patchResponseSheet
  * @returns {Record<string, unknown>}
  */
 export function mergeP088PatchedSheet(patchItem, patchResponseSheet) {
-  const base = isPlainObject(patchItem) ? cloneJsonSafe(patchItem) : {};
+  const base = sanitizeSafePlainObject(patchItem);
   if (!isPlainObject(patchResponseSheet)) {
     return base;
   }
 
-  const returned = cloneJsonSafe(patchResponseSheet);
+  const returned = sanitizeSafePlainObject(patchResponseSheet);
   const merged = { ...base };
 
   for (const [key, value] of Object.entries(returned)) {
     if (UNSAFE_OBJECT_KEYS.has(key) || value === null || value === undefined) {
       continue;
     }
+    if (typeof value === "string" && value.trim() === "" && normalizeOptionalText(base[key]) !== null) {
+      continue;
+    }
     if (Array.isArray(value) && value.length === 0 && Array.isArray(base[key]) && base[key].length > 0) {
+      continue;
+    }
+    if (key === "moTaChanDoan" && isEmptyMoTaChanDoan(value) && !isEmptyMoTaChanDoan(base.moTaChanDoan)) {
       continue;
     }
     if (
@@ -1742,6 +2815,15 @@ export function mergeP088PatchedSheet(patchItem, patchResponseSheet) {
       continue;
     }
     merged[key] = value;
+  }
+
+  for (const field of DIAGNOSIS_TEXT_PRESERVE_FIELDS) {
+    if (normalizeOptionalText(base[field]) && !normalizeOptionalText(merged[field])) {
+      merged[field] = base[field];
+    }
+  }
+  if (!normalizeOptionalText(merged.moTaToDieuTri) && normalizeOptionalText(merged.moTa)) {
+    merged.moTaToDieuTri = merged.moTa;
   }
 
   if (normalizeOptionalText(base.yKienTruongKhoa) && !normalizeOptionalText(merged.yKienTruongKhoa)) {

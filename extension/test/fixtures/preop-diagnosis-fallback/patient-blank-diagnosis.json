@@ -1,0 +1,59 @@
+{
+  "code": 0,
+  "data": {
+    "patientDetail": {
+      "id": 598104,
+      "khoaId": 180,
+      "nbTongKetRaVien": {
+        "dsCdChinhId": [],
+        "dsCdVaoVienId": [],
+        "dsCdVaoVienKemTheoId": [],
+        "moTa": null,
+        "moTaVaoVien": null,
+        "cdSoBo": null
+      }
+    },
+    "noiTruDetail": {
+      "id": 598104,
+      "khoaNbId": 180,
+      "maKhoaNb": "B015",
+      "tenKhoaNb": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "phongId": 2471,
+      "doiTuong": 2,
+      "doiTuongKcb": 3,
+      "loaiDoiTuongId": 104,
+      "capCuu": false,
+      "ngaySinh": "1980-01-01T00:00:00+07:00",
+      "thoiGianVaoVien": "2026-12-06T08:00:00+07:00",
+      "tenNb": "Bệnh nhân Kiểm thử Trống CĐ",
+      "diaChi": "Địa chỉ Kiểm thử",
+      "soDienThoai": "0000000000",
+      "qr": null,
+      "dsCdChinh": [],
+      "dsCdChinhId": [],
+      "dsCdKemTheo": [],
+      "dsCdKemTheoId": [],
+      "dsCdVaoVien": [],
+      "dsCdVaoVienId": [],
+      "dsCdVaoVienKemTheo": [],
+      "dsCdVaoVienKemTheoId": [],
+      "cdChinh": null,
+      "cdVaoVien": null,
+      "moTa": null
+    },
+    "sameWardSheets": [],
+    "otherWardSheets": [],
+    "coverSheetData": {
+      "id": 598104,
+      "cdVaoDieuTri": null,
+      "cdKhoaKhamBenh": null,
+      "dsCdVaoVienId": [],
+      "benhAn": {
+        "id": 598104,
+        "dsCdChinhId": []
+      },
+      "lichSuKy": null
+    }
+  },
+  "message": null
+}

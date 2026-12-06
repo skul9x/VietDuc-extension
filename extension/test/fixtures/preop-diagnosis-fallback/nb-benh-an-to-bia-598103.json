@@ -1,0 +1,36 @@
+{
+  "code": 0,
+  "data": {
+    "id": 598103,
+    "cdTruocPhauThuatId": null,
+    "cdSauPhauThuatId": null,
+    "cdVaoDieuTriId": 15353,
+    "cdKhoaKhamBenhId": 15353,
+    "dsCdVaoVienId": [
+      15353
+    ],
+    "benhAn": {
+      "id": 598103,
+      "dsCdChinhId": [
+        15353
+      ]
+    },
+    "cdVaoDieuTri": {
+      "id": 15353,
+      "ma": "S06.00",
+      "ten": "Chấn động não"
+    },
+    "cdKhoaKhamBenh": {
+      "id": 15353,
+      "ma": "S06.00",
+      "ten": "Chấn động não"
+    },
+    "khoaNhapVien": {
+      "id": 180,
+      "ma": "B015",
+      "ten": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG"
+    },
+    "lichSuKy": null
+  },
+  "message": null
+}
