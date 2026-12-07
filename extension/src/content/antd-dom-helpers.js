@@ -5,6 +5,7 @@
 
 export const DEFAULT_WAIT_TIMEOUT_MS = 1800;
 export const DEFAULT_POLL_INTERVAL_MS = 25;
+export const DEFAULT_MAX_LABEL_TEXT_LENGTH = 200;
 
 export const EXTENSION_ROOT_IDS = new Set([
   "his-surgery-helper-root",
@@ -200,7 +201,8 @@ export function shouldPruneLabelSubtree(
  *   normalizer?: (text: string) => string,
  *   foldedNormalizer?: ((exactText: string) => string) | null,
  *   includeFolded?: boolean,
- *   collectTexts?: boolean
+ *   collectTexts?: boolean,
+ *   maxLabelLength?: number
  * }} [options]
  * @returns {{
  *   exactMap: Map<string, { el: Element, depth: number }>,
@@ -217,7 +219,15 @@ export function buildLabelIndex(root, options = {}) {
     foldedNormalizer = null,
     includeFolded = Boolean(foldedNormalizer),
     collectTexts = true,
+    maxLabelLength = DEFAULT_MAX_LABEL_TEXT_LENGTH,
   } = options;
+
+  const effectiveMaxLabelLength =
+    maxLabelLength === Infinity
+      ? Infinity
+      : Number.isFinite(Number(maxLabelLength)) && Number(maxLabelLength) > 0
+        ? Math.floor(Number(maxLabelLength))
+        : DEFAULT_MAX_LABEL_TEXT_LENGTH;
 
   const exactMap = new Map();
   const foldedMap = new Map();
@@ -254,18 +264,25 @@ export function buildLabelIndex(root, options = {}) {
       }
       visitedCount += 1;
 
-      const exact = normalizer(el.textContent);
-      if (exact) {
-        if (collectTexts) {
-          texts.push(exact);
-        }
-        setIfDeeper(exactMap, exact, el, depth);
-        if (effectiveFold) {
-          const lowerExact = exact.toLowerCase();
-          setIfDeeper(foldedMap, lowerExact, el, depth);
-          const folded = effectiveFold(exact);
-          if (folded && folded !== lowerExact) {
-            setIfDeeper(foldedMap, folded, el, depth);
+      const rawText = el.textContent;
+      if (
+        typeof rawText === "string" &&
+        rawText.length > 0 &&
+        rawText.length <= effectiveMaxLabelLength
+      ) {
+        const exact = normalizer(rawText);
+        if (exact) {
+          if (collectTexts) {
+            texts.push(exact);
+          }
+          setIfDeeper(exactMap, exact, el, depth);
+          if (effectiveFold) {
+            const lowerExact = exact.toLowerCase();
+            setIfDeeper(foldedMap, lowerExact, el, depth);
+            const folded = effectiveFold(exact);
+            if (folded && folded !== lowerExact) {
+              setIfDeeper(foldedMap, folded, el, depth);
+            }
           }
         }
       }

@@ -11,6 +11,7 @@ import {
   REFERRAL_FORM_CODE,
   REFERRAL_FOUR_FORM_SPECS,
   REFERRAL_SIGN_PERMISSION_ID,
+  STORAGE_KEYS,
   SURGERY_CERT_FORM_CODE,
 } from "../shared/constants.js";
 import { resolveHisOriginContext } from "../shared/url-parser.js";
@@ -26,6 +27,7 @@ import {
   resolveReferralSignerFromCatalog,
 } from "../shared/referral-domain.js";
 import { readValidatedSigner, requestHisApi } from "./cover-sheet-service.js";
+import { fetchWithTwoTierCache } from "./session-catalog-cache.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const defaultInFlightMap = new Map();
@@ -494,6 +496,7 @@ function buildResultData({
     mode,
     patientId,
     patientAddress,
+    chuyenVienLoaded: mode === DISCHARGE_MODES.CHUYEN_TUYEN,
     ...status,
     completedForms,
     alreadySignedForms,
@@ -617,6 +620,105 @@ function buildFailureResponse({
  * }} [deps]
  * @returns {Promise<object>}
  */
+function fetchPermissionCatalogWithCache({
+  permissionId,
+  errorLabel,
+  fetchImpl,
+  storage,
+  bearerToken,
+  apiOrigin,
+  timeoutMs,
+  nowMs,
+}) {
+  const cacheKey = `${STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX}${apiOrigin}::${permissionId}`;
+  return fetchWithTwoTierCache({
+    storage,
+    cacheKey,
+    apiOrigin,
+    bearerToken,
+    nowMs,
+    fetcher: (token) =>
+      requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken: token,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=${encodeURIComponent(permissionId)}`,
+        method: "GET",
+        timeoutMs,
+        errorLabel,
+      }),
+  });
+}
+
+/**
+ * Fetches lightweight patient address from `GET /api/his/v1/nb-dot-dieu-tri/noi-tru/{id}`.
+ *
+ * @param {string | number} nbDotDieuTriId
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export async function getPatientAddress(nbDotDieuTriId, deps = {}) {
+  const patientId = normalizePatientId(nbDotDieuTriId);
+  if (!patientId) {
+    return invalidPatientIdResult();
+  }
+
+  const {
+    fetchImpl = globalThis.fetch,
+    storage = chrome?.storage?.session,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    nowMs,
+    clockSkewMs,
+  } = deps;
+  const { apiOrigin } = resolveReferralOrigins(deps);
+
+  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
+  if (!auth.ok) {
+    return auth;
+  }
+
+  const noiTruRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken: auth.bearerToken,
+    apiOrigin,
+    url: buildNoiTruUrl(patientId, apiOrigin),
+    method: "GET",
+    timeoutMs,
+    errorLabel: "Lỗi tải thông tin bệnh nhân nội trú",
+  });
+  if (!noiTruRes.ok) {
+    return noiTruRes;
+  }
+
+  return {
+    ok: true,
+    data: {
+      patientId,
+      patientAddress: extractPatientAddress(noiTruRes.data),
+    },
+  };
+}
+
+/**
+ * Fetches discharge/referral 4-form signing status.
+ * Skips `GET /nb-chuyen-vien` in `ra_vien` mode unless `deps.includeChuyenVien === true`.
+ *
+ * @param {string | number} nbDotDieuTriId
+ * @param {{
+ *   fetchImpl?: typeof fetch,
+ *   storage?: chrome.storage.StorageArea,
+ *   timeoutMs?: number,
+ *   nowMs?: number,
+ *   clockSkewMs?: number,
+ *   apiOrigin?: string,
+ *   webOrigin?: string,
+ *   mode?: string,
+ *   includeChuyenVien?: boolean
+ * }} [deps]
+ * @returns {Promise<object>}
+ */
 export async function getReferralStatus(nbDotDieuTriId, deps = {}) {
   const patientId = normalizePatientId(nbDotDieuTriId);
   if (!patientId) {
@@ -632,6 +734,10 @@ export async function getReferralStatus(nbDotDieuTriId, deps = {}) {
   } = deps;
   const { apiOrigin } = resolveReferralOrigins(deps);
   const mode = normalizeDischargeMode(deps.mode ?? DISCHARGE_MODES.CHUYEN_TUYEN);
+  const includeChuyenVien =
+    typeof deps.includeChuyenVien === "boolean"
+      ? deps.includeChuyenVien
+      : mode === DISCHARGE_MODES.CHUYEN_TUYEN;
 
   const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
   if (!auth.ok) {
@@ -646,7 +752,7 @@ export async function getReferralStatus(nbDotDieuTriId, deps = {}) {
     apiOrigin,
     timeoutMs,
     mode,
-    includeChuyenVien: true,
+    includeChuyenVien,
   });
   if (!context.ok) {
     return context.error;
@@ -658,6 +764,7 @@ export async function getReferralStatus(nbDotDieuTriId, deps = {}) {
       mode,
       patientId,
       patientAddress: context.patientAddress,
+      chuyenVienLoaded: includeChuyenVien,
       ...context.status,
     },
   };
@@ -816,15 +923,15 @@ async function executeSignFourFormsPipeline(patientId, options, deps) {
   let verifiedLoginSigner = null;
   if (group1Tasks.length > 0) {
     const firstUnsignedGroup1Code = group1Tasks[0].spec.formCode;
-    const permRes = await requestHisApi({
+    const permRes = await fetchPermissionCatalogWithCache({
+      permissionId: LOGIN_SIGN_PERMISSION_ID,
+      errorLabel: `Lỗi kiểm tra danh sách bác sĩ có quyền ký cấp 1 (dsQuyenKyId=${LOGIN_SIGN_PERMISSION_ID})`,
       fetchImpl,
       storage,
       bearerToken,
       apiOrigin,
-      url: buildLoginPermissionCatalogUrl(apiOrigin),
-      method: "GET",
       timeoutMs,
-      errorLabel: `Lỗi kiểm tra danh sách bác sĩ có quyền ký cấp 1 (dsQuyenKyId=${LOGIN_SIGN_PERMISSION_ID})`,
+      nowMs,
     });
     if (!permRes.ok) {
       return failWithRefresh({
@@ -912,15 +1019,15 @@ async function executeSignFourFormsPipeline(patientId, options, deps) {
           "Chưa tạo Giấy chuyển tuyến (P054) trên HIS nên chưa gán ký được P054. Vui lòng tạo Giấy chuyển tuyến trên HIS rồi bấm lại.",
       });
     } else {
-      const kcvRes = await requestHisApi({
+      const kcvRes = await fetchPermissionCatalogWithCache({
+        permissionId: REFERRAL_SIGN_PERMISSION_ID,
+        errorLabel: "Lỗi kiểm tra danh sách bác sĩ có quyền ký chuyển tuyến (KCV)",
         fetchImpl,
         storage,
         bearerToken,
         apiOrigin,
-        url: buildKcvCatalogUrl(apiOrigin),
-        method: "GET",
         timeoutMs,
-        errorLabel: "Lỗi kiểm tra danh sách bác sĩ có quyền ký chuyển tuyến (KCV)",
+        nowMs,
       });
 
       if (!kcvRes.ok) {

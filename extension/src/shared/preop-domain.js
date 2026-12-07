@@ -13,7 +13,6 @@ import {
   PREOP_CARE_LEVEL_ID,
   PREOP_CARE_PROGRESS_BY_CASE,
   PREOP_CEMENT_EXCLUDED_DRUGS,
-  PREOP_DATE_MAX_OFFSET,
   PREOP_DIAGNOSIS_SOURCES,
   PREOP_DRUG_ORDER_TYPE,
   PREOP_DRUG_SUBSTITUTIONS,
@@ -34,8 +33,20 @@ import {
   TREATMENT_SHEET_REPORT_ID,
 } from "./constants.js";
 import { cloneJsonSafe, isPlainObject } from "./cover-sheet-domain.js";
+import {
+  buildPreopDateOptions,
+  createDefaultPreopSessionState,
+  normalizeDateOffset,
+  sanitizePreopSessionState,
+} from "./ui-helpers.js";
 
-const VALID_STAGE_SET = new Set(Object.values(PREOP_STAGES));
+export {
+  buildPreopDateOptions,
+  createDefaultPreopSessionState,
+  normalizeDateOffset,
+  sanitizePreopSessionState,
+};
+
 const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const ISO_DATE_PREFIX_REGEX = /^(\d{4})-(\d{2})-(\d{2})/;
 const STRICT_DATE_KEY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -680,76 +691,6 @@ export function extractIsoDatePrefix(raw) {
 }
 
 /**
- * Normalizes a day offset to an integer in `0..PREOP_DATE_MAX_OFFSET`.
- *
- * @param {unknown} rawOffset
- * @param {number} [fallback=0]
- * @returns {number}
- */
-export function normalizeDateOffset(rawOffset, fallback = 0) {
-  const safeFallback =
-    Number.isInteger(fallback) && fallback >= 0 && fallback <= PREOP_DATE_MAX_OFFSET
-      ? fallback
-      : 0;
-
-  let candidate = null;
-  if (typeof rawOffset === "number") {
-    if (Number.isInteger(rawOffset)) {
-      candidate = rawOffset;
-    }
-  } else if (typeof rawOffset === "string") {
-    const trimmed = rawOffset.trim();
-    if (INTEGER_STRING_REGEX.test(trimmed)) {
-      candidate = Number(trimmed);
-    }
-  }
-
-  if (candidate === null || candidate < 0 || candidate > PREOP_DATE_MAX_OFFSET) {
-    return safeFallback;
-  }
-  return candidate;
-}
-
-/**
- * Builds 6 local calendar date options (`offset = 0..5`) without UTC shifting.
- *
- * @param {Date} [nowDate]
- * @param {number} [maxOffset]
- * @returns {Array<{ offset: number, dateKey: string, displayDate: string, label: string }>}
- */
-export function buildPreopDateOptions(
-  nowDate = new Date(),
-  maxOffset = PREOP_DATE_MAX_OFFSET
-) {
-  const baseDate = normalizeValidDate(nowDate);
-  const count =
-    Number.isInteger(maxOffset) && maxOffset >= 0 ? maxOffset : PREOP_DATE_MAX_OFFSET;
-  const options = [];
-
-  for (let offset = 0; offset <= count; offset += 1) {
-    const localDate = new Date(
-      baseDate.getFullYear(),
-      baseDate.getMonth(),
-      baseDate.getDate() + offset
-    );
-    const { dateKey, displayDate } = formatLocalDateParts(localDate);
-    const label =
-      offset === 0
-        ? `Hôm nay (${displayDate})`
-        : offset === 1
-          ? `Ngày mai (${displayDate})`
-          : `+${offset} ngày (${displayDate})`;
-    options.push({
-      offset,
-      dateKey,
-      displayDate,
-      label,
-    });
-  }
-  return options;
-}
-
-/**
  * Resolves a `"YYYY-MM-DD"` dateKey or numeric offset `0..5` to local `"YYYY-MM-DD"`.
  *
  * @param {unknown} dateKeyOrOffset
@@ -832,117 +773,6 @@ export function buildPreopSessionKey(apiOrigin, patientId, signerNhanVienId) {
   const pid = String(patientId ?? "").trim();
   const uid = String(signerNhanVienId ?? "").trim();
   return `${STORAGE_KEYS.PREOP_PIPELINE_PREFIX}${origin}::${pid}::${uid}`;
-}
-
-/**
- * Creates a clean default pre-op pipeline session state (`IDLE`).
- *
- * @returns {{
- *   stage: string,
- *   toDieuTriId: number | null,
- *   thoiGianYLenh: string | null,
- *   templateCase: string,
- *   mealOrderedDates: string[],
- *   pendingMealsByDate: Record<string, { toDieuTriId: number, thoiGianYLenh: string | null, mealOrdered: boolean }>,
- *   updatedAt: string | number | null
- * }}
- */
-export function createDefaultPreopSessionState() {
-  return {
-    stage: PREOP_STAGES.IDLE,
-    toDieuTriId: null,
-    thoiGianYLenh: null,
-    templateCase: TEMPLATE_CASES.LUNG,
-    mealOrderedDates: [],
-    pendingMealsByDate: {},
-    updatedAt: null,
-  };
-}
-
-/**
- * Sanitizes a raw session state object read from `chrome.storage.session`.
- * Self-heals missing/corrupt `toDieuTriId` on `CARE_CREATED` / `ENEMA_ORDERED` back to `IDLE`
- * and cleans/prunes `pendingMealsByDate`.
- *
- * @param {unknown} raw
- * @returns {ReturnType<typeof createDefaultPreopSessionState>}
- */
-export function sanitizePreopSessionState(raw) {
-  const defaults = createDefaultPreopSessionState();
-  if (!isPlainObject(raw)) {
-    return defaults;
-  }
-
-  let stage = typeof raw.stage === "string" && VALID_STAGE_SET.has(raw.stage)
-    ? raw.stage
-    : PREOP_STAGES.IDLE;
-  let toDieuTriId = parsePositiveInt(raw.toDieuTriId);
-  let thoiGianYLenh = normalizeOptionalText(raw.thoiGianYLenh);
-
-  if (
-    (stage === PREOP_STAGES.CARE_CREATED || stage === PREOP_STAGES.ENEMA_ORDERED) &&
-    !toDieuTriId
-  ) {
-    stage = PREOP_STAGES.IDLE;
-    toDieuTriId = null;
-    thoiGianYLenh = null;
-  } else if (stage === PREOP_STAGES.IDLE) {
-    toDieuTriId = null;
-    thoiGianYLenh = null;
-  }
-
-  const templateCase =
-    raw.templateCase === TEMPLATE_CASES.CO ? TEMPLATE_CASES.CO : TEMPLATE_CASES.LUNG;
-
-  const mealDateSet = new Set();
-  if (Array.isArray(raw.mealOrderedDates)) {
-    for (const rawDate of raw.mealOrderedDates) {
-      if (typeof rawDate === "string") {
-        const trimmed = rawDate.trim();
-        if (isValidDateKey(trimmed)) {
-          mealDateSet.add(trimmed);
-        }
-      }
-    }
-  }
-  const mealOrderedDates = Array.from(mealDateSet);
-
-  const pendingMealsByDate = {};
-  if (isPlainObject(raw.pendingMealsByDate)) {
-    for (const dateKey of Object.keys(raw.pendingMealsByDate)) {
-      if (UNSAFE_OBJECT_KEYS.has(dateKey) || !isValidDateKey(dateKey) || mealDateSet.has(dateKey)) {
-        continue;
-      }
-      const entry = raw.pendingMealsByDate[dateKey];
-      if (!isPlainObject(entry)) {
-        continue;
-      }
-      const entrySheetId = parsePositiveInt(entry.toDieuTriId);
-      if (!entrySheetId) {
-        continue;
-      }
-      pendingMealsByDate[dateKey] = {
-        toDieuTriId: entrySheetId,
-        thoiGianYLenh: normalizeOptionalText(entry.thoiGianYLenh),
-        mealOrdered: Boolean(entry.mealOrdered),
-      };
-    }
-  }
-
-  const updatedAt =
-    typeof raw.updatedAt === "number" && Number.isFinite(raw.updatedAt)
-      ? raw.updatedAt
-      : normalizeOptionalText(raw.updatedAt);
-
-  return {
-    stage,
-    toDieuTriId,
-    thoiGianYLenh,
-    templateCase,
-    mealOrderedDates,
-    pendingMealsByDate,
-    updatedAt,
-  };
 }
 
 const PREOP_TRANSITION_RULES = Object.freeze({

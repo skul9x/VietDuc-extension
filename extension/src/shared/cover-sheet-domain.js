@@ -18,6 +18,9 @@ import {
   MUC_B_REPORT_CODE,
   MUC_B_REPORT_ID,
 } from "./constants.js";
+import { buildBaoCaoEditorUrl, buildMucAEditorUrl } from "./ui-helpers.js";
+
+export { buildBaoCaoEditorUrl, buildMucAEditorUrl };
 
 const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const MUC_A_EXCLUDED_CODE_SET = new Set(MUC_A_EXCLUDED_FORM_CODES);
@@ -268,14 +271,6 @@ export function extractCoverSheetSignStatus({ formMeta = null, coverSheetData = 
   };
 }
 
-function normalizeWebOrigin(webOrigin) {
-  if (typeof webOrigin !== "string") {
-    return HIS_WEB_ORIGIN;
-  }
-  const trimmed = webOrigin.trim().replace(/\/+$/, "");
-  return trimmed || HIS_WEB_ORIGIN;
-}
-
 function parseTimestampForSort(rawValue) {
   if (typeof rawValue !== "string" || rawValue.trim() === "") {
     return Number.NEGATIVE_INFINITY;
@@ -321,63 +316,6 @@ function flattenOneLevelPlainObjects(sourceObj, targetObj) {
       targetObj[`${key}_${childKey}`] = cloneJsonSafe(childVal);
     }
   }
-}
-
-/**
- * Builds an HIS web Editor URL (`/editor/bao-cao/{maBaoCao}/{patientId}?...`) for a form spec.
- *
- * @param {{
- *   patientId: string | number,
- *   formMeta?: object | null,
- *   webOrigin?: string,
- *   defaultReportCode: string,
- *   defaultFormCode: string,
- *   defaultReportId: number,
- *   baoCaoIdFirst?: boolean
- * }} params
- * @returns {string}
- */
-export function buildBaoCaoEditorUrl({
-  patientId,
-  formMeta = null,
-  webOrigin = HIS_WEB_ORIGIN,
-  defaultReportCode,
-  defaultFormCode,
-  defaultReportId,
-  baoCaoIdFirst = false,
-}) {
-  const normalizedPatientId = normalizeRequiredIdString(patientId, "patientId");
-  const resolvedOrigin = normalizeWebOrigin(webOrigin);
-  const maBaoCao = normalizeOptionalText(formMeta?.maBaoCao) ?? defaultReportCode;
-  const maPhieu = normalizeOptionalText(formMeta?.maPhieu) ?? defaultFormCode;
-  const baoCaoId = String(formMeta?.baoCaoId ?? defaultReportId);
-  const kySo = String(formMeta?.kySo ?? COVER_SHEET_EDITOR_QUERY_DEFAULTS.kySo);
-  const khongIn = String(formMeta?.khongIn ?? COVER_SHEET_EDITOR_QUERY_DEFAULTS.khongIn);
-
-  const entries = baoCaoIdFirst
-    ? {
-        baoCaoId,
-        maManHinh: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maManHinh,
-        maViTri: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maViTri,
-        chiDinhTuLoaiDichVu: COVER_SHEET_EDITOR_QUERY_DEFAULTS.chiDinhTuLoaiDichVu,
-        kySo,
-        maPhieuKy: maPhieu,
-        nbDotDieuTriId: normalizedPatientId,
-        khongIn,
-      }
-    : {
-        maManHinh: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maManHinh,
-        maViTri: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maViTri,
-        chiDinhTuLoaiDichVu: COVER_SHEET_EDITOR_QUERY_DEFAULTS.chiDinhTuLoaiDichVu,
-        kySo,
-        maPhieuKy: maPhieu,
-        nbDotDieuTriId: normalizedPatientId,
-        baoCaoId,
-        khongIn,
-      };
-
-  const query = new URLSearchParams(entries);
-  return `${resolvedOrigin}/editor/bao-cao/${encodeURIComponent(maBaoCao)}/${encodeURIComponent(normalizedPatientId)}?${query.toString()}`;
 }
 
 /**
@@ -897,26 +835,6 @@ export function selectMucAForm(phieuInPayload) {
  */
 export function extractMucASignStatus(formMeta = null, editorRecord = null) {
   return extractLevel1FormSignStatus(formMeta, editorRecord);
-}
-
-/**
- * Builds the exact HIS web Editor URL for Mục A (`P123` / `EMR_BA012` / `baoCaoId: 463`).
- *
- * @param {string | number} patientId
- * @param {object | null} [formMeta]
- * @param {string} [webOrigin]
- * @returns {string}
- */
-export function buildMucAEditorUrl(patientId, formMeta = null, webOrigin = HIS_WEB_ORIGIN) {
-  return buildBaoCaoEditorUrl({
-    patientId,
-    formMeta,
-    webOrigin,
-    defaultReportCode: MUC_A_REPORT_CODE,
-    defaultFormCode: MUC_A_FORM_CODE,
-    defaultReportId: MUC_A_REPORT_ID,
-    baoCaoIdFirst: false,
-  });
 }
 
 /**

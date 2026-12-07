@@ -1071,7 +1071,7 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
     selectEl.resetAppendChildCalls();
     picker.renderOptions();
     assert.equal(selectEl._appendChildCalls, 1);
-    assert.equal(selectEl.children.length, 2000);
+    assert.equal(selectEl.children.length, 251);
 
     // 5 rapid keystrokes collapse into 1 render after ~120ms
     selectEl.resetAppendChildCalls();

@@ -1323,8 +1323,8 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     );
     selectEl.appendChildCalls = 0;
     picker.renderOptions();
-    assert.equal(selectEl.appendChildCalls, 1, "2,000 options inserted via single DocumentFragment appendChild");
-    assert.equal(selectEl.children.length, 2000);
+    assert.equal(selectEl.appendChildCalls, 1, "Capped 250+1 options inserted via single DocumentFragment appendChild");
+    assert.equal(selectEl.children.length, 251);
 
     selectEl.appendChildCalls = 0;
     for (const q of ["t", "tr", "tra", "tran thi huong"]) {

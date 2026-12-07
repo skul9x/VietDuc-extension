@@ -17,6 +17,7 @@ import {
   PREOP_ORDER_SET_ID,
   PREOP_SERVICE_ACTIVE_REFUND_STATES,
   PREOP_STAGES,
+  STORAGE_KEYS,
   TEMPLATE_CASES,
   TREATMENT_SHEET_FORM_CODE,
   TREATMENT_SHEET_PHIEU_IN_QUERY,
@@ -73,6 +74,7 @@ import {
 } from "../shared/preop-domain.js";
 import { resolveHisOriginContext } from "../shared/url-parser.js";
 import { readValidatedSigner, requestHisApi } from "./cover-sheet-service.js";
+import { fetchWithTwoTierCache } from "./session-catalog-cache.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const defaultInFlightMap = new Map();
@@ -971,6 +973,7 @@ export async function signTreatmentSheetP088(
     forceDeptHeadAgree = false,
     clinicalContext = null,
     sheetDetail = null,
+    preCheckPhieuIn = null,
   },
   deps = {}
 ) {
@@ -983,18 +986,20 @@ export async function signTreatmentSheetP088(
   const editorUri = buildP088EditorUri(patientId, toDieuTriId, webOrigin);
   const phieuInUrl = buildP088PhieuInUrl(patientId, toDieuTriId, apiOrigin);
 
-  const preCheckRes = await requestHisApi({
-    fetchImpl,
-    storage,
-    bearerToken,
-    apiOrigin,
-    url: phieuInUrl,
-    method: "GET",
-    headers: { uri: editorUri },
-    timeoutMs,
-    errorLabel: "Lỗi kiểm tra trạng thái ký Tờ điều trị (P088)",
-    defaultPermissionMessage: P088_PERMISSION_MESSAGE,
-  });
+  const preCheckRes = preCheckPhieuIn?.ok
+    ? preCheckPhieuIn
+    : await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: phieuInUrl,
+        method: "GET",
+        headers: { uri: editorUri },
+        timeoutMs,
+        errorLabel: "Lỗi kiểm tra trạng thái ký Tờ điều trị (P088)",
+        defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+      });
   if (!preCheckRes.ok) {
     return preCheckRes;
   }
@@ -1205,34 +1210,28 @@ export async function signTreatmentSheetP088(
   }
 
   const dsThuoc = Array.isArray(patchedSheet?.dsThuoc) ? patchedSheet.dsThuoc : [];
-  if (dsThuoc.length > 0) {
-    const sttPayload = buildDrugSttHienThiPayload(dsThuoc);
-    if (sttPayload.length > 0) {
-      const sttRes = await requestHisApi({
-        fetchImpl,
-        storage,
-        bearerToken,
-        apiOrigin,
-        url: `${apiOrigin}/api/his/v1/nb-dich-vu/stt-hien-thi`,
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          uri: editorUri,
-        },
-        body: JSON.stringify(sttPayload),
-        timeoutMs,
-        errorLabel: "Lỗi cập nhật thứ tự hiển thị thuốc",
-        defaultPermissionMessage: P088_PERMISSION_MESSAGE,
-      });
-      if (!sttRes.ok && AUTH_ERROR_CODES.has(sttRes.code)) {
-        return sttRes;
-      }
-    }
-  }
+  const sttPayload = dsThuoc.length > 0 ? buildDrugSttHienThiPayload(dsThuoc) : [];
+  const sttPromise =
+    sttPayload.length > 0
+      ? requestHisApi({
+          fetchImpl,
+          storage,
+          bearerToken,
+          apiOrigin,
+          url: `${apiOrigin}/api/his/v1/nb-dich-vu/stt-hien-thi`,
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            uri: editorUri,
+          },
+          body: JSON.stringify(sttPayload),
+          timeoutMs,
+          errorLabel: "Lỗi cập nhật thứ tự hiển thị thuốc",
+          defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+        })
+      : Promise.resolve(null);
 
-  let verified = false;
-  let postStatus = null;
-  const postCheckRes = await requestHisApi({
+  const postCheckPromise = requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
@@ -1244,11 +1243,16 @@ export async function signTreatmentSheetP088(
     errorLabel: "Lỗi xác nhận trạng thái ký Tờ điều trị (P088)",
     defaultPermissionMessage: P088_PERMISSION_MESSAGE,
   });
-  if (!postCheckRes.ok) {
-    if (AUTH_ERROR_CODES.has(postCheckRes.code)) {
-      return postCheckRes;
-    }
-  } else {
+
+  const [sttRes, postCheckRes] = await Promise.all([sttPromise, postCheckPromise]);
+  const postAuthErr = pickFirstAuthError([sttRes, postCheckRes]);
+  if (postAuthErr) {
+    return postAuthErr;
+  }
+
+  let verified = false;
+  let postStatus = null;
+  if (postCheckRes?.ok) {
     postStatus = extractP088SignStatus(postCheckRes.json, toDieuTriId);
     verified = Boolean(postStatus.signed);
   }
@@ -1578,7 +1582,7 @@ export async function runPreopEnema(rawInput, deps = {}) {
       `&dsChiDinhTuDichVuId=${encodeURIComponent(toDieuTriId)}` +
       `&chiDinhTuLoaiDichVu=210`;
 
-    const existingRes = await requestHisApi({
+    const existingPromise = requestHisApi({
       fetchImpl,
       storage,
       bearerToken,
@@ -1589,6 +1593,28 @@ export async function runPreopEnema(rawInput, deps = {}) {
       timeoutMs,
       errorLabel: "Lỗi kiểm tra dịch vụ Thụt tháo trên tờ điều trị",
     });
+
+    const noiTruPromise = requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodeURIComponent(patientId)}`,
+      method: "GET",
+      headers: { uri: sheetUri },
+      timeoutMs,
+      errorLabel: "Lỗi tải thông tin nội trú",
+    });
+
+    const [existingRes, noiTruRes] = await Promise.all([existingPromise, noiTruPromise]);
+    const preAuthError = pickFirstAuthError([existingRes, noiTruRes]);
+    if (preAuthError) {
+      return {
+        ...preAuthError,
+        pipelineState: state,
+      };
+    }
+
     if (!existingRes.ok) {
       return {
         ...existingRes,
@@ -1625,17 +1651,6 @@ export async function runPreopEnema(rawInput, deps = {}) {
       };
     }
 
-    const noiTruRes = await requestHisApi({
-      fetchImpl,
-      storage,
-      bearerToken,
-      apiOrigin,
-      url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodeURIComponent(patientId)}`,
-      method: "GET",
-      headers: { uri: sheetUri },
-      timeoutMs,
-      errorLabel: "Lỗi tải thông tin nội trú",
-    });
     if (!noiTruRes.ok) {
       return {
         ...noiTruRes,
@@ -1679,16 +1694,24 @@ export async function runPreopEnema(rawInput, deps = {}) {
         timeoutMs,
         errorLabel: "Lỗi tra cứu dịch vụ Thụt tháo (09090090)",
       }),
-      requestHisApi({
-        fetchImpl,
+      fetchWithTwoTierCache({
         storage,
-        bearerToken,
+        cacheKey: `${STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX}${apiOrigin}::${signer.nhanVienId}`,
         apiOrigin,
-        url: `${apiOrigin}/api/his/v1/dm-quay-tiep-don/theo-tai-khoan?active=true&dsCoSoKcbId=1`,
-        method: "GET",
-        headers: { uri: sheetUri },
-        timeoutMs,
-        errorLabel: "Lỗi tải quầy tiếp đón theo tài khoản",
+        bearerToken,
+        nowMs,
+        fetcher: (token) =>
+          requestHisApi({
+            fetchImpl,
+            storage,
+            bearerToken: token,
+            apiOrigin,
+            url: `${apiOrigin}/api/his/v1/dm-quay-tiep-don/theo-tai-khoan?active=true&dsCoSoKcbId=1`,
+            method: "GET",
+            headers: { uri: sheetUri },
+            timeoutMs,
+            errorLabel: "Lỗi tải quầy tiếp đón theo tài khoản",
+          }),
       }),
     ]);
 
@@ -2148,7 +2171,7 @@ async function prescribeMedicineBatch({
   timeoutMs,
   errorContextLabel = "bộ thuốc CBM CS",
 }) {
-  const tinhTienRes = await requestHisApi({
+  const tinhTienPromise = requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
@@ -2163,20 +2186,8 @@ async function prescribeMedicineBatch({
     timeoutMs,
     errorLabel: `Lỗi tính tiền ${errorContextLabel}`,
   });
-  if (!tinhTienRes.ok) {
-    return tinhTienRes;
-  }
-  const tinhTienBatchErr = extractHisBatchItemError(tinhTienRes.json);
-  if (tinhTienBatchErr) {
-    return {
-      ok: false,
-      code: "HIS_BATCH_ERROR",
-      hisCode: tinhTienBatchErr.code,
-      message: tinhTienBatchErr.message,
-    };
-  }
 
-  const interactionRes = await requestHisApi({
+  const interactionPromise = requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
@@ -2191,6 +2202,29 @@ async function prescribeMedicineBatch({
     timeoutMs,
     errorLabel: `Lỗi kiểm tra tương tác thuốc ${errorContextLabel}`,
   });
+
+  const [tinhTienRes, interactionRes] = await Promise.all([
+    tinhTienPromise,
+    interactionPromise,
+  ]);
+  const preAuthError = pickFirstAuthError([tinhTienRes, interactionRes]);
+  if (preAuthError) {
+    return preAuthError;
+  }
+
+  if (!tinhTienRes.ok) {
+    return tinhTienRes;
+  }
+  const tinhTienBatchErr = extractHisBatchItemError(tinhTienRes.json);
+  if (tinhTienBatchErr) {
+    return {
+      ok: false,
+      code: "HIS_BATCH_ERROR",
+      hisCode: tinhTienBatchErr.code,
+      message: tinhTienBatchErr.message,
+    };
+  }
+
   if (!interactionRes.ok) {
     return interactionRes;
   }
@@ -2248,7 +2282,7 @@ async function approveDeptHeadAndSignP088({
   storage,
   timeoutMs,
 }) {
-  const sheetDetailRes = await requestHisApi({
+  const sheetDetailPromise = requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
@@ -2259,23 +2293,33 @@ async function approveDeptHeadAndSignP088({
     timeoutMs,
     errorLabel: "Lỗi tải chi tiết tờ điều trị",
   });
+
+  const phieuInPromise = requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: buildP088PhieuInUrl(patientId, toDieuTriId, apiOrigin),
+    method: "GET",
+    headers: { uri: medUri },
+    timeoutMs,
+    errorLabel: "Lỗi tải danh sách phiếu in tờ điều trị",
+  });
+
+  const [sheetDetailRes, phieuInRes] = await Promise.all([
+    sheetDetailPromise,
+    phieuInPromise,
+  ]);
+  const authErr = pickFirstAuthError([sheetDetailRes, phieuInRes]);
+  if (authErr) {
+    return authErr;
+  }
   if (!sheetDetailRes.ok) {
     return sheetDetailRes;
   }
 
   const sheetDetail = sheetDetailRes.data ?? sheetDetailRes.json?.data ?? {};
   if (!isDeptHeadAgreed(sheetDetail)) {
-    const phieuInRes = await requestHisApi({
-      fetchImpl,
-      storage,
-      bearerToken,
-      apiOrigin,
-      url: buildP088PhieuInUrl(patientId, toDieuTriId, apiOrigin),
-      method: "GET",
-      headers: { uri: medUri },
-      timeoutMs,
-      errorLabel: "Lỗi tải danh sách phiếu in tờ điều trị",
-    });
     if (!phieuInRes.ok) {
       return phieuInRes;
     }
@@ -2315,6 +2359,7 @@ async function approveDeptHeadAndSignP088({
       forceDeptHeadAgree: true,
       clinicalContext,
       sheetDetail,
+      preCheckPhieuIn: phieuInRes.ok ? phieuInRes : null,
     },
     { fetchImpl, storage, timeoutMs }
   );
@@ -2870,23 +2915,24 @@ export async function runPreopMeal(rawInput, deps = {}) {
       };
     }
 
-    const clinicalContext = await loadPatientClinicalContext({
-      patientId,
-      apiOrigin,
-      bearerToken,
-      fetchImpl,
-      storage,
-      timeoutMs,
-    });
-    if (!clinicalContext.ok) {
-      return { ...clinicalContext, pipelineState: state };
-    }
-
     const pendingEntry = state.pendingMealsByDate?.[mealTimes.dateKey];
     let mealSheetId = pendingEntry?.toDieuTriId ?? null;
+    let clinicalContext = null;
     let createDiagnosisFallback = null;
 
     if (!mealSheetId) {
+      clinicalContext = await loadPatientClinicalContext({
+        patientId,
+        apiOrigin,
+        bearerToken,
+        fetchImpl,
+        storage,
+        timeoutMs,
+      });
+      if (!clinicalContext.ok) {
+        return { ...clinicalContext, pipelineState: state };
+      }
+
       const diagRes = await resolvePatientDiagnosisWithLazyFallback({
         patientId,
         clinicalContext,
@@ -2987,6 +3033,29 @@ export async function runPreopMeal(rawInput, deps = {}) {
     }
 
     if (!hasExistingMealOrder(extractArrayData(existingMealRes))) {
+      if (!clinicalContext) {
+        const noiTruRes = await requestHisApi({
+          fetchImpl,
+          storage,
+          bearerToken,
+          apiOrigin,
+          url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodeURIComponent(patientId)}`,
+          method: "GET",
+          headers: { uri: mealUri },
+          timeoutMs,
+          errorLabel: "Lỗi tải thông tin nội trú",
+        });
+        if (!noiTruRes.ok) {
+          return { ...noiTruRes, pipelineState: state };
+        }
+        const noiTruDetail = isPlainObject(noiTruRes.data) ? noiTruRes.data : {};
+        clinicalContext = {
+          ok: true,
+          khoaId: noiTruDetail.khoaNbId ?? null,
+          noiTruDetail,
+        };
+      }
+
       const noiTru = clinicalContext.noiTruDetail ?? {};
       const khoaId = clinicalContext.khoaId ?? noiTru.khoaNbId ?? "";
       const doiTuong = noiTru.doiTuong ?? 2;

@@ -1,8 +1,588 @@
 /**
- * Pure UI helper functions shared between the Floating Widget and Toolbar Popup.
- * Kept free of `window`, `document`, and `chrome.*` references for lightweight
- * bundle splitting and Node.js testability.
+ * Pure UI helper functions shared across Toolbar Popup and domain modules.
+ * Kept free of `window`, `document`, `chrome.*`, and heavy `*-domain.js` imports
+ * for lightweight bundle splitting and Node.js testability.
  */
+
+import {
+  ALL_FOUR_FORM_SPECS,
+  APPOINTMENT_FORM_CODE,
+  COVER_SHEET_EDITOR_QUERY_DEFAULTS,
+  DISCHARGE_CERT_FORM_CODE,
+  DISCHARGE_FOUR_FORM_SPECS,
+  DISCHARGE_MODES,
+  FOUR_FORM_SPECS_BY_MODE,
+  HIS_WEB_ORIGIN,
+  MUC_A_FORM_CODE,
+  MUC_A_REPORT_CODE,
+  MUC_A_REPORT_ID,
+  PREOP_DATE_MAX_OFFSET,
+  PREOP_STAGES,
+  PRESCRIPTION_FORM_CODE,
+  REFERRAL_FORM_CODE,
+  SURGERY_CERT_FORM_CODE,
+  TEMPLATE_CASES,
+} from "./constants.js";
+
+const VALID_STAGE_SET = new Set(Object.values(PREOP_STAGES));
+const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const STRICT_DATE_KEY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+const INTEGER_STRING_REGEX = /^-?\d+$/;
+const REFERRAL_MODE_ALIASES = new Set([
+  DISCHARGE_MODES.CHUYEN_TUYEN,
+  "chuyển tuyến",
+  "chuyen-tuyen",
+  "referral",
+]);
+
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizeOptionalText(value) {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const trimmed = value.trim();
+  return trimmed !== "" ? trimmed : null;
+}
+
+function normalizeRequiredIdString(value, fieldName) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return String(value);
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    return value.trim();
+  }
+  throw new Error(`${fieldName} is required.`);
+}
+
+function normalizeWebOrigin(webOrigin) {
+  if (typeof webOrigin !== "string") {
+    return HIS_WEB_ORIGIN;
+  }
+  const trimmed = webOrigin.trim().replace(/\/+$/, "");
+  return trimmed || HIS_WEB_ORIGIN;
+}
+
+function parsePositiveInt(value) {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!/^\d+$/.test(trimmed)) {
+      return null;
+    }
+    const parsed = Number(trimmed);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+  }
+  return null;
+}
+
+function pad2(num) {
+  return String(num).padStart(2, "0");
+}
+
+function pad4(num) {
+  return String(num).padStart(4, "0");
+}
+
+function normalizeValidDate(nowDate) {
+  if (nowDate instanceof Date && !Number.isNaN(nowDate.getTime())) {
+    return nowDate;
+  }
+  return new Date();
+}
+
+function isValidCalendarYmd(year, month, day) {
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return false;
+  }
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  return (
+    probe.getUTCFullYear() === year &&
+    probe.getUTCMonth() === month - 1 &&
+    probe.getUTCDate() === day
+  );
+}
+
+function isValidDateKey(raw) {
+  if (typeof raw !== "string") {
+    return false;
+  }
+  const match = STRICT_DATE_KEY_REGEX.exec(raw.trim());
+  if (!match) {
+    return false;
+  }
+  return isValidCalendarYmd(Number(match[1]), Number(match[2]), Number(match[3]));
+}
+
+function formatLocalDateParts(dateObj) {
+  const year = pad4(dateObj.getFullYear());
+  const month = pad2(dateObj.getMonth() + 1);
+  const day = pad2(dateObj.getDate());
+  return {
+    dateKey: `${year}-${month}-${day}`,
+    displayDate: `${day}/${month}/${year}`,
+  };
+}
+
+function normalizeDischargeModeLocal(rawMode) {
+  if (typeof rawMode !== "string") {
+    return DISCHARGE_MODES.RA_VIEN;
+  }
+  const normalized = rawMode.trim().toLowerCase();
+  return REFERRAL_MODE_ALIASES.has(normalized)
+    ? DISCHARGE_MODES.CHUYEN_TUYEN
+    : DISCHARGE_MODES.RA_VIEN;
+}
+
+/**
+ * Builds an HIS web Editor URL (`/editor/bao-cao/{maBaoCao}/{patientId}?...`) for a form spec.
+ *
+ * @param {{
+ *   patientId: string | number,
+ *   formMeta?: object | null,
+ *   webOrigin?: string,
+ *   defaultReportCode: string,
+ *   defaultFormCode: string,
+ *   defaultReportId: number,
+ *   baoCaoIdFirst?: boolean
+ * }} params
+ * @returns {string}
+ */
+export function buildBaoCaoEditorUrl({
+  patientId,
+  formMeta = null,
+  webOrigin = HIS_WEB_ORIGIN,
+  defaultReportCode,
+  defaultFormCode,
+  defaultReportId,
+  baoCaoIdFirst = false,
+}) {
+  const normalizedPatientId = normalizeRequiredIdString(patientId, "patientId");
+  const resolvedOrigin = normalizeWebOrigin(webOrigin);
+  const maBaoCao = normalizeOptionalText(formMeta?.maBaoCao) ?? defaultReportCode;
+  const maPhieu = normalizeOptionalText(formMeta?.maPhieu) ?? defaultFormCode;
+  const baoCaoId = String(formMeta?.baoCaoId ?? defaultReportId);
+  const kySo = String(formMeta?.kySo ?? COVER_SHEET_EDITOR_QUERY_DEFAULTS.kySo);
+  const khongIn = String(formMeta?.khongIn ?? COVER_SHEET_EDITOR_QUERY_DEFAULTS.khongIn);
+
+  const entries = baoCaoIdFirst
+    ? {
+        baoCaoId,
+        maManHinh: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maManHinh,
+        maViTri: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maViTri,
+        chiDinhTuLoaiDichVu: COVER_SHEET_EDITOR_QUERY_DEFAULTS.chiDinhTuLoaiDichVu,
+        kySo,
+        maPhieuKy: maPhieu,
+        nbDotDieuTriId: normalizedPatientId,
+        khongIn,
+      }
+    : {
+        maManHinh: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maManHinh,
+        maViTri: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maViTri,
+        chiDinhTuLoaiDichVu: COVER_SHEET_EDITOR_QUERY_DEFAULTS.chiDinhTuLoaiDichVu,
+        kySo,
+        maPhieuKy: maPhieu,
+        nbDotDieuTriId: normalizedPatientId,
+        baoCaoId,
+        khongIn,
+      };
+
+  const query = new URLSearchParams(entries);
+  return `${resolvedOrigin}/editor/bao-cao/${encodeURIComponent(maBaoCao)}/${encodeURIComponent(normalizedPatientId)}?${query.toString()}`;
+}
+
+/**
+ * Builds the exact HIS web Editor URL for Mục A (`P123` / `EMR_BA012` / `baoCaoId: 463`).
+ *
+ * @param {string | number} patientId
+ * @param {object | null} [formMeta]
+ * @param {string} [webOrigin]
+ * @returns {string}
+ */
+export function buildMucAEditorUrl(patientId, formMeta = null, webOrigin = HIS_WEB_ORIGIN) {
+  return buildBaoCaoEditorUrl({
+    patientId,
+    formMeta,
+    webOrigin,
+    defaultReportCode: MUC_A_REPORT_CODE,
+    defaultFormCode: MUC_A_FORM_CODE,
+    defaultReportId: MUC_A_REPORT_ID,
+    baoCaoIdFirst: false,
+  });
+}
+
+/**
+ * Normalizes a day offset to an integer in `0..PREOP_DATE_MAX_OFFSET`.
+ *
+ * @param {unknown} rawOffset
+ * @param {number} [fallback=0]
+ * @returns {number}
+ */
+export function normalizeDateOffset(rawOffset, fallback = 0) {
+  const safeFallback =
+    Number.isInteger(fallback) && fallback >= 0 && fallback <= PREOP_DATE_MAX_OFFSET
+      ? fallback
+      : 0;
+
+  let candidate = null;
+  if (typeof rawOffset === "number") {
+    if (Number.isInteger(rawOffset)) {
+      candidate = rawOffset;
+    }
+  } else if (typeof rawOffset === "string") {
+    const trimmed = rawOffset.trim();
+    if (INTEGER_STRING_REGEX.test(trimmed)) {
+      candidate = Number(trimmed);
+    }
+  }
+
+  if (candidate === null || candidate < 0 || candidate > PREOP_DATE_MAX_OFFSET) {
+    return safeFallback;
+  }
+  return candidate;
+}
+
+/**
+ * Builds 6 local calendar date options (`offset = 0..5`) without UTC shifting.
+ *
+ * @param {Date} [nowDate]
+ * @param {number} [maxOffset]
+ * @returns {Array<{ offset: number, dateKey: string, displayDate: string, label: string }>}
+ */
+export function buildPreopDateOptions(
+  nowDate = new Date(),
+  maxOffset = PREOP_DATE_MAX_OFFSET
+) {
+  const baseDate = normalizeValidDate(nowDate);
+  const count =
+    Number.isInteger(maxOffset) && maxOffset >= 0 ? maxOffset : PREOP_DATE_MAX_OFFSET;
+  const options = [];
+
+  for (let offset = 0; offset <= count; offset += 1) {
+    const localDate = new Date(
+      baseDate.getFullYear(),
+      baseDate.getMonth(),
+      baseDate.getDate() + offset
+    );
+    const { dateKey, displayDate } = formatLocalDateParts(localDate);
+    const label =
+      offset === 0
+        ? `Hôm nay (${displayDate})`
+        : offset === 1
+          ? `Ngày mai (${displayDate})`
+          : `+${offset} ngày (${displayDate})`;
+    options.push({
+      offset,
+      dateKey,
+      displayDate,
+      label,
+    });
+  }
+  return options;
+}
+
+/**
+ * Creates a clean default pre-op pipeline session state (`IDLE`).
+ *
+ * @returns {{
+ *   stage: string,
+ *   toDieuTriId: number | null,
+ *   thoiGianYLenh: string | null,
+ *   templateCase: string,
+ *   mealOrderedDates: string[],
+ *   pendingMealsByDate: Record<string, { toDieuTriId: number, thoiGianYLenh: string | null, mealOrdered: boolean }>,
+ *   updatedAt: string | number | null
+ * }}
+ */
+export function createDefaultPreopSessionState() {
+  return {
+    stage: PREOP_STAGES.IDLE,
+    toDieuTriId: null,
+    thoiGianYLenh: null,
+    templateCase: TEMPLATE_CASES.LUNG,
+    mealOrderedDates: [],
+    pendingMealsByDate: {},
+    updatedAt: null,
+  };
+}
+
+/**
+ * Sanitizes a raw session state object read from `chrome.storage.session`.
+ * Self-heals missing/corrupt `toDieuTriId` on `CARE_CREATED` / `ENEMA_ORDERED` back to `IDLE`
+ * and cleans/prunes `pendingMealsByDate`.
+ *
+ * @param {unknown} raw
+ * @returns {ReturnType<typeof createDefaultPreopSessionState>}
+ */
+export function sanitizePreopSessionState(raw) {
+  const defaults = createDefaultPreopSessionState();
+  if (!isPlainObject(raw)) {
+    return defaults;
+  }
+
+  let stage = typeof raw.stage === "string" && VALID_STAGE_SET.has(raw.stage)
+    ? raw.stage
+    : PREOP_STAGES.IDLE;
+  let toDieuTriId = parsePositiveInt(raw.toDieuTriId);
+  let thoiGianYLenh = normalizeOptionalText(raw.thoiGianYLenh);
+
+  if (
+    (stage === PREOP_STAGES.CARE_CREATED || stage === PREOP_STAGES.ENEMA_ORDERED) &&
+    !toDieuTriId
+  ) {
+    stage = PREOP_STAGES.IDLE;
+    toDieuTriId = null;
+    thoiGianYLenh = null;
+  } else if (stage === PREOP_STAGES.IDLE) {
+    toDieuTriId = null;
+    thoiGianYLenh = null;
+  }
+
+  const templateCase =
+    raw.templateCase === TEMPLATE_CASES.CO ? TEMPLATE_CASES.CO : TEMPLATE_CASES.LUNG;
+
+  const mealDateSet = new Set();
+  if (Array.isArray(raw.mealOrderedDates)) {
+    for (const rawDate of raw.mealOrderedDates) {
+      if (typeof rawDate === "string") {
+        const trimmed = rawDate.trim();
+        if (isValidDateKey(trimmed)) {
+          mealDateSet.add(trimmed);
+        }
+      }
+    }
+  }
+  const mealOrderedDates = Array.from(mealDateSet);
+
+  const pendingMealsByDate = {};
+  if (isPlainObject(raw.pendingMealsByDate)) {
+    for (const dateKey of Object.keys(raw.pendingMealsByDate)) {
+      if (UNSAFE_OBJECT_KEYS.has(dateKey) || !isValidDateKey(dateKey) || mealDateSet.has(dateKey)) {
+        continue;
+      }
+      const entry = raw.pendingMealsByDate[dateKey];
+      if (!isPlainObject(entry)) {
+        continue;
+      }
+      const entrySheetId = parsePositiveInt(entry.toDieuTriId);
+      if (!entrySheetId) {
+        continue;
+      }
+      pendingMealsByDate[dateKey] = {
+        toDieuTriId: entrySheetId,
+        thoiGianYLenh: normalizeOptionalText(entry.thoiGianYLenh),
+        mealOrdered: Boolean(entry.mealOrdered),
+      };
+    }
+  }
+
+  const updatedAt =
+    typeof raw.updatedAt === "number" && Number.isFinite(raw.updatedAt)
+      ? raw.updatedAt
+      : normalizeOptionalText(raw.updatedAt);
+
+  return {
+    stage,
+    toDieuTriId,
+    thoiGianYLenh,
+    templateCase,
+    mealOrderedDates,
+    pendingMealsByDate,
+    updatedAt,
+  };
+}
+
+const FOUR_FORM_LEGEND_ORDER = Object.freeze([
+  DISCHARGE_CERT_FORM_CODE,
+  SURGERY_CERT_FORM_CODE,
+  APPOINTMENT_FORM_CODE,
+  PRESCRIPTION_FORM_CODE,
+  REFERRAL_FORM_CODE,
+]);
+
+const FOUR_FORM_LEGEND_NOTES = Object.freeze({
+  [PRESCRIPTION_FORM_CODE]: "Chế độ Ra viện",
+  [REFERRAL_FORM_CODE]: "Chế độ Chuyển tuyến",
+});
+
+const FOUR_FORM_SPECS_BY_CODE = new Map(
+  ALL_FOUR_FORM_SPECS.map((spec) => [spec.formCode, spec])
+);
+
+const FOUR_FORM_LEGEND_ENTRIES = Object.freeze(
+  FOUR_FORM_LEGEND_ORDER.map((code) => {
+    const spec = FOUR_FORM_SPECS_BY_CODE.get(code);
+    return Object.freeze({
+      code,
+      label: spec?.label ?? code,
+      note: FOUR_FORM_LEGEND_NOTES[code] ?? "",
+    });
+  })
+);
+
+/**
+ * Returns the frozen 5-item Tab-1 form legend entries in display order
+ * (`P036`, `P060`, `P1324`, `P025`, `P054`), derived from `ALL_FOUR_FORM_SPECS`.
+ *
+ * @returns {readonly { code: string, label: string, note: string }[]}
+ */
+export function getFourFormLegendEntries() {
+  return FOUR_FORM_LEGEND_ENTRIES;
+}
+
+function formatFormSubBadgeTooltip(spec, badgeText) {
+  const prefix = `${spec.formCode}: `;
+  const statusText =
+    typeof badgeText === "string" && badgeText.startsWith(prefix)
+      ? badgeText.slice(prefix.length)
+      : String(badgeText ?? "");
+  return `${spec.formCode} — ${spec.label}: ${statusText}`;
+}
+
+function resolveFormSubBadge(spec, { isChecked, normalizedFailedForm, form }) {
+  const code = spec.formCode;
+
+  if (!isChecked) {
+    return { text: `${code}: Chưa kiểm tra`, tone: "badge-muted" };
+  }
+  if (normalizedFailedForm === code) {
+    return { text: `${code}: Lỗi`, tone: "badge-error" };
+  }
+  if (!form?.exists) {
+    if (spec.key === REFERRAL_FORM_CODE) {
+      return { text: "P054: Chưa tạo", tone: "badge-warn" };
+    }
+    if (spec.key === PRESCRIPTION_FORM_CODE) {
+      return { text: "P025: Chưa có đơn", tone: "badge-warn" };
+    }
+    return { text: `${code}: Không có`, tone: "badge-muted" };
+  }
+  if (spec.multiItem && Number(form.totalCount) > 1) {
+    const totalCount = Number(form.totalCount);
+    const signedCount = Number(form.signedCount) || 0;
+    return {
+      text: `${code}: ${signedCount}/${totalCount} đã ký`,
+      tone: signedCount === totalCount ? "badge-ok" : "badge-warn",
+    };
+  }
+  return form.signed
+    ? { text: `${code}: Đã ký`, tone: "badge-ok" }
+    : { text: `${code}: Chưa ký`, tone: "badge-warn" };
+}
+
+/**
+ * Computes pure display state for the Tab 1 4-form section (Popup),
+ * dynamically adapting title, sub-badges (with hover tooltips), header badge, and action button
+ * to `"ra_vien"` (`P036, P060, P1324, P025`) or `"chuyen_tuyen"` (`P036, P060, P1324, P054`).
+ *
+ * @param {{
+ *   dischargeMode?: unknown,
+ *   checked?: boolean,
+ *   busy?: boolean,
+ *   allFourSigned?: boolean,
+ *   forms?: Record<string, { exists?: boolean, signed?: boolean, totalCount?: number, signedCount?: number }> | null,
+ *   failedForm?: string | null,
+ *   statusType?: string | null,
+ *   hasExistingReferral?: boolean | null
+ * }} [state]
+ */
+export function computeFourFormsDisplay(state = {}) {
+  const {
+    checked = false,
+    busy = false,
+    forms = null,
+    failedForm = null,
+  } = state ?? {};
+
+  const dischargeMode = normalizeDischargeModeLocal(
+    state?.dischargeMode ?? DISCHARGE_MODES.CHUYEN_TUYEN
+  );
+  const activeSpecs = FOUR_FORM_SPECS_BY_MODE[dischargeMode] ?? DISCHARGE_FOUR_FORM_SPECS;
+  const isRaVien = dischargeMode === DISCHARGE_MODES.RA_VIEN;
+  const fourthFormCode = isRaVien ? PRESCRIPTION_FORM_CODE : REFERRAL_FORM_CODE;
+  const titleText = isRaVien ? "4 tờ Ra viện" : "4 tờ Chuyển tuyến";
+
+  const isChecked = Boolean(checked);
+  const isBusy = Boolean(busy);
+  const normalizedFailedForm = normalizeOptionalText(failedForm);
+
+  let signedFormsCount = 0;
+  let allFourSigned = isChecked;
+  for (const spec of activeSpecs) {
+    const form = forms?.[spec.key];
+    const isFormSigned = Boolean(form?.exists === true && form?.signed === true);
+    if (isFormSigned) {
+      signedFormsCount += 1;
+    } else {
+      allFourSigned = false;
+    }
+  }
+
+  let headerBadgeText = "Chưa kiểm tra";
+  let headerBadgeTone = "badge-muted";
+  if (isChecked) {
+    if (allFourSigned) {
+      headerBadgeText = "Đủ 4/4";
+      headerBadgeTone = "badge-ok";
+    } else if (normalizedFailedForm) {
+      headerBadgeText = `Lỗi ở ${normalizedFailedForm}`;
+      headerBadgeTone = "badge-error";
+    } else if (!isRaVien && !forms?.[REFERRAL_FORM_CODE]?.exists) {
+      headerBadgeText = "Thiếu P054";
+      headerBadgeTone = "badge-warn";
+    } else if (isRaVien && !forms?.[PRESCRIPTION_FORM_CODE]?.exists) {
+      headerBadgeText = "Thiếu P025";
+      headerBadgeTone = "badge-warn";
+    } else {
+      headerBadgeText = `${signedFormsCount}/4 đã ký`;
+      headerBadgeTone = "badge-warn";
+    }
+  }
+
+  const subBadges = {};
+  for (const spec of activeSpecs) {
+    const form = forms?.[spec.key] ?? null;
+    const badge = resolveFormSubBadge(spec, { isChecked, normalizedFailedForm, form });
+    subBadges[spec.key] = {
+      ...badge,
+      tooltip: formatFormSubBadgeTooltip(spec, badge.text),
+    };
+  }
+
+  const idleButtonText = isRaVien ? "Gán kí 4 tờ ra viện" : "Gán kí 4 tờ chuyển tuyến";
+  const buttonText = isBusy
+    ? "Đang gán kí 4 tờ..."
+    : allFourSigned
+      ? "Đã gán ký"
+      : idleButtonText;
+
+  const buttonDisabledReason = isBusy ? "busy" : allFourSigned ? "all_signed" : null;
+
+  return {
+    mode: dischargeMode,
+    titleText,
+    fourthFormCode,
+    allFourSigned,
+    signedFormsCount,
+    headerBadgeText,
+    headerBadgeTone,
+    subBadges,
+    buttonText,
+    buttonDisabledReason,
+  };
+}
 
 /**
  * Formats an allowed HIS web origin into a compact host label (`his.vdug.org` or `10.212.1.100`).

@@ -4,7 +4,6 @@ import {
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PHIEU_IN_QUERY,
-  STAFF_CATALOG_TTL_MS,
   STAFF_DIRECTORY_QUERY,
   STORAGE_KEYS,
 } from "../shared/constants.js";
@@ -24,10 +23,16 @@ import {
   signConsultationExtract,
 } from "./consultation-service.js";
 import {
+  getPatientAddress,
   getReferralStatus,
   signDischargeFourForms,
   signReferralFourForms,
 } from "./referral-service.js";
+import {
+  evictOriginCatalogCaches,
+  fetchWithTwoTierCache,
+  getStorageScopedMap,
+} from "./session-catalog-cache.js";
 import {
   getPreopPipelineState,
   runPreopCareLevel2,
@@ -40,20 +45,6 @@ import {
 const DEFAULT_TIMEOUT_MS = 10_000;
 const storageMutexes = new WeakMap();
 const tokenCacheByStorage = new WeakMap();
-const staffCacheByStorage = new WeakMap();
-const staffInFlightByStorage = new WeakMap();
-
-function getStorageScopedMap(weakMap, storage) {
-  if (!storage || typeof storage !== "object") {
-    return null;
-  }
-  let map = weakMap.get(storage);
-  if (!map) {
-    map = new Map();
-    weakMap.set(storage, map);
-  }
-  return map;
-}
 
 function runWithStorageLock(storage, task) {
   if (!storage || typeof storage !== "object") {
@@ -245,24 +236,23 @@ export async function clearBearerToken(
     getStorageScopedMap(tokenCacheByStorage, storage)?.delete(resolvedOrigin);
 
     const defaultStaffKey = getStaffCatalogStorageKey(resolvedOrigin);
-    const staffTier1 = staffCacheByStorage.get(storage);
-    if (staffTier1) {
-      for (const key of staffTier1.keys()) {
-        if (key === defaultStaffKey || key.startsWith(`${defaultStaffKey}::`)) {
-          staffTier1.delete(key);
-        }
-      }
-    }
+    const evictedCatalogKeys = evictOriginCatalogCaches(storage, resolvedOrigin, [
+      STORAGE_KEYS.STAFF_CATALOG_ORIGIN_PREFIX,
+      STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX,
+      STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX,
+    ]);
 
-    const keysToRemove = [
+    const keysToRemoveSet = new Set([
       getBearerTokenStorageKey(resolvedOrigin),
       getTokenCapturedAtStorageKey(resolvedOrigin),
       defaultStaffKey,
-    ];
+      ...evictedCatalogKeys,
+    ]);
     if (resolvedOrigin === HIS_API_ORIGIN) {
-      keysToRemove.push(STORAGE_KEYS.BEARER_TOKEN, STORAGE_KEYS.TOKEN_CAPTURED_AT);
+      keysToRemoveSet.add(STORAGE_KEYS.BEARER_TOKEN);
+      keysToRemoveSet.add(STORAGE_KEYS.TOKEN_CAPTURED_AT);
     }
-    await storage.remove(keysToRemove);
+    await storage.remove([...keysToRemoveSet]);
   });
 }
 
@@ -505,34 +495,6 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
   }
 }
 
-function isValidStaffCacheEntry(entry) {
-  return Boolean(
-    entry &&
-      typeof entry === "object" &&
-      !Array.isArray(entry) &&
-      Array.isArray(entry.data) &&
-      typeof entry.expiresAt === "number" &&
-      Number.isFinite(entry.expiresAt)
-  );
-}
-
-/**
- * Fetches the active HIS staff directory (`GET /api/his/v1/dm-nhan-vien/tong-hop`)
- * using a 2-tier 15-minute cache (Tier 1 per-storage RAM WeakMap + Tier 2 `chrome.storage.session`)
- * with lazy TTL eviction, per-(storage, cacheKey) concurrent deduplication, and `forceRefresh` support.
- *
- * @param {{
- *   fetchImpl?: typeof fetch,
- *   storage?: chrome.storage.StorageArea,
- *   timeoutMs?: number,
- *   query?: string,
- *   apiOrigin?: string,
- *   webOrigin?: string,
- *   forceRefresh?: boolean,
- *   nowMs?: number
- * }} [deps]
- * @returns {Promise<object>}
- */
 export async function fetchStaffDirectory(deps = {}) {
   const {
     fetchImpl = globalThis.fetch,
@@ -552,139 +514,85 @@ export async function fetchStaffDirectory(deps = {}) {
     };
   }
 
-  const resolveNow = () =>
-    typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now();
   const normalizedQuery = typeof query === "string" ? query.trim() : "";
   const cacheQuery = typeof query === "string" ? normalizedQuery : STAFF_DIRECTORY_QUERY;
   const cacheKey = getStaffCatalogStorageKey(apiOrigin, cacheQuery);
-  const tier1Map = getStorageScopedMap(staffCacheByStorage, storage);
 
-  if (!forceRefresh) {
-    const tier1Entry = tier1Map?.get(cacheKey);
-    if (isValidStaffCacheEntry(tier1Entry)) {
-      if (tier1Entry.expiresAt > resolveNow()) {
+  return fetchWithTwoTierCache({
+    storage,
+    cacheKey,
+    apiOrigin,
+    forceRefresh,
+    nowMs,
+    validateData: (data) => Array.isArray(data),
+    tokenReader: async ({ storage: targetStorage, cacheKey: key, apiOrigin: origin, forceRefresh: skipTier2 }) => {
+      if (!skipTier2 && targetStorage && typeof targetStorage.get === "function") {
+        const scopedTokenKey = getBearerTokenStorageKey(origin);
+        const keysToRead =
+          origin === HIS_API_ORIGIN
+            ? [key, scopedTokenKey, STORAGE_KEYS.BEARER_TOKEN]
+            : [key, scopedTokenKey];
+        const stored = await targetStorage.get(keysToRead);
+        const bearerToken = extractBearerFromStoredMap(stored, origin);
+        const tokenCache = getStorageScopedMap(tokenCacheByStorage, targetStorage);
+        if (bearerToken) {
+          tokenCache?.set(origin, bearerToken);
+        } else {
+          tokenCache?.delete(origin);
+        }
         return {
-          ok: true,
-          data: tier1Entry.data,
+          bearerToken,
+          tier2Entry: stored?.[key] ?? null,
         };
       }
-      tier1Map.delete(cacheKey);
-    }
+      return {
+        bearerToken: await readBearerToken(targetStorage, origin),
+        tier2Entry: null,
+      };
+    },
+    fetcher: async (bearerToken) => {
+      try {
+        const querySuffix = normalizedQuery !== "" ? `?${normalizedQuery}` : "";
+        const staffUrl = `${apiOrigin}/api/his/v1/dm-nhan-vien/tong-hop${querySuffix}`;
+        const res = await fetchWithTimeout(
+          fetchImpl,
+          staffUrl,
+          bearerToken,
+          "application/json, text/plain, */*",
+          timeoutMs
+        );
 
-    const inFlightMap = getStorageScopedMap(staffInFlightByStorage, storage);
-    if (inFlightMap?.has(cacheKey)) {
-      return inFlightMap.get(cacheKey);
-    }
-  }
+        if (res.status === 401 || res.status === 403) {
+          await clearBearerToken(storage, apiOrigin);
+          return unauthorizedResult();
+        }
 
-  const executeFetch = async () => {
-    let bearerToken = null;
-
-    if (!forceRefresh && storage && typeof storage.get === "function") {
-      const scopedTokenKey = getBearerTokenStorageKey(apiOrigin);
-      const keysToRead =
-        apiOrigin === HIS_API_ORIGIN
-          ? [cacheKey, scopedTokenKey, STORAGE_KEYS.BEARER_TOKEN]
-          : [cacheKey, scopedTokenKey];
-      const stored = await storage.get(keysToRead);
-      bearerToken = extractBearerFromStoredMap(stored, apiOrigin);
-      const tokenCache = getStorageScopedMap(tokenCacheByStorage, storage);
-      if (bearerToken) {
-        tokenCache?.set(apiOrigin, bearerToken);
-      } else {
-        tokenCache?.delete(apiOrigin);
-      }
-
-      const tier2Entry = stored?.[cacheKey];
-      if (isValidStaffCacheEntry(tier2Entry)) {
-        if (tier2Entry.expiresAt > resolveNow()) {
-          if (!bearerToken) {
-            return noTokenResult();
-          }
-          tier1Map?.set(cacheKey, tier2Entry);
+        if (!res.ok) {
           return {
-            ok: true,
-            data: tier2Entry.data,
+            ok: false,
+            code: "API_ERROR",
+            message: `Lỗi tải danh sách nhân viên (HTTP ${res.status}).`,
           };
         }
-        if (typeof storage.remove === "function") {
-          await storage.remove(cacheKey);
+
+        const staffJson = await res.json();
+        if (!staffJson || !Array.isArray(staffJson.data)) {
+          return {
+            ok: false,
+            code: "API_ERROR",
+            message: "Dữ liệu danh sách nhân viên không hợp lệ.",
+          };
         }
-      }
-    } else {
-      bearerToken = await readBearerToken(storage, apiOrigin);
-    }
 
-    if (!bearerToken) {
-      return noTokenResult();
-    }
-
-    try {
-      const querySuffix = normalizedQuery !== "" ? `?${normalizedQuery}` : "";
-      const staffUrl = `${apiOrigin}/api/his/v1/dm-nhan-vien/tong-hop${querySuffix}`;
-      const res = await fetchWithTimeout(
-        fetchImpl,
-        staffUrl,
-        bearerToken,
-        "application/json, text/plain, */*",
-        timeoutMs
-      );
-
-      if (res.status === 401 || res.status === 403) {
-        await clearBearerToken(storage, apiOrigin);
-        return unauthorizedResult();
-      }
-
-      if (!res.ok) {
         return {
-          ok: false,
-          code: "API_ERROR",
-          message: `Lỗi tải danh sách nhân viên (HTTP ${res.status}).`,
+          ok: true,
+          data: normalizeStaffDirectory(staffJson),
         };
+      } catch (error) {
+        return mapFetchException(error);
       }
-
-      const staffJson = await res.json();
-      if (!staffJson || !Array.isArray(staffJson.data)) {
-        return {
-          ok: false,
-          code: "API_ERROR",
-          message: "Dữ liệu danh sách nhân viên không hợp lệ.",
-        };
-      }
-
-      const normalized = normalizeStaffDirectory(staffJson);
-      const cacheEntry = {
-        data: normalized,
-        expiresAt: resolveNow() + STAFF_CATALOG_TTL_MS,
-      };
-      tier1Map?.set(cacheKey, cacheEntry);
-      if (storage && typeof storage.set === "function") {
-        await storage.set({ [cacheKey]: cacheEntry });
-      }
-
-      return {
-        ok: true,
-        data: normalized,
-      };
-    } catch (error) {
-      return mapFetchException(error);
-    }
-  };
-
-  if (!forceRefresh) {
-    const inFlightMap = getStorageScopedMap(staffInFlightByStorage, storage);
-    if (inFlightMap) {
-      const promise = executeFetch().finally(() => {
-        if (inFlightMap.get(cacheKey) === promise) {
-          inFlightMap.delete(cacheKey);
-        }
-      });
-      inFlightMap.set(cacheKey, promise);
-      return promise;
-    }
-  }
-
-  return executeFetch();
+    },
+  });
 }
 
 /**
@@ -976,6 +884,18 @@ export function createMessageHandler(deps = {}) {
           apiOrigin,
           webOrigin,
           ...(message.mode !== undefined ? { mode: message.mode } : {}),
+        }),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.GET_PATIENT_ADDRESS) {
+      return respondWithPromise(
+        getPatientAddress(message.nbDotDieuTriId, {
+          ...deps,
+          storage,
+          apiOrigin,
+          webOrigin,
         }),
         sendResponse
       );

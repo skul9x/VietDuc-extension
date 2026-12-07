@@ -149,6 +149,43 @@ export function sanitizeDischargeSettings(rawSettings) {
 }
 
 /**
+ * Loads persisted Popup local preferences (`DISCHARGE_SETTINGS` and `FORM_LEGEND_OPEN`)
+ * in a single batched `chrome.storage.local.get` IPC call.
+ *
+ * @param {{ storage?: chrome.storage.StorageArea, runtime?: typeof chrome.runtime }} [deps]
+ * @returns {Promise<{ settings: ReturnType<typeof sanitizeDischargeSettings>, formLegendOpen: boolean }>}
+ */
+export async function loadPopupLocalPreferences(deps = {}) {
+  const {
+    storage = globalThis.chrome?.storage?.local,
+    runtime = globalThis.chrome?.runtime,
+  } = deps;
+
+  if (!isExtensionContextValid(runtime) || !storage || typeof storage.get !== "function") {
+    return {
+      settings: { ...DEFAULT_DISCHARGE_SETTINGS },
+      formLegendOpen: false,
+    };
+  }
+
+  try {
+    const stored = await storage.get([
+      STORAGE_KEYS.DISCHARGE_SETTINGS,
+      STORAGE_KEYS.FORM_LEGEND_OPEN,
+    ]);
+    return {
+      settings: sanitizeDischargeSettings(stored?.[STORAGE_KEYS.DISCHARGE_SETTINGS]),
+      formLegendOpen: Boolean(stored?.[STORAGE_KEYS.FORM_LEGEND_OPEN]),
+    };
+  } catch {
+    return {
+      settings: { ...DEFAULT_DISCHARGE_SETTINGS },
+      formLegendOpen: false,
+    };
+  }
+}
+
+/**
  * Loads discharge settings from `chrome.storage.local`, returning sanitized defaults
  * if storage is empty, corrupted, or the extension context has been invalidated.
  *

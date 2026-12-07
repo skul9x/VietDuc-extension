@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "v5_9_completed"
+    "status": "v5_10_completed"
   },
   "tech_stack": {
     "extension": {
@@ -207,7 +207,41 @@
     "v5.9 Phase 01: Cement Pre-Op Domain & View-Model (Completed)",
     "v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup (Completed)",
     "v5.9 Phase 03: Popup Cement UI & Floating Widget Removal (Completed)",
-    "v5.9 Phase 04: Legacy Reconciliation, E2E Audit & QA Checklist (Completed)"
+    "v5.9 Phase 04: Legacy Reconciliation, E2E Audit & QA Checklist (Completed)",
+    {
+      "name": "v5.10 Phase 01: Backend Parallelization, 2-Tier Caching & Address RPC",
+      "status": "completed",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/background/session-catalog-cache.js",
+        "extension/src/background/his-api-service.js",
+        "extension/src/background/referral-service.js",
+        "extension/src/background/preop-service.js"
+      ]
+    },
+    {
+      "name": "v5.10 Phase 02: Popup Lazy Hydration & Pure ESM Module Splitting",
+      "status": "completed",
+      "files": [
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/cover-sheet-domain.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/src/shared/discharge-settings.js",
+        "extension/src/popup/popup.js"
+      ]
+    },
+    {
+      "name": "v5.10 Phase 03: Settings DOM Recycling & Consultation DOM Hardening",
+      "status": "completed",
+      "files": [
+        "extension/src/popup/popup.js",
+        "extension/src/content/antd-dom-helpers.js",
+        "extension/src/content/consultation-modal-locator.js",
+        "extension/src/content/content-main.js",
+        "extension/src/content/consultation-autofill-engine.js"
+      ]
+    }
   ],
   "knowledge_items": {
     "patterns": [
@@ -270,7 +304,9 @@
       "v5.9 Phase 01 Cement Pre-Op Domain & View-Model: Add MESSAGE_TYPES.RUN_PREOP_CEMENT and deeply frozen PREOP_CEMENT_EXCLUDED_DRUGS (Agatop 46161/26.13124.4, Stiprol 46119/26.13062.4) in constants.js; extend validatePreopStageTransition() for 'cement' (allowing IDLE and valid CARE_CREATED with positive toDieuTriId, rejecting ENEMA_ORDERED even without toDieuTriId and COMPLETED with STAGE_VIOLATION), factor shared extractDrugKey()/findMatchingDrugSpec(), add isCementExcludedDrug(), filterOrderSet21605ItemsForCement(), partitionOrderSet21605ItemsForCement() (neededSubstitutions: []), and detectPreExistingCementEnemaDrugs() (non-destructive Vietnamese warning, includeItemId:false to avoid line-id collisions) in preop-domain.js; and extend computePreopPanelDisplay() (cementEnabled on IDLE/CARE_CREATED, all 4 CBM buttons locked on COMPLETED while Suất ăn remains independent) plus formatPreopActionOutcome() (explicit skipped Thụt tháo & Agatop/Stiprol summary, yellow warnings, errors) in ui-helpers.js.",
       "v5.9 Phase 02 Cement Background Orchestrator & Broadcast Cleanup: Implement runPreopCement() in preop-service.js sharing createAndCheckpointCareLevel2Sheet(), loadOrderSet21605StockAndExistingDrugs(), prescribeMedicineBatch(), and approveDeptHeadAndSignP088() with runPreopCareLevel2()/runPreopMedicine(), serializing readPreopSessionState() under runWithPreopStorageLock(), enforcing synchronous preopInFlightMap OPERATION_IN_PROGRESS locks, persisting CARE_CREATED + toDieuTriId immediately from IDLE while reusing stored toDieuTriId from CARE_CREATED with 0 duplicate sheet creations, issuing 0 Enema (09090090) and 0 Stiprol (46119) lookup calls, excluding Agatop/Stiprol via partitionOrderSet21605ItemsForCement(), warning non-destructively on pre-existing Agatop/Stiprol via detectPreExistingCementEnemaDrugs(), failing closed on OUT_OF_STOCK_ALL without P088 signing, reusing v5.8 lazy diagnosis fallback & P088 self-healing, simplifying broadcastPreopPipelineUpdate() to runtime.sendMessage-only, and routing MESSAGE_TYPES.RUN_PREOP_CEMENT through createMessageHandler() in his-api-service.js.",
       "v5.9 Phase 03 Popup Cement UI & Headless Autofill Bridge: Render separated #preop-cement-btn ('CBM Bơm xi măng') and #preop-cement-note ('Không thụt tháo · Không Agatop/Stiprol', aria-describedby) inside Tab 2 #preop-prep-section (popup.html/css/js) synchronized strictly via computePreopPanelDisplay() (4-button COMPLETED lock, independent Suất ăn), synchronous preopBusy duplicate-click guard before await ensureActivePatientId(), forwarding dateOffset/dateKey/selectedDateKey/templateCase/hisOrigin, and formatPreopActionOutcome() + #auth-error-banner sync; delete floating-widget.js and spa-router.js; and refactor content-main.js into a zero-DOM-on-idle Headless Autofill Bridge listening solely for Popup-triggered AUTOFILL_DISCHARGE and RUN_CONSULTATION_AUTOFILL_FROM_POPUP with on-demand parseHisRoute()/resolveHisOriginContext(), lazy dynamic import() modules, #his-discharge-conflict-root modal, and bfcache-safe pagehide listener cleanup while preserving clipboard.js and minimal manifest permissions.",
-      "v5.9 Phase 04 Legacy Reconciliation, Dual-Origin E2E & Static Audit: Decommission widget-only speed-dial-phase-01/02 test suites, reconcile 19 legacy/hybrid test files to Popup + Headless Autofill Bridge + runtime.sendMessage-only Pre-Op broadcasts without weakening security/XSS/autofill/clinical invariants, publish docs/CHECKLIST-v59-cement-preop-and-popup-only.md covering 10.212.1.100:2320 and his.vdug.org, and verify 3/3 in extension/test/v59-phase-04-e2e-and-static-audit.test.mjs plus 297/297 across 68 suites (0 failures, 0 skipped) via npm --prefix extension test."
+      "v5.9 Phase 04 Legacy Reconciliation, Dual-Origin E2E & Static Audit: Decommission widget-only speed-dial-phase-01/02 test suites, reconcile 19 legacy/hybrid test files to Popup + Headless Autofill Bridge + runtime.sendMessage-only Pre-Op broadcasts without weakening security/XSS/autofill/clinical invariants, publish docs/CHECKLIST-v59-cement-preop-and-popup-only.md covering 10.212.1.100:2320 and his.vdug.org, and verify 3/3 in extension/test/v59-phase-04-e2e-and-static-audit.test.mjs plus 297/297 across 68 suites (0 failures, 0 skipped) via npm --prefix extension test.",
+      "v5.10 Phase 02 Popup Lazy Hydration & Pure ESM Module Splitting: Relocate 7 Popup helpers (buildMucAEditorUrl + shared buildBaoCaoEditorUrl, buildPreopDateOptions, createDefaultPreopSessionState, normalizeDateOffset, sanitizePreopSessionState, computeFourFormsDisplay, getFourFormLegendEntries) into pure extension/src/shared/ui-helpers.js (importing strictly from constants.js, zero chrome.*/window/document/domain imports) and re-export from cover-sheet-domain.js/preop-domain.js/referral-domain.js for === reference identity; cut popup.js static ESM graph to <=8 modules and <195 KB; batch DISCHARGE_SETTINGS + FORM_LEGEND_OPEN via loadPopupLocalPreferences() in 1 storage.local.get with unified pagehide cleanup; branch startup on activeTab (consultation runs Tab 2 immediately -> non-blocking GET_PATIENT_ADDRESS with pagehide/Tab-1 race guards -> lazy Tab 1 skipping duplicate GET_COVER_SHEET_STATUS); and lazy-hydrate Chuyển tuyến P054 metadata once on first mode toggle when chuyenVienLoaded === false.",
+      "v5.10 Phase 03 Settings DOM Recycling & Consultation DOM Hardening: Cache (lastRenderedCatalog, lastRenderedQuery, hasRenderedOptions, renderedCodes) in createStaffPickerController for O(1) selectEl.value updates, cap unfiltered <select> rendering at DEFAULT_MAX_UNFILTERED_OPTIONS=250 (preserving selected currentCode + disabled truncation hint, full-catalog search on non-empty query), and suppress storage.onChanged self-echoes + untouched pickers via areSettingsEqual() in syncSettingsUI(); guard buildLabelIndex() and hasAnyConsultationMarker() with DEFAULT_MAX_LABEL_TEXT_LENGTH=200 while still descending into child elements; pass containerFound.container from content-main.js into autofillConsultationForm(), reuse connected activeContainer in refreshContainer({ force }), share 1 Phase A LabelIndex across triggers, and skip redundant Phase B locateConsultationFieldControl() calls when inspection.fieldStates already inspected the key; and replace getComputedStyle() in readConsultationDemographicsFromDom() with header-first scoping + isFastElementHidden()."
     ],
     "gotchas": [
       "MV3 Service Workers lack DOMParser; XML <duLieuKy> extraction must use pure JS string/regex parsing.",
@@ -291,12 +327,24 @@
       "Legacy tests using flushMicrotasks = () => new Promise(r => setTimeout(r, 0)) after autofillBtn.click() can race dynamic import(\"./discharge-autofill-engine.js\") in Node ESM; allow >= 15ms or microtask+timer drain, and pass explicit tab.id in Popup tabs.query stubs since popup.js guards activeTabId == null.",
       "Raw HIS nb-dv-thuoc/tong-hop items use id as the prescription line ID (e.g. 20629994) rather than dichVuId (46119), so collectExistingDrugKeys() must only fall back to item.id on stock catalog items (alreadyOrdered/toOrder) and read dichVuId/nbDichVu.dichVuId/maDichVu/ma on existing sheet items.",
       "Live HIS patient detail URLs can include an optional trailing numeric maHoSo segment (/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{nbDotDieuTriId}/{maHoSo}); STRICT_PATIENT_DETAIL_REGEX in url-parser.js must match (\\d+)(?:\\/\\d+)?$ and validate via parsePositiveIntegerString() so Popup & Floating Widget hydrate patientId and patientAddress properly without misclassifying sub-routes like /to-dieu-tri/... or /bien-ban-hoi-chan/....",
-      "In P088 signing (signTreatmentSheetP088), PATCH /api/his/v1/nb-to-dieu-tri returns a bare NbToDieuTri entity omitting dsThuoc, dsPtTt, dsSuatAn, and returning null for display labels (tenCheDoChamSoc, YKienTruongKhoa); always merge via mergeP088PatchedSheet(patchItem, rawPatchedSheet) instead of replacing patchItem so POST /nv-lich-su-ky/trinh-ky retains dsThuoc and PUT /nb-dich-vu/stt-hien-thi is not skipped."
+      "In P088 signing (signTreatmentSheetP088), PATCH /api/his/v1/nb-to-dieu-tri returns a bare NbToDieuTri entity omitting dsThuoc, dsPtTt, dsSuatAn, and returning null for display labels (tenCheDoChamSoc, YKienTruongKhoa); always merge via mergeP088PatchedSheet(patchItem, rawPatchedSheet) instead of replacing patchItem so POST /nv-lich-su-ky/trinh-ky retains dsThuoc and PUT /nb-dich-vu/stt-hien-thi is not skipped.",
+      {
+        "issue": "Evicting dynamic catalog keys (dsQuyenKyId=3, 2202, signerNhanVienId) on 401/403 without calling storage.get(null)",
+        "solution": "session-catalog-cache.js tracks created cacheKeys per (storage, apiOrigin) in originKeysByStorage WeakMap so evictOriginCatalogCaches() clears Tier 1 and returns all origin-scoped Tier 2 keys for clearBearerToken() batched storage.remove()."
+      },
+      {
+        "issue": "Hidden .ant-modal-header elements match [class*=\"header\"] inside hidden .ant-modal-wrap containers during header-first demographics scans",
+        "solution": "readConsultationDemographicsFromDom() checks isNodeOrAncestorHiddenOrExtension(el, bodyRoot) up to bodyRoot before accepting header/banner candidates, and skips elements nested inside an already-selected header candidate."
+      },
+      {
+        "issue": "SIGN_DISCHARGE_FOUR_FORMS in ra_vien mode omitted chuyenVienLoaded, causing popup.js applyReferralState() to mark chuyenVienHydrated = true before Chuyển tuyến was ever fetched",
+        "solution": "buildResultData() in referral-service.js now sets chuyenVienLoaded: mode === DISCHARGE_MODES.CHUYEN_TUYEN so post-sign ra_vien state preserves chuyenVienHydrated = false until first Chuyển tuyến toggle."
+      }
     ],
     "conventions": [
       "Zero external npm runtime dependencies; strict ES Modules ('type': 'module').",
       "Least-privilege manifest permissions (activeTab, storage, webRequest, clipboardWrite) and scoped host_permissions."
     ]
   },
-  "updated_at": "2026-12-07T18:45:00+07:00"
+  "updated_at": "2026-12-07T13:30:39.344Z"
 }

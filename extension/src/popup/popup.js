@@ -9,7 +9,6 @@ import {
   PREOP_STAGES,
   TEMPLATE_CASES,
 } from "../shared/constants.js";
-import { buildMucAEditorUrl } from "../shared/cover-sheet-domain.js";
 import {
   formatDoctorDisplay,
   normalizeDiagnosis,
@@ -17,28 +16,27 @@ import {
   normalizeTemplateCase,
 } from "../shared/discharge-domain.js";
 import {
-  loadDischargeSettings,
-  loadFormLegendOpen,
+  loadPopupLocalPreferences,
   observeDischargeSettings,
   saveFormLegendOpen,
   subscribeFormLegendOpen,
   updateDischargeSettings,
 } from "../shared/discharge-settings.js";
 import {
+  buildMucAEditorUrl,
   buildPreopDateOptions,
-  createDefaultPreopSessionState,
-  normalizeDateOffset,
-  sanitizePreopSessionState,
-} from "../shared/preop-domain.js";
-import { computeFourFormsDisplay, getFourFormLegendEntries } from "../shared/referral-domain.js";
-import {
   computeConsultationExtractDisplay,
   computeCoverSheetDisplay,
+  computeFourFormsDisplay,
   computeMucADisplay,
   computePreopPanelDisplay,
+  createDefaultPreopSessionState,
   formatOriginHostLabel,
   formatPreopActionOutcome,
+  getFourFormLegendEntries,
+  normalizeDateOffset,
   normalizeWidgetTab,
+  sanitizePreopSessionState,
   setupAriaTabs,
 } from "../shared/ui-helpers.js";
 import { parseHisRoute, resolveHisOriginContext } from "../shared/url-parser.js";
@@ -46,6 +44,26 @@ import { parseHisRoute, resolveHisOriginContext } from "../shared/url-parser.js"
 const SAVE_DEBOUNCE_MS = 200;
 const COPY_FEEDBACK_MS = 1500;
 const DEFAULT_STAFF_SEARCH_DEBOUNCE_MS = 120;
+export const DEFAULT_MAX_UNFILTERED_OPTIONS = 250;
+
+/**
+ * Compares two discharge settings objects across all keys in `DEFAULT_DISCHARGE_SETTINGS`.
+ *
+ * @param {unknown} a
+ * @param {unknown} b
+ * @returns {boolean}
+ */
+export function areSettingsEqual(a, b) {
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") {
+    return false;
+  }
+  for (const key of Object.keys(DEFAULT_DISCHARGE_SETTINGS)) {
+    if (a[key] !== b[key]) {
+      return false;
+    }
+  }
+  return true;
+}
 
 function createEl(doc, tag, className, text) {
   const el = doc.createElement(tag);
@@ -260,12 +278,13 @@ export function filterStaffOptions(staffList, query) {
  *   doc: Document,
  *   getStaffCatalog: () => Array<object>,
  *   onChange?: () => void,
- *   searchDebounceMs?: number
+ *   searchDebounceMs?: number,
+ *   maxUnfilteredOptions?: number
  * }} deps
  */
 export function createStaffPickerController(
   config,
-  { doc, getStaffCatalog, onChange = () => {}, searchDebounceMs }
+  { doc, getStaffCatalog, onChange = () => {}, searchDebounceMs, maxUnfilteredOptions }
 ) {
   const {
     codeKey,
@@ -285,9 +304,19 @@ export function createStaffPickerController(
     ? Math.max(0, Number(rawDebounce))
     : DEFAULT_STAFF_SEARCH_DEBOUNCE_MS;
 
+  const rawMaxOptions = maxUnfilteredOptions ?? config.maxUnfilteredOptions;
+  const maxOptions =
+    Number.isFinite(Number(rawMaxOptions)) && Number(rawMaxOptions) > 0
+      ? Math.floor(Number(rawMaxOptions))
+      : DEFAULT_MAX_UNFILTERED_OPTIONS;
+
   let currentCode = defaultCode;
   let currentName = defaultName;
   let searchDebounceTimer = null;
+  let lastRenderedCatalog = null;
+  let lastRenderedQuery = null;
+  let hasRenderedOptions = false;
+  let renderedCodes = new Set();
 
   function clearSearchDebounce() {
     if (searchDebounceTimer !== null) {
@@ -310,20 +339,35 @@ export function createStaffPickerController(
     }
   }
 
-  function renderOptions() {
+  function renderOptions({ force = false } = {}) {
     if (!selectEl) {
       return;
     }
-    clearElement(selectEl);
 
     const catalog = getStaffCatalog();
     const query = searchInput?.value ?? "";
+    const trimmedQuery = String(query).trim();
+
+    if (
+      !force &&
+      hasRenderedOptions &&
+      catalog === lastRenderedCatalog &&
+      trimmedQuery === lastRenderedQuery &&
+      (!currentCode || renderedCodes.has(currentCode))
+    ) {
+      selectEl.value = currentCode;
+      return;
+    }
+
+    clearElement(selectEl);
+
     const filtered = filterStaffOptions(catalog, query);
-    const optionsToRender = [...filtered];
+    let optionsToRender = [...filtered];
 
     const fragment =
       typeof doc.createDocumentFragment === "function" ? doc.createDocumentFragment() : null;
     const targetParent = fragment ?? selectEl;
+    const nextRenderedCodes = new Set();
 
     if (emptyLabel) {
       const emptyChoice = createEl(doc, "option", null, emptyLabel);
@@ -335,7 +379,7 @@ export function createStaffPickerController(
     }
 
     if (
-      !query.trim() &&
+      !trimmedQuery &&
       currentCode &&
       !optionsToRender.some((item) => String(item?.ma ?? "").trim() === currentCode)
     ) {
@@ -346,6 +390,26 @@ export function createStaffPickerController(
       });
     }
 
+    let truncatedTotal = 0;
+    if (!trimmedQuery && optionsToRender.length > maxOptions) {
+      truncatedTotal = optionsToRender.length;
+      if (currentCode) {
+        const currentIdx = optionsToRender.findIndex(
+          (item) => String(item?.ma ?? "").trim() === currentCode
+        );
+        if (currentIdx >= maxOptions) {
+          optionsToRender = [
+            optionsToRender[currentIdx],
+            ...optionsToRender.slice(0, Math.max(0, maxOptions - 1)),
+          ];
+        } else {
+          optionsToRender = optionsToRender.slice(0, maxOptions);
+        }
+      } else {
+        optionsToRender = optionsToRender.slice(0, maxOptions);
+      }
+    }
+
     if (optionsToRender.length === 0 && !emptyLabel) {
       const emptyOpt = createEl(doc, "option", null, "Không tìm thấy nhân viên phù hợp");
       emptyOpt.value = "";
@@ -354,6 +418,10 @@ export function createStaffPickerController(
       if (fragment) {
         selectEl.appendChild(fragment);
       }
+      lastRenderedCatalog = catalog;
+      lastRenderedQuery = trimmedQuery;
+      hasRenderedOptions = true;
+      renderedCodes = nextRenderedCodes;
       return;
     }
 
@@ -363,16 +431,35 @@ export function createStaffPickerController(
       const label = staff?.label || formatDoctorDisplay(staffCode, staffName);
       const opt = createEl(doc, "option", null, label);
       opt.value = staffCode;
+      if (staffCode) {
+        nextRenderedCodes.add(staffCode);
+      }
       if (staffCode === currentCode) {
         opt.selected = true;
       }
       targetParent.appendChild(opt);
     }
 
+    if (truncatedTotal > 0) {
+      const hintOpt = createEl(
+        doc,
+        "option",
+        null,
+        `Hiển thị ${optionsToRender.length}/${truncatedTotal} nhân viên — nhập tên hoặc mã để lọc thêm`
+      );
+      hintOpt.value = "";
+      hintOpt.disabled = true;
+      targetParent.appendChild(hintOpt);
+    }
+
     if (fragment) {
       selectEl.appendChild(fragment);
     }
     selectEl.value = currentCode;
+    lastRenderedCatalog = catalog;
+    lastRenderedQuery = trimmedQuery;
+    hasRenderedOptions = true;
+    renderedCodes = nextRenderedCodes;
   }
 
   function setValues(code, name, { notify = false } = {}) {
@@ -469,7 +556,8 @@ export function createStaffPickerController(
  *   tabs?: typeof chrome.tabs,
  *   storage?: chrome.storage.StorageArea,
  *   storageOnChanged?: chrome.storage.StorageChangedEvent,
- *   searchDebounceMs?: number
+ *   searchDebounceMs?: number,
+ *   maxUnfilteredOptions?: number
  * }} [deps]
  */
 export async function initPopupApp({
@@ -481,6 +569,7 @@ export async function initPopupApp({
   storage = globalThis.chrome?.storage?.local,
   storageOnChanged = globalThis.chrome?.storage?.onChanged,
   searchDebounceMs = DEFAULT_STAFF_SEARCH_DEBOUNCE_MS,
+  maxUnfilteredOptions = DEFAULT_MAX_UNFILTERED_OPTIONS,
   nowDate = new Date(),
 } = {}) {
   const originChipEl = doc.getElementById("origin-chip");
@@ -627,6 +716,7 @@ export async function initPopupApp({
   let hasAuthToken = false;
   let currentSurgeryData = null;
   let savedSettings = { ...DEFAULT_DISCHARGE_SETTINGS };
+  let hasSyncedSettingsOnce = false;
   let activeTemplateCase = savedSettings.templateCase;
   let activeDischargeMode = savedSettings.dischargeMode;
   let staffCatalog = [];
@@ -635,6 +725,10 @@ export async function initPopupApp({
   let copyAddressTimer = null;
   let cleanedUp = false;
   let consultationLazyLoaded = false;
+  let dischargeLazyLoaded = false;
+  let chuyenVienHydrated = false;
+  let chuyenVienHydrating = false;
+  let addressFetchSeq = 0;
   let startupComplete = false;
   const preopDateOptions = buildPreopDateOptions(nowDate);
   let preopPipelineState = createDefaultPreopSessionState();
@@ -712,6 +806,22 @@ export async function initPopupApp({
           (mucABadgeEl || mucAOpenBtn)
         ) {
           checkMucAStatus();
+        }
+      }
+      if (
+        startupComplete &&
+        tabName === "discharge" &&
+        !dischargeLazyLoaded &&
+        hasAuthToken &&
+        (activePatientId || activeConsultationId)
+      ) {
+        dischargeLazyLoaded = true;
+        const tab1Tasks = [
+          !coverSheetChecked && !mucALoading ? hydrateCoverSheetStatus() : null,
+          hydrateReferralStatus(),
+        ].filter(Boolean);
+        if (tab1Tasks.length > 0) {
+          void Promise.allSettled(tab1Tasks);
         }
       }
     },
@@ -998,6 +1108,7 @@ export async function initPopupApp({
       return;
     }
     if (typeof payload.patientAddress === "string" && payload.patientAddress.trim() !== "") {
+      addressFetchSeq += 1;
       patientAddress = payload.patientAddress.replace(/[\s\u00a0]+/g, " ").trim();
       syncPatientAddressUI();
     }
@@ -1060,6 +1171,11 @@ export async function initPopupApp({
           payload.assignedSigner?.display ??
           null,
     };
+    if (payload.chuyenVienLoaded === false) {
+      chuyenVienHydrated = Boolean(chuyenVienHydrated);
+    } else {
+      chuyenVienHydrated = true;
+    }
     syncReferralUI();
   }
 
@@ -1338,6 +1454,7 @@ export async function initPopupApp({
       doc,
       getStaffCatalog: () => staffCatalog,
       searchDebounceMs,
+      maxUnfilteredOptions,
       onChange: () => {
         renderSettingsSaveFeedback(true, "");
       },
@@ -1351,6 +1468,13 @@ export async function initPopupApp({
   }
 
   function syncSettingsUI(settings) {
+    if (hasSyncedSettingsOnce && areSettingsEqual(savedSettings, settings)) {
+      return;
+    }
+    const hadPrev = hasSyncedSettingsOnce;
+    const prevSettings = savedSettings;
+    hasSyncedSettingsOnce = true;
+
     const prevMode = activeDischargeMode;
     savedSettings = settings;
     activeTemplateCase = settings.templateCase;
@@ -1365,8 +1489,14 @@ export async function initPopupApp({
     }
     syncReferralUI();
 
-    for (const picker of Object.values(staffPickers)) {
-      picker.syncFromSettings(settings);
+    for (const cfg of pickerConfigs) {
+      if (
+        !hadPrev ||
+        prevSettings[cfg.codeKey] !== settings[cfg.codeKey] ||
+        prevSettings[cfg.nameKey] !== settings[cfg.nameKey]
+      ) {
+        staffPickers[cfg.key]?.syncFromSettings(settings);
+      }
     }
   }
 
@@ -1852,6 +1982,19 @@ export async function initPopupApp({
     activeDischargeMode = normalized;
     setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
     syncReferralUI();
+    if (
+      normalized === DISCHARGE_MODES.CHUYEN_TUYEN &&
+      referralState.checked &&
+      !chuyenVienHydrated &&
+      !chuyenVienHydrating &&
+      activePatientId &&
+      hasAuthToken
+    ) {
+      chuyenVienHydrating = true;
+      void hydrateReferralStatus().finally(() => {
+        chuyenVienHydrating = false;
+      });
+    }
   }
 
   modeRaVienBtn?.addEventListener("click", () => {
@@ -2564,6 +2707,7 @@ export async function initPopupApp({
   }
 
   let stopObservingSettings = () => {};
+  let stopObservingLegend = () => {};
   let preopMessageListener = null;
 
   if (runtime?.onMessage && typeof runtime.onMessage.addListener === "function") {
@@ -2598,6 +2742,7 @@ export async function initPopupApp({
       return;
     }
     cleanedUp = true;
+    addressFetchSeq += 1;
     if (copyAddressTimer) {
       clearTimeout(copyAddressTimer);
       copyAddressTimer = null;
@@ -2618,15 +2763,18 @@ export async function initPopupApp({
       preopMessageListener = null;
     }
     stopObservingSettings();
+    stopObservingLegend();
   }
 
   win?.addEventListener?.("pagehide", cleanupPopupResources);
 
-  // Parallel startup: load persisted settings & inspect active tab concurrently.
-  const [loadedSettings, tabInfo] = await Promise.all([
-    loadDischargeSettings({ storage, runtime }),
+  // Parallel startup: load batched local preferences & inspect active tab concurrently.
+  const [localPrefs, tabInfo] = await Promise.all([
+    loadPopupLocalPreferences({ storage, runtime }),
     queryActiveTabInfo(),
   ]);
+  const loadedSettings = localPrefs?.settings ?? { ...DEFAULT_DISCHARGE_SETTINGS };
+  const initialFormLegendOpen = Boolean(localPrefs?.formLegendOpen);
   if (cleanedUp) {
     return {
       getActiveTab: () => ariaTabs.getActiveTab(),
@@ -2666,7 +2814,6 @@ export async function initPopupApp({
       formLegendEl.open = normalized;
     }
   };
-  let stopObservingLegend = () => {};
   if (formLegendEl) {
     formLegendEl.addEventListener("toggle", () => {
       const nextOpen = Boolean(formLegendEl.open);
@@ -2682,12 +2829,7 @@ export async function initPopupApp({
       },
       { storageOnChanged, runtime }
     );
-    void loadFormLegendOpen({ storage, runtime }).then((savedOpen) => {
-      applyFormLegendOpen(savedOpen);
-    });
-    win?.addEventListener?.("pagehide", () => {
-      stopObservingLegend();
-    });
+    applyFormLegendOpen(initialFormLegendOpen);
   }
 
   syncOriginChipUI();
@@ -2737,6 +2879,14 @@ export async function initPopupApp({
     runtime?.sendMessage
   ) {
     await ensureActivePatientId();
+  }
+  if (cleanedUp) {
+    return {
+      getActiveTab: () => ariaTabs.getActiveTab(),
+      setActiveTab: (tabName, options) => ariaTabs.activate(normalizeWidgetTab(tabName), options),
+      getStaffPickers: () => staffPickers,
+      setDefaultPreopTemplateCase,
+    };
   }
 
   if (activePatientId) {
@@ -2883,31 +3033,66 @@ export async function initPopupApp({
     }
   }
 
-  // Hydrate Tab 1 checks concurrently, and lazy-load Tab 2 only when Consultation tab is active.
-  await Promise.allSettled([hydrateCoverSheetStatus(), hydrateReferralStatus()]);
+  async function hydrateBackgroundPatientAddress() {
+    if (
+      cleanedUp ||
+      !activePatientId ||
+      !hasAuthToken ||
+      patientAddress ||
+      dischargeLazyLoaded ||
+      !runtime?.sendMessage
+    ) {
+      return null;
+    }
+    const reqSeq = ++addressFetchSeq;
+    try {
+      const res = await sendRuntimeRpc(MESSAGE_TYPES.GET_PATIENT_ADDRESS, {
+        nbDotDieuTriId: activePatientId,
+      });
+      if (reqSeq !== addressFetchSeq || cleanedUp) {
+        return null;
+      }
+      if (
+        !patientAddress &&
+        res?.ok &&
+        typeof res.data?.patientAddress === "string" &&
+        res.data.patientAddress.trim() !== ""
+      ) {
+        patientAddress = res.data.patientAddress.replace(/[\s\u00a0]+/g, " ").trim();
+        syncPatientAddressUI();
+      } else if (res?.code === "NO_TOKEN" || res?.code === "UNAUTHORIZED") {
+        markAuthDisconnected();
+      }
+      return res;
+    } catch {
+      return null;
+    }
+  }
 
-  startupComplete = true;
-
-  if (
-    ariaTabs.getActiveTab() === "consultation" &&
-    (activePatientId || activeConsultationId) &&
-    hasAuthToken &&
-    runtime?.sendMessage
-  ) {
-    const tab2Tasks = [];
-    if (!preopLazyLoaded && hasPreopUiElements()) {
-      tab2Tasks.push(hydratePreopState());
+  // Bidirectional active-tab-only hydration: avoid Tab 1 waterfall on Consultation routes.
+  if (ariaTabs.getActiveTab() === "consultation") {
+    startupComplete = true;
+    if ((activePatientId || activeConsultationId) && hasAuthToken && runtime?.sendMessage) {
+      const tab2Tasks = [];
+      if (!preopLazyLoaded && hasPreopUiElements()) {
+        tab2Tasks.push(hydratePreopState());
+      }
+      if (!consultationLazyLoaded && (consultExtractSignBtn || consultExtractBadgeEl)) {
+        consultationLazyLoaded = true;
+        tab2Tasks.push(checkConsultationStatus());
+      }
+      if (!coverSheetChecked && !mucAChecked && (mucABadgeEl || mucAOpenBtn)) {
+        tab2Tasks.push(checkMucAStatus());
+      }
+      if (tab2Tasks.length > 0) {
+        await Promise.allSettled(tab2Tasks);
+      }
+      void hydrateBackgroundPatientAddress();
     }
-    if (consultExtractSignBtn || consultExtractBadgeEl) {
-      consultationLazyLoaded = true;
-      tab2Tasks.push(checkConsultationStatus());
-    }
-    if (!coverSheetChecked && !mucAChecked && (mucABadgeEl || mucAOpenBtn)) {
-      tab2Tasks.push(checkMucAStatus());
-    }
-    if (tab2Tasks.length > 0) {
-      await Promise.allSettled(tab2Tasks);
-    }
+  } else {
+    dischargeLazyLoaded = true;
+    await Promise.allSettled([hydrateCoverSheetStatus(), hydrateReferralStatus()]);
+    startupComplete = true;
   }
 
   return {

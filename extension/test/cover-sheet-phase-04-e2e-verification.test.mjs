@@ -1064,7 +1064,8 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     const bgGraph = collectStaticEsModuleGraph("src/background/service-worker.js");
     const popupGraph = collectStaticEsModuleGraph("src/popup/popup.js");
 
-    assert.equal(popupGraph.has("src/shared/cover-sheet-domain.js"), true);
+    assert.equal(popupGraph.has("src/shared/ui-helpers.js"), true);
+    assert.equal(popupGraph.has("src/shared/cover-sheet-domain.js"), false);
     assert.equal(bgGraph.has("src/shared/cover-sheet-domain.js"), true);
 
     // Audit every file in src/content/*.js and src/shared/*.js plus full content import graph

@@ -713,10 +713,16 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
       pDoc.getElementById("referral-status").textContent.includes("Bỏ qua tờ chưa phát sinh: P1324")
     );
 
-    // 1C. Toggle to Chuyển tuyến (0 RPCs) -> P054 metadata preserved from pre-sign GET_REFERRAL_STATUS
+    // 1C. Toggle to Chuyển tuyến (lazy Chuyển tuyến hydration on first toggle, 0 on subsequent toggles) -> P054 metadata preserved
     const reqCountBeforeToggle = server.requests.length;
     pDoc.getElementById("mode-chuyentuyen-btn").click();
-    assert.equal(server.requests.length, reqCountBeforeToggle, "Mode toggle must make 0 RPCs");
+    await flushMicrotasks();
+    assert.ok(server.requests.length > reqCountBeforeToggle, "First Chuyển tuyến toggle must trigger lazy hydration");
+    const reqCountAfterFirstToggle = server.requests.length;
+    pDoc.getElementById("mode-ravien-btn").click();
+    pDoc.getElementById("mode-chuyentuyen-btn").click();
+    await flushMicrotasks();
+    assert.equal(server.requests.length, reqCountAfterFirstToggle, "Subsequent Chuyển tuyến toggle must make 0 RPCs");
     assert.equal(pDoc.getElementById("referral-title").textContent, "4 tờ Chuyển tuyến");
     assert.equal(referralActionBtn.hidden, false);
     assert.equal(p054Badge.hidden, false);

@@ -1441,14 +1441,14 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
       assert.equal(res.diagnosisFallback?.selfHealed, true);
       assert.deepEqual(res.warnings, ["Đã tự bổ sung CĐ vào viện (S12.90) trước khi ký P088."]);
 
-      // Reused clinicalContext from runPreopMeal -> no duplicate noi-tru or patientDetail fetches
+      // Reused clinicalContext from runPreopMeal -> no duplicate noi-tru and 0 patientDetail fetches on retry fast-path
       assert.equal(
         env.calls.filter((c) => c.pathname === "/api/his/v1/nb-dot-dieu-tri/noi-tru/594852").length,
         1
       );
       assert.equal(
         env.calls.filter((c) => c.pathname === "/api/his/v1/nb-dot-dieu-tri/594852").length,
-        1
+        0
       );
     });
 

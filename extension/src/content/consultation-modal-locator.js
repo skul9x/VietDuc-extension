@@ -1,5 +1,6 @@
 import { CONSULTATION_FIELD_SPECS } from "../shared/consultation-domain.js";
 import {
+  DEFAULT_MAX_LABEL_TEXT_LENGTH,
   EXTENSION_ROOT_IDS,
   buildLabelIndex,
   getElementChildren,
@@ -86,15 +87,27 @@ function collectNormalizedLabels(root, { excludeModals = false } = {}) {
  *
  * @param {Element | null | undefined} container
  * @param {Iterable<string>} markerLabels
+ * @param {{ maxLabelLength?: number, normalizer?: (text: string) => string }} [options]
  * @returns {boolean}
  */
-export function hasAnyConsultationMarker(container, markerLabels) {
+export function hasAnyConsultationMarker(container, markerLabels, options = {}) {
   if (!container || !markerLabels) {
     return false;
   }
+  const {
+    maxLabelLength = DEFAULT_MAX_LABEL_TEXT_LENGTH,
+    normalizer = normalizeConsultationLabel,
+  } = options;
+  const effectiveMaxLabelLength =
+    maxLabelLength === Infinity
+      ? Infinity
+      : Number.isFinite(Number(maxLabelLength)) && Number(maxLabelLength) > 0
+        ? Math.floor(Number(maxLabelLength))
+        : DEFAULT_MAX_LABEL_TEXT_LENGTH;
+
   const markerSet = new Set();
   for (const label of markerLabels) {
-    const normalized = normalizeConsultationLabel(label);
+    const normalized = normalizer(label);
     if (normalized) {
       markerSet.add(normalized);
     }
@@ -110,9 +123,16 @@ export function hasAnyConsultationMarker(container, markerLabels) {
       if (shouldPruneLabelSubtree(el, { skipHidden: true })) {
         continue;
       }
-      const normalized = normalizeConsultationLabel(el.textContent);
-      if (normalized && markerSet.has(normalized)) {
-        return true;
+      const rawText = el.textContent;
+      if (
+        typeof rawText === "string" &&
+        rawText.length > 0 &&
+        rawText.length <= effectiveMaxLabelLength
+      ) {
+        const normalized = normalizer(rawText);
+        if (normalized && markerSet.has(normalized)) {
+          return true;
+        }
       }
       if (visit(el)) {
         return true;

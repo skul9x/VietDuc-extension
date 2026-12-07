@@ -1,21 +1,60 @@
 {
-  "updated_at": "2026-12-07T18:45:00+07:00",
+  "updated_at": "2026-12-07T13:30:39.344Z",
   "working_on": {
-    "feature": "v5.9 1-Click Cement Pre-Op Flow & Floating Widget Removal (Popup-Only)",
+    "feature": "v5.10 Performance Hardening (Network Parallelization, 2-Tier Caching, Popup Lazy Hydration, DOM Recycling & MV3 esbuild Pipeline)",
     "phase": "phase-04-completed",
-    "task": "Completed v5.9 Phase 04: decommissioned widget/speed-dial-only test suites (deleted speed-dial-phase-01-widget.test.mjs and speed-dial-phase-02-e2e-verification.test.mjs); reconciled 19 legacy/hybrid test suites across Popup, Headless Autofill Bridge, and runtime.sendMessage-only Pre-Op broadcasts without weakening security/XSS/autofill/clinical invariants; published docs/CHECKLIST-v59-cement-preop-and-popup-only.md covering 10.212.1.100:2320 and his.vdug.org; created extension/test/v59-phase-04-e2e-and-static-audit.test.mjs (3/3 pass); verified full npm --prefix extension test (297/297 tests across 68 suites, 0 failures, 0 skipped); marked phase-04 and plan.md completed.",
+    "task": "Completed v5.10 Phase 04: created extension/scripts/build.mjs (4-target MV3 esbuild pipeline + validateDistBundle CSP/manifest validator), added esbuild ^0.25.0 devDependency and build script to extension/package.json, updated .gitignore for extension/dist/ and extension/node_modules/, fixed chuyenVienLoaded in buildResultData() (referral-service.js), reconciled 6 legacy tests, published docs/CHECKLIST-v510-performance-verification.md, created and passed extension/test/v510-phase-04-esbuild-e2e-and-perf-audit.test.mjs (4/4 pass), verified npm --prefix extension run build and full npm --prefix extension test (317/317 across 72 suites, 0 failures, 0 skipped).",
     "status": "completed",
     "files": [
-      "extension/test/speed-dial-phase-01-widget.test.mjs (deleted)",
-      "extension/test/speed-dial-phase-02-e2e-verification.test.mjs (deleted)",
-      "extension/test/v59-phase-04-e2e-and-static-audit.test.mjs",
-      "docs/CHECKLIST-v59-cement-preop-and-popup-only.md",
-      "plans/261207-1656-v59-cement-preop-and-popup-only/phase-04-legacy-reconciliation-e2e-audit-and-qa.md",
-      "plans/261207-1656-v59-cement-preop-and-popup-only/plan.md"
+      ".gitignore",
+      "extension/package.json",
+      "extension/scripts/build.mjs",
+      "extension/src/background/referral-service.js",
+      "extension/test/cover-sheet-phase-04-e2e-verification.test.mjs",
+      "extension/test/referral-phase-04-e2e-verification.test.mjs",
+      "extension/test/v52-phase-03-ui-lazy-and-muc-a.test.mjs",
+      "extension/test/v52-phase-04-e2e-perf-and-muc-a.test.mjs",
+      "extension/test/v53-phase-04-e2e-verification.test.mjs",
+      "extension/test/v58-phase-02-diagnosis-fallback-service-and-self-heal.test.mjs",
+      "extension/test/v510-phase-04-esbuild-e2e-and-perf-audit.test.mjs",
+      "docs/CHECKLIST-v510-performance-verification.md",
+      "plans/261207-1935-v510-performance-hardening/phase-04-esbuild-production-bundle-reconciliation-and-e2e-audit.md",
+      "plans/261207-1935-v510-performance-hardening/plan.md"
     ]
   },
   "pending_tasks": [],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-07T20:17:43+07:00",
+      "type": "feature",
+      "description": "Completed v5.10 Phase 03: implemented Settings picker DOM recycling (lastRenderedCatalog/lastRenderedQuery/renderedCodes cache), unfiltered cap (DEFAULT_MAX_UNFILTERED_OPTIONS = 250 with out-of-window selection preservation + full-catalog search), and areSettingsEqual() self-echo & per-picker diff guard in popup.js; added DEFAULT_MAX_LABEL_TEXT_LENGTH = 200 wrapper pruning in buildLabelIndex() (antd-dom-helpers.js) and hasAnyConsultationMarker() (consultation-modal-locator.js); passed containerFound.container from content-main.js into autofillConsultationForm(), reused connected activeContainer across Phase A triggers via 1 shared LabelIndex, skipped redundant Phase B locateConsultationFieldControl() calls via inspection.fieldStates, and refactored readConsultationDemographicsFromDom() to header-first scoping + isFastElementHidden() (0 getComputedStyle calls) in consultation-autofill-engine.js; created extension/test/v510-phase-03-dom-recycling-and-consultation-hardening.test.mjs and verified 5/5 passing (0 failures, 0 skipped); marked phase-03 and plan.md row 03 completed.",
+      "files": [
+        "extension/src/popup/popup.js",
+        "extension/src/content/antd-dom-helpers.js",
+        "extension/src/content/consultation-modal-locator.js",
+        "extension/src/content/content-main.js",
+        "extension/src/content/consultation-autofill-engine.js",
+        "extension/test/v510-phase-03-dom-recycling-and-consultation-hardening.test.mjs",
+        "plans/261207-1935-v510-performance-hardening/phase-03-settings-dom-recycling-and-consultation-dom-hardening.md",
+        "plans/261207-1935-v510-performance-hardening/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-07T20:01:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.10 Phase 02: split 7 Popup helpers (+ buildBaoCaoEditorUrl) into pure extension/src/shared/ui-helpers.js and re-exported from cover-sheet-domain.js, preop-domain.js, and referral-domain.js; removed heavy domain static imports from popup.js; added batched loadPopupLocalPreferences() in discharge-settings.js and unified pagehide legend cleanup; implemented active-tab-only startup hydration, non-blocking Option A GET_PATIENT_ADDRESS on consultation routes with race/pagehide guards, lazy Tab 1 switch skipping duplicate GET_COVER_SHEET_STATUS, and lazy Chuyển tuyến hydration on first toggle; created extension/test/v510-phase-02-popup-lazy-hydration-and-splitting.test.mjs and verified 5/5 passing (0 failures, 0 skipped); marked phase-02 and plan.md row 02 completed.",
+      "files": [
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/cover-sheet-domain.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/src/shared/discharge-settings.js",
+        "extension/src/popup/popup.js",
+        "extension/test/v510-phase-02-popup-lazy-hydration-and-splitting.test.mjs",
+        "plans/261207-1935-v510-performance-hardening/phase-02-popup-lazy-hydration-and-esm-splitting.md",
+        "plans/261207-1935-v510-performance-hardening/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-07T18:45:00+07:00",
       "type": "feature",
@@ -810,52 +849,16 @@
   ],
   "errors_encountered": [
     {
-      "error": "HTTP 400 on GET /api/his/v1/nb-dot-dieu-tri/phieu-in/{id}",
-      "solution": "Appended required query parameters ?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=200 via PHIEU_IN_QUERY in constants.js and his-api-service.js.",
-      "resolved": true,
-      "file": "extension/src/background/his-api-service.js"
-    },
-    {
-      "error": "Stale permission assertion in test/phase-01-parsers.test.mjs missing activeTab added in Phase 04",
-      "solution": "Updated expected manifest.permissions array in test/phase-01-parsers.test.mjs to include activeTab alongside storage, webRequest, and clipboardWrite.",
-      "resolved": true,
-      "file": "extension/test/phase-01-parsers.test.mjs"
-    },
-    {
-      "error": "findDischargeModal returned null on live HIS 'Thông tin ra viện' modal (patient 580706)",
-      "solution": "HIS renders .ant-modal-header without .ant-modal-title, containing 'Thông tin ra viện' + patient info ('Đỗ Thị Hiền - Nữ - 74 tuổi'). Updated extractDischargeModalTitle in discharge-modal-locator.js to match .ant-modal-title or .ant-modal-header prefix / child title elements.",
-      "resolved": true,
-      "file": "extension/src/content/discharge-modal-locator.js"
-    },
-    {
-      "error": "Autofill closed the 'Thông tin ra viện' modal mid-fill ('Cửa sổ Thông tin ra viện đã bị đóng trong quá trình điền.')",
-      "solution": "Removed bubbling Escape KeyboardEvent in writeTextareaField (Lời dặn bác sĩ) and closeSelectDropdown in discharge-autofill-engine.js, replacing with blurElement + modal-body mousedown so AntD Modal's Escape handler is never triggered.",
-      "resolved": true,
-      "file": "extension/src/content/discharge-autofill-engine.js"
-    },
-    {
-      "error": "Legacy assertion in phase-02-background-service.test.mjs missing signer: null on GET_AUTH_STATUS, and discharge-phase-04-e2e-verification.test.mjs failed once captured 17:28 fixture JWT passed its 30-min exp during initPopupApp GET_COVER_SHEET_STATUS",
-      "solution": "Updated phase-02-background-service.test.mjs expected object to include signer: null, passed deterministic nowMs: 1795689000_000 in discharge-phase-04-e2e-verification.test.mjs test 1, and hardened popup.js to treat auth.signer?.isExpired as disconnected immediately.",
-      "resolved": true,
-      "file": "extension/test/discharge-phase-04-e2e-verification.test.mjs"
-    },
-    {
-      "error": "Initial v5.0 Consultation plan assumed labels ('Hội chẩn phẫu thuật', 'Cấp 1', 'Loại PTTT', 'PTV chính', 'Tóm tắt trước phẫu thuật', 'Kết quả XQ, CLVT ngực', 'Kết quả lâm sàng') and single-phase fill without awaiting DOM swap",
-      "solution": "Verified live Chrome HIS UI at /bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722 and updated plan.md, phase-03, phase-04, phase-05, phase-06 with exact two-phase sequence (Cấp hội chẩn -> Tiên lượng -> Loại hội chẩn='Hội chẩn thông qua mổ' -> await DOM swap -> Mời khoa hội chẩn * + 12. Loại PT *='Theo yêu cầu' + 13. Phẫu thuật viên chính * + 2. Tóm tắt tình trạng trước mổ * + 4. Hình ảnh X-quang, CT-Scanner *).",
-      "resolved": true,
-      "file": "plans/261202-1915-v5-multi-domain-mucb-hoichan-tabs/phase-04-consultation-autofill-and-content-wiring.md"
-    },
-    {
-      "error": "Floating Widget fired GET_CONSULTATION_STATUS on initial mount of consultation_create route because setRouteContext -> ariaTabs.activate triggered onTabChange while .card was still hidden",
-      "solution": "Gated onTabChange in extension/src/content/floating-widget.js on (userInitiated || (changed && !card.hidden)) so collapsed auto-tab switches keep zero mount network traffic.",
-      "resolved": true,
-      "file": "extension/src/content/floating-widget.js"
-    },
-    {
-      "error": "Clicking 'Thụt tháo' failed on live HIS with 'Dữ liệu sai định dạng' because dsLoaiHinhThanhToan items have composite string id ('2407-93852') and numeric loaiHinhThanhToanId (2), while preop-service.js checked paymentType?.id ?? paymentType?.loaiHinhThanhToanId",
-      "solution": "Added resolvePreferredPaymentTypeId() and parsePositiveInt normalization in preop-domain.js (also adding nguoiThucHienId: null to buildEnemaCreatePayload), updated preop-service.js to use resolvePreferredPaymentTypeId(paymentType), threaded optional nowDate to UI date option builders, and added real-shape regression checks in v56-phase-01/02/04 tests (226/226 passing).",
+      "error": "Signed P088 treatment sheet rendered without drugs (dsThuoc) after Thuốc cbm cs because PATCH /api/his/v1/nb-to-dieu-tri bare entity response replaced buildP088PreSignPatchPayload() output",
+      "solution": "Added non-destructive mergeP088PatchedSheet() in preop-domain.js and wired into signTreatmentSheetP088() in preop-service.js to preserve dsThuoc/dsPtTt/dsSuatAn, display labels, and forced Đồng ý while keeping PUT /nb-dich-vu/stt-hien-thi active",
       "resolved": true,
       "file": "extension/src/background/preop-service.js"
+    },
+    {
+      "error": "P205 'Gán ký' and Tab 2 controls disabled on HIS 3-segment consultation detail URLs (/bien-ban-hoi-chan/chi-tiet/{nbDotDieuTriId}/{maHoSo}/{bienBanHoiChanId}) because CONSULTATION_DETAIL_ROUTE_REGEX only matched 1-segment /chi-tiet/{id}",
+      "solution": "Updated CONSULTATION_CREATE_ROUTE_REGEX and CONSULTATION_DETAIL_ROUTE_REGEX in constants.js and parseHisRoute() in url-parser.js to parse optional {nbDotDieuTriId}/{maHoSo} path prefix while preserving legacy 1-segment & query param behavior",
+      "resolved": true,
+      "file": "extension/src/shared/url-parser.js"
     }
   ],
   "decisions_made": [
@@ -919,18 +922,24 @@
       "reason": "Preserves backward compatibility with minimal legacy Popup mock DOMs, deduplicates consultation patient resolution across startup/Mục A/Pre-Op actions, and prevents broadcast listeners from holding open MV3 async sendResponse ports."
     }
   ],
-  "errors_encountered": [
-    {
-      "error": "Signed P088 treatment sheet rendered without drugs (dsThuoc) after Thuốc cbm cs because PATCH /api/his/v1/nb-to-dieu-tri bare entity response replaced buildP088PreSignPatchPayload() output",
-      "solution": "Added non-destructive mergeP088PatchedSheet() in preop-domain.js and wired into signTreatmentSheetP088() in preop-service.js to preserve dsThuoc/dsPtTt/dsSuatAn, display labels, and forced Đồng ý while keeping PUT /nb-dich-vu/stt-hien-thi active",
-      "resolved": true,
-      "file": "extension/src/background/preop-service.js"
+  "last_audit": {
+    "timestamp": "2026-12-07T19:17:24",
+    "commit": "no-git",
+    "scope": "PERFORMANCE",
+    "tech_stack": [
+      "JavaScript (ES Modules)",
+      "Chrome Extension MV3",
+      "Node.js v22 Test Runner",
+      "HTML5/CSS3"
+    ],
+    "findings_summary": {
+      "critical": 0,
+      "high": 3,
+      "medium": 3,
+      "low": 1,
+      "suggestions": 1
     },
-    {
-      "error": "P205 'Gán ký' and Tab 2 controls disabled on HIS 3-segment consultation detail URLs (/bien-ban-hoi-chan/chi-tiet/{nbDotDieuTriId}/{maHoSo}/{bienBanHoiChanId}) because CONSULTATION_DETAIL_ROUTE_REGEX only matched 1-segment /chi-tiet/{id}",
-      "solution": "Updated CONSULTATION_CREATE_ROUTE_REGEX and CONSULTATION_DETAIL_ROUTE_REGEX in constants.js and parseHisRoute() in url-parser.js to parse optional {nbDotDieuTriId}/{maHoSo} path prefix while preserving legacy 1-segment & query param behavior",
-      "resolved": true,
-      "file": "extension/src/shared/url-parser.js"
-    }
-  ]
+    "report_path": "docs/reports/audit_20261207_1917.md",
+    "status": "REVIEW_REQUIRED"
+  }
 }

@@ -8,13 +8,15 @@ import {
   DEFAULT_POLL_INTERVAL_MS,
   DEFAULT_WAIT_TIMEOUT_MS,
   EXTENSION_ROOT_IDS,
+  buildLabelIndex,
   defaultSleep,
   getMultiTagItems,
   hasClass,
-  isElementVisible,
+  isFastElementHidden,
   matchSelectOption,
   normalizeConsultationLabel,
   normalizeDomText,
+  queryAllSafe,
   stripVietnameseDiacritics,
   writeMultiSelectField,
   writeSingleSelectField,
@@ -25,6 +27,7 @@ import {
   hasAnyConsultationMarker,
   inspectConsultationFormOccupancy,
   locateConsultationFieldControl,
+  locateConsultationFieldControlFromIndex,
   readConsultationControlValue,
 } from "./consultation-modal-locator.js";
 import { CONFLICT_CHOICES } from "./discharge-conflict-modal.js";
@@ -93,8 +96,27 @@ function normalizeConflictMode(rawMode) {
   return CONSULTATION_AUTOFILL_MODES.OVERWRITE_ALL;
 }
 
-function collectVisibleBannerSegments(doc, win) {
-  const root = doc?.body ?? doc?.documentElement;
+const DEMOGRAPHICS_HEADER_SELECTOR =
+  'header, .ant-page-header, [class*="header"], [class*="banner"], [class*="patient"]';
+
+function isNodeOrAncestorHiddenOrExtension(el, stopAt) {
+  let cur = el;
+  while (cur) {
+    if (cur.id && EXTENSION_ROOT_IDS.has(cur.id)) {
+      return true;
+    }
+    if (isFastElementHidden(cur)) {
+      return true;
+    }
+    if (cur === stopAt) {
+      break;
+    }
+    cur = cur.parentElement ?? cur.parentNode ?? null;
+  }
+  return false;
+}
+
+function collectVisibleBannerSegments(root) {
   if (!root) {
     return [];
   }
@@ -130,7 +152,7 @@ function collectVisibleBannerSegments(doc, win) {
     if (SKIP_DEMO_TAGS.has(tagName)) {
       return;
     }
-    if (node !== root && !isElementVisible(node, win)) {
+    if (node !== root && isFastElementHidden(node)) {
       return;
     }
 
@@ -158,20 +180,7 @@ function collectVisibleBannerSegments(doc, win) {
   return segments;
 }
 
-/**
- * Fallback extractor for patient biological gender (`"Nam"` / `"Nữ"`) and age in years
- * from visible HIS patient header/banner DOM text (handling adjacent inline spans such as
- * `"PHẠM VĂN CHÚC (Nam - 74 tuổi - 08/06/1952)"`).
- *
- * @param {Document} [doc]
- * @param {Window} [win]
- * @returns {{ genderText: "Nam" | "Nữ" | null, ageYears: number | null, phrase: string }}
- */
-export function readConsultationDemographicsFromDom(
-  doc = globalThis.document,
-  win = globalThis.window
-) {
-  const segments = collectVisibleBannerSegments(doc, win);
+function extractDemographicsFromSegments(segments) {
   let genderText = null;
   let ageYears = null;
 
@@ -190,7 +199,6 @@ export function readConsultationDemographicsFromDom(
         return {
           genderText,
           ageYears,
-          phrase: formatDemographicPhrase(genderText, ageYears),
         };
       }
     }
@@ -214,6 +222,105 @@ export function readConsultationDemographicsFromDom(
     }
     if (genderText && ageYears !== null) {
       break;
+    }
+  }
+
+  return {
+    genderText,
+    ageYears,
+  };
+}
+
+/**
+ * Fallback extractor for patient biological gender (`"Nam"` / `"Nữ"`) and age in years
+ * from visible HIS patient header/banner DOM text (handling adjacent inline spans such as
+ * `"PHẠM VĂN CHÚC (Nam - 74 tuổi - 08/06/1952)"`).
+ *
+ * Uses header-first scoping + `isFastElementHidden` (zero `getComputedStyle()` calls),
+ * falling back to `document.body` only when header/banner nodes yield incomplete demographics.
+ *
+ * @param {Document} [doc]
+ * @param {Window} [_win]
+ * @returns {{ genderText: "Nam" | "Nữ" | null, ageYears: number | null, phrase: string }}
+ */
+export function readConsultationDemographicsFromDom(
+  doc = globalThis.document,
+  _win = globalThis.window
+) {
+  if (!doc) {
+    return {
+      genderText: null,
+      ageYears: null,
+      phrase: formatDemographicPhrase(null, null),
+    };
+  }
+
+  const bodyRoot = doc.body ?? doc.documentElement;
+  let genderText = null;
+  let ageYears = null;
+
+  const rawCandidates = queryAllSafe(doc, DEMOGRAPHICS_HEADER_SELECTOR);
+  const candidateSet = new Set();
+  for (const el of rawCandidates) {
+    if (
+      !el ||
+      el === bodyRoot ||
+      el === doc.documentElement ||
+      candidateSet.has(el) ||
+      isNodeOrAncestorHiddenOrExtension(el, bodyRoot)
+    ) {
+      continue;
+    }
+    candidateSet.add(el);
+  }
+
+  const headerCandidates = [];
+  for (const el of candidateSet) {
+    let hasSelectedAncestor = false;
+    let cur = el.parentElement ?? el.parentNode ?? null;
+    while (cur && cur !== bodyRoot) {
+      if (candidateSet.has(cur)) {
+        hasSelectedAncestor = true;
+        break;
+      }
+      cur = cur.parentElement ?? cur.parentNode ?? null;
+    }
+    if (!hasSelectedAncestor) {
+      headerCandidates.push(el);
+    }
+  }
+
+  for (const candidate of headerCandidates) {
+    const res = extractDemographicsFromSegments(collectVisibleBannerSegments(candidate));
+    if (res.genderText && res.ageYears !== null) {
+      return {
+        genderText: res.genderText,
+        ageYears: res.ageYears,
+        phrase: formatDemographicPhrase(res.genderText, res.ageYears),
+      };
+    }
+    if (!genderText && res.genderText) {
+      genderText = res.genderText;
+    }
+    if (ageYears === null && res.ageYears !== null) {
+      ageYears = res.ageYears;
+    }
+    if (genderText && ageYears !== null) {
+      return {
+        genderText,
+        ageYears,
+        phrase: formatDemographicPhrase(genderText, ageYears),
+      };
+    }
+  }
+
+  if (bodyRoot) {
+    const fallbackRes = extractDemographicsFromSegments(collectVisibleBannerSegments(bodyRoot));
+    if (!genderText && fallbackRes.genderText) {
+      genderText = fallbackRes.genderText;
+    }
+    if (ageYears === null && fallbackRes.ageYears !== null) {
+      ageYears = fallbackRes.ageYears;
     }
   }
 
@@ -656,9 +763,10 @@ export async function autofillConsultationForm(options = {}) {
   }
 
   const explicitContainer = options.container ?? null;
-  const initialFound = explicitContainer
-    ? { container: explicitContainer, mode: "custom" }
-    : findConsultationContainer({ doc, win });
+  const initialFound =
+    explicitContainer && explicitContainer.isConnected !== false
+      ? { container: explicitContainer, mode: "custom" }
+      : findConsultationContainer({ doc, win });
 
   if (!initialFound?.container) {
     return {
@@ -682,9 +790,9 @@ export async function autofillConsultationForm(options = {}) {
   let filledCount = 0;
   let skippedCount = 0;
 
-  const refreshContainer = () => {
-    if (explicitContainer) {
-      return explicitContainer;
+  const refreshContainer = ({ force = false } = {}) => {
+    if (!force && activeContainer && activeContainer.isConnected !== false) {
+      return activeContainer;
     }
     const latest = findConsultationContainer({ doc, win });
     if (latest?.container) {
@@ -694,14 +802,40 @@ export async function autofillConsultationForm(options = {}) {
   };
 
   // Phase A: Ordered trigger selects before post-swap body inspection.
+  let phaseALabelIndex =
+    payload.triggers.length > 0
+      ? buildLabelIndex(activeContainer, {
+          skipHidden: true,
+          normalizer: normalizeConsultationLabel,
+          includeFolded: false,
+          collectTexts: false,
+        })
+      : null;
+  let phaseAIndexContainer = activeContainer;
+
   for (const trigger of payload.triggers) {
     if (signal?.aborted) {
       return buildAbortedResponse({ filledCount, skippedCount, warnings, results });
     }
 
+    const prevContainer = activeContainer;
     activeContainer = refreshContainer();
+    if (activeContainer !== phaseAIndexContainer || !phaseALabelIndex) {
+      phaseALabelIndex = buildLabelIndex(activeContainer, {
+        skipHidden: true,
+        normalizer: normalizeConsultationLabel,
+        includeFolded: false,
+        collectTexts: false,
+      });
+      phaseAIndexContainer = activeContainer;
+    }
+
     const triggerLabel = trigger.label ?? trigger.labelAliases?.[0] ?? trigger.key;
-    const control = locateConsultationFieldControl(activeContainer, trigger);
+    const control =
+      locateConsultationFieldControlFromIndex(phaseALabelIndex, activeContainer, trigger) ??
+      (activeContainer !== prevContainer
+        ? locateConsultationFieldControl(activeContainer, trigger)
+        : null);
     if (!control) {
       const missingRes = {
         key: trigger.key,
@@ -751,7 +885,7 @@ export async function autofillConsultationForm(options = {}) {
         doc,
         win,
         Observer,
-        containerGetter: refreshContainer,
+        containerGetter: () => refreshContainer({ force: true }),
         timeoutMs: swapTimeoutMs,
         ...(explicitSwapPollMs !== undefined ? { pollIntervalMs: explicitSwapPollMs } : {}),
         signal,
@@ -810,9 +944,13 @@ export async function autofillConsultationForm(options = {}) {
     }
 
     const fieldLabel = field.label ?? field.labelAliases?.[0] ?? field.key;
-    const control =
-      inspection.controlsByKey?.[field.key] ??
-      locateConsultationFieldControl(activeContainer, field);
+    const hasInspectedField = Boolean(
+      inspection.fieldStates &&
+        Object.prototype.hasOwnProperty.call(inspection.fieldStates, field.key)
+    );
+    const control = hasInspectedField
+      ? inspection.controlsByKey?.[field.key] ?? null
+      : locateConsultationFieldControl(activeContainer, field);
 
     if (!control) {
       if (field.optional === true) {

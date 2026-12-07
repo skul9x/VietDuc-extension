@@ -1564,6 +1564,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       });
 
       popupSim.doc.getElementById("mode-chuyentuyen-btn").click();
+      await flushMicrotasks();
       assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "1/4 đã ký");
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("25733/2026/GCT"));
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("Vũ Văn Cường"));
@@ -1686,6 +1687,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       });
 
       popupSim.doc.getElementById("mode-chuyentuyen-btn").click();
+      await flushMicrotasks();
       assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "1/4 đã ký");
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("25733/2026/GCT"));
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("Vũ Văn Cường"));

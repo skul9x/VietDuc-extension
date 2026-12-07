@@ -671,6 +671,7 @@ export function initContentApp({
       };
 
       const result = await autofillConsultationForm({
+        container: containerFound.container,
         payload: contextRes.data,
         settings: savedSettings,
         resolveConflictMode,
