@@ -35,7 +35,6 @@ import {
   parseHisRoute,
   resolveHisOriginContext,
 } from "../src/shared/url-parser.js";
-import { observeSpaRouteChanges } from "../src/content/spa-router.js";
 import {
   loadDischargeSettings,
   observeDischargeSettings,
@@ -508,103 +507,6 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
         consultationId: null,
       });
     }
-  });
-});
-
-describe("v5 Phase 01: SPA Router Multi-Domain & Consultation Transitions", () => {
-  it("emits patient_detail -> consultation_create -> consultation_detail -> other transitions on his.vdug.org", () => {
-    const win = createStubWindow(
-      "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722"
-    );
-    const doc = { body: {} };
-    let observerInstance = null;
-    class StubObserver {
-      constructor(cb) {
-        this.cb = cb;
-        this.disconnected = false;
-        observerInstance = this;
-      }
-      observe() {}
-      trigger() {
-        if (!this.disconnected) this.cb([]);
-      }
-      disconnect() {
-        this.disconnected = true;
-      }
-    }
-
-    const events = [];
-    const cleanup = observeSpaRouteChanges((route) => events.push(route), {
-      win,
-      doc,
-      Observer: StubObserver,
-    });
-
-    assert.equal(observerInstance, null);
-    assert.deepEqual(events[0], {
-      url: "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722",
-      patientId: "587722",
-      consultationId: null,
-      routeType: "patient_detail",
-      webOrigin: "https://his.vdug.org",
-      apiOrigin: "https://his.vdug.org",
-    });
-
-    // Duplicate event for same route is ignored
-    win.navigation.dispatch("navigatesuccess");
-    assert.equal(events.length, 1);
-
-    // Transition to consultation_create via Navigation API
-    win.location.href =
-      "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722";
-    win.navigation.dispatch("currententrychange");
-    assert.deepEqual(events[1], {
-      url: "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722",
-      patientId: "587722",
-      consultationId: null,
-      routeType: "consultation_create",
-      webOrigin: "https://his.vdug.org",
-      apiOrigin: "https://his.vdug.org",
-    });
-
-    // Transition to consultation_detail via popstate
-    win.location.href =
-      "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593";
-    win.dispatch("popstate");
-    assert.deepEqual(events[2], {
-      url: "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593",
-      patientId: null,
-      consultationId: "134593",
-      routeType: "consultation_detail",
-      webOrigin: "https://his.vdug.org",
-      apiOrigin: "https://his.vdug.org",
-    });
-
-    // Cleanup stops further emissions
-    cleanup();
-    win.location.href = "https://his.vdug.org/quan-ly-noi-tru/danh-sach";
-    win.navigation.dispatch("navigatesuccess");
-    assert.equal(events.length, 3);
-
-    // Absent Navigation API -> MutationObserver fallback handles transitions and disconnects
-    const winNoNav = createStubWindow(
-      "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722"
-    );
-    delete winNoNav.navigation;
-    const fallbackEvents = [];
-    const cleanupFallback = observeSpaRouteChanges((route) => fallbackEvents.push(route), {
-      win: winNoNav,
-      doc,
-      Observer: StubObserver,
-    });
-    assert.ok(observerInstance);
-    winNoNav.location.href =
-      "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722";
-    observerInstance.trigger();
-    assert.equal(fallbackEvents.length, 2);
-    assert.equal(fallbackEvents[1].routeType, "consultation_create");
-    cleanupFallback();
-    assert.equal(observerInstance.disconnected, true);
   });
 });
 

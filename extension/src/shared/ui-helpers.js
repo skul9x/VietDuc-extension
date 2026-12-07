@@ -420,6 +420,8 @@ export function computePreopPanelDisplay(state = {}) {
     busyAction === "enema" ? "Đang đặt Thụt tháo..." : "Thụt tháo";
   const medicineButtonText =
     busyAction === "medicine" ? "Đang kê Thuốc & ký..." : "Thuốc cbm cs";
+  const cementButtonText =
+    busyAction === "cement" ? "Đang chạy CBM Bơm xi măng..." : "CBM Bơm xi măng";
   const mealButtonText =
     busyAction === "meal"
       ? "Đang đặt Suất ăn..."
@@ -440,17 +442,20 @@ export function computePreopPanelDisplay(state = {}) {
       careEnabled: false,
       enemaEnabled: false,
       medicineEnabled: false,
+      cementEnabled: false,
       mealEnabled: false,
       mealDateDisabled: true,
       careButtonText,
       enemaButtonText,
       medicineButtonText,
+      cementButtonText,
       mealButtonText,
     };
   }
 
   const descriptor = PREOP_STAGE_DESCRIPTORS[stage];
   const isIdle = stage === "IDLE";
+  const canRunCement = stage === "IDLE" || stage === "CARE_CREATED";
 
   return {
     hasPatient: true,
@@ -464,11 +469,13 @@ export function computePreopPanelDisplay(state = {}) {
     careEnabled: isIdle && !busy,
     enemaEnabled: stage === "CARE_CREATED" && !busy,
     medicineEnabled: stage === "ENEMA_ORDERED" && !busy,
+    cementEnabled: canRunCement && !busy,
     mealEnabled: !busy && !mealAlreadyOrderedForSelectedDate,
     mealDateDisabled: busy,
     careButtonText,
     enemaButtonText,
     medicineButtonText,
+    cementButtonText,
     mealButtonText,
   };
 }
@@ -477,6 +484,7 @@ const PREOP_FALLBACK_ERROR_MESSAGES = Object.freeze({
   care: "Không thể tạo Chăm sóc cấp 2.",
   enema: "Không thể đặt Thụt tháo.",
   medicine: "Không thể kê thuốc CBM CS.",
+  cement: "Không thể thực hiện CBM Bơm xi măng.",
   meal: "Không thể đặt Suất ăn.",
 });
 
@@ -494,6 +502,10 @@ function buildPreopWarningFallbackHeadline(actionKey, response) {
   }
   if (actionKey === "medicine") {
     return "Đã kê thuốc còn tồn kho & ký P088 (có thuốc hết tồn kho):";
+  }
+  if (actionKey === "cement") {
+    const idSuffix = response?.data?.toDieuTriId ? ` (Tờ #${response.data.toDieuTriId})` : "";
+    return `Đã hoàn tất CBM Bơm xi măng${idSuffix} & ký P088 (đã bỏ qua Thụt tháo & Agatop/Stiprol — lưu ý):`;
   }
   return "Thao tác chuẩn bị mổ hoàn tất (có lưu ý):";
 }
@@ -582,6 +594,16 @@ export function formatPreopActionOutcome(
       type: "success",
       message:
         explicitMessage || "Đã kê bộ thuốc CBM CS & ký Tờ điều trị (P088) thành công.",
+      details: [],
+    };
+  }
+  if (actionKey === "cement") {
+    const idSuffix = response.data?.toDieuTriId ? ` (Tờ #${response.data.toDieuTriId})` : "";
+    return {
+      type: "success",
+      message:
+        explicitMessage ||
+        `Đã hoàn tất CBM Bơm xi măng${idSuffix} & ký Tờ điều trị (P088) thành công (đã bỏ qua Thụt tháo & Agatop/Stiprol).`,
       details: [],
     };
   }

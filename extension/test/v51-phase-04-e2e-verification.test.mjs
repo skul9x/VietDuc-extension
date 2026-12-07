@@ -1319,8 +1319,8 @@ function createStatefulKi4ToSimulator({
 }
 
 describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery & Security Audit", () => {
-  it("1. Full Ki-4-to 4-Form Stateful E2E Replay across LAN (:2320/:2301) Widget & https://his.vdug.org Popup", async () => {
-    // Part A: LAN origin (10.212.1.100:2320 -> :2301) with multi-surgery P060 (2 items) & VD01244 (4585)
+  it("1. Full Ki-4-to 4-Form Stateful E2E Replay across LAN (:2320/:2301) Popup & https://his.vdug.org Popup", async () => {
+    // Part A: LAN origin (10.212.1.100:2320 -> :2301) via Popup + headless content with multi-surgery P060 (2 items) & VD01244 (4585)
     {
       const storages = createTrackedStoragePair({
         [STORAGE_KEYS.DISCHARGE_SETTINGS]: {
@@ -1363,43 +1363,47 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
       });
       await flushMicrotasks();
 
-      const sr = dom.doc.getElementById("his-surgery-helper-root").shadowRoot;
+      assert.equal(dom.doc.getElementById("his-surgery-helper-root"), null, "Headless content mounts 0 floating DOM");
       assert.equal(simServer.requestLog.length, 0, "Zero mount network traffic");
 
-      // Expand Speed Dial & check initial 4-form status
-      sr.querySelector(".fab-launcher-btn").click();
-      sr.querySelector(".fab-btn").click();
+      const popupSim = createPopupDomFromHtml();
+      await initPopupApp({
+        doc: popupSim.doc,
+        win: popupSim.win,
+        nav: popupSim.nav,
+        runtime: createRuntimeBridge(handler, { id: "ext-v51-phase04" }),
+        storage: storages.local,
+        storageOnChanged: storages.storageOnChanged,
+        tabs: {
+          async query() {
+            return [{ id: 10, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
+          },
+        },
+      });
       await flushMicrotasks();
-      assert.equal(simServer.requestLog.length, 0, "Zero RPCs when opening Tab 1");
 
-      sr.querySelector('[data-mode="chuyen_tuyen"]').click();
-      assert.equal(simServer.requestLog.length, 0, "Zero RPCs when toggling Chuyển tuyến");
-      sr.querySelector(".referral-check-btn").click();
-      await flushMicrotasks();
+      const { doc: pDoc } = popupSim;
+      assert.equal(pDoc.getElementById("origin-chip").textContent, "10.212.1.100");
+      pDoc.getElementById("mode-chuyentuyen-btn").click();
+      assert.equal(pDoc.getElementById("referral-badge").textContent, "0/4 đã ký");
+      assert.equal(pDoc.getElementById("referral-p036-badge").textContent, "P036: Chưa ký");
+      assert.equal(pDoc.getElementById("referral-p060-badge").textContent, "P060: 0/2 đã ký");
+      assert.equal(pDoc.getElementById("referral-p1324-badge").textContent, "P1324: Chưa ký");
+      assert.equal(pDoc.getElementById("referral-p054-badge").textContent, "P054: Chưa ký");
+      assert.equal(pDoc.getElementById("referral-sign-btn").disabled, false);
 
-      assert.equal(sr.querySelector(".referral-badge").textContent, "0/4 đã ký");
-      assert.equal(sr.querySelector(".referral-p036-badge").textContent, "P036: Chưa ký");
-      assert.equal(sr.querySelector(".referral-p060-badge").textContent, "P060: 0/2 đã ký");
-      assert.equal(sr.querySelector(".referral-p1324-badge").textContent, "P1324: Chưa ký");
-      assert.equal(sr.querySelector(".referral-p054-badge").textContent, "P054: Chưa ký");
-      assert.equal(sr.querySelector(".referral-action-btn").disabled, false);
-
-      // 1-click "Gán kí 4 tờ chuyển tuyến" via Speed Dial
-      sr.querySelector(".fab-referral-btn").click();
+      // 1-click "Gán kí 4 tờ chuyển tuyến" via Popup
+      pDoc.getElementById("referral-sign-btn").click();
       await flushMicrotasks(20);
 
-      assert.equal(sr.querySelector(".referral-badge").textContent, "Đủ 4/4");
-      assert.equal(sr.querySelector(".referral-badge").className, "referral-badge badge-ok");
-      assert.equal(sr.querySelector(".referral-p036-badge").textContent, "P036: Đã ký");
-      assert.equal(sr.querySelector(".referral-p060-badge").textContent, "P060: 2/2 đã ký");
-      assert.equal(sr.querySelector(".referral-p1324-badge").textContent, "P1324: Đã ký");
-      assert.equal(sr.querySelector(".referral-p054-badge").textContent, "P054: Đã ký");
-
-      const actionBtn = sr.querySelector(".referral-action-btn");
-      const fabReferralBtn = sr.querySelector(".fab-referral-btn");
-      assert.equal(actionBtn.textContent, "Đã gán ký");
-      assert.equal(actionBtn.disabled, true);
-      assert.equal(fabReferralBtn.disabled, true);
+      assert.equal(pDoc.getElementById("referral-badge").textContent, "Đủ 4/4");
+      assert.equal(pDoc.getElementById("referral-badge").className, "badge badge-ok");
+      assert.equal(pDoc.getElementById("referral-p036-badge").textContent, "P036: Đã ký");
+      assert.equal(pDoc.getElementById("referral-p060-badge").textContent, "P060: 2/2 đã ký");
+      assert.equal(pDoc.getElementById("referral-p1324-badge").textContent, "P1324: Đã ký");
+      assert.equal(pDoc.getElementById("referral-p054-badge").textContent, "P054: Đã ký");
+      assert.equal(pDoc.getElementById("referral-sign-btn").textContent, "Đã gán ký");
+      assert.equal(pDoc.getElementById("referral-sign-btn").disabled, true);
 
       // Verify exact sequence, split signers (4586 for Group 1, 4585 for P054), uri header, and 0 POST /nb-chuyen-vien
       assert.equal(
@@ -1560,34 +1564,37 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
         nowMs: VALID_NOW_MS,
       });
 
-      const dom = createUnifiedHisDomHarness(
-        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
-      );
-      const cleanup = initContentApp({
-        doc: dom.doc,
-        win: dom.win,
-        nav: dom.nav,
-        runtime: createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN }),
+      const popupSim = createPopupDomFromHtml();
+      await initPopupApp({
+        doc: popupSim.doc,
+        win: popupSim.win,
+        nav: popupSim.nav,
+        runtime: createRuntimeBridge(handler, { id: "ext-v51-phase04" }),
         storage: storages.local,
         storageOnChanged: storages.storageOnChanged,
+        tabs: {
+          async query() {
+            return [{ id: 12, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
+          },
+        },
       });
       await flushMicrotasks();
 
-      const sr = dom.doc.getElementById("his-surgery-helper-root").shadowRoot;
-      sr.querySelector('[data-mode="chuyen_tuyen"]').click();
-      sr.querySelector(".referral-action-btn").click();
+      const { doc: pDoc } = popupSim;
+      pDoc.getElementById("mode-chuyentuyen-btn").click();
+      pDoc.getElementById("referral-sign-btn").click();
       await flushMicrotasks(20);
 
-      assert.equal(sr.querySelector(".referral-badge").textContent, "Lỗi ở P054");
-      assert.equal(sr.querySelector(".referral-badge").className, "referral-badge badge-error");
-      assert.equal(sr.querySelector(".referral-p036-badge").textContent, "P036: Đã ký");
-      assert.equal(sr.querySelector(".referral-p060-badge").textContent, "P060: Đã ký");
-      assert.equal(sr.querySelector(".referral-p1324-badge").textContent, "P1324: Đã ký");
-      assert.equal(sr.querySelector(".referral-p054-badge").textContent, "P054: Lỗi");
-      assert.equal(sr.querySelector(".referral-action-btn").disabled, false);
-      assert.ok(sr.querySelector(".referral-status-slot").textContent.includes("P054"));
+      assert.equal(pDoc.getElementById("referral-badge").textContent, "Lỗi ở P054");
+      assert.equal(pDoc.getElementById("referral-badge").className, "badge badge-error");
+      assert.equal(pDoc.getElementById("referral-p036-badge").textContent, "P036: Đã ký");
+      assert.equal(pDoc.getElementById("referral-p060-badge").textContent, "P060: Đã ký");
+      assert.equal(pDoc.getElementById("referral-p1324-badge").textContent, "P1324: Đã ký");
+      assert.equal(pDoc.getElementById("referral-p054-badge").textContent, "P054: Lỗi");
+      assert.equal(pDoc.getElementById("referral-sign-btn").disabled, false);
+      assert.ok(pDoc.getElementById("referral-status").textContent.includes("P054"));
       assert.ok(
-        sr.querySelector(".referral-status-slot").textContent.includes("P036, P060 (20119758), P1324")
+        pDoc.getElementById("referral-status").textContent.includes("P036, P060 (20119758), P1324")
       );
       assert.equal(
         simServer.requestLog.filter((r) => r.method === "POST").length,
@@ -1596,12 +1603,12 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
 
       // Clinician creates P054 on HIS -> retry signs ONLY P054 without re-signing Group 1
       simServer.state.p054Created = true;
-      sr.querySelector(".referral-action-btn").click();
+      pDoc.getElementById("referral-sign-btn").click();
       await flushMicrotasks(20);
 
-      assert.equal(sr.querySelector(".referral-badge").textContent, "Đủ 4/4");
-      assert.equal(sr.querySelector(".referral-p054-badge").textContent, "P054: Đã ký");
-      assert.equal(sr.querySelector(".referral-action-btn").disabled, true);
+      assert.equal(pDoc.getElementById("referral-badge").textContent, "Đủ 4/4");
+      assert.equal(pDoc.getElementById("referral-p054-badge").textContent, "P054: Đã ký");
+      assert.equal(pDoc.getElementById("referral-sign-btn").disabled, true);
       const totalPosts = simServer.requestLog.filter(
         (r) => r.method === "POST" && r.pathname === "/api/his/v1/nv-lich-su-ky/trinh-ky"
       );
@@ -1611,8 +1618,6 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
         trinhKyVaiTroId: null,
         nguoiKyId: 4584,
       });
-
-      cleanup();
     }
 
     // 2b. hospitalDirectorCode lacking KCV (2202) signs Group 1 then halts at P054 (Option A)
@@ -1739,7 +1744,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
     }
   });
 
-  it("3. Streamlined Tab 1 UX E2E: zero-traffic 'Ra viện / Chuyển tuyến', silent P114 14-field autofill, and Popup address 'Đã copy!'", async () => {
+  it("3. Streamlined Tab 1 UX E2E: headless zero-DOM content, silent P114 14-field Popup-triggered autofill, and Popup address 'Đã copy!'", async () => {
     const storages = createTrackedStoragePair({
       [STORAGE_KEYS.DISCHARGE_SETTINGS]: {
         ...DEFAULT_DISCHARGE_SETTINGS,
@@ -1772,31 +1777,74 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
     );
     const { reactState } = dom.mountDischargeModal();
 
+    const contentListeners = [];
+    const contentRuntime = {
+      ...createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN }),
+      onMessage: {
+        addListener(fn) {
+          contentListeners.push(fn);
+        },
+        removeListener(fn) {
+          const idx = contentListeners.indexOf(fn);
+          if (idx !== -1) contentListeners.splice(idx, 1);
+        },
+      },
+    };
     const cleanup = initContentApp({
       doc: dom.doc,
       win: dom.win,
       nav: dom.nav,
-      runtime: createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN }),
+      runtime: contentRuntime,
       storage: storages.local,
       storageOnChanged: storages.storageOnChanged,
       autofillDeps: { sleep: async () => {}, timeoutMs: 200, pollIntervalMs: 1 },
     });
     await flushMicrotasks();
 
-    const sr = dom.doc.getElementById("his-surgery-helper-root").shadowRoot;
-    sr.querySelector(".fab-launcher-btn").click();
-    assert.equal(sr.querySelector(".fab-btn").textContent, "Ra viện / Chuyển tuyến");
-    sr.querySelector(".fab-btn").click();
+    // Headless content mounts 0 floating DOM & 0 mount network traffic
+    assert.equal(dom.doc.getElementById("his-surgery-helper-root"), null);
+    assert.equal(simServer.requestLog.length, 0);
+
+    // Popup streamlined Tab 1 + silent P114 14-field autofill + address copy "Đã copy!"
+    const popupSim = createPopupDomFromHtml();
+    await initPopupApp({
+      doc: popupSim.doc,
+      win: popupSim.win,
+      nav: popupSim.nav,
+      runtime: createRuntimeBridge(handler, { id: "ext-v51-phase04" }),
+      storage: storages.local,
+      storageOnChanged: storages.storageOnChanged,
+      tabs: {
+        async query() {
+          return [
+            {
+              id: 91,
+              url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`,
+            },
+          ];
+        },
+        async sendMessage(_tabId, msg) {
+          return await new Promise((resolveResponse) => {
+            const listener = contentListeners[contentListeners.length - 1];
+            const ret = listener(msg, { id: "ext-v51-phase04" }, resolveResponse);
+            if (ret !== true) {
+              resolveResponse({ ok: false });
+            }
+          });
+        },
+      },
+    });
     await flushMicrotasks();
 
-    // Zero network traffic & no P114 preview box
-    assert.equal(simServer.requestLog.length, 0);
-    assert.equal(sr.querySelector(".copy-all-btn"), null);
-    assert.equal(sr.querySelectorAll(".field-value").length, 0);
+    const { doc: pDoc } = popupSim;
+    assert.equal(pDoc.getElementById("fetch-btn"), null);
+    assert.equal(pDoc.getElementById("open-his-btn"), null);
+    assert.equal(pDoc.getElementById("result-section"), null);
 
-    // Silent P114 fetch + 14-field autofill
-    sr.querySelector(".autofill-btn").click();
+    const requestCountBeforeAutofill = simServer.requestLog.length;
+    pDoc.getElementById("autofill-btn").click();
     await flushMicrotasks(20);
+    assert.ok(simServer.requestLog.length > requestCountBeforeAutofill);
 
     assert.equal(reactState.textareas.chanDoanRaVienMoTa, "Xẹp đốt sống T11, T7, T8/ loãng xương");
     assert.equal(reactState.contentEditables.phuongPhapDieuTri.text, "Cố định cột sống (TLIF)");
@@ -1818,35 +1866,6 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
     assert.equal(reactState.saveClicks, 0);
     assert.equal(dom.escapeKeyEventsOnDoc.length, 0);
 
-    cleanup();
-
-    // Popup streamlined Tab 1 + address copy "Đã copy!"
-    const popupSim = createPopupDomFromHtml();
-    await initPopupApp({
-      doc: popupSim.doc,
-      win: popupSim.win,
-      nav: popupSim.nav,
-      runtime: createRuntimeBridge(handler, { id: "ext-v51-phase04" }),
-      storage: storages.local,
-      storageOnChanged: storages.storageOnChanged,
-      tabs: {
-        async query() {
-          return [
-            {
-              id: 91,
-              url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`,
-            },
-          ];
-        },
-      },
-    });
-    await flushMicrotasks();
-
-    const { doc: pDoc } = popupSim;
-    assert.equal(pDoc.getElementById("fetch-btn"), null);
-    assert.equal(pDoc.getElementById("open-his-btn"), null);
-    assert.equal(pDoc.getElementById("result-section"), null);
-
     const copyAddrBtn = pDoc.getElementById("copy-address-btn");
     assert.equal(copyAddrBtn.disabled, false);
     copyAddrBtn.click();
@@ -1855,6 +1874,8 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
     assert.equal(popupSim.execCalls.length, 1);
     assert.equal(popupSim.execCalls[0].value, pDoc.getElementById("patient-address-value").textContent);
     assert.equal(copyAddrBtn.textContent, "Đã copy!");
+
+    cleanup();
   });
 
   it("4. Static MV3 Manifest, WAR Coverage, Dead-Code, Fixture Integrity & XSS Security Audit", async () => {

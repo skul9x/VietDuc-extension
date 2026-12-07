@@ -1309,16 +1309,23 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     });
     await flushMicrotasks();
 
-    // 3. Flow A: Floating Widget preview + Lưng (default) autofill
-    const widgetHost = sim.doc.getElementById("his-surgery-helper-root");
-    assert.equal(widgetHost.hidden, false);
-    widgetHost.shadowRoot.queryAll((el) => el.className === "fab-btn")[0].click();
-    await flushMicrotasks();
+    // 3. Flow A: Headless Content App (0 floating DOM) + Lưng (default) autofill via Popup -> Content bridge
+    assert.equal(sim.doc.getElementById("his-surgery-helper-root"), null);
+    assert.equal(fetchedRequests.length, 0);
 
-    const autofillBtn = widgetHost.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
-    autofillBtn.click();
-    await flushMicrotasks();
-    await flushMicrotasks();
+    const flowARes = await new Promise((resolvePromise) => {
+      contentOnMessageListener(
+        {
+          type: MESSAGE_TYPES.AUTOFILL_DISCHARGE,
+          nbDotDieuTriId: "582732",
+          templateCase: TEMPLATE_CASES.LUNG,
+        },
+        { id: "ext-phase04-id" },
+        resolvePromise
+      );
+    });
+    assert.equal(flowARes.ok, true);
+    assert.equal(sim.doc.getElementById("his-surgery-helper-root"), null);
 
     // Verify all 13 fields match patient 582732 expectations + React state sync
     assert.equal(controls.chanDoanRaVienMoTa.value, expectedDiagnosis);
@@ -1439,9 +1446,13 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
       },
     });
 
+    let contentOnMessageListener = null;
     const contentRuntime = {
       id: "ext-phase04-id",
-      onMessage: { addListener() {}, removeListener() {} },
+      onMessage: {
+        addListener(fn) { contentOnMessageListener = fn; },
+        removeListener() { contentOnMessageListener = null; },
+      },
       async sendMessage() {
         return {
           ok: true,
@@ -1453,11 +1464,18 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
         };
       },
     };
+    const triggerAutofill = () =>
+      new Promise((resolvePromise) => {
+        contentOnMessageListener(
+          { type: MESSAGE_TYPES.AUTOFILL_DISCHARGE, nbDotDieuTriId: "582732" },
+          { id: "ext-phase04-id" },
+          resolvePromise
+        );
+      });
 
     const cleanup = initContentApp({
       doc: sim.doc,
       win: sim.win,
-      nav: {},
       runtime: contentRuntime,
       storage: storages.local,
       storageOnChanged: storages.storageOnChanged,
@@ -1465,18 +1483,14 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     });
     await flushMicrotasks();
 
-    const widgetHost = sim.doc.getElementById("his-surgery-helper-root");
-    widgetHost.shadowRoot.queryAll((el) => el.className === "fab-btn")[0].click();
-    await flushMicrotasks();
-
-    // Preview alone must NOT mount conflict modal or alter any field
+    // Idle must mount 0 floating nodes, 0 conflict modal, and not alter any field
+    assert.equal(sim.doc.getElementById("his-surgery-helper-root"), null);
     assert.equal(sim.doc.getElementById("his-discharge-conflict-root"), null);
     assert.equal(reactState.selects.tinhTrangRaVien, "Chuyển viện");
 
-    const autofillBtn = widgetHost.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
-
     // Branch A: Escape cancels cleanly
-    autofillBtn.click();
+    const branchARes = await triggerAutofill();
+    assert.equal(branchARes.status, "awaiting_confirmation");
     await flushMicrotasks();
     assert.ok(sim.doc.getElementById("his-discharge-conflict-root"));
     sim.doc.dispatchEvent(new sim.StubKeyboardEvent("keydown", { key: "Escape", cancelable: true }));
@@ -1485,7 +1499,7 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     assert.equal(controls.phuongPhapDieuTri.textContent, "");
 
     // Branch B: "Chỉ điền vào ô đang trống" preserves 4 pre-filled fields and fills the remaining 9
-    autofillBtn.click();
+    await triggerAutofill();
     await flushMicrotasks();
     sim.doc
       .getElementById("his-discharge-conflict-root")
@@ -1504,7 +1518,7 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
 
     // Branch C: Consecutive repeat "overwrite_all" (twice in a row) stays idempotent
     for (let run = 0; run < 2; run += 1) {
-      autofillBtn.click();
+      await triggerAutofill();
       await flushMicrotasks();
       sim.doc
         .getElementById("his-discharge-conflict-root")
@@ -1535,7 +1549,7 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
         doctorName: "Vũ Văn Cường (B)",
       },
     });
-    autofillBtn.click();
+    await triggerAutofill();
     await flushMicrotasks();
     sim.doc
       .getElementById("his-discharge-conflict-root")
@@ -1546,7 +1560,24 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
 
     assert.equal(reactState.selects.tenTruongKhoa, "VD01772 - Vũ Văn Cường (B)");
     assert.equal(reactState.selects.thuTruongDonVi, "VD01207 - Vũ Văn Cường");
-    assert.ok(widgetHost.shadowRoot.textContent.includes("Thủ trưởng đơn vị*"));
+    // Direct non-conflict autofill also reports the doctor mismatch warning explicitly
+    controls.chanDoanRaVienMoTa.value = "";
+    controls.phuongPhapDieuTri.textContent = "";
+    controls.quaTrinhBenhLy.innerHTML = "";
+    controls.tomTatKetQuaCls.textContent = "";
+    controls.loiDanBacSi.value = "";
+    controls.tinhTrangNguoiBenh.textContent = "";
+    controls.huongDieuTri.innerHTML = "";
+    if (controls.ngayRaVien) controls.ngayRaVien.value = "";
+    for (const item of sim.doc.querySelectorAll(".ant-modal-wrap .ant-select-selection-item")) {
+      item.remove();
+    }
+    const directMismatchRes = await triggerAutofill();
+    assert.equal(directMismatchRes.ok, true);
+    assert.equal(
+      (directMismatchRes.warnings ?? []).some((w) => String(w?.message || "").includes("Thủ trưởng đơn vị*")),
+      true
+    );
 
     cleanup();
   });
@@ -1646,17 +1677,17 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     });
     await flushMicrotasks();
 
-    // 3A. Unsigned XML / missing chanDoan: clicking autofill silently checks P114, blocks fill without disabling retry
-    const widgetHost = sim.doc.getElementById("his-surgery-helper-root");
-    widgetHost.shadowRoot.queryAll((el) => el.className === "fab-btn")[0].click();
-    await flushMicrotasks();
-
-    const autofillBtn = widgetHost.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
-    assert.equal(autofillBtn.disabled, false);
-    autofillBtn.click();
-    await flushMicrotasks();
-    assert.equal(autofillBtn.disabled, false);
-    assert.ok(widgetHost.shadowRoot.textContent.includes("Thiếu Chẩn đoán sau phẫu thuật"));
+    // 3A. Unsigned XML / missing chanDoan: headless autofill silently checks P114 and blocks fill cleanly
+    assert.equal(sim.doc.getElementById("his-surgery-helper-root"), null);
+    const unsignedRes = await new Promise((resolvePromise) => {
+      contentOnMessageListener(
+        { type: MESSAGE_TYPES.AUTOFILL_DISCHARGE, nbDotDieuTriId: "582732" },
+        { id: "ext-phase04-id" },
+        resolvePromise
+      );
+    });
+    assert.equal(unsignedRes.ok, false);
+    assert.ok(unsignedRes.message.includes("Thiếu Chẩn đoán sau phẫu thuật"));
     assert.equal(controls.chanDoanRaVienMoTa.value, "");
 
     // Direct AUTOFILL_DISCHARGE message with missing chanDoan is also blocked all-or-nothing
@@ -1677,32 +1708,56 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
 
     // 3B. Closed "Thông tin ra viện" while "Kết thúc điều trị" decoy IS visible -> retries P114 fetch & shows clear reminder, 0 writes
     shouldReturnUnsigned = false;
-    widgetHost.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0].click();
-    await flushMicrotasks();
-    await flushMicrotasks();
-    assert.ok(widgetHost.shadowRoot.textContent.includes("Vui lòng mở cửa sổ Thông tin ra viện"));
+    const closedModalRes = await new Promise((resolvePromise) => {
+      contentOnMessageListener(
+        { type: MESSAGE_TYPES.AUTOFILL_DISCHARGE, nbDotDieuTriId: "582732" },
+        { id: "ext-phase04-id" },
+        resolvePromise
+      );
+    });
+    assert.equal(closedModalRes.ok, false);
+    assert.ok(closedModalRes.message.includes("Vui lòng mở cửa sổ Thông tin ra viện"));
     assert.equal(controls.chanDoanRaVienMoTa.value, "");
 
-    // 3C. SPA race cancellation: open conflict modal, switch route -> modal closes immediately
+    // 3C. SPA race cancellation: open conflict modal, trigger pagehide cleanup -> modal closes immediately
     dischargeModalWrap.style.display = "block";
     controls.chanDoanRaVienMoTa.value = "Existing text";
-    widgetHost.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0].click();
+    await new Promise((resolvePromise) => {
+      contentOnMessageListener(
+        { type: MESSAGE_TYPES.AUTOFILL_DISCHARGE, nbDotDieuTriId: "582732" },
+        { id: "ext-phase04-id" },
+        resolvePromise
+      );
+    });
     await flushMicrotasks();
     assert.ok(sim.doc.getElementById("his-discharge-conflict-root"));
 
-    sim.win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru`;
-    sim.win.navigation.dispatch("navigatesuccess");
-    await flushMicrotasks();
-
+    cleanup();
     assert.equal(sim.doc.getElementById("his-discharge-conflict-root"), null);
-    assert.equal(widgetHost.hidden, true);
+    assert.equal(sim.doc.getElementById("his-surgery-helper-root"), null);
 
-    // Navigate to patient 582732 again, clear field, pause async dropdown via sleepGate, then switch to 582733
-    sim.win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`;
-    sim.win.navigation.dispatch("navigatesuccess");
+    // Re-init headless bridge on patient 582732, clear field, pause async dropdown via sleepGate, then switch to 582733 and trigger pagehide abort
+    for (const item of dischargeModalWrap.querySelectorAll(".ant-select-selection-item")) {
+      item.remove();
+    }
+    const cleanup2 = initContentApp({
+      doc: sim.doc,
+      win: sim.win,
+      runtime: contentRuntime,
+      storage: storages.local,
+      storageOnChanged: storages.storageOnChanged,
+      autofillDeps: {
+        sleep: (ms) =>
+          sleepGateResolve
+            ? new Promise((resolve) => {
+                sleepGateResolve = () => resolve();
+              })
+            : new Promise((resolve) => setTimeout(resolve, Math.min(ms, 2))),
+        timeoutMs: 120,
+        pollIntervalMs: 1,
+      },
+    });
     controls.chanDoanRaVienMoTa.value = "";
-    widgetHost.shadowRoot.queryAll((el) => el.className === "fab-btn")[0].click();
-    await flushMicrotasks();
 
     sleepGateResolve = () => {};
     const inFlightPromise = new Promise((resolvePromise) => {
@@ -1719,7 +1774,7 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     await flushMicrotasks();
 
     sim.win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582733`;
-    sim.win.navigation.dispatch("navigatesuccess");
+    cleanup2();
     sleepGateResolve?.();
     sleepGateResolve = null;
 
@@ -1763,14 +1818,17 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     assert.ok(popupDoc.getElementById("autofill-status").textContent.includes("F5"));
 
     // 3E. Invalidated extension context recovery in Content Script
-    cleanup();
     const orphanedSim = createHisDomSimulator();
+    let orphanedListener = null;
     const cleanupOrphaned = initContentApp({
       doc: orphanedSim.doc,
       win: orphanedSim.win,
-      nav: {},
       runtime: {
         id: undefined,
+        onMessage: {
+          addListener(fn) { orphanedListener = fn; },
+          removeListener() { orphanedListener = null; },
+        },
         sendMessage() {
           throw new Error("Extension context invalidated.");
         },
@@ -1780,12 +1838,12 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     });
     await flushMicrotasks();
 
-    const orphanedHost = orphanedSim.doc.getElementById("his-surgery-helper-root");
-    orphanedHost.shadowRoot.queryAll((el) => el.className === "fab-btn")[0].click();
-    orphanedHost.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0].click();
-    await flushMicrotasks();
-    assert.ok(orphanedHost.shadowRoot.textContent.includes("F5 tải lại trang HIS"));
-    assert.equal(orphanedHost.shadowRoot.queryAll((el) => el.className === "retry-btn").length, 0);
+    const orphanedRes = await new Promise((resolvePromise) => {
+      orphanedListener({ type: MESSAGE_TYPES.AUTOFILL_DISCHARGE }, {}, resolvePromise);
+    });
+    assert.equal(orphanedRes.ok, false);
+    assert.equal(orphanedRes.code, "CONTEXT_INVALIDATED");
+    assert.ok(orphanedRes.message.includes("F5 tải lại trang HIS"));
     cleanupOrphaned();
   });
 

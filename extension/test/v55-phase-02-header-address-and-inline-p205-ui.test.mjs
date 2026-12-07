@@ -6,7 +6,6 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { HIS_WEB_ORIGIN, MESSAGE_TYPES } from "../src/shared/constants.js";
-import * as floatingWidgetMod from "../src/content/floating-widget.js";
 import { initContentApp } from "../src/content/content-main.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
@@ -649,70 +648,7 @@ describe("v5.5 Phase 02: Minimalist Header, Top Address, Auth Error Banner & Inl
     assert.match(fixture2.els["consult-extract-status"].textContent, /chưa có Biên bản hội chẩn/i);
   });
 
-  it("3. Floating Widget Shadow DOM layout & inline P205 1-click signing: exact .card child order, setAuthError, 0 mount RPCs", async () => {
-    const { doc } = createDomEnv();
-    const { storage, storageOnChanged } = createTrackedStorage();
-    const signCalls = [];
-
-    const widget = floatingWidgetMod.createFloatingWidget({
-      doc,
-      storage,
-      storageOnChanged,
-      onSignConsultationExtract: (targetId) => signCalls.push(targetId),
-    });
-
-    const sr = widget.shadowRoot;
-    const card = sr.querySelector(".card");
-    const children = card.children;
-    assert.equal(children[0].className, "card-header");
-    assert.equal(children[1].className, "auth-error-banner");
-    assert.equal(children[1].getAttribute("role"), "alert");
-    assert.equal(children[1].hidden, true);
-    assert.equal(children[2].className, "patient-address-section");
-    assert.equal(children[3].className, "tab-list");
-    assert.equal(children[4].id, "panel-discharge");
-    assert.equal(children[5].id, "panel-consultation");
-
-    // setAuthError show / hide / clear on patient change
-    widget.setAuthError("Chưa có token — hãy F5 trang HIS");
-    assert.equal(children[1].hidden, false);
-    assert.equal(children[1].querySelector(".auth-error-text").textContent, "Chưa có token — hãy F5 trang HIS");
-    widget.setAuthError(null);
-    assert.equal(children[1].hidden, true);
-    assert.equal(children[1].querySelector(".auth-error-text").textContent, "");
-
-    widget.setAuthError("Expired");
-    widget.setPatientId("597314");
-    assert.equal(children[1].hidden, true);
-
-    // Inline P205 sign button inside .consult-extract-header-right, always visible, 1-click before Kiểm tra
-    const headerRight = sr.querySelector(".consult-extract-header-right");
-    const signBtn = sr.querySelector(".consult-extract-sign-btn");
-    assert.equal(signBtn.parentNode, headerRight);
-    assert.equal(headerRight.children[2], signBtn);
-    assert.equal(signBtn.hidden, false);
-    assert.equal(signBtn.disabled, false);
-
-    signBtn.click();
-    assert.equal(signCalls.length, 1);
-
-    // Busy / allSigned / no consultations disable button while keeping it visible
-    widget.setConsultationExtractBusy(true);
-    assert.equal(signBtn.hidden, false);
-    assert.equal(signBtn.disabled, true);
-    assert.equal(signBtn.textContent, "Đang ký...");
-
-    widget.setConsultationExtractBusy(false);
-    widget.setConsultationExtractState({
-      checked: true,
-      hasConsultations: true,
-      hasUnsignedExtract: false,
-      allSigned: true,
-    });
-    assert.equal(signBtn.hidden, false);
-    assert.equal(signBtn.disabled, true);
-
-    // 0 HIS API calls on content-main mount
+  it("3. Headless content-main.js mounts 0 floating DOM nodes and triggers 0 mount RPCs across routes", async () => {
     const env2 = createDomEnv();
     const { storage: st2, storageOnChanged: soc2 } = createTrackedStorage();
     const mountRpcs = [];
@@ -729,28 +665,40 @@ describe("v5.5 Phase 02: Minimalist Header, Top Address, Auth Error Banner & Inl
         },
         onMessage: { addListener: () => {}, removeListener: () => {} },
       },
-      createWidget: floatingWidgetMod.createFloatingWidget,
     });
     await flushMicrotasks();
     assert.equal(mountRpcs.length, 0);
+    assert.equal(env2.doc.body.querySelector("#his-surgery-helper-root"), null);
     cleanupApp();
   });
 
-  it("4. content-main.js integration: NO_TOKEN/UNAUTHORIZED triggers widget.setAuthError, ok clears it, handleSignConsultationExtract handles assigned/already_signed/NO_CONSULTATION_FOUND", async () => {
-    const env = createDomEnv(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/135169`
-    );
+  it("4. Popup consultation-detail integration: NO_TOKEN/UNAUTHORIZED triggers auth banner, ok clears it, SIGN_CONSULTATION_EXTRACT handles NO_CONSULTATION_FOUND", async () => {
+    const fixture = createPopupDomFixture();
     const { storage, storageOnChanged } = createTrackedStorage();
     let mode = "no_token";
 
-    const cleanupApp = initContentApp({
-      doc: env.doc,
-      win: env.win,
+    await initPopupApp({
+      doc: fixture.doc,
+      win: fixture.win,
       storage,
       storageOnChanged,
+      tabs: {
+        query: async () => [
+          {
+            id: 4,
+            url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/135169`,
+          },
+        ],
+      },
       runtime: {
         id: "ext-test",
         sendMessage: async (msg) => {
+          if (msg.type === MESSAGE_TYPES.GET_AUTH_STATUS) {
+            if (mode === "no_token") {
+              return { ok: true, hasToken: false, signer: null };
+            }
+            return { ok: true, hasToken: true, signer: { isExpired: false, fullName: "BS Test" } };
+          }
           if (msg.type === MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT) {
             if (mode === "no_token") {
               return { ok: false, code: "NO_TOKEN", message: "Chưa có token." };
@@ -758,19 +706,18 @@ describe("v5.5 Phase 02: Minimalist Header, Top Address, Auth Error Banner & Inl
             return { ok: true, data: { patientId: "597314" } };
           }
           if (msg.type === MESSAGE_TYPES.SIGN_CONSULTATION_EXTRACT) {
+            if (mode === "no_token") {
+              return {
+                ok: false,
+                code: "NO_TOKEN",
+                message: "Chưa có token.",
+              };
+            }
             if (mode === "no_consult") {
               return {
                 ok: false,
                 code: "NO_CONSULTATION_FOUND",
                 message: "Bệnh nhân chưa có Biên bản hội chẩn để gán ký (P205).",
-              };
-            }
-            if (mode === "already_signed") {
-              return {
-                ok: true,
-                status: "already_signed",
-                message: "Đã gán ký trước đó.",
-                data: { consultationId: 135169, signed: true, signerName: "BS B" },
               };
             }
             return {
@@ -785,61 +732,68 @@ describe("v5.5 Phase 02: Minimalist Header, Top Address, Auth Error Banner & Inl
               ok: true,
               data: {
                 hasConsultations: true,
-                hasUnsignedExtract: false,
-                allSigned: true,
+                hasUnsignedExtract: true,
+                allSigned: false,
                 totalConsultationsCount: 1,
-                consultations: [{ id: 135169, exists: true, signed: true }],
+                targetConsultation: { id: 135169 },
+                consultations: [{ id: 135169, exists: true, signed: false }],
               },
             };
           }
           return { ok: true, data: {} };
         },
-        onMessage: { addListener: () => {}, removeListener: () => {} },
       },
-      createWidget: floatingWidgetMod.createFloatingWidget,
     });
     await flushMicrotasks();
 
-    const host = env.doc.body.querySelector("#his-surgery-helper-root");
-    const sr = host.shadowRoot;
-    const authBanner = sr.querySelector(".auth-error-banner");
-    const authText = sr.querySelector(".auth-error-text");
-    const signBtn = sr.querySelector(".consult-extract-sign-btn");
-    const extractBadge = sr.querySelector(".consult-extract-badge");
+    const authBanner = fixture.els["auth-error-banner"];
+    const authText = fixture.els["auth-error-text"];
+    const signBtn = fixture.els["consult-extract-sign-btn"];
+    const extractBadge = fixture.els["consult-extract-badge"];
 
-    // Click sign while NO_TOKEN -> auth banner appears
-    signBtn.click();
-    await flushMicrotasks();
     assert.equal(authBanner.hidden, false);
     assert.equal(authText.textContent, "Chưa có token — hãy F5 trang HIS");
 
-    // Next RPC returns NO_CONSULTATION_FOUND (RESOLVE succeeds -> clears auth banner, SIGN returns NO_CONSULTATION_FOUND -> warning + disables button)
-    mode = "no_consult";
+    // Retry while disconnected triggers NO_TOKEN -> keeps auth banner; then recover with NO_CONSULTATION_FOUND -> clears auth banner & disables button
     signBtn.click();
     await flushMicrotasks();
+    assert.equal(authBanner.hidden, false);
+
+    mode = "no_consult";
+    fixture.els["consult-extract-check-btn"].click();
+    await flushMicrotasks();
     assert.equal(authBanner.hidden, true);
+    signBtn.click();
+    await flushMicrotasks();
     assert.equal(extractBadge.textContent, "Chưa có BBHC");
     assert.equal(signBtn.disabled, true);
-
-    cleanupApp();
   });
 
-  it("5. 3-segment consultation detail URL (/chi-tiet/{nbDotDieuTriId}/{maHoSo}/{bienBanHoiChanId}) enables inline P205 Gán ký without RESOLVE_CONSULTATION_PATIENT", async () => {
-    const env = createDomEnv(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/597314/2612011190/135169`
-    );
+  it("5. 3-segment consultation detail URL (/chi-tiet/{nbDotDieuTriId}/{maHoSo}/{bienBanHoiChanId}) enables inline P205 Gán ký without RESOLVE_CONSULTATION_PATIENT in Popup", async () => {
+    const fixture = createPopupDomFixture();
     const { storage, storageOnChanged } = createTrackedStorage();
     const sentMessages = [];
 
-    const cleanupApp = initContentApp({
-      doc: env.doc,
-      win: env.win,
+    await initPopupApp({
+      doc: fixture.doc,
+      win: fixture.win,
       storage,
       storageOnChanged,
+      tabs: {
+        query: async () => [
+          {
+            id: 5,
+            url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/597314/2612011190/135169`,
+          },
+        ],
+      },
       runtime: {
         id: "ext-test",
         sendMessage: async (msg) => {
           sentMessages.push(msg);
+          if (msg.type === MESSAGE_TYPES.GET_AUTH_STATUS) {
+            return { ok: true, hasToken: true, signer: { isExpired: false, fullName: "BS Test" } };
+          }
           if (msg.type === MESSAGE_TYPES.SIGN_CONSULTATION_EXTRACT) {
             return {
               ok: true,
@@ -853,32 +807,24 @@ describe("v5.5 Phase 02: Minimalist Header, Top Address, Auth Error Banner & Inl
               ok: true,
               data: {
                 hasConsultations: true,
-                hasUnsignedExtract: false,
-                allSigned: true,
+                hasUnsignedExtract: true,
+                allSigned: false,
                 totalConsultationsCount: 1,
-                consultations: [{ id: 135169, exists: true, signed: true }],
+                targetConsultation: { id: 135169 },
+                consultations: [{ id: 135169, exists: true, signed: false }],
               },
             };
           }
           return { ok: true, data: {} };
         },
-        onMessage: { addListener: () => {}, removeListener: () => {} },
       },
-      createWidget: floatingWidgetMod.createFloatingWidget,
     });
     await flushMicrotasks();
 
-    const host = env.doc.body.querySelector("#his-surgery-helper-root");
-    assert.ok(host, "Floating widget must mount on 3-segment consultation detail URL");
-    const sr = host.shadowRoot;
-    assert.equal(sr.querySelector("#panel-consultation").hidden, false);
-
-    const signBtn = sr.querySelector(".consult-extract-sign-btn");
+    assert.equal(fixture.els["panel-consultation"].hidden, false);
+    const signBtn = fixture.els["consult-extract-sign-btn"];
     assert.equal(signBtn.hidden, false);
     assert.equal(signBtn.disabled, false);
-
-    // 0 RPCs on mount
-    assert.equal(sentMessages.length, 0);
 
     signBtn.click();
     await flushMicrotasks();
@@ -891,9 +837,7 @@ describe("v5.5 Phase 02: Minimalist Header, Top Address, Auth Error Banner & Inl
     assert.ok(signCall);
     assert.equal(signCall.nbDotDieuTriId, "597314");
     assert.equal(signCall.consultationId, "135169");
-    assert.equal(sr.querySelector(".consult-extract-badge").textContent, "Đã gán ký");
+    assert.equal(fixture.els["consult-extract-badge"].textContent, "Đã gán ký");
     assert.equal(signBtn.disabled, true);
-
-    cleanupApp();
   });
 });

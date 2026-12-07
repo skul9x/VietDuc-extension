@@ -12,6 +12,7 @@ import {
   PREOP_CARE_DEFAULT_DATE_OFFSET,
   PREOP_CARE_LEVEL_ID,
   PREOP_CARE_PROGRESS_BY_CASE,
+  PREOP_CEMENT_EXCLUDED_DRUGS,
   PREOP_DATE_MAX_OFFSET,
   PREOP_DIAGNOSIS_SOURCES,
   PREOP_DRUG_ORDER_TYPE,
@@ -976,10 +977,42 @@ const PREOP_TRANSITION_RULES = Object.freeze({
     return { valid: true, code: null, message: null };
   },
   meal: () => ({ valid: true, code: null, message: null }),
+  cement: (state, rawState) => {
+    if (isPlainObject(rawState) && rawState.stage === PREOP_STAGES.ENEMA_ORDERED) {
+      return {
+        valid: false,
+        code: "STAGE_VIOLATION",
+        message:
+          "Đã chỉ định Thụt tháo trong phiên — không thể chạy CBM Bơm xi măng. Vui lòng tiếp tục bước Thuốc cbm cs.",
+      };
+    }
+    if (
+      isPlainObject(rawState) &&
+      rawState.stage === PREOP_STAGES.CARE_CREATED &&
+      !parsePositiveInt(rawState.toDieuTriId)
+    ) {
+      return {
+        valid: false,
+        code: "STAGE_VIOLATION",
+        message: "Thiếu mã tờ điều trị hợp lệ cho trạng thái Chăm sóc cấp 2.",
+      };
+    }
+    if (state.stage === PREOP_STAGES.IDLE) {
+      return { valid: true, code: null, message: null };
+    }
+    if (state.stage === PREOP_STAGES.CARE_CREATED && state.toDieuTriId) {
+      return { valid: true, code: null, message: null };
+    }
+    return {
+      valid: false,
+      code: "STAGE_VIOLATION",
+      message: "Quy trình chuẩn bị mổ cho bệnh nhân này đã hoàn tất trong phiên.",
+    };
+  },
 });
 
 /**
- * Validates whether a pre-op action (`"care" | "enema" | "medicine" | "meal"`) is
+ * Validates whether a pre-op action (`"care" | "enema" | "medicine" | "meal" | "cement"`) is
  * permitted from the current pipeline state.
  *
  * @param {unknown} state
@@ -995,7 +1028,7 @@ export function validatePreopStageTransition(state, action) {
       message: "Thao tác chuẩn bị mổ không hợp lệ.",
     };
   }
-  return PREOP_TRANSITION_RULES[action](sanitized);
+  return PREOP_TRANSITION_RULES[action](sanitized, state);
 }
 
 /**
@@ -1981,6 +2014,22 @@ export function selectInpatientPharmacy(pharmacies) {
   );
 }
 
+function extractDrugKey(drug, { includeItemId = false } = {}) {
+  if (!isPlainObject(drug)) {
+    return { dichVuId: null, ma: null };
+  }
+  const dichVuId = parsePositiveInt(
+    drug.dichVuId ??
+      drug.nbDichVu?.dichVuId ??
+      drug.nbDichVu?.dichVu?.id ??
+      (includeItemId ? drug.id : null)
+  );
+  const ma = normalizeOptionalText(
+    drug.maDichVu ?? drug.ma ?? drug.nbDichVu?.dichVu?.ma
+  );
+  return { dichVuId, ma };
+}
+
 function collectExistingDrugKeys(items, { includeItemId = false, target = null } = {}) {
   const ids = target?.ids instanceof Set ? target.ids : new Set();
   const codes = target?.codes instanceof Set ? target.codes : new Set();
@@ -1989,20 +2038,12 @@ function collectExistingDrugKeys(items, { includeItemId = false, target = null }
   }
 
   for (const drug of items) {
-    if (!isPlainObject(drug)) {
-      continue;
+    const { dichVuId, ma } = extractDrugKey(drug, { includeItemId });
+    if (dichVuId) {
+      ids.add(dichVuId);
     }
-    const dvId = parsePositiveInt(
-      drug.dichVuId ?? drug.nbDichVu?.dichVuId ?? (includeItemId ? drug.id : null)
-    );
-    if (dvId) {
-      ids.add(dvId);
-    }
-    const code = normalizeOptionalText(
-      drug.maDichVu ?? drug.ma ?? drug.nbDichVu?.dichVu?.ma
-    );
-    if (code) {
-      codes.add(code);
+    if (ma) {
+      codes.add(ma);
     }
   }
 
@@ -2018,6 +2059,185 @@ function hasDrugKey(keySets, spec) {
   return Boolean(
     (specId && keySets.ids.has(specId)) || (specCode && keySets.codes.has(specCode))
   );
+}
+
+function findMatchingDrugSpec(drugItem, specs, { includeItemId = false } = {}) {
+  if (!isPlainObject(drugItem) || !Array.isArray(specs)) {
+    return null;
+  }
+  const { dichVuId, ma } = extractDrugKey(drugItem, { includeItemId });
+  if (!dichVuId && !ma) {
+    return null;
+  }
+  return (
+    specs.find((spec) => {
+      if (!isPlainObject(spec)) {
+        return false;
+      }
+      const specId = parsePositiveInt(spec.dichVuId ?? spec.id);
+      const specCode = normalizeOptionalText(spec.ma ?? spec.maDichVu);
+      return Boolean(
+        (dichVuId && specId && dichVuId === specId) ||
+          (ma && specCode && ma === specCode)
+      );
+    }) ?? null
+  );
+}
+
+/**
+ * Checks whether a drug catalog or sheet item belongs to the cement-excluded enema drug list.
+ *
+ * @param {unknown} drugItem
+ * @param {{ includeItemId?: boolean, excludedDrugs?: readonly Record<string, unknown>[] }} [options]
+ * @returns {boolean}
+ */
+export function isCementExcludedDrug(
+  drugItem,
+  { includeItemId = true, excludedDrugs = PREOP_CEMENT_EXCLUDED_DRUGS } = {}
+) {
+  return Boolean(findMatchingDrugSpec(drugItem, excludedDrugs, { includeItemId }));
+}
+
+/**
+ * Filters order-set `21605` stock items for cement pre-op by excluding enema drugs
+ * (`Agatop` / `Stiprol`) while retaining all other non-enema items intact.
+ *
+ * @param {unknown} stockItems
+ * @param {{ excludedDrugs?: readonly Record<string, unknown>[] }} [options]
+ * @returns {{
+ *   includedItems: Array<Record<string, unknown>>,
+ *   excludedItems: Array<Record<string, unknown>>
+ * }}
+ */
+export function filterOrderSet21605ItemsForCement(
+  stockItems,
+  { excludedDrugs = PREOP_CEMENT_EXCLUDED_DRUGS } = {}
+) {
+  const list = Array.isArray(stockItems)
+    ? stockItems
+    : isPlainObject(stockItems) && Array.isArray(stockItems.data)
+      ? stockItems.data
+      : [];
+  const { ids, codes } = collectExistingDrugKeys(excludedDrugs, { includeItemId: true });
+
+  const includedItems = [];
+  const excludedItems = [];
+
+  for (const rawItem of list) {
+    if (!isPlainObject(rawItem)) {
+      continue;
+    }
+    const { dichVuId, ma } = extractDrugKey(rawItem, { includeItemId: true });
+    if ((dichVuId && ids.has(dichVuId)) || (ma && codes.has(ma))) {
+      excludedItems.push(rawItem);
+    } else {
+      includedItems.push(rawItem);
+    }
+  }
+
+  return { includedItems, excludedItems };
+}
+
+/**
+ * Partitions order-set `21605` stock items for cement pre-op after excluding enema drugs,
+ * guaranteeing zero `Stiprol` substitution rules are triggered.
+ *
+ * @param {unknown} stockItems
+ * @param {unknown} [existingDrugItems=[]]
+ * @param {{ excludedDrugs?: readonly Record<string, unknown>[] }} [options]
+ * @returns {{
+ *   alreadyOrdered: Array<Record<string, unknown>>,
+ *   toOrder: Array<Record<string, unknown>>,
+ *   outOfStock: Array<Record<string, unknown>>,
+ *   excludedItems: Array<Record<string, unknown>>,
+ *   neededSubstitutions: Array<never>
+ * }}
+ */
+export function partitionOrderSet21605ItemsForCement(
+  stockItems,
+  existingDrugItems = [],
+  { excludedDrugs = PREOP_CEMENT_EXCLUDED_DRUGS } = {}
+) {
+  const { includedItems, excludedItems } = filterOrderSet21605ItemsForCement(stockItems, {
+    excludedDrugs,
+  });
+  const partitioned = partitionOrderSet21605Items(includedItems, existingDrugItems);
+  return {
+    ...partitioned,
+    excludedItems,
+    neededSubstitutions: [],
+  };
+}
+
+/**
+ * Inspects existing drugs on a treatment sheet (`dsThuoc`) and detects whether any
+ * cement-excluded enema drug (`Agatop` / `Stiprol`) was already prescribed, emitting
+ * a non-destructive clinical review warning without suggesting automatic deletion.
+ *
+ * @param {unknown} existingDrugItems
+ * @param {{ excludedDrugs?: readonly Record<string, unknown>[] }} [options]
+ * @returns {{
+ *   hasPreExistingEnemaDrugs: boolean,
+ *   detectedDrugs: Array<{ dichVuId: number | null, ma: string | null, ten: string }>,
+ *   warningMessage: string | null
+ * }}
+ */
+export function detectPreExistingCementEnemaDrugs(
+  existingDrugItems,
+  { excludedDrugs = PREOP_CEMENT_EXCLUDED_DRUGS } = {}
+) {
+  const list = Array.isArray(existingDrugItems)
+    ? existingDrugItems
+    : isPlainObject(existingDrugItems) && Array.isArray(existingDrugItems.data)
+      ? existingDrugItems.data
+      : isPlainObject(existingDrugItems) && Array.isArray(existingDrugItems.dsThuoc)
+        ? existingDrugItems.dsThuoc
+        : [];
+
+  const seen = new Set();
+  const detectedDrugs = [];
+
+  for (const drug of list) {
+    const spec = findMatchingDrugSpec(drug, excludedDrugs, { includeItemId: false });
+    if (!spec) {
+      continue;
+    }
+    const extracted = extractDrugKey(drug, { includeItemId: false });
+    const dichVuId = parsePositiveInt(spec.dichVuId ?? spec.id) ?? extracted.dichVuId ?? null;
+    const ma = normalizeOptionalText(spec.ma ?? spec.maDichVu) ?? extracted.ma ?? null;
+    const canonicalKey = dichVuId != null ? `id:${dichVuId}` : ma ? `ma:${ma}` : null;
+    if (!canonicalKey || seen.has(canonicalKey)) {
+      continue;
+    }
+    seen.add(canonicalKey);
+
+    const ten =
+      normalizeOptionalText(drug.tenDichVu ?? drug.ten ?? drug.nbDichVu?.dichVu?.ten) ??
+      normalizeOptionalText(spec.ten) ??
+      ma ??
+      "Thuốc thụt";
+
+    detectedDrugs.push({
+      dichVuId,
+      ma,
+      ten,
+    });
+  }
+
+  if (detectedDrugs.length === 0) {
+    return {
+      hasPreExistingEnemaDrugs: false,
+      detectedDrugs: [],
+      warningMessage: null,
+    };
+  }
+
+  const drugNames = detectedDrugs.map((item) => item.ten).join(", ");
+  return {
+    hasPreExistingEnemaDrugs: true,
+    detectedDrugs,
+    warningMessage: `Phát hiện thuốc thụt đã kê sẵn trên tờ điều trị (${drugNames}) — vui lòng kiểm tra và điều chỉnh thủ công trên HIS nếu không dùng.`,
+  };
 }
 
 /**

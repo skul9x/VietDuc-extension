@@ -14,12 +14,11 @@ import {
   PHIEU_IN_QUERY,
   STORAGE_KEYS,
 } from "../src/shared/constants.js";
-import { buildCoverSheetEditorUrl } from "../src/shared/cover-sheet-domain.js";
+import { buildCoverSheetEditorUrl, buildMucAEditorUrl } from "../src/shared/cover-sheet-domain.js";
 import {
   captureBearerFromHeaders,
   createMessageHandler,
 } from "../src/background/his-api-service.js";
-import { initContentApp } from "../src/content/content-main.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -424,7 +423,7 @@ const SYNTHETIC_CLINICIAN_JWT = createSyntheticJwt({
 });
 
 describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manifest Audit", () => {
-  it("1. Real-fixture Floating Widget E2E (582732 Flows/Gan-ki-to-bia-BA/): exact PUT & POST trinh-ky parity, empty 200 OK, and Editor URL", async () => {
+  it("1. Real-fixture Toolbar Popup E2E (582732 Flows/Gan-ki-to-bia-BA/): exact PUT & POST trinh-ky parity, empty 200 OK, and Editor URL", async () => {
     const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
     const preSignCoverSheetGet = extractCurlResponseJson(PRE_SIGN_COVER_SHEET_GET_PATH);
     const expectedPutReq = extractCurlRequestJson(CAPTURED_PUT_PATH);
@@ -479,6 +478,10 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
         return new Response("", { status: 200 });
       }
 
+      if (url.includes("/dm-nhan-vien/tong-hop")) {
+        return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
+      }
+
       return new Response("Not Found", { status: 404 });
     };
 
@@ -489,32 +492,36 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
       nowMs: VALID_NOW_MS,
     });
 
-    const { doc, win, openedWindows } = createStubDom(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-    );
-    const cleanup = initContentApp({
-      doc,
-      win,
+    const { doc: popupDoc, win: popupWin } = createPopupDomFromHtml();
+    const createdTabs = [];
+    await initPopupApp({
+      doc: popupDoc,
+      win: popupWin,
       nav: {},
-      runtime: createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN }),
+      runtime: createRuntimeBridge(handler, { id: "ext-cover-sheet-e2e" }),
       storage: storages.local,
       storageOnChanged: storages.storageOnChanged,
+      tabs: {
+        async query() {
+          return [{ id: 1, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732` }];
+        },
+        async create(opts) {
+          createdTabs.push(opts);
+        },
+      },
     });
     await flushMicrotasks();
 
-    // Zero network traffic on mount
-    assert.equal(networkLog.length, 0);
+    const badge = popupDoc.getElementById("cover-sheet-badge");
+    const signerEl = popupDoc.getElementById("cover-sheet-signer");
+    const signBtn = popupDoc.getElementById("cover-sheet-sign-btn");
+    const openBtn = popupDoc.getElementById("muc-a-open-btn");
+    const statusEl = popupDoc.getElementById("cover-sheet-status");
 
-    const host = doc.getElementById("his-surgery-helper-root");
-    const fabCoverBtn = host.shadowRoot.querySelectorByClass("fab-cover-btn");
-    const badge = host.shadowRoot.querySelectorByClass("cover-sheet-badge");
-    const signerEl = host.shadowRoot.querySelectorByClass("cover-sheet-signer");
-    const signBtn = host.shadowRoot.querySelectorByClass("cover-sheet-sign-btn");
-    const openBtn = host.shadowRoot.querySelectorByClass("muc-a-open-btn");
-    const statusSlot = host.shadowRoot.querySelectorByClass("cover-sheet-status-slot");
+    networkLog.length = 0;
 
-    // 1-click sign via Floating Widget
-    fabCoverBtn.click();
+    // 1-click sign via Popup
+    signBtn.click();
     await flushMicrotasks();
     await flushMicrotasks();
 
@@ -573,26 +580,14 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
 
     // UI verification (badge, signer, disabled sign buttons, Editor URL)
     assert.equal(badge.textContent, "Đã gán ký");
-    assert.equal(badge.className, "cover-sheet-badge badge-ok");
+    assert.equal(badge.className, "badge badge-ok");
     assert.equal(signerEl.textContent, "Người ký: Lê Văn Bình");
     assert.equal(signBtn.disabled, true);
-    assert.equal(fabCoverBtn.disabled, true);
-    assert.ok(statusSlot.textContent.includes("Đã gán ký Tờ bìa bệnh án thành công."));
+    assert.ok(statusEl.textContent.includes("Đã gán ký Tờ bìa bệnh án thành công."));
 
-    const expectedMucAEditorUrl =
-      `${HIS_WEB_ORIGIN}/editor/bao-cao/EMR_BA012/582732` +
-      "?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=582732&baoCaoId=463&khongIn=false";
-
+    const expectedMucAEditorUrl = buildMucAEditorUrl("582732");
     openBtn.click();
-    assert.deepEqual(openedWindows, [
-      {
-        url: expectedMucAEditorUrl,
-        target: "_blank",
-        features: "noopener,noreferrer",
-      },
-    ]);
-
-    cleanup();
+    assert.deepEqual(createdTabs, [{ url: expectedMucAEditorUrl }]);
   });
 
   it("2. Real-fixture Toolbar Popup E2E & post-sign idempotency (Flows/Click to bia benh an/ P478 vs P035 disambiguation)", async () => {
@@ -753,13 +748,13 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     assert.deepEqual(createdTabsB, [{ url: expectedMucAEditorUrl }]);
   });
 
-  it("3. Hardening scenarios: concurrent Popup+Widget lock, ICD preservation/missing safety, expired JWT eviction, HIS QK003 denial, and SPA race abort", async () => {
+  it("3. Hardening scenarios: concurrent Popup signing lock, ICD preservation/missing safety, expired JWT eviction, and HIS QK003 denial", async () => {
     const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
     const preSignCoverSheetGet = extractCurlResponseJson(PRE_SIGN_COVER_SHEET_GET_PATH);
     const capturedPutResp = extractCurlResponseJson(CAPTURED_PUT_RESP_PATH);
     const postSignPhieuIn = extractCurlResponseJson(POST_SIGN_PHIEU_IN_PATH);
 
-    // 3A. Concurrent Popup + Floating Widget collision shares Service Worker lock -> exactly 1 PUT & 1 POST
+    // 3A. Concurrent Popup signing collision shares Service Worker lock -> exactly 1 PUT & 1 POST
     {
       const storages = createTrackedStoragePair(
         {},
@@ -803,22 +798,24 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
         },
       });
 
-      const { doc: contentDoc, win: contentWin } = createStubDom(
-        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-      );
-      const cleanup = initContentApp({
-        doc: contentDoc,
-        win: contentWin,
+      const { doc: popupDocA, win: popupWinA } = createPopupDomFromHtml();
+      const { doc: popupDocB, win: popupWinB } = createPopupDomFromHtml();
+      await initPopupApp({
+        doc: popupDocA,
+        win: popupWinA,
         nav: {},
-        runtime: createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN }),
+        runtime: createRuntimeBridge(handler, { id: "ext-cover-sheet-e2e" }),
         storage: storages.local,
         storageOnChanged: storages.storageOnChanged,
+        tabs: {
+          async query() {
+            return [{ id: 1, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732` }];
+          },
+        },
       });
-
-      const { doc: popupDoc, win: popupWin } = createPopupDomFromHtml();
       await initPopupApp({
-        doc: popupDoc,
-        win: popupWin,
+        doc: popupDocB,
+        win: popupWinB,
         nav: {},
         runtime: createRuntimeBridge(handler, { id: "ext-cover-sheet-e2e" }),
         storage: storages.local,
@@ -830,9 +827,9 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
         },
       });
 
-      // Trigger Widget and Popup signing simultaneously
-      contentDoc.getElementById("his-surgery-helper-root").shadowRoot.querySelectorByClass("fab-cover-btn").click();
-      popupDoc.getElementById("cover-sheet-sign-btn").click();
+      // Trigger two Popups simultaneously
+      popupDocA.getElementById("cover-sheet-sign-btn").click();
+      popupDocB.getElementById("cover-sheet-sign-btn").click();
       await flushMicrotasks();
 
       releaseGetBia();
@@ -841,12 +838,8 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
 
       assert.equal(putCount, 1);
       assert.equal(postCount, 1);
-      assert.equal(
-        contentDoc.getElementById("his-surgery-helper-root").shadowRoot.querySelectorByClass("cover-sheet-badge").textContent,
-        "Đã gán ký"
-      );
-      assert.equal(popupDoc.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
-      cleanup();
+      assert.equal(popupDocA.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
+      assert.equal(popupDocB.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
     }
 
     // 3B. Partial pre-filled ICD preservation & Missing primary ICD safety
@@ -927,7 +920,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
       });
     }
 
-    // 3C. Expired JWT clears session storage and surfaces F5 guidance in Widget & Popup
+    // 3C. Expired JWT clears session storage and surfaces F5 guidance in Popup
     {
       const expiredJwt = createSyntheticJwt({
         nhanVienId: 11152,
@@ -935,73 +928,49 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
         full_name: "Lê Văn Bình",
         exp: Math.floor(VALID_NOW_MS / 1000) - 30,
       });
-      const storages = createTrackedStoragePair(
+      const expiredPopupStorages = createTrackedStoragePair(
         {},
         {
           [STORAGE_KEYS.BEARER_TOKEN]: expiredJwt,
           [STORAGE_KEYS.TOKEN_CAPTURED_AT]: VALID_NOW_MS - 60000,
         }
       );
-      const handler = createMessageHandler({
-        storage: storages.session,
+      const expiredPopupHandler = createMessageHandler({
+        storage: expiredPopupStorages.session,
         runtimeId: "ext-cover-sheet-e2e",
         nowMs: VALID_NOW_MS,
         fetchImpl: async () => {
           throw new Error("Network must not be called for expired JWT");
         },
       });
-
-      const { doc: contentDoc, win: contentWin } = createStubDom(
-        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-      );
-      const cleanup = initContentApp({
-        doc: contentDoc,
-        win: contentWin,
-        nav: {},
-        runtime: createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN }),
-        storage: storages.local,
-        storageOnChanged: storages.storageOnChanged,
-      });
-
-      const host = contentDoc.getElementById("his-surgery-helper-root");
-      host.shadowRoot.querySelectorByClass("fab-cover-btn").click();
-      await flushMicrotasks();
-
-      assert.equal(storages.sessionStore.has(STORAGE_KEYS.BEARER_TOKEN), false);
-      assert.ok(
-        host.shadowRoot.querySelectorByClass("cover-sheet-status-slot").textContent.includes("F5")
-      );
-      cleanup();
-
-      // Popup also displays disconnected auth badge even on non-patient page when JWT is expired
-      const expiredPopupStorages = createTrackedStoragePair(
-        {},
-        { [STORAGE_KEYS.BEARER_TOKEN]: expiredJwt }
-      );
-      const expiredPopupHandler = createMessageHandler({
-        storage: expiredPopupStorages.session,
-        runtimeId: "ext-cover-sheet-e2e",
-        nowMs: VALID_NOW_MS,
-      });
       const { doc: popupDoc, win: popupWin } = createPopupDomFromHtml();
+      const expiredRuntime = createRuntimeBridge(expiredPopupHandler, { id: "ext-cover-sheet-e2e" });
       await initPopupApp({
         doc: popupDoc,
         win: popupWin,
         nav: {},
-        runtime: createRuntimeBridge(expiredPopupHandler, { id: "ext-cover-sheet-e2e" }),
+        runtime: expiredRuntime,
         storage: expiredPopupStorages.local,
         storageOnChanged: expiredPopupStorages.storageOnChanged,
         tabs: {
           async query() {
-            return [{ id: 1, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru` }];
+            return [{ id: 1, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732` }];
           },
         },
       });
+      await flushMicrotasks();
       assert.equal(popupDoc.getElementById("auth-error-banner").hidden, false);
       assert.equal(
         popupDoc.getElementById("auth-error-text").textContent,
         "Chưa có token — hãy F5 trang HIS"
       );
+      const statusRes = await expiredRuntime.sendMessage({
+        type: MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
+        nbDotDieuTriId: "582732",
+      });
+      assert.equal(statusRes.ok, false);
+      assert.equal(statusRes.code, "UNAUTHORIZED");
+      assert.equal(expiredPopupStorages.sessionStore.has(STORAGE_KEYS.BEARER_TOKEN), false);
     }
 
     // 3D. HIS code !== 0 (lacking QK003 signing permission) surfaces exact error cleanly without marking signed
@@ -1018,6 +987,9 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
           const method = options.method || "GET";
           if (url.includes("/phieu-in/582732")) {
             return new Response(JSON.stringify(preSignPhieuIn), { status: 200 });
+          }
+          if (url.includes("/dm-nhan-vien/tong-hop")) {
+            return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
           }
           if (method === "GET") {
             return new Response(JSON.stringify(preSignCoverSheetGet), { status: 200 });
@@ -1038,96 +1010,28 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
         },
       });
 
-      const { doc: contentDoc, win: contentWin } = createStubDom(
-        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-      );
-      const cleanup = initContentApp({
-        doc: contentDoc,
-        win: contentWin,
+      const { doc: popupDoc, win: popupWin } = createPopupDomFromHtml();
+      await initPopupApp({
+        doc: popupDoc,
+        win: popupWin,
         nav: {},
-        runtime: createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN }),
+        runtime: createRuntimeBridge(handler, { id: "ext-cover-sheet-e2e" }),
         storage: storages.local,
         storageOnChanged: storages.storageOnChanged,
-      });
-
-      const host = contentDoc.getElementById("his-surgery-helper-root");
-      host.shadowRoot.querySelectorByClass("fab-cover-btn").click();
-      await flushMicrotasks();
-      await flushMicrotasks();
-
-      const badge = host.shadowRoot.querySelectorByClass("cover-sheet-badge");
-      const statusSlot = host.shadowRoot.querySelectorByClass("cover-sheet-status-slot");
-      assert.notEqual(badge.textContent, "Đã gán ký");
-      assert.ok(statusSlot.textContent.includes("QK003"));
-      assert.equal(host.shadowRoot.querySelectorByClass("cover-sheet-sign-btn").disabled, false);
-      cleanup();
-    }
-
-    // 3E. SPA navigation mid-signing aborts UI update cleanly without leaking patient A onto patient B
-    {
-      const storages = createTrackedStoragePair(
-        {},
-        { [STORAGE_KEYS.BEARER_TOKEN]: SYNTHETIC_CLINICIAN_JWT }
-      );
-      let releaseSlowSign;
-      const slowSignGate = new Promise((resolvePromise) => {
-        releaseSlowSign = resolvePromise;
-      });
-
-      const handler = createMessageHandler({
-        storage: storages.session,
-        runtimeId: "ext-cover-sheet-e2e",
-        nowMs: VALID_NOW_MS,
-        fetchImpl: async (url, options = {}) => {
-          const method = options.method || "GET";
-          if (url.includes("/phieu-in/582732")) {
-            await slowSignGate;
-            return new Response(JSON.stringify(preSignPhieuIn), { status: 200 });
-          }
-          if (method === "GET") {
-            return new Response(JSON.stringify(preSignCoverSheetGet), { status: 200 });
-          }
-          if (method === "PUT") {
-            return new Response(JSON.stringify(capturedPutResp), { status: 200 });
-          }
-          return new Response("", { status: 200 });
+        tabs: {
+          async query() {
+            return [{ id: 1, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732` }];
+          },
         },
       });
 
-      const { doc: contentDoc, win: contentWin } = createStubDom(
-        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-      );
-      const cleanup = initContentApp({
-        doc: contentDoc,
-        win: contentWin,
-        nav: {},
-        runtime: createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN }),
-        storage: storages.local,
-        storageOnChanged: storages.storageOnChanged,
-      });
-
-      const host = contentDoc.getElementById("his-surgery-helper-root");
-      const fabCoverBtn = host.shadowRoot.querySelectorByClass("fab-cover-btn");
-      const badge = host.shadowRoot.querySelectorByClass("cover-sheet-badge");
-      const statusSlot = host.shadowRoot.querySelectorByClass("cover-sheet-status-slot");
-
-      fabCoverBtn.click();
-      assert.equal(fabCoverBtn.disabled, true);
-
-      // Navigate to patient 582733 mid-signing
-      contentWin.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582733`;
-      contentWin.navigation.dispatch("navigatesuccess");
-
-      assert.equal(badge.textContent, "Chưa kiểm tra");
-      assert.equal(fabCoverBtn.disabled, false);
-
-      releaseSlowSign();
+      popupDoc.getElementById("cover-sheet-sign-btn").click();
       await flushMicrotasks();
       await flushMicrotasks();
 
-      assert.equal(badge.textContent, "Chưa kiểm tra");
-      assert.equal(statusSlot.textContent, "");
-      cleanup();
+      assert.notEqual(popupDoc.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
+      assert.ok(popupDoc.getElementById("cover-sheet-status").textContent.includes("QK003"));
+      assert.equal(popupDoc.getElementById("cover-sheet-sign-btn").disabled, false);
     }
   });
 
@@ -1157,10 +1061,11 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
 
     // Collect full static ES module graphs for content, background, and popup
     const contentGraph = collectStaticEsModuleGraph("src/content/content-main.js");
-    collectStaticEsModuleGraph("src/background/service-worker.js");
-    collectStaticEsModuleGraph("src/popup/popup.js");
+    const bgGraph = collectStaticEsModuleGraph("src/background/service-worker.js");
+    const popupGraph = collectStaticEsModuleGraph("src/popup/popup.js");
 
-    assert.equal(contentGraph.has("src/shared/cover-sheet-domain.js"), true);
+    assert.equal(popupGraph.has("src/shared/cover-sheet-domain.js"), true);
+    assert.equal(bgGraph.has("src/shared/cover-sheet-domain.js"), true);
 
     // Audit every file in src/content/*.js and src/shared/*.js plus full content import graph
     const warEntry = manifest.web_accessible_resources?.[0];

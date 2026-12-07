@@ -787,7 +787,7 @@ function createPopupDomFromHtml() {
 }
 
 describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal", () => {
-  it("1. Floating Widget + Content App: two-step preview without DOM mutation, [Lưng | Cổ] reset on patient switch, missing-modal & missing-chanDoan guards", async () => {
+  it("1. Headless Content App: AUTOFILL_DISCHARGE with [Cổ], missing-modal & missing-chanDoan guards, zero floating DOM", async () => {
     const { doc, win } = createUiDomHarness(
       `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
     );
@@ -800,9 +800,13 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     });
     const { controls } = mountDischargeModal(doc);
 
+    const onMessageListeners = new Set();
     const runtime = {
       id: "ext-phase03-id",
-      onMessage: { addListener() {}, removeListener() {} },
+      onMessage: {
+        addListener(fn) { onMessageListeners.add(fn); },
+        removeListener(fn) { onMessageListeners.delete(fn); },
+      },
       async sendMessage(msg) {
         if (msg.type === MESSAGE_TYPES.GET_LATEST_SURGERY) {
           if (msg.nbDotDieuTriId === "582732") {
@@ -827,11 +831,16 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
         return { ok: false };
       },
     };
+    const dispatchMessage = (msg) =>
+      new Promise((resolve) => {
+        for (const fn of onMessageListeners) {
+          fn(msg, { id: "ext-phase03-id" }, resolve);
+        }
+      });
 
     const cleanup = initContentApp({
       doc,
       win,
-      nav: {},
       runtime,
       storage,
       storageOnChanged,
@@ -839,31 +848,21 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     });
     await flushMicrotasks();
 
-    const host = doc.getElementById("his-surgery-helper-root");
-    const fabBtn = host.shadowRoot.queryAll((el) => el.className === "fab-btn")[0];
-
-    // Step 1: Opening Tab 1 ("Ra viện / Chuyển tuyến") must NOT mutate any HIS modal fields
-    fabBtn.click();
-    await flushMicrotasks();
+    // Zero floating DOM on idle and before AUTOFILL_DISCHARGE
+    assert.equal(doc.getElementById("his-surgery-helper-root"), null);
     assert.equal(controls.chanDoanRaVienMoTa.value, "");
     assert.equal(controls.quaTrinhBenhLy.textContent, "");
 
-    // Switch quick toggle to "Cổ" for current patient (without modifying saved settings)
-    const coBtn = host.shadowRoot.queryAll((el) => el.getAttribute?.("data-case") === "co")[0];
-    const lungBtn = host.shadowRoot.queryAll((el) => el.getAttribute?.("data-case") === "lung")[0];
-    coBtn.click();
-    assert.equal(coBtn.getAttribute("aria-pressed"), "true");
-    assert.equal(lungBtn.getAttribute("aria-pressed"), "false");
+    // Trigger AUTOFILL_DISCHARGE with templateCase: "co" -> fills all 14 fields without modifying saved settings
+    const fillRes = await dispatchMessage({
+      type: MESSAGE_TYPES.AUTOFILL_DISCHARGE,
+      templateCase: TEMPLATE_CASES.CO,
+    });
+    assert.equal(fillRes.ok, true);
+    assert.ok(fillRes.message.includes("Đã điền thành công 14 trường"));
 
-    const storedAfterToggle = await storage.get(STORAGE_KEYS.DISCHARGE_SETTINGS);
-    assert.equal(storedAfterToggle[STORAGE_KEYS.DISCHARGE_SETTINGS].templateCase, "lung");
-
-    // Step 2: Click "Điền thông tin ra viện" when modal is empty -> fills all 13 fields with "Cổ" template
-    const autofillBtn = host.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
-    assert.equal(autofillBtn.disabled, false);
-    autofillBtn.click();
-    await flushMicrotasks();
-    await flushMicrotasks();
+    const storedAfterFill = await storage.get(STORAGE_KEYS.DISCHARGE_SETTINGS);
+    assert.equal(storedAfterFill[STORAGE_KEYS.DISCHARGE_SETTINGS].templateCase, "lung");
 
     assert.equal(controls.chanDoanRaVienMoTa.value, "Thoát vị đĩa đệm L4L5");
     assert.equal(controls.phuongPhapDieuTri.textContent, "Lấy nhân đệm qua đường sau");
@@ -878,34 +877,21 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
       "VD01207 - Vũ Văn Cường"
     );
 
-    const statusSlot = host.shadowRoot.queryAll((el) => el.className === "autofill-status-slot")[0];
-    assert.ok(statusSlot.textContent.includes("Đã điền thành công 14 trường"));
-
-    // Patient switch resets [Lưng | Cổ] back to saved Settings default ("lung"), and missing chanDoan blocks fill without disabling retry
+    // Patient switch with missing chanDoan blocks fill cleanly
     win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582799`;
-    win.navigation.dispatch("navigatesuccess");
-    fabBtn.click();
-    await flushMicrotasks();
-
-    const lungBtnP2 = host.shadowRoot.queryAll((el) => el.getAttribute?.("data-case") === "lung")[0];
-    const autofillBtnP2 = host.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
-    assert.equal(lungBtnP2.getAttribute("aria-pressed"), "true");
-    autofillBtnP2.click();
-    await flushMicrotasks();
-    assert.equal(autofillBtnP2.disabled, false);
-    assert.ok(host.shadowRoot.textContent.includes("Thiếu Chẩn đoán sau phẫu thuật"));
+    const missingRes = await dispatchMessage({ type: MESSAGE_TYPES.AUTOFILL_DISCHARGE });
+    assert.equal(missingRes.ok, false);
+    assert.ok(missingRes.message.includes("Thiếu Chẩn đoán sau phẫu thuật"));
 
     // Missing modal reminder when modal is hidden/closed
     controls.chanDoanRaVienMoTa.value = "";
     win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`;
-    win.navigation.dispatch("navigatesuccess");
     doc.querySelector(".ant-modal-wrap").style.display = "none";
-    fabBtn.click();
-    await flushMicrotasks();
-    host.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0].click();
-    await flushMicrotasks();
-    assert.ok(host.shadowRoot.textContent.includes("Vui lòng mở cửa sổ Thông tin ra viện trước khi điền"));
+    const closedModalRes = await dispatchMessage({ type: MESSAGE_TYPES.AUTOFILL_DISCHARGE });
+    assert.equal(closedModalRes.ok, false);
+    assert.ok(closedModalRes.message.includes("Vui lòng mở cửa sổ Thông tin ra viện trước khi điền"));
 
+    assert.equal(doc.getElementById("his-surgery-helper-root"), null);
     cleanup();
   });
 
@@ -919,9 +905,13 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
       },
     });
 
+    const onMessageListeners = new Set();
     const runtime = {
       id: "ext-phase03-id",
-      onMessage: { addListener() {}, removeListener() {} },
+      onMessage: {
+        addListener(fn) { onMessageListeners.add(fn); },
+        removeListener(fn) { onMessageListeners.delete(fn); },
+      },
       async sendMessage() {
         return {
           ok: true,
@@ -933,11 +923,16 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
         };
       },
     };
+    const dispatchMessage = (msg) =>
+      new Promise((resolve) => {
+        for (const fn of onMessageListeners) {
+          fn(msg, { id: "ext-phase03-id" }, resolve);
+        }
+      });
 
     const cleanup = initContentApp({
       doc,
       win,
-      nav: {},
       runtime,
       storage,
       storageOnChanged,
@@ -945,14 +940,10 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     });
     await flushMicrotasks();
 
-    const host = doc.getElementById("his-surgery-helper-root");
-    host.shadowRoot.queryAll((el) => el.className === "fab-btn")[0].click();
-    await flushMicrotasks();
-
-    const autofillBtn = host.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
-
     // Branch A: Cancel via Escape key -> no fields modified
-    autofillBtn.click();
+    const branchARes = await dispatchMessage({ type: MESSAGE_TYPES.AUTOFILL_DISCHARGE });
+    assert.equal(branchARes.ok, true);
+    assert.equal(branchARes.status, "awaiting_confirmation");
     await flushMicrotasks();
 
     let conflictHost = doc.getElementById("his-discharge-conflict-root");
@@ -971,8 +962,8 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     assert.equal(controls.chanDoanRaVienMoTa.value, "Chẩn đoán đã nhập tay <script>alert(1)</script>");
     assert.equal(controls.phuongPhapDieuTri.textContent, "");
 
-    // Branch B: "Chỉ điền vào ô đang trống" -> preserves 2 occupied fields, fills remaining 11
-    autofillBtn.click();
+    // Branch B: "Chỉ điền vào ô đang trống" -> preserves 2 occupied fields, fills remaining 12
+    await dispatchMessage({ type: MESSAGE_TYPES.AUTOFILL_DISCHARGE });
     await flushMicrotasks();
     conflictHost = doc.getElementById("his-discharge-conflict-root");
     const fillEmptyBtn = conflictHost.shadowRoot.querySelector(
@@ -988,10 +979,9 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
       "B012.LS10 - PHÒNG KHÁM NỘI"
     );
     assert.equal(controls.phuongPhapDieuTri.textContent, "Cố định cột sống TLIF");
-    assert.ok(host.shadowRoot.textContent.includes("giữ nguyên 2 ô đã có"));
 
     // Branch C: "Ghi đè tất cả" -> replaces occupied fields cleanly
-    autofillBtn.click();
+    await dispatchMessage({ type: MESSAGE_TYPES.AUTOFILL_DISCHARGE });
     await flushMicrotasks();
     conflictHost = doc.getElementById("his-discharge-conflict-root");
     const overwriteBtn = conflictHost.shadowRoot.querySelector(
@@ -1019,9 +1009,14 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     const { storage, storageOnChanged } = createTrackedLocalStorage();
     mountDischargeModal(doc);
 
+    const onMessageListeners = new Set();
     // Simulate orphaned content script where chrome.runtime.id became undefined after extension reload
     const invalidatedRuntime = {
       id: undefined,
+      onMessage: {
+        addListener(fn) { onMessageListeners.add(fn); },
+        removeListener(fn) { onMessageListeners.delete(fn); },
+      },
       sendMessage() {
         throw new Error("Extension context invalidated.");
       },
@@ -1030,20 +1025,20 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     const cleanup = initContentApp({
       doc,
       win,
-      nav: {},
       runtime: invalidatedRuntime,
       storage,
       storageOnChanged,
     });
     await flushMicrotasks();
 
-    const host = doc.getElementById("his-surgery-helper-root");
-    host.shadowRoot.queryAll((el) => el.className === "fab-btn")[0].click();
-    await flushMicrotasks();
-    host.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0].click();
-    await flushMicrotasks();
-
-    assert.ok(host.shadowRoot.textContent.includes("Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS"));
+    const errRes = await new Promise((resolve) => {
+      for (const fn of onMessageListeners) {
+        fn({ type: MESSAGE_TYPES.AUTOFILL_DISCHARGE }, {}, resolve);
+      }
+    });
+    assert.equal(errRes.ok, false);
+    assert.equal(errRes.code, "CONTEXT_INVALIDATED");
+    assert.ok(errRes.message.includes("Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS"));
     cleanup();
   });
 
@@ -1184,14 +1179,8 @@ describe("Phase 03: Unified Floating Widget, Popup UX, Settings & Conflict Modal
     assert.equal(stored[STORAGE_KEYS.DISCHARGE_SETTINGS].departmentHeadCode, "VD01500");
     assert.equal(stored[STORAGE_KEYS.DISCHARGE_SETTINGS].departmentHeadName, "Nguyễn Văn A");
 
-    // Live propagation to Content App without page reload
-    const contentHost = hisDoc.getElementById("his-surgery-helper-root");
-    contentHost.shadowRoot.queryAll((el) => el.className === "fab-btn")[0].click();
-    await flushMicrotasks();
-    const contentCoBtn = contentHost.shadowRoot.queryAll((el) => el.getAttribute?.("data-case") === "co")[0];
-    assert.equal(contentCoBtn.getAttribute("aria-pressed"), "true");
-
-    // Back to Main View, click "Điền thông tin ra viện" from Popup -> silently fetches P114 & writes directly to HIS modal using new Settings ("co" + VD01500)
+    // Headless content stays zero-DOM after settings update; Back to Main View, click "Điền thông tin ra viện" from Popup
+    assert.equal(hisDoc.getElementById("his-surgery-helper-root"), null);
     popupDoc.getElementById("settings-back-btn").click();
     popupDoc.getElementById("autofill-btn").click();
     await flushMicrotasks();

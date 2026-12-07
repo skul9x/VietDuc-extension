@@ -1,22 +1,71 @@
 {
-  "updated_at": "2026-12-06T21:20:00+07:00",
+  "updated_at": "2026-12-07T18:45:00+07:00",
   "working_on": {
-    "feature": "v5.8 Pre-Op Treatment Sheet Multi-Source Diagnosis Fallback, Pre-Flight Guard & P088 Self-Healing",
-    "phase": "phase-03-completed",
-    "task": "Completed v5.8 Phase 03: created 6 anonymized PII/JWT-free fixtures under extension/test/fixtures/preop-diagnosis-fallback/, reconciled v56-phase-02 and v57-phase-02 editor mocks, published docs/CHECKLIST-v58-preop-diagnosis-fallback.md, verified 3/3 in extension/test/v58-phase-03-diagnosis-fallback-e2e-and-audit.test.mjs and 284/284 across 66 suites (0 failures, 0 skipped) via npm --prefix extension test, and marked phase-03 and plan.md completed.",
+    "feature": "v5.9 1-Click Cement Pre-Op Flow & Floating Widget Removal (Popup-Only)",
+    "phase": "phase-04-completed",
+    "task": "Completed v5.9 Phase 04: decommissioned widget/speed-dial-only test suites (deleted speed-dial-phase-01-widget.test.mjs and speed-dial-phase-02-e2e-verification.test.mjs); reconciled 19 legacy/hybrid test suites across Popup, Headless Autofill Bridge, and runtime.sendMessage-only Pre-Op broadcasts without weakening security/XSS/autofill/clinical invariants; published docs/CHECKLIST-v59-cement-preop-and-popup-only.md covering 10.212.1.100:2320 and his.vdug.org; created extension/test/v59-phase-04-e2e-and-static-audit.test.mjs (3/3 pass); verified full npm --prefix extension test (297/297 tests across 68 suites, 0 failures, 0 skipped); marked phase-04 and plan.md completed.",
     "status": "completed",
     "files": [
-      "extension/test/fixtures/preop-diagnosis-fallback/",
-      "extension/test/v56-phase-02-preop-background-service.test.mjs",
-      "extension/test/v57-phase-02-stiprol-fallback-service-and-ui.test.mjs",
-      "extension/test/v58-phase-03-diagnosis-fallback-e2e-and-audit.test.mjs",
-      "docs/CHECKLIST-v58-preop-diagnosis-fallback.md",
-      "plans/261206-2008-v58-preop-diagnosis-fallback/phase-03-fixtures-reconciliation-e2e-audit-and-qa.md",
-      "plans/261206-2008-v58-preop-diagnosis-fallback/plan.md"
+      "extension/test/speed-dial-phase-01-widget.test.mjs (deleted)",
+      "extension/test/speed-dial-phase-02-e2e-verification.test.mjs (deleted)",
+      "extension/test/v59-phase-04-e2e-and-static-audit.test.mjs",
+      "docs/CHECKLIST-v59-cement-preop-and-popup-only.md",
+      "plans/261207-1656-v59-cement-preop-and-popup-only/phase-04-legacy-reconciliation-e2e-audit-and-qa.md",
+      "plans/261207-1656-v59-cement-preop-and-popup-only/plan.md"
     ]
   },
   "pending_tasks": [],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-07T18:45:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.9 Phase 04: decommissioned speed-dial-phase-01-widget.test.mjs and speed-dial-phase-02-e2e-verification.test.mjs; reconciled 19 hybrid test suites (phase-03/04, cover-sheet-phase-03/04, discharge-phase-03/04, referral-phase-03/04, v5-phase-01/04/05/06, v51-phase-03/04, v52-phase-02/03/04, v53-phase-03/04, v54-phase-02, v55-phase-02/03, v56-phase-02/03/04, v57-phase-02/03, v58-phase-02/03) to Popup-only, Headless Autofill Bridge, and runtime.sendMessage-only broadcast contracts without weakening invariants; published docs/CHECKLIST-v59-cement-preop-and-popup-only.md; created extension/test/v59-phase-04-e2e-and-static-audit.test.mjs (3/3 pass); verified full npm --prefix extension test (297/297 across 68 suites, 0 failures, 0 skipped); marked phase-04 and plan.md completed.",
+      "files": [
+        "extension/test/v59-phase-04-e2e-and-static-audit.test.mjs",
+        "docs/CHECKLIST-v59-cement-preop-and-popup-only.md",
+        "plans/261207-1656-v59-cement-preop-and-popup-only/phase-04-legacy-reconciliation-e2e-audit-and-qa.md",
+        "plans/261207-1656-v59-cement-preop-and-popup-only/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-07T17:46:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.9 Phase 03: added visually separated #preop-cement-btn ('CBM Bơm xi măng') and #preop-cement-note ('Không thụt tháo · Không Agatop/Stiprol', aria-describedby) in popup.html/css/js bound to computePreopPanelDisplay(), formatPreopActionOutcome(), synchronous preopBusy duplicate-click guard, and selectedDateKey/dateKey/dateOffset/templateCase/hisOrigin forwarding; deleted extension/src/content/floating-widget.js and extension/src/content/spa-router.js; refactored extension/src/content/content-main.js into a zero-DOM-on-idle Headless Autofill Bridge supporting Popup-triggered AUTOFILL_DISCHARGE and RUN_CONSULTATION_AUTOFILL_FROM_POPUP (on-demand route/origin resolution, lazy module imports, #his-discharge-conflict-root modal, pagehide bfcache cleanup) while preserving clipboard.js and minimal manifest permissions; created extension/test/v59-phase-03-popup-cement-and-headless-content.test.mjs and verified 4/4 passing (0 failures, 0 skipped); marked phase-03 and plan.md row 03 completed.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v59-phase-03-popup-cement-and-headless-content.test.mjs",
+        "plans/261207-1656-v59-cement-preop-and-popup-only/phase-03-popup-cement-ui-and-widget-removal.md",
+        "plans/261207-1656-v59-cement-preop-and-popup-only/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-07T17:25:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.9 Phase 02: implemented runPreopCement() in extension/src/background/preop-service.js sharing createAndCheckpointCareLevel2Sheet(), loadOrderSet21605StockAndExistingDrugs(), prescribeMedicineBatch(), and approveDeptHeadAndSignP088() with runPreopCareLevel2()/runPreopMedicine(), serialized readPreopSessionState() via runWithPreopStorageLock(), enforced synchronous OPERATION_IN_PROGRESS locks, durable CARE_CREATED checkpointing and CARE_CREATED toDieuTriId reuse, 0 Enema and 0 Stiprol calls, non-destructive pre-existing Agatop/Stiprol warnings, OUT_OF_STOCK_ALL fail-closed guard, v5.8 diagnosis fallback/self-healing reuse, and runtime.sendMessage-only broadcastPreopPipelineUpdate(); routed MESSAGE_TYPES.RUN_PREOP_CEMENT in extension/src/background/his-api-service.js; created extension/test/v59-phase-02-cement-background-orchestrator.test.mjs and verified 18/18 passing (0 failures, 0 skipped); marked phase-02 and plan.md row 02 completed.",
+      "files": [
+        "extension/src/background/preop-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/v59-phase-02-cement-background-orchestrator.test.mjs",
+        "plans/261207-1656-v59-cement-preop-and-popup-only/phase-02-cement-background-orchestrator-and-broadcast.md",
+        "plans/261207-1656-v59-cement-preop-and-popup-only/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-07T17:10:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.9 Phase 01: added MESSAGE_TYPES.RUN_PREOP_CEMENT and deeply frozen PREOP_CEMENT_EXCLUDED_DRUGS (Agatop 46161/26.13124.4, Stiprol 46119/26.13062.4) in constants.js; extended validatePreopStageTransition() for cement, factored extractDrugKey()/findMatchingDrugSpec(), and added isCementExcludedDrug(), filterOrderSet21605ItemsForCement(), partitionOrderSet21605ItemsForCement(), and detectPreExistingCementEnemaDrugs() in preop-domain.js; updated computePreopPanelDisplay() and formatPreopActionOutcome() in ui-helpers.js; created extension/test/v59-phase-01-cement-preop-domain-and-viewmodel.test.mjs and verified 10/10 passing (0 failures, 0 skipped); marked phase-01 and plan.md row 01 completed.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/test/v59-phase-01-cement-preop-domain-and-viewmodel.test.mjs",
+        "plans/261207-1656-v59-cement-preop-and-popup-only/phase-01-cement-preop-domain-and-viewmodel.md",
+        "plans/261207-1656-v59-cement-preop-and-popup-only/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-06T21:20:00+07:00",
       "type": "feature",

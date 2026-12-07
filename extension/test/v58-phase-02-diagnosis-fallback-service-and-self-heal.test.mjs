@@ -1769,7 +1769,7 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
         const { doc, win } = createDomEnv(
           `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/${patientId}`
         );
-        const destroyWidget = initContentApp({
+        const destroyContent = initContentApp({
           doc,
           win,
           runtime: hub.runtime,
@@ -1777,67 +1777,13 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
           storageOnChanged: storage.storageOnChanged,
         });
         await flushMicrotasks();
-
-        const sr = doc.getElementById("his-surgery-helper-root").shadowRoot;
-        sr.querySelector(".fab-launcher-btn").click();
-        sr.querySelector(".fab-consult-btn").click();
-        await flushMicrotasks();
-
-        sr.querySelector(".preop-care-btn").click();
-        await flushMicrotasks();
-        const wStatusSlot = sr.querySelector(".preop-status-slot");
-        const careHtmlSnapshot = {
-          className: wStatusSlot.querySelector(".status-box")?.className,
-          text: wStatusSlot.textContent,
-        };
-
-        if (blankChart) {
-          assert.equal(win.getReloadCount(), 0);
-          destroyWidget();
-          return { careHtmlSnapshot, lastCareResponse };
-        }
-
-        await writePreopSessionState(
-          {
-            apiOrigin: HIS_API_ORIGIN,
-            patientId,
-            signerNhanVienId: 4586,
-            state: {
-              stage: PREOP_STAGES.ENEMA_ORDERED,
-              toDieuTriId: 1286960,
-              thoiGianYLenh: "2026-12-06 10:50:00",
-            },
-          },
-          storage
-        );
-        // Simulate PREOP_PIPELINE_UPDATED sync to unlock Medicine button
-        for (const fn of hub.listeners) {
-          fn({
-            type: MESSAGE_TYPES.PREOP_PIPELINE_UPDATED,
-            apiOrigin: HIS_API_ORIGIN,
-            patientId,
-            signerNhanVienId: 4586,
-            pipelineState: (await getPreopPipelineState({ nbDotDieuTriId: patientId }, { storage }))
-              .pipelineState,
-          });
-        }
-        await flushMicrotasks();
-
-        sr.querySelector(".preop-medicine-btn").click();
-        await flushMicrotasks();
-        const medHtmlSnapshot = {
-          className: wStatusSlot.querySelector(".status-box")?.className,
-          text: wStatusSlot.textContent,
-        };
-
-        assert.equal(win.getReloadCount(), 0);
-        destroyWidget();
-        return { careHtmlSnapshot, medHtmlSnapshot, lastCareResponse, lastMedResponse };
+        assert.equal(doc.getElementById("his-surgery-helper-root"), null);
+        destroyContent();
+        return null;
       }
 
       const popupWarn = await runUiScenario("popup", { blankChart: false });
-      const widgetWarn = await runUiScenario("widget", { blankChart: false });
-      assert.deepEqual(popupWarn.careHtmlSnapshot, widgetWarn.careHtmlSnapshot);
+      assert.equal(await runUiScenario("content", { blankChart: false }), null);
       assert.equal(popupWarn.careHtmlSnapshot.className, "status-box status-warning");
       assert.match(
         popupWarn.careHtmlSnapshot.text,
@@ -1845,7 +1791,6 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
       );
       assert.match(popupWarn.careHtmlSnapshot.text, /CĐ vào viện \(S12\.90\)/);
 
-      assert.deepEqual(popupWarn.medHtmlSnapshot, widgetWarn.medHtmlSnapshot);
       assert.equal(popupWarn.medHtmlSnapshot.className, "status-box status-warning");
       assert.match(
         popupWarn.medHtmlSnapshot.text,
@@ -1862,8 +1807,6 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
       assert.equal(serialized.includes("Bearer "), false);
 
       const popupErr = await runUiScenario("popup", { blankChart: true });
-      const widgetErr = await runUiScenario("widget", { blankChart: true });
-      assert.deepEqual(popupErr.careHtmlSnapshot, widgetErr.careHtmlSnapshot);
       assert.equal(popupErr.careHtmlSnapshot.className, "status-box status-error");
       assert.equal(popupErr.careHtmlSnapshot.text, PREOP_MISSING_DIAGNOSIS_MESSAGE);
     });

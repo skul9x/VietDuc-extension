@@ -214,13 +214,37 @@ function createPopupDocument() {
 }
 
 function createRuntimeBridge(messageHandler, sender) {
+  const listeners = new Set();
   return {
+    id: "ext-e2e-id",
+    onMessage: {
+      addListener(fn) { listeners.add(fn); },
+      removeListener(fn) { listeners.delete(fn); },
+    },
     sendMessage(message) {
       return new Promise((resolvePromise) => {
         const isAsync = messageHandler(message, sender, (response) => {
           resolvePromise(response);
         });
         if (!isAsync) {
+          resolvePromise(undefined);
+        }
+      });
+    },
+    dispatchToContent(message) {
+      return new Promise((resolvePromise) => {
+        let handled = false;
+        for (const fn of listeners) {
+          const isAsync = fn(message, { id: "ext-e2e-id" }, (response) => {
+            handled = true;
+            resolvePromise(response);
+          });
+          if (isAsync) {
+            handled = true;
+            break;
+          }
+        }
+        if (!handled) {
           resolvePromise(undefined);
         }
       });
@@ -254,7 +278,7 @@ test("Phase 04: manifest.json, local PNG icons, and popup.html meet MV3 & CSP re
   assert.doesNotMatch(popupHtml, /\son[a-z]+\s*=/i, "No inline event handlers");
 });
 
-test("Phase 04 E2E: full pipeline replays real all-flow phieu-in JSON + phieu_phau_thuat09.04.xml and resets on SPA switch", async () => {
+test("Phase 04 E2E: full pipeline replays real all-flow phieu-in JSON + phieu_phau_thuat09.04.xml through headless content", async () => {
   const realPhieuInJson = extractResponseJsonFromCurlCapture(REAL_PHIEU_IN_PATH);
   const storage = createMemoryStorageArea();
 
@@ -317,31 +341,42 @@ test("Phase 04 E2E: full pipeline replays real all-flow phieu-in JSON + phieu_ph
     storage,
     runtimeId: "ext-e2e-id",
   });
-  const runtime = createRuntimeBridge(messageHandler, { origin: HIS_WEB_ORIGIN });
+  const runtime = createRuntimeBridge(messageHandler, { id: "ext-e2e-id", origin: HIS_WEB_ORIGIN });
 
-  // 3. Verify GET_LATEST_SURGERY pipeline on 571534 and simulate SPA navigation to 571535
+  // 3. Headless initContentApp mounts 0 floating nodes & 0 init RPCs, then handles AUTOFILL_DISCHARGE
   const doc = createStubDocument();
   const win = createStubWindow(`${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534`);
-  const cleanup = initContentApp({ doc, win, nav: {}, runtime });
+  const cleanup = initContentApp({
+    doc,
+    win,
+    runtime,
+    loadDischargeModules: async () => ({
+      AUTOFILL_MODES: { OVERWRITE_ALL: "OVERWRITE_ALL", FILL_EMPTY_ONLY: "FILL_EMPTY_ONLY" },
+      inspectDischargeModalOccupancy: async () => ({
+        ok: true,
+        hasOccupiedFields: false,
+        occupiedFields: [],
+      }),
+      autofillDischargeModal: async ({ surgeryData }) => ({
+        ok: true,
+        filledCount: 14,
+        skippedCount: 0,
+        warningCount: 0,
+        warnings: [],
+        chanDoan: surgeryData.chanDoan,
+      }),
+      showDischargeConflictModal: () => {
+        throw new Error("Unexpected conflict modal");
+      },
+    }),
+  });
 
-  const host = doc.getElementById("his-surgery-helper-root");
-  assert.ok(host);
-  assert.equal(host.hidden, false);
-
-  const fabBtn = host.shadowRoot.queryAll((el) => el.className === "fab-btn")[0];
-  const autofillBtn = host.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
-  const card = host.shadowRoot.queryAll((el) => el.className === "card")[0];
-  const statusSlot = host.shadowRoot.queryAll((el) => el.className === "autofill-status-slot")[0];
-
-  // .fab-btn opens Tab 1 with 0 RPCs
-  fabBtn.click();
-  await flushMicrotasks();
-  assert.equal(card.hidden, false);
+  assert.equal(doc.getElementById("his-surgery-helper-root"), null);
   assert.equal(fetchedUrls.length, 0);
 
-  // Silent P114 fetch via autofillBtn replays real all-flow + XML with Bearer token
-  autofillBtn.click();
-  await flushMicrotasks();
+  const autofill571534 = await runtime.dispatchToContent({ type: MESSAGE_TYPES.AUTOFILL_DISCHARGE });
+  assert.equal(autofill571534.ok, true);
+  assert.equal(autofill571534.filledCount, 14);
   assert.equal(fetchedUrls[0].auth, "Bearer real-e2e-jwt-token");
 
   const direct571534 = await runtime.sendMessage({
@@ -355,65 +390,73 @@ test("Phase 04 E2E: full pipeline replays real all-flow phieu-in JSON + phieu_ph
     "Cố định cột sống và hàn khớp liên thân đốt cột sống thắt lưng - cùng đường sau qua lỗ liên hợp (TLIF)"
   );
 
-  // 4. Navigate to second patient (571535) and verify old widget card collapses & resets
+  // 4. Switch to second patient (571535, unsigned P114 without XML chanDoan)
   win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571535`;
-  win.navigation.dispatch("navigatesuccess");
-
-  assert.equal(card.hidden, true, "Card must collapse and clear old patient data on SPA switch");
-  assert.equal(statusSlot.textContent, "");
-
-  // Trigger silent fetch for patient 571535 (phieu_in_fallback without XML chanDoan)
-  fabBtn.click();
-  autofillBtn.click();
-  await flushMicrotasks();
-
-  assert.ok(statusSlot.textContent.includes("Thiếu Chẩn đoán sau phẫu thuật"));
-  assert.equal(
-    statusSlot.textContent.includes("null"),
-    false,
-    "Fallback UI must never render literal 'null'"
-  );
+  const autofill571535 = await runtime.dispatchToContent({ type: MESSAGE_TYPES.AUTOFILL_DISCHARGE });
+  assert.equal(autofill571535.ok, false);
+  assert.equal(autofill571535.code, "MISSING_DIAGNOSIS");
+  assert.ok(autofill571535.message.includes("Thiếu Chẩn đoán sau phẫu thuật"));
+  assert.equal(autofill571535.message.includes("null"), false);
 
   cleanup();
 });
 
-test("Phase 04: Floating widget shows F5 guidance on NO_TOKEN/UNAUTHORIZED and guards duplicate clicks", async () => {
+test("Phase 04: Headless content + Popup show F5 guidance on NO_TOKEN/UNAUTHORIZED and guard duplicate clicks", async () => {
   const storage = createMemoryStorageArea();
+  const realPhieuInJson = extractResponseJsonFromCurlCapture(REAL_PHIEU_IN_PATH);
   const messageHandler = createMessageHandler({
-    fetchImpl: async () => new Response("{}", { status: 200 }),
+    fetchImpl: async (url) => {
+      if (url.includes("/phieu-in/571534")) return new Response(realPhieuInJson, { status: 200 });
+      if (url.includes("phieu_phau_thuat09.04.xml")) {
+        return new Response(
+          `<root><duLieuKy>{"chanDoan":"Trượt đốt sống L5S1","tenDichVu":"[VD2.T]TLIF"}</duLieuKy></root>`,
+          { status: 200 }
+        );
+      }
+      return new Response("{}", { status: 200 });
+    },
     storage,
     runtimeId: "ext-e2e-id",
   });
 
-  let sendCount = 0;
-  const baseRuntime = createRuntimeBridge(messageHandler, { origin: HIS_WEB_ORIGIN });
-  const countingRuntime = {
-    sendMessage(msg) {
-      sendCount += 1;
-      return baseRuntime.sendMessage(msg);
-    },
-  };
-
+  const baseRuntime = createRuntimeBridge(messageHandler, { id: "ext-e2e-id", origin: HIS_WEB_ORIGIN });
   const doc = createStubDocument();
   const win = createStubWindow(`${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534`);
-  const cleanup = initContentApp({ doc, win, nav: {}, runtime: countingRuntime });
+  const cleanup = initContentApp({ doc, win, runtime: baseRuntime });
 
-  const host = doc.getElementById("his-surgery-helper-root");
-  const fabBtn = host.shadowRoot.queryAll((el) => el.className === "fab-btn")[0];
-  const autofillBtn = host.shadowRoot.queryAll((el) => el.className === "autofill-btn")[0];
-  fabBtn.click();
-  autofillBtn.click();
-  await flushMicrotasks();
+  const noTokenAutofill = await baseRuntime.dispatchToContent({ type: MESSAGE_TYPES.AUTOFILL_DISCHARGE });
+  assert.equal(noTokenAutofill.ok, false);
+  assert.ok(noTokenAutofill.message.includes("Vui lòng F5 tải lại trang HIS để lấy phiên đăng nhập mới"));
 
-  const errorBox = host.shadowRoot.queryAll((el) => el.className === "status-box status-error")[0];
-  assert.ok(errorBox.textContent.includes("Vui lòng F5 tải lại trang HIS để lấy phiên đăng nhập mới"));
-
-  // Now store token and test duplicate autofill click guard while in-flight
+  // Popup duplicate-click guard while AUTOFILL_DISCHARGE is in-flight
   await storage.set({ [STORAGE_KEYS.BEARER_TOKEN]: "fresh-token" });
-  autofillBtn.click();
-  autofillBtn.click(); // duplicate click while busy must be ignored
-  assert.equal(sendCount, 2);
+  const popupDoc = createPopupDocument();
+  let tabSendCount = 0;
+  let resolveTabSend;
+  await initPopupApp({
+    doc: popupDoc,
+    win: { isSecureContext: false },
+    nav: {},
+    runtime: createRuntimeBridge(messageHandler, { id: "ext-e2e-id" }),
+    tabs: {
+      async query() {
+        return [{ id: 1, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/571534` }];
+      },
+      sendMessage() {
+        tabSendCount += 1;
+        return new Promise((resolve) => {
+          resolveTabSend = resolve;
+        });
+      },
+    },
+  });
 
+  popupDoc.getElementById("autofill-btn").click();
+  popupDoc.getElementById("autofill-btn").click(); // duplicate click while busy must be ignored
+  await flushMicrotasks();
+  assert.equal(tabSendCount, 1);
+
+  resolveTabSend({ ok: true, message: "Đã điền thành công 14 trường." });
   await flushMicrotasks();
   cleanup();
 });

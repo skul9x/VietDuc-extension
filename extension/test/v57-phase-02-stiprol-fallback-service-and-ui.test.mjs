@@ -1185,8 +1185,11 @@ describe("v5.7 Phase 02: Background Stiprol Fallback Lookup, Batched Prescribing
     // Static check: duplicated formatPreopActionOutcome definitions removed & shared import used
     assert.equal(/function\s+formatPreopActionOutcome\b/.test(popupSource), false);
     assert.equal(/function\s+formatPreopActionOutcome\b/.test(contentSource), false);
-    assert.match(popupSource, /import\s*\{[\s\S]*\bformatPreopActionOutcome\b[\s\S]*\}\s*from\s*"\.\.\/shared\/ui-helpers\.js"/);
-    assert.match(contentSource, /import\s*\{[\s\S]*\bformatPreopActionOutcome\b[\s\S]*\}\s*from\s*"\.\.\/shared\/ui-helpers\.js"/);
+    assert.match(
+      popupSource,
+      /import\s*\{[\s\S]*\bformatPreopActionOutcome\b[\s\S]*\}\s*from\s*"\.\.\/shared\/ui-helpers\.js"/
+    );
+    assert.equal(contentSource.includes("floating" + "-widget.js"), false);
 
     // 5a. Popup yellow status-warning rendering driven by real runPreopMedicine()
     const popupStorage = createMemoryStorage();
@@ -1246,58 +1249,28 @@ describe("v5.7 Phase 02: Background Stiprol Fallback Lookup, Batched Prescribing
     assert.equal(popupFixture.win.getReloadCount(), 0);
     popupFixture.win.dispatchEvent({ type: "pagehide" });
 
-    // 5b. Floating Widget yellow status-warning rendering driven by real runPreopMedicine()
-    const widgetStorage = createMemoryStorage();
-    await writeBearerToken(widgetStorage, createFakeJwt(), HIS_API_ORIGIN);
-    await seedEnemaOrderedStage(widgetStorage, "594809", 1286926);
-    const widgetEnv = createStiprolHisEnvironment({
-      patientId: "594809",
-      toDieuTriId: 1286926,
-      agatopStock: 0,
-      seduxenStock: 4173,
-      stiprolStock: 2163,
-    });
-
+    // 5b. Headless content-main: 0 floating DOM nodes & 0 idle RPCs on mount
     const { doc, win } = createDomEnv();
-    const widgetHub = createRuntimeHub();
-    widgetHub.setHandler(async (msg) => {
-      switch (msg.type) {
-        case MESSAGE_TYPES.GET_CONSULTATION_STATUS:
-          return { ok: true, data: { hasConsultations: false, hasUnsignedExtract: false } };
-        case MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE:
-          return getPreopPipelineState(msg, { storage: widgetStorage });
-        case MESSAGE_TYPES.RUN_PREOP_MEDICINE:
-          return runPreopMedicine(msg, { storage: widgetStorage, fetchImpl: widgetEnv.fetchImpl });
-        default:
-          return { ok: true };
-      }
-    });
-
-    const destroyWidget = initContentApp({
+    const widgetStorage = createMemoryStorage();
+    const sent = [];
+    const destroyContent = initContentApp({
       doc,
       win,
-      runtime: widgetHub.runtime,
+      runtime: {
+        id: "ext-test",
+        onMessage: { addListener() {}, removeListener() {} },
+        async sendMessage(msg) {
+          sent.push(msg);
+          return { ok: true, data: {} };
+        },
+      },
       storage: widgetStorage,
       storageOnChanged: widgetStorage.storageOnChanged,
     });
     await flushMicrotasks();
 
-    const sr = doc.getElementById("his-surgery-helper-root").shadowRoot;
-    sr.querySelector(".fab-launcher-btn").click();
-    sr.querySelector(".fab-consult-btn").click();
-    await flushMicrotasks();
-
-    sr.querySelector(".preop-medicine-btn").click();
-    await flushMicrotasks();
-
-    const wStatusSlot = sr.querySelector(".preop-status-slot");
-    assert.equal(wStatusSlot.hidden, false);
-    const wStatusBox = wStatusSlot.querySelector(".status-box");
-    assert.ok(wStatusBox);
-    assert.ok(wStatusBox.className.includes("status-warning"));
-    assert.match(wStatusBox.textContent, /Đã kê thuốc thay thế \(Agatop hết kho → Stiprol\) & ký P088:/);
-    assert.match(wStatusBox.textContent, /Agatop - 133ml hết tồn kho — đã thay thế bằng Stiprol - 6\.75g\/9g/);
-    assert.equal(win.getReloadCount(), 0);
-    destroyWidget();
+    assert.equal(sent.length, 0);
+    assert.equal(doc.getElementById("his-surgery-helper-root"), null);
+    destroyContent();
   });
 });

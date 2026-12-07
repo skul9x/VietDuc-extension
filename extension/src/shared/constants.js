@@ -292,6 +292,7 @@ export const MESSAGE_TYPES = Object.freeze({
   RUN_PREOP_ENEMA: "RUN_PREOP_ENEMA",
   RUN_PREOP_MEDICINE: "RUN_PREOP_MEDICINE",
   RUN_PREOP_MEAL: "RUN_PREOP_MEAL",
+  RUN_PREOP_CEMENT: "RUN_PREOP_CEMENT",
   PREOP_PIPELINE_UPDATED: "PREOP_PIPELINE_UPDATED",
 });
 
@@ -350,6 +351,19 @@ export const PREOP_DRUG_SUBSTITUTIONS = Object.freeze([
       cachDung: "Thụt hậu môn - trực tràng ngày 1 lần, mỗi lần 1 tuýp",
       chiDinhDichVuKemTheo: true,
     }),
+  }),
+]);
+
+export const PREOP_CEMENT_EXCLUDED_DRUGS = Object.freeze([
+  Object.freeze({
+    dichVuId: PREOP_AGATOP_DRUG_ID,
+    ma: PREOP_AGATOP_DRUG_CODE,
+    ten: "Agatop - 133ml",
+  }),
+  Object.freeze({
+    dichVuId: PREOP_STIPROL_DRUG_ID,
+    ma: PREOP_STIPROL_DRUG_CODE,
+    ten: "Stiprol - 6.75g/9g",
   }),
 ]);
 

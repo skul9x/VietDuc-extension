@@ -1200,7 +1200,7 @@ describe("v5.0 Phase 04 — Consultation DOM Autofill Engine & Content Controlle
     assert.equal(await dischargeHandle.promise, CONFLICT_CHOICES.CANCEL);
   });
 
-  it("4. Content Main Orchestration on https://his.vdug.org/bien-ban-hoi-chan/chi-tiet/134593 enforces zero mount traffic, resolves patientId, forwards hisOrigin, runs popup autofill, signs P205, and formats P478+P116", async () => {
+  it("4. Headless Content Main Orchestration on https://his.vdug.org/bien-ban-hoi-chan/chi-tiet/134593 enforces zero mount traffic/DOM, resolves patientId, forwards hisOrigin, and runs popup autofill", async () => {
     const detailUrl = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`;
     const harness = createConsultationDomHarness(detailUrl);
     const workspace = buildSurgicalConsultationWorkspace(harness, {
@@ -1210,8 +1210,6 @@ describe("v5.0 Phase 04 — Consultation DOM Autofill Engine & Content Controlle
 
     const runtimeCalls = [];
     const messageListeners = new Set();
-    let extractSigned = false;
-    let coverSheetMode = "combined";
 
     const runtime = {
       id: "ext-v5-phase04",
@@ -1231,19 +1229,6 @@ describe("v5.0 Phase 04 — Consultation DOM Autofill Engine & Content Controlle
             data: { consultationId: msg.consultationId, patientId: "587722" },
           };
         }
-        if (msg.type === MESSAGE_TYPES.GET_CONSULTATION_STATUS) {
-          return {
-            ok: true,
-            data: {
-              patientId: "587722",
-              hasConsultations: true,
-              hasUnsignedExtract: !extractSigned,
-              allSigned: extractSigned,
-              targetConsultation: extractSigned ? null : { id: "134593", signed: false },
-              latestConsultation: { id: "134593", signed: extractSigned },
-            },
-          };
-        }
         if (msg.type === MESSAGE_TYPES.GET_CONSULTATION_CONTEXT) {
           return {
             ok: true,
@@ -1260,127 +1245,22 @@ describe("v5.0 Phase 04 — Consultation DOM Autofill Engine & Content Controlle
             }),
           };
         }
-        if (msg.type === MESSAGE_TYPES.SIGN_CONSULTATION_EXTRACT) {
-          extractSigned = true;
-          return {
-            ok: true,
-            status: "assigned",
-            data: { patientId: "587722", consultationId: "134593", signed: true },
-            message: "Đã gán ký Trích biên bản hội chẩn (P205) thành công.",
-          };
-        }
-        if (msg.type === MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER) {
-          if (coverSheetMode === "partial") {
-            return {
-              ok: false,
-              partial: true,
-              code: "API_ERROR",
-              message: "Tờ bìa BA (P478): đã xử lý. Mục B (P116): Thiếu quyền ký.",
-              data: {
-                patientId: "587722",
-                coverSheet: { status: "assigned", signed: true, signerName: "Bùi Hải Nam" },
-                mucB: { exists: true, ok: false, signed: false, message: "Thiếu quyền ký." },
-                allSigned: false,
-              },
-            };
-          }
-          return {
-            ok: true,
-            status: "assigned",
-            data: {
-              patientId: "587722",
-              signed: true,
-              signerName: "Bùi Hải Nam",
-              coverSheet: { status: "assigned", signed: true },
-              mucB: { exists: true, status: "assigned", signed: true },
-              allSigned: true,
-            },
-            message: "Đã gán ký Tờ bìa bệnh án (P478) và Mục B (P116) thành công.",
-          };
-        }
-        if (msg.type === MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE) {
-          return {
-            ok: true,
-            pipelineState: { stage: "IDLE", mealOrderedDates: [], pendingMealsByDate: {} },
-          };
-        }
         return { ok: false, code: "UNMOCKED" };
       },
-    };
-
-    const widgetStateLog = {
-      patientIds: [],
-      routeContexts: [],
-      extractStates: [],
-      consultationStatuses: [],
-      coverSheetStates: [],
-    };
-    let capturedWidgetCallbacks = null;
-    let currentAddress = null;
-
-    const createWidgetStub = (callbacks) => {
-      capturedWidgetCallbacks = callbacks;
-      const host = harness.doc.createElement("div");
-      host.id = "his-surgery-helper-root";
-      host.hidden = true;
-      return {
-        host,
-        setPatientId(id) {
-          widgetStateLog.patientIds.push(id);
-        },
-        setRouteContext(ctx) {
-          widgetStateLog.routeContexts.push(ctx);
-        },
-        getPatientAddress: () => currentAddress,
-        setPatientAddress: (addr) => {
-          currentAddress = addr;
-        },
-        setDefaultTemplateCase: () => {},
-        setCoverSheetBusy: () => {},
-        setCoverSheetState: (s) => widgetStateLog.coverSheetStates.push(s),
-        setConsultationBusy: () => {},
-        setConsultationAutofillStatus: (s) => widgetStateLog.consultationStatuses.push(s),
-        setConsultationExtractBusy: () => {},
-        setConsultationExtractState: (s) => widgetStateLog.extractStates.push(s),
-        hide: () => {
-          host.hidden = true;
-        },
-        destroy: () => {},
-      };
     };
 
     const cleanup = initContentApp({
       doc: harness.doc,
       win: harness.win,
       runtime,
-      createWidget: createWidgetStub,
       autofillDeps: { pollIntervalMs: 5, timeoutMs: 200, swapTimeoutMs: 200 },
     });
 
     await flushMicrotasks();
 
-    // Zero mount traffic while widget is collapsed!
+    // Zero mount traffic and zero floating DOM nodes on idle!
     assert.equal(runtimeCalls.length, 0);
-    assert.equal(widgetStateLog.routeContexts.at(-1)?.routeType, "consultation_detail");
-    assert.equal(widgetStateLog.routeContexts.at(-1)?.consultationId, "134593");
-
-    // Expanding widget on Tab 2 lazily resolves patientId -> "587722" and fetches GET_PREOP_PIPELINE_STATE + GET_CONSULTATION_STATUS
-    await capturedWidgetCallbacks.onOpenWidget("consultation");
-    assert.deepEqual(
-      runtimeCalls.map((m) => m.type),
-      [
-        MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT,
-        MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE,
-        MESSAGE_TYPES.GET_CONSULTATION_STATUS,
-      ]
-    );
-    assert.equal(runtimeCalls[0].hisOrigin, HIS_VDUG_ORIGIN);
-    assert.equal(runtimeCalls[1].hisOrigin, HIS_VDUG_ORIGIN);
-    assert.equal(runtimeCalls[1].nbDotDieuTriId, "587722");
-    assert.equal(runtimeCalls[2].hisOrigin, HIS_VDUG_ORIGIN);
-    assert.equal(runtimeCalls[2].nbDotDieuTriId, "587722");
-    assert.equal(widgetStateLog.patientIds.at(-1), "587722");
-    assert.equal(widgetStateLog.extractStates.at(-1)?.hasUnsignedExtract, true);
+    assert.equal(harness.doc.getElementById("his-surgery-helper-root"), null);
 
     // Invoke RUN_CONSULTATION_AUTOFILL_FROM_POPUP through runtime.onMessage
     const popupAutofillResult = await new Promise((resolve) => {
@@ -1394,44 +1274,18 @@ describe("v5.0 Phase 04 — Consultation DOM Autofill Engine & Content Controlle
       }
     });
     assert.equal(popupAutofillResult.ok, true);
-    assert.equal(
-      runtimeCalls.at(-1).type,
-      MESSAGE_TYPES.GET_CONSULTATION_CONTEXT
+    assert.equal(popupAutofillResult.fromPopup, true);
+    assert.ok(popupAutofillResult.message.includes("Chưa lưu — vui lòng kiểm tra trước khi Lưu"));
+    assert.deepEqual(
+      runtimeCalls.map((m) => m.type),
+      [
+        MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT,
+        MESSAGE_TYPES.GET_CONSULTATION_CONTEXT,
+      ]
     );
-    assert.equal(runtimeCalls.at(-1).hisOrigin, HIS_VDUG_ORIGIN);
-    assert.ok(
-      widgetStateLog.consultationStatuses
-        .at(-1)
-        ?.message.includes("Chưa lưu — vui lòng kiểm tra trước khi Lưu")
-    );
+    assert.equal(runtimeCalls[0].consultationId, "134593");
+    assert.equal(runtimeCalls[1].nbDotDieuTriId, "587722");
     assert.equal(workspace.getSaveButtonClickCount(), 0);
-
-    // Sign Trích biên bản hội chẩn (P205) -> refreshes GET_CONSULTATION_STATUS immediately
-    await capturedWidgetCallbacks.onSignConsultationExtract();
-    const lastTwoTypes = runtimeCalls.slice(-2).map((m) => m.type);
-    assert.deepEqual(lastTwoTypes, [
-      MESSAGE_TYPES.SIGN_CONSULTATION_EXTRACT,
-      MESSAGE_TYPES.GET_CONSULTATION_STATUS,
-    ]);
-    assert.equal(runtimeCalls.at(-2).hisOrigin, HIS_VDUG_ORIGIN);
-    assert.equal(runtimeCalls.at(-2).consultationId, "134593");
-    assert.equal(widgetStateLog.extractStates.some((s) => s.hasUnsignedExtract === false), true);
-
-    // Combined Cover Sheet P478 + P116 success and partial failure formatting
-    coverSheetMode = "combined";
-    capturedWidgetCallbacks.onSignCoverSheet("587722");
-    await flushMicrotasks();
-    assert.equal(widgetStateLog.coverSheetStates.at(-1)?.signed, true);
-    assert.equal(widgetStateLog.coverSheetStates.at(-1)?.allSigned, true);
-    assert.ok(widgetStateLog.coverSheetStates.at(-1)?.statusMessage.includes("P478"));
-    assert.ok(widgetStateLog.coverSheetStates.at(-1)?.statusMessage.includes("P116"));
-
-    coverSheetMode = "partial";
-    capturedWidgetCallbacks.onSignCoverSheet("587722");
-    await flushMicrotasks();
-    assert.equal(widgetStateLog.coverSheetStates.at(-1)?.partial, true);
-    assert.equal(widgetStateLog.coverSheetStates.at(-1)?.signed, false);
-    assert.equal(widgetStateLog.coverSheetStates.at(-1)?.statusType, "warning");
 
     // Every single outgoing runtime call carried hisOrigin = https://his.vdug.org
     assert.equal(

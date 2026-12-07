@@ -10,7 +10,6 @@ import {
   HIS_WEB_ORIGIN,
   TEMPLATE_CASES,
 } from "../src/shared/constants.js";
-import { observeSpaRouteChanges } from "../src/content/spa-router.js";
 import {
   buildLabelIndex,
   findActiveDropdown,
@@ -36,7 +35,6 @@ import {
   autofillConsultationForm,
   waitForConsultationSurgicalSwap,
 } from "../src/content/consultation-autofill-engine.js";
-import { extractPatientAddressFromDocument } from "../src/content/floating-widget.js";
 import {
   CONFLICT_CHOICES,
   showDischargeConflictModal,
@@ -598,159 +596,7 @@ function createBenchmarkDomHarness(initialHref = `${HIS_VDUG_ORIGIN}/quan-ly-noi
   };
 }
 
-describe("v5.2 Phase 02: SPA Router & Single-Pass DOM Engine Hardening", () => {
-  it("1. observeSpaRouteChanges: Navigation API primary mode (0 MutationObservers, currententrychange, O(1) same-URL guard) & absent-navigation fallback", () => {
-    const OrigURL = globalThis.URL;
-    let urlConstructorCalls = 0;
-    globalThis.URL = class TrackedURL extends OrigURL {
-      constructor(...args) {
-        urlConstructorCalls += 1;
-        super(...args);
-      }
-    };
-
-    try {
-      // Case A: Navigation API available -> 0 MutationObservers created
-      const navListeners = new Map();
-      const winListeners = new Map();
-      let observerInstances = [];
-
-      class CountingMutationObserver {
-        constructor(cb) {
-          this.cb = cb;
-          this.disconnected = false;
-          this.observed = [];
-          observerInstances.push(this);
-        }
-        observe(target, opts) {
-          this.observed.push({ target, opts });
-        }
-        disconnect() {
-          this.disconnected = true;
-        }
-      }
-
-      const navWin = {
-        location: { href: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/danh-sach` },
-        navigation: {
-          addEventListener(type, fn) {
-            if (!navListeners.has(type)) navListeners.set(type, new Set());
-            navListeners.get(type).add(fn);
-          },
-          removeEventListener(type, fn) {
-            navListeners.get(type)?.delete(fn);
-          },
-          dispatch(type) {
-            for (const fn of [...(navListeners.get(type) ?? [])]) fn({ type });
-          },
-        },
-        addEventListener(type, fn) {
-          if (!winListeners.has(type)) winListeners.set(type, new Set());
-          winListeners.get(type).add(fn);
-        },
-        removeEventListener(type, fn) {
-          winListeners.get(type)?.delete(fn);
-        },
-        dispatch(type) {
-          for (const fn of [...(winListeners.get(type) ?? [])]) fn({ type });
-        },
-      };
-
-      const events = [];
-      const cleanupPrimary = observeSpaRouteChanges((route) => events.push(route), {
-        win: navWin,
-        doc: { body: {} },
-        Observer: CountingMutationObserver,
-      });
-
-      assert.equal(observerInstances.length, 0);
-      assert.equal(navListeners.get("currententrychange")?.size, 1);
-      assert.equal(navListeners.get("navigatesuccess")?.size, 1);
-      assert.equal(winListeners.get("popstate")?.size, 1);
-      assert.equal(events.length, 1);
-
-      const parsesAfterInitial = urlConstructorCalls;
-      assert.ok(parsesAfterInitial >= 1);
-
-      // Repeated same-URL events must perform 0 URL parses
-      for (let i = 0; i < 50; i += 1) {
-        navWin.navigation.dispatch("currententrychange");
-        navWin.navigation.dispatch("navigatesuccess");
-        navWin.dispatch("popstate");
-      }
-      assert.equal(urlConstructorCalls, parsesAfterInitial);
-      assert.equal(events.length, 1);
-
-      // Transition via currententrychange
-      navWin.location.href = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`;
-      navWin.navigation.dispatch("currententrychange");
-      assert.equal(events.length, 2);
-      assert.equal(events[1].routeType, "patient_detail");
-      assert.equal(events[1].patientId, "587722");
-
-      // Transition via popstate
-      navWin.location.href = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722`;
-      navWin.dispatch("popstate");
-      assert.equal(events.length, 3);
-      assert.equal(events[2].routeType, "consultation_create");
-
-      // Cleanup detaches all listeners
-      cleanupPrimary();
-      assert.equal(navListeners.get("currententrychange")?.size, 0);
-      assert.equal(navListeners.get("navigatesuccess")?.size, 0);
-      assert.equal(winListeners.get("popstate")?.size, 0);
-      navWin.location.href = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/999999`;
-      navWin.navigation.dispatch("currententrychange");
-      assert.equal(events.length, 3);
-
-      // Case B: Navigation API absent -> MutationObserver fallback activates
-      observerInstances = [];
-      const fallbackWinListeners = new Map();
-      const fallbackWin = {
-        location: { href: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732` },
-        addEventListener(type, fn) {
-          if (!fallbackWinListeners.has(type)) fallbackWinListeners.set(type, new Set());
-          fallbackWinListeners.get(type).add(fn);
-        },
-        removeEventListener(type, fn) {
-          fallbackWinListeners.get(type)?.delete(fn);
-        },
-      };
-      const fakeBody = { id: "his-body" };
-      const fallbackEvents = [];
-      const cleanupFallback = observeSpaRouteChanges((route) => fallbackEvents.push(route), {
-        win: fallbackWin,
-        doc: { body: fakeBody },
-        Observer: CountingMutationObserver,
-      });
-
-      assert.equal(observerInstances.length, 1);
-      assert.equal(observerInstances[0].observed[0].target, fakeBody);
-      assert.deepEqual(observerInstances[0].observed[0].opts, {
-        childList: true,
-        subtree: true,
-      });
-
-      const fallbackParses = urlConstructorCalls;
-      // Same-URL DOM mutations short-circuit before parseHisRoute
-      for (let i = 0; i < 20; i += 1) {
-        observerInstances[0].cb([]);
-      }
-      assert.equal(urlConstructorCalls, fallbackParses);
-      assert.equal(fallbackEvents.length, 1);
-
-      fallbackWin.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/600001`;
-      observerInstances[0].cb([]);
-      assert.equal(fallbackEvents.length, 2);
-      assert.equal(fallbackEvents[1].patientId, "600001");
-
-      cleanupFallback();
-      assert.equal(observerInstances[0].disconnected, true);
-    } finally {
-      globalThis.URL = OrigURL;
-    }
-  });
-
+describe("v5.2 Phase 02: Single-Pass DOM Engine Hardening & Conflict Modal", () => {
   it("2. Single-pass LabelIndex & pruning benchmark (1,500+ nodes): 0 querySelectorAll('*'), top-level-only getComputedStyle, O(1) dropdown lookup, and 14-field Discharge + Consultation occupancy", async () => {
     const harness = createBenchmarkDomHarness();
     const { doc, win, createAntSelect } = harness;
@@ -1286,45 +1132,5 @@ describe("v5.2 Phase 02: SPA Router & Single-Pass DOM Engine Hardening", () => {
     assert.equal(await m3.promise, CONFLICT_CHOICES.CANCEL);
     assert.equal(countKeydownListeners(), 0);
     assert.equal(doc.querySelectorAll("#his-discharge-conflict-root").length, 0);
-
-    // Header-first extractPatientAddressFromDocument: must NOT walk heavy body when header has address
-    const banner = doc.createElement("div");
-    banner.className = "patient-header-banner";
-    const addrSpan = doc.createElement("span");
-    addrSpan.textContent = "Nguyễn Văn A - Địa chỉ: Xã An Khánh, Hà Nội - SĐT: 0900000000";
-    banner.appendChild(addrSpan);
-    doc.body.appendChild(banner);
-
-    const bodyNoise = doc.createElement("div");
-    const canaryNode = doc.createElement("span");
-    canaryNode.textContent = "Unrelated body text";
-    bodyNoise.appendChild(canaryNode);
-    doc.body.appendChild(bodyNoise);
-
-    const beforeCanaryReads = textContentReads.get(canaryNode) ?? 0;
-    const headerAddress = extractPatientAddressFromDocument(doc);
-    assert.equal(headerAddress, "Xã An Khánh, Hà Nội");
-    assert.equal(
-      textContentReads.get(canaryNode) ?? 0,
-      beforeCanaryReads,
-      "Body canary node must not be walked when header banner resolves address"
-    );
-
-    // Fallback to doc.body when no header selector matches
-    banner.remove();
-    const plainBodyBanner = doc.createElement("div");
-    plainBodyBanner.textContent = "- Địa chỉ: Phường Bến Nghé, TP.HCM";
-    doc.body.appendChild(plainBodyBanner);
-    assert.equal(extractPatientAddressFromDocument(doc), "Phường Bến Nghé, TP.HCM");
-
-    // Ignores extension shadow host & placeholder values
-    plainBodyBanner.remove();
-    const extDecoy = doc.createElement("div");
-    extDecoy.id = "his-surgery-helper-root";
-    const innerHeader = doc.createElement("header");
-    innerHeader.textContent = "- Địa chỉ: Extension Shadow Decoy";
-    extDecoy.appendChild(innerHeader);
-    doc.body.appendChild(extDecoy);
-    assert.equal(extractPatientAddressFromDocument(doc), null);
   });
 });

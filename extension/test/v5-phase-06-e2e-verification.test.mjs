@@ -1487,31 +1487,95 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     );
     const { reactState } = dom.mountDischargeModal();
 
+    let contentOnMessageListener = null;
+    const baseContentRuntime = createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN });
+    const contentRuntime = {
+      id: "ext-v5-phase06",
+      sendMessage: baseContentRuntime.sendMessage,
+      onMessage: {
+        addListener(fn) {
+          contentOnMessageListener = fn;
+        },
+        removeListener() {
+          contentOnMessageListener = null;
+        },
+      },
+    };
+
     const cleanup = initContentApp({
       doc: dom.doc,
       win: dom.win,
-      nav: dom.nav,
-      runtime: createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN }),
+      runtime: contentRuntime,
       storage: storages.local,
       storageOnChanged: storages.storageOnChanged,
       autofillDeps: { sleep: async () => {}, timeoutMs: 200, pollIntervalMs: 1 },
     });
     await flushMicrotasks();
 
-    // Zero mount network traffic
+    // Zero mount network traffic and zero floating DOM
     assert.equal(networkLog.length, 0);
+    assert.equal(dom.doc.getElementById("his-surgery-helper-root"), null);
 
-    const host = dom.doc.getElementById("his-surgery-helper-root");
-    const fabLauncher = host.shadowRoot.querySelector(".fab-launcher-btn");
-    fabLauncher.click();
+    // Mount Popup for Tab 1 Clinical Journey
+    const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
+    const popupDom = createUnifiedHisDomHarness(`${HIS_VDUG_ORIGIN}/popup.html`);
+    const voidTags = new Set(["meta", "link", "input", "br", "hr", "img"]);
+    const stack = [popupDom.doc.body];
+    const tokenRegex = /<!--[\s\S]*?-->|<\/?([a-zA-Z0-9-]+)([^>]*)>|([^<]+)/g;
+    let m;
+    while ((m = tokenRegex.exec(popupHtml)) !== null) {
+      const [full, tagRaw, attrsRaw, textChunk] = m;
+      if (full.startsWith("<!--")) continue;
+      if (textChunk !== undefined) {
+        const p = stack[stack.length - 1];
+        if (p && p.children.length === 0 && textChunk.trim()) p.textContent = textChunk.trim();
+        continue;
+      }
+      const tag = tagRaw.toLowerCase();
+      if (["html", "head", "body", "script", "title"].includes(tag) || full.startsWith("<!")) continue;
+      if (full.startsWith("</")) {
+        while (stack.length > 1 && stack[stack.length - 1].tagName !== tag.toUpperCase()) stack.pop();
+        if (stack.length > 1) stack.pop();
+        continue;
+      }
+      const el = popupDom.doc.createElement(tag);
+      const attrRegex = /([a-zA-Z0-9_-]+)(?:="([^"]*)")?/g;
+      let am;
+      while ((am = attrRegex.exec(attrsRaw)) !== null) {
+        const [, k, v] = am;
+        if (k === "hidden") el.hidden = true;
+        else if (k === "disabled") el.disabled = true;
+        else if (k === "selected") el.selected = true;
+        else if (k === "value" && v !== undefined) el.value = v;
+        else if (k === "type" && v !== undefined) el.type = v;
+        else el.setAttribute(k, v ?? "");
+      }
+      stack[stack.length - 1].appendChild(el);
+      if (!voidTags.has(tag) && !full.endsWith("/>")) stack.push(el);
+    }
 
-    // Step A: Opening Tab 1 ("Ra viện / Chuyển tuyến") emits 0 RPCs
-    host.shadowRoot.querySelector(".fab-btn").click();
+    await initPopupApp({
+      doc: popupDom.doc,
+      win: popupDom.win,
+      runtime: createRuntimeBridge(handler, { id: "ext-v5-phase06" }),
+      storage: storages.local,
+      storageOnChanged: storages.storageOnChanged,
+      tabs: {
+        async query() {
+          return [{ id: 101, url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
+        },
+        async sendMessage(_tabId, msg) {
+          return new Promise((resolvePromise) => {
+            contentOnMessageListener(msg, { id: "ext-v5-phase06" }, resolvePromise);
+          });
+        },
+        async create() {},
+      },
+    });
     await flushMicrotasks();
-    assert.equal(networkLog.length, 0);
 
     // Step B: 14-Field Discharge autofill (silently fetches P114 + DatePicker 11:00:00 + Split Signers)
-    host.shadowRoot.querySelector(".autofill-btn").click();
+    popupDom.doc.getElementById("autofill-btn").click();
     await flushMicrotasks();
     await flushMicrotasks();
 
@@ -1524,7 +1588,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     assert.equal(dom.escapeKeyEventsOnDoc.length, 0);
 
     // Step C: Combined Cover Sheet (P478) + Mục B (P116) signing
-    host.shadowRoot.querySelector(".fab-cover-btn").click();
+    popupDom.doc.getElementById("cover-sheet-sign-btn").click();
     for (let i = 0; i < 8; i += 1) {
       await flushMicrotasks();
     }
@@ -1561,16 +1625,14 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
 
     // Repeat click is idempotent (0 new PUT/POST calls)
     const txBeforeRepeat = serverState.trinhKyPosts.length + serverState.mucBPutBodies.length;
-    host.shadowRoot.querySelector(".fab-cover-btn").click();
+    popupDom.doc.getElementById("cover-sheet-sign-btn").click();
     await flushMicrotasks();
     assert.equal(serverState.trinhKyPosts.length + serverState.mucBPutBodies.length, txBeforeRepeat);
 
     // Step D: Switch to Chuyển tuyến mode (0 RPCs) -> 4-Form Referral signing honoring JWT (4586) for Group 1 & split hospitalDirectorCode (VD01207 -> 4584) for P054
-    const chuyenTuyenBtn = host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]');
-    assert.ok(chuyenTuyenBtn);
-    chuyenTuyenBtn.click();
-    assert.equal(host.shadowRoot.querySelector(".fab-referral-btn").hidden, false);
-    host.shadowRoot.querySelector(".fab-referral-btn").click();
+    popupDom.doc.getElementById("mode-chuyentuyen-btn").click();
+    assert.equal(popupDom.doc.getElementById("referral-sign-btn").hidden, false);
+    popupDom.doc.getElementById("referral-sign-btn").click();
     for (let i = 0; i < 10; i += 1) {
       await flushMicrotasks();
     }
@@ -1691,37 +1753,45 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     );
     const { form: createForm, state: createState } = dom.mountConsultationWorkspace({ prePopulated: false });
 
+    let contentOnMessageListener = null;
+    const baseContentRuntime = createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN });
+    const contentRuntime = {
+      id: "ext-v5-phase06",
+      sendMessage: baseContentRuntime.sendMessage,
+      onMessage: {
+        addListener(fn) {
+          contentOnMessageListener = fn;
+        },
+        removeListener() {
+          contentOnMessageListener = null;
+        },
+      },
+    };
+
     const cleanup = initContentApp({
       doc: dom.doc,
       win: dom.win,
-      nav: dom.nav,
-      runtime: createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN }),
+      runtime: contentRuntime,
       storage: storages.local,
       storageOnChanged: storages.storageOnChanged,
       autofillDeps: { sleep: async () => {}, swapTimeoutMs: 500, timeoutMs: 300, pollIntervalMs: 5 },
     });
     await flushMicrotasks();
 
-    // Zero network requests while Widget is collapsed on mount
+    // Zero network requests and zero floating DOM on mount
     assert.equal(networkUrls.length, 0);
+    assert.equal(dom.doc.getElementById("his-surgery-helper-root"), null);
 
-    const host = dom.doc.getElementById("his-surgery-helper-root");
-    const fabLauncher = host.shadowRoot.querySelector(".fab-launcher-btn");
-    fabLauncher.click();
-    host.shadowRoot.querySelector(".fab-consult-btn").click();
-    await flushMicrotasks();
-    await flushMicrotasks();
-
-    // Tab 2 ("Làm Hội chẩn") auto-activates on consultation_create
-    const consultTabBtn = host.shadowRoot
-      .querySelectorAll('[role="tab"]')
-      .find((el) => el.textContent.includes("Hội chẩn"));
-    assert.equal(consultTabBtn.getAttribute("aria-selected"), "true");
-
-    // Trigger Consultation autofill (starts in Hội chẩn thường -> swaps to Hội chẩn thông qua mổ)
-    host.shadowRoot.querySelector(".consult-autofill-btn").click();
+    // Trigger Consultation autofill from Popup -> Content (starts in Hội chẩn thường -> swaps to Hội chẩn thông qua mổ)
+    const createAutofillPromise = new Promise((resolvePromise) => {
+      contentOnMessageListener(
+        { type: MESSAGE_TYPES.RUN_CONSULTATION_AUTOFILL_FROM_POPUP },
+        { id: "ext-v5-phase06" },
+        resolvePromise
+      );
+    });
     await new Promise((r) => setTimeout(r, 40));
-    await flushMicrotasks();
+    await createAutofillPromise;
 
     assert.deepEqual(createState.phaseAOrder, [
       "capHoiChan:Hội chẩn khoa",
@@ -1742,41 +1812,97 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     assert.equal(createState.textareas.nhomMau5, "O+");
     assert.equal(createState.saveButtonClicks, 0);
 
-    // Navigate to /chi-tiet/134593 with pre-populated surgical form to test lazy resolution, conflict modal & P205 sign
+    // Navigate to /chi-tiet/134593 with pre-populated surgical form to test lazy resolution, conflict modal & P205 sign via Popup
     createForm.remove();
     const { state: detailState } = dom.mountConsultationWorkspace({ prePopulated: true });
     networkUrls.length = 0;
 
     dom.win.location.href = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`;
-    dom.win.navigation.dispatch("navigatesuccess");
     await flushMicrotasks();
-
-    // Still zero requests before Widget opens on /chi-tiet/134593
     assert.equal(networkUrls.length, 0);
 
-    // Open Widget via Speed Dial Consultation button -> resolves patientId 587722 lazily and finds unsigned P205 on 134593
-    host.shadowRoot.querySelector(".fab-consult-btn").click();
+    // Build Popup DOM on /chi-tiet/134593 -> resolves patientId 587722 lazily and finds unsigned P205 on 134593
+    const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
+    const popupDom = createUnifiedHisDomHarness(`${HIS_VDUG_ORIGIN}/popup.html`);
+    const voidTags = new Set(["meta", "link", "input", "br", "hr", "img"]);
+    const stack = [popupDom.doc.body];
+    const tokenRegex = /<!--[\s\S]*?-->|<\/?([a-zA-Z0-9-]+)([^>]*)>|([^<]+)/g;
+    let m;
+    while ((m = tokenRegex.exec(popupHtml)) !== null) {
+      const [full, tagRaw, attrsRaw, textChunk] = m;
+      if (full.startsWith("<!--")) continue;
+      if (textChunk !== undefined) {
+        const p = stack[stack.length - 1];
+        if (p && p.children.length === 0 && textChunk.trim()) p.textContent = textChunk.trim();
+        continue;
+      }
+      const tag = tagRaw.toLowerCase();
+      if (["html", "head", "body", "script", "title"].includes(tag) || full.startsWith("<!")) continue;
+      if (full.startsWith("</")) {
+        while (stack.length > 1 && stack[stack.length - 1].tagName !== tag.toUpperCase()) stack.pop();
+        if (stack.length > 1) stack.pop();
+        continue;
+      }
+      const el = popupDom.doc.createElement(tag);
+      const attrRegex = /([a-zA-Z0-9_-]+)(?:="([^"]*)")?/g;
+      let am;
+      while ((am = attrRegex.exec(attrsRaw)) !== null) {
+        const [, k, v] = am;
+        if (k === "hidden") el.hidden = true;
+        else if (k === "disabled") el.disabled = true;
+        else if (k === "selected") el.selected = true;
+        else if (k === "value" && v !== undefined) el.value = v;
+        else if (k === "type" && v !== undefined) el.type = v;
+        else el.setAttribute(k, v ?? "");
+      }
+      stack[stack.length - 1].appendChild(el);
+      if (!voidTags.has(tag) && !full.endsWith("/>")) stack.push(el);
+    }
+
+    await initPopupApp({
+      doc: popupDom.doc,
+      win: popupDom.win,
+      runtime: createRuntimeBridge(handler, { id: "ext-v5-phase06" }),
+      storage: storages.local,
+      storageOnChanged: storages.storageOnChanged,
+      tabs: {
+        async query() {
+          return [{ id: 102, url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593` }];
+        },
+        async sendMessage(_tabId, msg) {
+          return new Promise((resolvePromise) => {
+            contentOnMessageListener(msg, { id: "ext-v5-phase06" }, resolvePromise);
+          });
+        },
+        async create() {},
+      },
+    });
     for (let i = 0; i < 6; i += 1) {
       await flushMicrotasks();
     }
 
     assert.ok(networkUrls.some((u) => u.includes("/api/his/v1/nb-bien-ban-hoi-chan/134593")));
-    const signExtractBtn = host.shadowRoot.querySelector(".consult-extract-sign-btn");
+    const signExtractBtn = popupDom.doc.getElementById("consult-extract-sign-btn");
     assert.equal(signExtractBtn.hidden, false);
     assert.equal(signExtractBtn.disabled, false);
 
-    // Pre-populated fields on /chi-tiet/134593 trigger Conflict Modal -> choose ONLY_EMPTY
-    host.shadowRoot.querySelector(".consult-autofill-btn").click();
+    // Pre-populated fields on /chi-tiet/134593 trigger Conflict Modal -> choose FILL_EMPTY_ONLY
+    const detailAutofillPromise = new Promise((resolvePromise) => {
+      contentOnMessageListener(
+        { type: MESSAGE_TYPES.RUN_CONSULTATION_AUTOFILL_FROM_POPUP },
+        { id: "ext-v5-phase06" },
+        resolvePromise
+      );
+    });
     await flushMicrotasks();
     const conflictHost = dom.doc.getElementById("his-discharge-conflict-root");
     assert.ok(conflictHost);
     conflictHost.shadowRoot.querySelector(`[data-choice="${CONFLICT_CHOICES.FILL_EMPTY_ONLY}"]`).click();
-    await flushMicrotasks();
-    await flushMicrotasks();
+    await detailAutofillPromise;
     assert.equal(detailState.textareas.truocPt, "Đã nhập trước mổ");
     assert.equal(detailState.saveButtonClicks, 0);
 
-    // Click Sign P205 -> verifies POST /trinh-ky + auto-hide when status refreshes
+    // Click Sign P205 -> verifies POST /trinh-ky + disables inline button once signed
     signExtractBtn.click();
     await flushMicrotasks();
     await flushMicrotasks();

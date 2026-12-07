@@ -908,6 +908,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
 
     const vdugEnv = createMockHisEnvironment({ patientId: "597340", stockMode: "full" });
     const broadcasts = [];
+    let tabSendCalls = 0;
     const tabsMock = {
       async query() {
         return [
@@ -915,15 +916,14 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
           { id: 2, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/597340` },
         ];
       },
-      async sendMessage(tabId, msg) {
-        if (tabId === 1) {
-          broadcasts.push(msg);
-        }
-        throw new Error("Simulated disconnected listener");
+      async sendMessage() {
+        tabSendCalls += 1;
+        throw new Error("Unexpected tabs.sendMessage broadcast");
       },
     };
     const runtimeMock = {
-      async sendMessage() {
+      async sendMessage(msg) {
+        broadcasts.push(msg);
         throw new Error("Receiving end does not exist");
       },
     };
@@ -967,6 +967,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
       vdugEnv.calls.every((c) => c.url.startsWith(HIS_VDUG_ORIGIN)),
       true
     );
+    assert.equal(tabSendCalls, 0);
     assert.equal(broadcasts.length, 1);
     assert.equal(broadcasts[0].type, MESSAGE_TYPES.PREOP_PIPELINE_UPDATED);
     assert.equal(broadcasts[0].apiOrigin, HIS_VDUG_ORIGIN);

@@ -17,7 +17,6 @@ import {
   getConsultationExtractStatus,
   signConsultationExtract,
 } from "../src/background/consultation-service.js";
-import { createFloatingWidget } from "../src/content/floating-widget.js";
 import { initContentApp } from "../src/content/content-main.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
@@ -530,13 +529,8 @@ describe("v5.5 Phase 03: Anonymized P205 Fixtures, E2E Replay & Static Security/
     }
   });
 
-  it("2. Full E2E replay across content-main.js + Floating Widget Shadow DOM (0 mount traffic, auth banner show/clear, inline P205 1-click sign)", async () => {
-    const beforePhieuIn = loadJsonFixture("phieu-in-597314-023-135169-before.json");
-    const trichBienBan = loadJsonFixture("trich-bien-ban-135169.json");
-    const trinhKyResp = loadJsonFixture("trinh-ky-p205-response.json");
-    const afterPhieuIn = loadJsonFixture("phieu-in-597314-023-135169-after.json");
-
-    // 2A. Non-patient route mounts with 0 HIS traffic
+  it("2. Headless content-main.js mounts 0 floating DOM nodes and triggers 0 idle RPCs across routes, while pagehide cleans up listeners", async () => {
+    // 2A. Non-patient route mounts with 0 floating DOM & 0 HIS traffic
     {
       const { doc, win } = createDomEnv(`${HIS_WEB_ORIGIN}/quan-ly-noi-tru/danh-sach-nguoi-benh`);
       const { storage, storageOnChanged } = createTrackedStorage();
@@ -554,7 +548,6 @@ describe("v5.5 Phase 03: Anonymized P205 Fixtures, E2E Replay & Static Security/
         },
         storage,
         storageOnChanged,
-        createWidgetFn: createFloatingWidget,
       });
       await flushMicrotasks();
       assert.equal(msgCount, 0, "List route must trigger 0 background RPCs on mount");
@@ -562,73 +555,51 @@ describe("v5.5 Phase 03: Anonymized P205 Fixtures, E2E Replay & Static Security/
       cleanup();
     }
 
-    // 2B. Consultation detail route: UNAUTHORIZED triggers auth banner, recovery clears it, inline P205 1-click signs
+    // 2B. Patient & Consultation detail routes mount headless with 0 floating DOM & 0 mount RPCs
     {
-      const replay = createFixtureReplayFetch({ beforePhieuIn, trichBienBan, trinhKyResp, afterPhieuIn });
-      const localTracked = createTrackedStorage();
-      const sessionTracked = createTrackedStorage();
-      const handler = createMessageHandler({
-        storage: sessionTracked.storage,
-        runtimeId: "ext-v55-phase03",
-        fetchImpl: replay.fetchImpl,
-        nowMs: VALID_NOW_MS,
-      });
-      const runtime = createRuntimeBridge(handler);
-
-      const { doc, win } = createDomEnv(
-        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/135169`
-      );
-      const cleanup = initContentApp({
-        doc,
-        win,
-        runtime: {
-          ...runtime,
-          onMessage: { addListener() {}, removeListener() {} },
-        },
-        storage: localTracked.storage,
-        storageOnChanged: localTracked.storageOnChanged,
-        createWidgetFn: createFloatingWidget,
-      });
-      await flushMicrotasks();
-
-      const host = doc.getElementById("his-surgery-helper-root");
-      assert.ok(host);
-      const sr = host.shadowRoot;
-      const card = sr.querySelector(".card");
-      const banner = sr.querySelector(".auth-error-banner");
-      const addrSection = sr.querySelector(".patient-address-section");
-      const tabList = sr.querySelector(".tab-list");
-      assert.ok(card.children.indexOf(banner) < card.children.indexOf(addrSection));
-      assert.ok(card.children.indexOf(addrSection) < card.children.indexOf(tabList));
-
-      // No token yet -> clicking inline Gán ký triggers NO_TOKEN and surfaces auth banner
-      const signBtn = sr.querySelector(".consult-extract-sign-btn");
-      assert.equal(signBtn.hidden, false);
-      assert.equal(signBtn.disabled, false);
-      signBtn.click();
-      await flushMicrotasks();
-      assert.equal(banner.hidden, false);
-      assert.equal(sr.querySelector(".auth-error-text").textContent, "Chưa có token — hãy F5 trang HIS");
-
-      // Write valid token (simulates F5 token capture) -> inline Gán ký clears banner & signs P205
-      await writeBearerToken(sessionTracked.storage, SYNTHETIC_CLINICIAN_JWT, HIS_API_ORIGIN);
-
-      signBtn.click();
-      await flushMicrotasks();
-
-      assert.equal(banner.hidden, true, "Successful HIS RPC must clear auth error banner");
-      assert.equal(replay.isSigned(), true);
-      assert.equal(sr.querySelector(".consult-extract-badge").textContent, "Đã gán ký");
-      assert.equal(signBtn.hidden, false);
-      assert.equal(signBtn.disabled, true);
-      cleanup();
+      for (const path of [
+        "/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/597314",
+        "/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/135169",
+      ]) {
+        const { doc, win } = createDomEnv(`${HIS_WEB_ORIGIN}${path}`);
+        const { storage, storageOnChanged } = createTrackedStorage();
+        let msgCount = 0;
+        let removedListener = false;
+        const listeners = new Set();
+        const cleanup = initContentApp({
+          doc,
+          win,
+          runtime: {
+            id: "ext-v55-phase03",
+            onMessage: {
+              addListener(fn) {
+                listeners.add(fn);
+              },
+              removeListener(fn) {
+                removedListener = listeners.delete(fn);
+              },
+            },
+            async sendMessage() {
+              msgCount += 1;
+              return { ok: true };
+            },
+          },
+          storage,
+          storageOnChanged,
+        });
+        await flushMicrotasks();
+        assert.equal(msgCount, 0, `Headless content must issue 0 idle RPCs on ${path}`);
+        assert.equal(doc.getElementById("his-surgery-helper-root"), null);
+        assert.equal(listeners.size, 1);
+        cleanup();
+        assert.equal(removedListener, true);
+      }
     }
   });
 
   it("3. Static security, layout, manifest & fixture hygiene audit", () => {
     const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
     const popupCss = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.css"), "utf8");
-    const widgetJs = readFileSync(resolve(EXTENSION_ROOT, "src/content/floating-widget.js"), "utf8");
     const manifest = JSON.parse(readFileSync(resolve(EXTENSION_ROOT, "manifest.json"), "utf8"));
     const checklistPath = resolve(REPO_ROOT, "docs/CHECKLIST-v55-top-address-auth-banner-and-inline-p205-sign.md");
 
@@ -640,7 +611,6 @@ describe("v5.5 Phase 03: Anonymized P205 Fixtures, E2E Replay & Static Security/
 
     // Explicit [hidden] override protection for flex auth banner
     assert.match(popupCss, /\.auth-error-banner\[hidden\]\s*\{[^}]*display:\s*none/);
-    assert.match(widgetJs, /\.auth-error-banner\[hidden\]\s*\{[^}]*display:\s*none/);
 
     // Manifest permissions unchanged
     assert.equal(manifest.manifest_version, 3);
@@ -655,7 +625,6 @@ describe("v5.5 Phase 03: Anonymized P205 Fixtures, E2E Replay & Static Security/
     const v55UiAndServiceFiles = [
       "src/popup/popup.html",
       "src/popup/popup.js",
-      "src/content/floating-widget.js",
       "src/content/content-main.js",
       "src/shared/ui-helpers.js",
       "src/background/consultation-service.js",

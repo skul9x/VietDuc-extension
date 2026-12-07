@@ -13,7 +13,6 @@ import {
   STORAGE_KEYS,
 } from "../src/shared/constants.js";
 import { initContentApp } from "../src/content/content-main.js";
-import { createFloatingWidget } from "../src/content/floating-widget.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -482,142 +481,44 @@ function makeFourForms({
 }
 
 describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signing UI", () => {
-  it("1. removes obsolete UI controls, mounts Discharge Autofill immediately on Tab 1, and silently fetches GET_LATEST_SURGERY with retry safety", async () => {
+  it("1. removes obsolete UI controls, mounts headless content with 0 floating DOM, and silently fetches GET_LATEST_SURGERY with retry safety in Popup", async () => {
     const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
     const popupCss = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.css"), "utf8");
-    const widgetSrc = readFileSync(resolve(EXTENSION_ROOT, "src/content/floating-widget.js"), "utf8");
 
     for (const forbidden of ["fetch-btn", "open-his-btn", "result-section", "Lấy thông tin PT", "Mở trang HIS"]) {
       assert.equal(popupHtml.includes(forbidden), false, `popup.html must exclude ${forbidden}`);
     }
-    for (const forbidden of [
-      "PT mới nhất",
-      "Chẩn đoán sau phẫu thuật",
-      "Copy cả 2",
-      "Bấm 'PT mới nhất'",
-    ]) {
-      assert.equal(widgetSrc.includes(forbidden), false, `floating-widget.js must exclude ${forbidden}`);
-    }
-    for (const cssSrc of [popupCss, widgetSrc]) {
-      assert.match(cssSrc, /--his-primary:/);
-      assert.match(cssSrc, /--his-badge-error-bg:\s*#fee2e2/);
-      assert.match(cssSrc, /\.badge-error\s*\{/);
-      assert.match(cssSrc, /\.referral-subbadges\s*\{[\s\S]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
-    }
+    assert.match(popupCss, /--his-primary:/);
+    assert.match(popupCss, /--his-badge-error-bg:\s*#fee2e2/);
+    assert.match(popupCss, /\.badge-error\s*\{/);
+    assert.match(popupCss, /\.referral-subbadges\s*\{[\s\S]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
 
-    // Floating Widget immediate Tab 1 mount & persistence across lifecycle methods
-    const { doc: widgetDoc, win: widgetWin, nav: widgetNav } = createDomHarness();
-    const { storage: widgetStorage, storageOnChanged: widgetStorageChanged } = createTrackedStorage({
+    const { doc: contentDoc, win: contentWin, nav: contentNav } = createDomHarness();
+    const { storage: contentStorage, storageOnChanged: contentStorageChanged } = createTrackedStorage({
       [STORAGE_KEYS.DISCHARGE_SETTINGS]: { ...DEFAULT_DISCHARGE_SETTINGS },
     });
-
-    let surgeryCallCount = 0;
-    let tabMessages = [];
-    const widgetRpcCalls = [];
-
-    const runtime = {
-      id: "ext-phase03",
-      onMessage: { addListener() {}, removeListener() {} },
-      async sendMessage(msg) {
-        widgetRpcCalls.push(msg);
-        if (msg.type === MESSAGE_TYPES.GET_LATEST_SURGERY) {
-          surgeryCallCount += 1;
-          if (surgeryCallCount === 1) {
-            return {
-              ok: true,
-              data: { chanDoan: null, tenDichVu: "Phẫu thuật cột sống" },
-            };
-          }
-          if (surgeryCallCount === 2) {
-            return {
-              ok: false,
-              code: "API_ERROR",
-              message: "Lỗi tạm thời máy chủ HIS.",
-            };
-          }
-          return {
-            ok: true,
-            data: { chanDoan: "Thoát vị đĩa đệm L4-L5", tenDichVu: "Phẫu thuật lấy nhân thoát vị" },
-          };
-        }
-        return { ok: true, data: {} };
-      },
-    };
-
+    const contentRpcCalls = [];
     const cleanup = initContentApp({
-      doc: widgetDoc,
-      win: widgetWin,
-      nav: widgetNav,
-      runtime,
-      storage: widgetStorage,
-      storageOnChanged: widgetStorageChanged,
+      doc: contentDoc,
+      win: contentWin,
+      nav: contentNav,
+      runtime: {
+        id: "ext-phase03",
+        onMessage: { addListener() {}, removeListener() {} },
+        async sendMessage(msg) {
+          contentRpcCalls.push(msg);
+          return { ok: true, data: {} };
+        },
+      },
+      storage: contentStorage,
+      storageOnChanged: contentStorageChanged,
     });
-
     await flushMicrotasks();
-    const host = widgetDoc.getElementById("his-surgery-helper-root");
-    const sr = host.shadowRoot;
-    const panelDischarge = sr.getElementById("panel-discharge");
-    const autofillBtn = sr.querySelector(".autofill-btn");
-    const raVienBtn = sr.querySelector('[data-mode="ra_vien"]');
-    const chuyenTuyenBtn = sr.querySelector('[data-mode="chuyen_tuyen"]');
-    const lungBtn = sr.querySelector('[data-case="lung"]');
-    const coBtn = sr.querySelector('[data-case="co"]');
-    const autofillStatusSlot = sr.querySelector(".autofill-status-slot");
-
-    assert.ok(panelDischarge && autofillBtn && raVienBtn && chuyenTuyenBtn && lungBtn && coBtn);
-    assert.equal(autofillBtn.textContent, "Điền thông tin ra viện");
-    assert.equal(autofillBtn.disabled, false, "Autofill button must be enabled immediately on Tab 1");
-    assert.equal(sr.querySelector(".copy-all-btn"), null);
-    assert.equal(sr.textContent.includes("Tên phẫu thuật"), false);
-    assert.equal(sr.textContent.includes("Chẩn đoán sau phẫu thuật"), false);
-    assert.equal(widgetRpcCalls.length, 0, "Zero mount traffic on content init");
-
-    // 1st click: unsigned P114 (chanDoan: null) must NOT be cached
-    autofillBtn.click();
-    await flushMicrotasks();
-    assert.equal(surgeryCallCount, 1);
-    assert.equal(autofillBtn.disabled, false, "Button must re-enable after chanDoan: null error");
-    assert.match(autofillStatusSlot.textContent, /Thiếu Chẩn đoán sau phẫu thuật/);
-    assert.equal(sr.querySelector(".copy-all-btn"), null);
-
-    // 2nd click: still re-fetches GET_LATEST_SURGERY; fetch error resets busy state
-    autofillBtn.click();
-    await flushMicrotasks();
-    assert.equal(surgeryCallCount, 2);
-    assert.equal(autofillBtn.disabled, false, "Button must re-enable after GET_LATEST_SURGERY error");
-    assert.match(autofillStatusSlot.textContent, /Lỗi tạm thời máy chủ HIS/);
-
-    // 3rd click: P114 now signed -> caches valid data & proceeds to modal inspection (not open -> warning, busy=false)
-    autofillBtn.click();
-    await flushMicrotasks();
-    assert.equal(surgeryCallCount, 3);
-    assert.equal(autofillBtn.disabled, false);
-    assert.match(autofillStatusSlot.textContent, /Thông tin ra viện/);
-
-    // 4th click: valid chanDoan IS cached -> reuses cache without extra GET_LATEST_SURGERY
-    autofillBtn.click();
-    await flushMicrotasks();
-    assert.equal(surgeryCallCount, 3);
-
+    assert.equal(contentDoc.getElementById("his-surgery-helper-root"), null);
+    assert.equal(contentRpcCalls.length, 0, "Zero mount traffic on headless content init");
     cleanup();
 
-    // Direct floating-widget lifecycle persistence across setPatientId / hide / openCardForCoverSheet / openCardForReferral
-    const { doc: lifeDoc } = createDomHarness();
-    const w = createFloatingWidget({ doc: lifeDoc });
-    const wSr = w.shadowRoot;
-    assert.equal(wSr.querySelector(".autofill-btn").disabled, true, "Disabled when no patientId");
-    w.setPatientId("111");
-    assert.equal(wSr.querySelector(".autofill-btn").disabled, false);
-    w.openCardForCoverSheet();
-    assert.ok(wSr.querySelector(".autofill-btn"));
-    w.openCardForReferral();
-    assert.ok(wSr.querySelector(".autofill-btn"));
-    w.hide();
-    assert.equal(wSr.querySelector(".autofill-btn").disabled, true);
-    w.setPatientId("222");
-    assert.equal(wSr.querySelector(".autofill-btn").disabled, false);
-    w.destroy();
-
+    const tabMessages = [];
     // Popup silent GET_LATEST_SURGERY retry safety
     const { doc: popDoc, win: popWin, nav: popNav } = createPopupDomFromHtml();
     const { storage: popStorage, storageOnChanged: popStorageChanged } = createTrackedStorage({
@@ -677,224 +578,7 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     assert.match(popAutofillStatus.textContent, /Đã điền thành công 14 trường/);
   });
 
-  it("2. enforces Speed Dial labels, zero-mount-traffic on Ra viện / Chuyển tuyến, 4-form signing, and header refresh", async () => {
-    const { doc, win, nav } = createDomHarness();
-    const { storage, storageOnChanged } = createTrackedStorage({
-      [STORAGE_KEYS.DISCHARGE_SETTINGS]: { ...DEFAULT_DISCHARGE_SETTINGS },
-    });
-
-    const rpcLog = [];
-    let resolveSignPromise;
-    const runtime = {
-      id: "ext-phase03",
-      onMessage: { addListener() {}, removeListener() {} },
-      sendMessage(msg) {
-        rpcLog.push(msg.type);
-        if (msg.type === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS) {
-          return new Promise((resolvePromise) => {
-            resolveSignPromise = resolvePromise;
-          });
-        }
-        return Promise.resolve({ ok: true, data: {} });
-      },
-    };
-
-    const cleanup = initContentApp({ doc, win, nav, runtime, storage, storageOnChanged });
-    await flushMicrotasks();
-    assert.equal(rpcLog.length, 0, "Zero RPCs on mount");
-
-    const sr = doc.getElementById("his-surgery-helper-root").shadowRoot;
-    const launcher = sr.querySelector(".fab-launcher-btn");
-    const fabBtn = sr.querySelector(".fab-btn");
-    const fabReferralBtn = sr.querySelector(".fab-referral-btn");
-    const refreshBtn = sr.querySelector('[aria-label="Tải lại"]');
-    const card = sr.querySelector(".card");
-
-    assert.equal(fabBtn.textContent, "Ra viện / Chuyển tuyến");
-    assert.equal(fabReferralBtn.textContent, "Gán kí 4 tờ chuyển tuyến");
-
-    // Expand Speed Dial -> 0 RPCs
-    launcher.click();
-    await flushMicrotasks();
-    assert.equal(rpcLog.length, 0);
-
-    // Click "Ra viện / Chuyển tuyến" -> opens Card on Tab 1 with 0 RPCs, second click toggles closed
-    fabBtn.click();
-    await flushMicrotasks();
-    assert.equal(card.hidden, false);
-    assert.equal(sr.getElementById("tab-discharge").getAttribute("aria-selected"), "true");
-    assert.equal(rpcLog.length, 0, "Zero RPCs on .fab-btn click");
-
-    fabBtn.click();
-    await flushMicrotasks();
-    assert.equal(card.hidden, true);
-    assert.equal(rpcLog.length, 0);
-
-    // Default RA_VIEN shows .fab-discharge-btn and hides .fab-referral-btn; toggling Chuyển tuyến (0 RPCs) reveals .fab-referral-btn
-    const fabDischargeBtn = sr.querySelector(".fab-discharge-btn");
-    assert.equal(fabDischargeBtn.hidden, false);
-    assert.equal(fabReferralBtn.hidden, true);
-    sr.querySelector('[data-mode="chuyen_tuyen"]').click();
-    assert.equal(fabDischargeBtn.hidden, true);
-    assert.equal(fabReferralBtn.hidden, false);
-    assert.equal(rpcLog.length, 0);
-
-    // Click "Gán kí 4 tờ chuyển tuyến" -> opens Tab 1 and dispatches SIGN_REFERRAL_FOUR_FORMS
-    fabReferralBtn.click();
-    await flushMicrotasks(2);
-    assert.equal(card.hidden, false);
-    assert.deepEqual(rpcLog, [MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS]);
-    assert.equal(fabReferralBtn.textContent, "Đang gán kí 4 tờ...");
-    assert.equal(fabReferralBtn.disabled, true);
-
-    resolveSignPromise({
-      ok: true,
-      status: "signed_all",
-      data: {
-        allFourSigned: true,
-        hasExistingReferral: true,
-        signed: true,
-        soPhieu: "25001/2026/GCT",
-        hospitalName: "BV Bạch Mai",
-        signerName: "Vũ Văn Cường",
-        forms: makeFourForms({
-          p036: { exists: true, signed: true },
-          p060: { exists: true, signed: true, totalCount: 2, signedCount: 2 },
-          p1324: { exists: true, signed: true },
-          p054: { exists: true, signed: true },
-        }),
-      },
-      message: "Đã gán ký thành công.",
-    });
-    await flushMicrotasks();
-
-    assert.equal(fabReferralBtn.textContent, "Đã gán ký");
-    assert.equal(fabReferralBtn.disabled, true, "Locked strictly when 4/4 signed");
-
-    // Header refreshBtn on Tab 1 -> calls Cover Sheet + Referral status
-    rpcLog.length = 0;
-    refreshBtn.click();
-    await flushMicrotasks();
-    assert.deepEqual(rpcLog, [
-      MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
-      MESSAGE_TYPES.GET_REFERRAL_STATUS,
-    ]);
-
-    // Header refreshBtn on Tab 2 -> calls Pre-Op pipeline state + Cover Sheet (Mục A [HC]) + Consultation status (P205)
-    rpcLog.length = 0;
-    sr.getElementById("tab-consultation").click();
-    await flushMicrotasks();
-    assert.deepEqual(rpcLog, [
-      MESSAGE_TYPES.GET_CONSULTATION_STATUS,
-      MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE,
-    ]);
-    rpcLog.length = 0;
-    refreshBtn.click();
-    await flushMicrotasks();
-    assert.deepEqual(rpcLog, [
-      MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE,
-      MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
-      MESSAGE_TYPES.GET_CONSULTATION_STATUS,
-    ]);
-
-    cleanup();
-  });
-
-  it("3. maintains 4-badge parity, strict 4/4 lock rule, and mode emphasis across Widget and Popup", async () => {
-    // Widget 4-badge transitions
-    const { doc: wDoc } = createDomHarness();
-    const widget = createFloatingWidget({ doc: wDoc });
-    widget.setPatientId("587722");
-    widget.setDischargeMode(DISCHARGE_MODES.CHUYEN_TUYEN);
-    const sr = widget.shadowRoot;
-
-    const headerBadge = sr.querySelector(".referral-badge");
-    const p036 = sr.querySelector(".referral-p036-badge");
-    const p060 = sr.querySelector(".referral-p060-badge");
-    const p1324 = sr.querySelector(".referral-p1324-badge");
-    const p054 = sr.querySelector(".referral-p054-badge");
-    const actionBtn = sr.querySelector(".referral-action-btn");
-    const fabRefBtn = sr.querySelector(".fab-referral-btn");
-    const infoEl = sr.querySelector(".referral-info");
-    const sectionEl = sr.querySelector(".referral-section");
-
-    assert.equal(headerBadge.textContent, "Chưa kiểm tra");
-    assert.equal(p036.textContent, "P036: Chưa kiểm tra");
-    assert.equal(p060.textContent, "P060: Chưa kiểm tra");
-    assert.equal(p1324.textContent, "P1324: Chưa kiểm tra");
-    assert.equal(p054.textContent, "P054: Chưa kiểm tra");
-    assert.equal(actionBtn.disabled, false);
-
-    // Partial + missing P1324 + uncreated P054 -> must remain enabled!
-    widget.setReferralState({
-      checked: true,
-      hasExistingReferral: false,
-      signed: false,
-      forms: makeFourForms({
-        p036: { exists: true, signed: true },
-        p060: { exists: true, signed: false, totalCount: 2, signedCount: 1 },
-        p1324: { exists: false, signed: false, totalCount: 0, signedCount: 0 },
-        p054: { exists: false, signed: false, totalCount: 0, signedCount: 0 },
-      }),
-    });
-    assert.equal(headerBadge.textContent, "Thiếu P054");
-    assert.equal(p036.textContent, "P036: Đã ký");
-    assert.match(p036.className, /badge-ok/);
-    assert.equal(p060.textContent, "P060: 1/2 đã ký");
-    assert.match(p060.className, /badge-warn/);
-    assert.equal(p1324.textContent, "P1324: Không có");
-    assert.match(p1324.className, /badge-muted/);
-    assert.equal(p054.textContent, "P054: Chưa tạo");
-    assert.match(p054.className, /badge-warn/);
-    assert.equal(infoEl.textContent, "P054 chưa tạo — tự tạo trên HIS trước khi gán ký");
-    assert.equal(actionBtn.textContent, "Gán kí 4 tờ chuyển tuyến");
-    assert.equal(actionBtn.disabled, false);
-    assert.equal(fabRefBtn.disabled, false);
-
-    // Error state on P060
-    widget.setReferralState({
-      checked: true,
-      failedForm: "P060",
-      forms: makeFourForms({
-        p036: { exists: true, signed: true },
-        p060: { exists: true, signed: false, totalCount: 2, signedCount: 1 },
-        p1324: { exists: true, signed: false },
-        p054: { exists: true, signed: false },
-      }),
-    });
-    assert.equal(headerBadge.textContent, "Lỗi ở P060");
-    assert.match(headerBadge.className, /badge-error/);
-    assert.equal(p060.textContent, "P060: Lỗi");
-    assert.match(p060.className, /badge-error/);
-    assert.equal(actionBtn.disabled, false);
-
-    // 4/4 signed -> locked
-    widget.setReferralState({
-      checked: true,
-      failedForm: null,
-      hasExistingReferral: true,
-      signed: true,
-      soPhieu: "25009/2026/GCT",
-      hospitalName: "BV Việt Đức",
-      signerName: "Vũ Văn Cường",
-      forms: makeFourForms({
-        p036: { exists: true, signed: true },
-        p060: { exists: true, signed: true, totalCount: 2, signedCount: 2 },
-        p1324: { exists: true, signed: true },
-        p054: { exists: true, signed: true },
-      }),
-    });
-    assert.equal(headerBadge.textContent, "Đủ 4/4");
-    assert.match(headerBadge.className, /badge-ok/);
-    assert.equal(p060.textContent, "P060: 2/2 đã ký");
-    assert.equal(actionBtn.textContent, "Đã gán ký");
-    assert.equal(actionBtn.disabled, true);
-    assert.equal(fabRefBtn.disabled, true);
-
-    widget.setDischargeMode(DISCHARGE_MODES.CHUYEN_TUYEN);
-    assert.match(sectionEl.className, /referral-section-emphasized/);
-    widget.destroy();
-
+  it("3. maintains 4-badge states, strict 4/4 lock rule, and mode emphasis in Popup", async () => {
     // Popup 4-badge parity + mode emphasis
     const { doc: pDoc, win: pWin, nav: pNav } = createPopupDomFromHtml();
     const { storage: pStorage, storageOnChanged: pStorageChanged } = createTrackedStorage({
@@ -997,7 +681,6 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     for (const fileRel of [
       "src/popup/popup.html",
       "src/popup/popup.js",
-      "src/content/floating-widget.js",
       "src/content/content-main.js",
     ]) {
       const src = readFileSync(resolve(EXTENSION_ROOT, fileRel), "utf8");
@@ -1073,52 +756,6 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
       return { ok: true, data: {} };
     };
 
-    // Content + Widget check
-    const { doc: wDoc, win: wWin, nav: wNav } = createDomHarness();
-    const { storage: wStorage, storageOnChanged: wStorageChanged } = createTrackedStorage({
-      [STORAGE_KEYS.DISCHARGE_SETTINGS]: { ...DEFAULT_DISCHARGE_SETTINGS },
-    });
-    const cleanup = initContentApp({
-      doc: wDoc,
-      win: wWin,
-      nav: wNav,
-      runtime: { id: "ext", onMessage: { addListener() {}, removeListener() {} }, sendMessage: failThenSucceed },
-      storage: wStorage,
-      storageOnChanged: wStorageChanged,
-    });
-    await flushMicrotasks();
-
-    const sr = wDoc.getElementById("his-surgery-helper-root").shadowRoot;
-    sr.querySelector('[data-mode="chuyen_tuyen"]').click();
-    const refSection = sr.querySelector(".referral-section");
-    const refBtn = sr.querySelector(".referral-action-btn");
-    const refStatus = sr.querySelector(".referral-status-slot");
-
-    assert.equal(refStatus.getAttribute("aria-live"), "polite");
-    assert.equal(
-      refSection.children[refSection.children.length - 1],
-      refStatus,
-      "Status slot must sit directly below action button"
-    );
-
-    refBtn.click();
-    await flushMicrotasks();
-    assert.equal(sr.querySelector(".referral-p036-badge").textContent, "P036: Đã ký");
-    assert.equal(sr.querySelector(".referral-p054-badge").textContent, "P054: Lỗi");
-    assert.match(sr.querySelector(".referral-p054-badge").className, /badge-error/);
-    assert.ok(refStatus.textContent.includes(xssError));
-    assert.ok(refStatus.textContent.includes("P060 (20119758)"));
-    assert.equal(sr.querySelectorAll("script").length, 0);
-    assert.equal(sr.querySelectorAll("img").length, 0);
-
-    // Retry clears failedForm
-    refBtn.click();
-    await flushMicrotasks();
-    assert.equal(sr.querySelector(".referral-p054-badge").textContent, "P054: Đã ký");
-    assert.equal(sr.querySelector(".referral-badge").textContent, "Đủ 4/4");
-
-    cleanup();
-
     // Popup fail-fast & XSS check
     attempt = 0;
     const { doc: pDoc, win: pWin, nav: pNav } = createPopupDomFromHtml();
@@ -1161,7 +798,7 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     assert.equal(pDoc.getElementById("referral-p054-badge").textContent, "P054: Đã ký");
   });
 
-  it("5. handles Đã copy! 1500ms feedback + cleanup, WAI-ARIA tab keyboard nav, and 2-step Shadow DOM Escape isolation", async (t) => {
+  it("5. handles Đã copy! 1500ms feedback + cleanup and WAI-ARIA tab keyboard nav in Popup", async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
 
     // Popup copy feedback & cleanup
@@ -1224,63 +861,5 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     assert.equal(popTab2.getAttribute("aria-selected"), "true");
     popTab2.dispatchEvent({ type: "keydown", key: "ArrowLeft" });
     assert.equal(popTab1.getAttribute("aria-selected"), "true");
-
-    // Floating Widget copy feedback, WAI-ARIA tabs & 2-step Escape isolation
-    const { doc: wDoc } = createDomHarness();
-    let docEscapeCount = 0;
-    wDoc.addEventListener("keydown", (e) => {
-      if (e?.key === "Escape") {
-        docEscapeCount += 1;
-      }
-    });
-
-    const widget = createFloatingWidget({
-      doc: wDoc,
-      onCopy: () => true,
-    });
-    widget.setPatientId("587722");
-    widget.setPatientAddress("Xã Hồng Phong, Hải Phòng");
-
-    const sr = widget.shadowRoot;
-    const wCopyBtn = sr.querySelector(".address-copy-btn");
-    wCopyBtn.click();
-    await flushPromises();
-    assert.equal(wCopyBtn.textContent, "Đã copy!");
-    t.mock.timers.tick(1500);
-    assert.equal(wCopyBtn.textContent, "Copy");
-
-    // WAI-ARIA tabs on Widget
-    const wTab1 = sr.getElementById("tab-discharge");
-    const wTab2 = sr.getElementById("tab-consultation");
-    wTab1.dispatchEvent({ type: "keydown", key: "ArrowRight" });
-    assert.equal(wTab2.getAttribute("aria-selected"), "true");
-    wTab2.dispatchEvent({ type: "keydown", key: "ArrowLeft" });
-    assert.equal(wTab1.getAttribute("aria-selected"), "true");
-
-    // 2-step Shadow DOM Escape isolation
-    const launcher = sr.querySelector(".fab-launcher-btn");
-    const fabBtn = sr.querySelector(".fab-btn");
-    const card = sr.querySelector(".card");
-    launcher.click();
-    fabBtn.click();
-    assert.equal(widget.isSpeedDialOpen(), true);
-    assert.equal(card.hidden, false);
-
-    // 1st Escape collapses Speed Dial, keeps card open, focuses launcher, stops propagation
-    const esc1 = fabBtn.dispatchEvent({ type: "keydown", key: "Escape" });
-    assert.equal(esc1.defaultPrevented, true);
-    assert.equal(widget.isSpeedDialOpen(), false);
-    assert.equal(card.hidden, false);
-    assert.equal(wDoc.activeElement, launcher);
-    assert.equal(docEscapeCount, 0);
-
-    // 2nd Escape closes card, focuses launcher, stops propagation
-    const esc2 = card.dispatchEvent({ type: "keydown", key: "Escape" });
-    assert.equal(esc2.defaultPrevented, true);
-    assert.equal(card.hidden, true);
-    assert.equal(wDoc.activeElement, launcher);
-    assert.equal(docEscapeCount, 0);
-
-    widget.destroy();
   });
 });

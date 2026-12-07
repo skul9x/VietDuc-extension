@@ -13,7 +13,6 @@ import {
   STORAGE_KEYS,
 } from "../src/shared/constants.js";
 import { computeMucADisplay } from "../src/shared/ui-helpers.js";
-import * as floatingWidgetMod from "../src/content/floating-widget.js";
 import { initContentApp } from "../src/content/content-main.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
@@ -562,12 +561,8 @@ describe("v5.3 Phase 03: Move Mục A [HC] to Tab 2 & Dynamic Mode-Driven UI", (
     const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
     const popupCss = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.css"), "utf8");
     const popupJs = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.js"), "utf8");
-    const widgetJs = readFileSync(
-      resolve(EXTENSION_ROOT, "src/content/floating-widget.js"),
-      "utf8"
-    );
 
-    assert.equal(floatingWidgetMod.computeMucADisplay, computeMucADisplay);
+    assert.equal(typeof computeMucADisplay, "function");
 
     // Tab 1 Cover Sheet section has 0 Mục A badges/buttons
     const coverSectionMatch = popupHtml.match(
@@ -576,14 +571,15 @@ describe("v5.3 Phase 03: Move Mục A [HC] to Tab 2 & Dynamic Mode-Driven UI", (
     assert.ok(coverSectionMatch, "Expected #cover-sheet-section in popup.html");
     assert.doesNotMatch(coverSectionMatch[0], /cover-sheet-muca-badge|cover-sheet-open-btn|Mục A/);
 
-    // Tab 2 orders consultation-autofill -> muc-a-section -> consultation-extract-section
+    // Tab 2 orders preop -> consultation-autofill -> muc-a-section -> consultation-extract-section
     const tab2Match = popupHtml.match(/<section id="panel-consultation"[\s\S]*?<\/div>\s*<section id="settings-section"/);
     assert.ok(tab2Match, "Expected #panel-consultation in popup.html");
     const tab2Html = tab2Match[0];
+    const idxPreop = tab2Html.indexOf('id="preop-prep-section"');
     const idxAutofill = tab2Html.indexOf('id="consultation-autofill-section"');
     const idxMucA = tab2Html.indexOf('id="muc-a-section"');
     const idxExtract = tab2Html.indexOf('id="consultation-extract-section"');
-    assert.ok(idxAutofill >= 0 && idxMucA > idxAutofill && idxExtract > idxMucA);
+    assert.ok(idxPreop >= 0 && idxAutofill > idxPreop && idxMucA > idxAutofill && idxExtract > idxMucA);
 
     assert.match(popupHtml, /id="referral-title"/);
     assert.match(popupHtml, /id="referral-p025-badge"/);
@@ -592,417 +588,24 @@ describe("v5.3 Phase 03: Move Mục A [HC] to Tab 2 & Dynamic Mode-Driven UI", (
     assert.match(popupHtml, /id="referral-sign-btn"/);
     assert.doesNotMatch(popupHtml, /referral-section-subtle/);
     assert.doesNotMatch(popupJs, /referral-section-subtle/);
-    assert.doesNotMatch(widgetJs, /referral-section-subtle/);
 
-    // Explicit [hidden] { display: none; } CSS rules in popup.css and WIDGET_STYLES
+    // Explicit [hidden] { display: none; } CSS rules in popup.css
     assert.match(popupCss, /\.btn\[hidden\]\s*\{[\s\S]*?display:\s*none/);
     assert.match(popupCss, /\.badge\[hidden\]\s*\{[\s\S]*?display:\s*none/);
-    for (const sel of [
-      ".referral-p054-badge[hidden]",
-      ".referral-p025-badge[hidden]",
-      ".discharge-action-btn[hidden]",
-      ".referral-action-btn[hidden]",
-      ".fab-discharge-btn[hidden]",
-      ".fab-referral-btn[hidden]",
-    ]) {
-      assert.equal(widgetJs.includes(sel), true, `WIDGET_STYLES must style ${sel}`);
-    }
-    assert.match(widgetJs, /\.fab-referral-btn\[hidden\]\s*\{\s*display:\s*none;\s*\}/);
 
-    // Floating Widget Shadow DOM structural ordering check
+    // Headless content-main mounts 0 floating DOM nodes
     const harness = createDomHarness();
-    const widget = floatingWidgetMod.createFloatingWidget({ doc: harness.doc });
-    const sr = widget.shadowRoot;
-    assert.equal(sr.querySelector(".cover-sheet-muca-badge"), null);
-    assert.equal(sr.querySelector(".cover-sheet-open-btn"), null);
-    const panelConsultation = sr.querySelector("#panel-consultation");
-    const panelChildClasses = panelConsultation.children.map((c) => c.className);
-    assert.deepEqual(panelChildClasses, [
-      "preop-prep-section",
-      "consultation-autofill-section",
-      "muc-a-section",
-      "consultation-extract-section",
-    ]);
-    widget.destroy();
-  });
-
-  it("2. verifies Floating Widget + content-main Mục A Tab 2 lifecycle, decoupled busy state, error handling, and defaultDischargeMode reset", async () => {
-    const harness = createDomHarness(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
-    );
     const { storage, storageOnChanged } = createTrackedStorage({
-      [STORAGE_KEYS.DISCHARGE_SETTINGS]: {
-        ...DEFAULT_DISCHARGE_SETTINGS,
-        dischargeMode: DISCHARGE_MODES.CHUYEN_TUYEN,
-      },
+      [STORAGE_KEYS.DISCHARGE_SETTINGS]: { ...DEFAULT_DISCHARGE_SETTINGS },
     });
-
-    const rpcLog = [];
-    const coverSignDeferred = createDeferred();
-    let coverStatusShouldFail = false;
-
     const cleanup = initContentApp({
       doc: harness.doc,
       win: harness.win,
-      runtime: {
-        id: "test-extension-id",
-        onMessage: { addListener() {}, removeListener() {} },
-        async sendMessage(msg) {
-          rpcLog.push(msg);
-          if (msg.type === MESSAGE_TYPES.GET_COVER_SHEET_STATUS) {
-            if (coverStatusShouldFail) {
-              return {
-                ok: false,
-                code: "FETCH_ERROR",
-                message: "Máy chủ HIS tạm gián đoạn",
-              };
-            }
-            return {
-              ok: true,
-              data: {
-                patientId: msg.nbDotDieuTriId,
-                signed: false,
-                allSigned: false,
-                coverSheet: { signed: false },
-                mucB: { exists: true, signed: false },
-                mucA: {
-                  exists: true,
-                  signed: false,
-                  editorUrl: `${HIS_WEB_ORIGIN}/editor/bao-cao/EMR_BA012/${msg.nbDotDieuTriId}?maPhieuKy=P123&baoCaoId=463`,
-                },
-              },
-            };
-          }
-          if (msg.type === MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER) {
-            return coverSignDeferred.promise;
-          }
-          if (msg.type === MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT) {
-            return { ok: true, data: { patientId: "587723" } };
-          }
-          if (msg.type === MESSAGE_TYPES.GET_CONSULTATION_STATUS) {
-            return {
-              ok: true,
-              data: { hasConsultations: false, hasUnsignedExtract: false, allSigned: false },
-            };
-          }
-          return { ok: true, data: {} };
-        },
-      },
+      runtime: { id: "ext", onMessage: { addListener() {}, removeListener() {} }, sendMessage: async () => ({ ok: true }) },
       storage,
       storageOnChanged,
     });
-
-    await flushMicrotasks();
-
-    // Zero-mount-traffic invariant on patient mount
-    assert.equal(rpcLog.length, 0);
-
-    const host = harness.doc.getElementById("his-surgery-helper-root");
-    const sr = host.shadowRoot;
-    assert.equal(host.hidden, false);
-
-    // Initial defaultDischargeMode from Settings ("chuyen_tuyen") applied cleanly
-    assert.equal(sr.querySelector(".referral-title").textContent, "4 tờ Chuyển tuyến");
-
-    // Tab 1 Cover Sheet check hydrates Tab 2 Mục A [HC] automatically
-    sr.querySelector(".cover-sheet-check-btn").click();
-    await flushMicrotasks();
-    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Thiếu Mục A [HC]");
-    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
-    assert.equal(sr.querySelector(".muc-a-open-btn").disabled, false);
-
-    // Signing P478 + P116 in Tab 1 must NEVER change Tab 2 Mục A to "Đang kiểm tra..."
-    sr.querySelector(".cover-sheet-sign-btn").click();
-    await flushMicrotasks();
-    assert.equal(sr.querySelector(".cover-sheet-sign-btn").textContent, "Đang gán ký P478 & P116...");
-    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Thiếu Mục A [HC]");
-    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
-
-    coverSignDeferred.resolve({
-      ok: true,
-      status: "assigned",
-      data: {
-        patientId: "587722",
-        signed: true,
-        allSigned: true,
-        coverSheet: { signed: true },
-        mucB: { exists: true, signed: true },
-        mucA: { exists: true, signed: true, signerName: "Lê Văn Bình" },
-      },
-    });
-    await flushMicrotasks();
-    assert.equal(sr.querySelector(".cover-sheet-badge").textContent, "Đã gán ký");
-    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Đã ký");
-    assert.match(sr.querySelector(".muc-a-info").textContent, /Lê Văn Bình/);
-
-    // Clicking ".muc-a-open-btn" opens EMR_BA012 with noopener,noreferrer
-    sr.querySelector(".muc-a-open-btn").click();
-    assert.equal(harness.windowOpens.length, 1);
-    assert.match(harness.windowOpens[0].url, /EMR_BA012\/587722/);
-    assert.equal(harness.windowOpens[0].features, "noopener,noreferrer");
-
-    // User selects RA_VIEN mid-session, then live settings change updates mode, and route change resets to default
-    sr.querySelector('[data-mode="ra_vien"]').click();
-    assert.equal(sr.querySelector(".referral-title").textContent, "4 tờ Ra viện");
-    await storage.set({
-      [STORAGE_KEYS.DISCHARGE_SETTINGS]: {
-        ...DEFAULT_DISCHARGE_SETTINGS,
-        dischargeMode: DISCHARGE_MODES.CHUYEN_TUYEN,
-      },
-    });
-    await flushMicrotasks();
-    assert.equal(sr.querySelector(".referral-title").textContent, "4 tờ Chuyển tuyến");
-
-    // Navigate to /danh-sach (hide) -> back to patient 587724: resets to default CHUYEN_TUYEN
-    sr.querySelector('[data-mode="ra_vien"]').click();
-    assert.equal(sr.querySelector(".referral-title").textContent, "4 tờ Ra viện");
-    harness.win.navigateTo(`${HIS_WEB_ORIGIN}/quan-ly-noi-tru/danh-sach-nguoi-benh`);
-    await flushMicrotasks();
-    assert.equal(host.hidden, true);
-    harness.win.navigateTo(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587724`
-    );
-    await flushMicrotasks();
-    assert.equal(sr.querySelector(".referral-title").textContent, "4 tờ Chuyển tuyến");
-
-    // Consultation detail route without patientId: .muc-a-check-btn is enabled, resolves patientId, and handles error
-    coverStatusShouldFail = true;
-    harness.win.navigateTo(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/9901`
-    );
-    await flushMicrotasks();
-    assert.equal(sr.querySelector(".muc-a-check-btn").disabled, false);
-    assert.equal(sr.querySelector(".muc-a-open-btn").disabled, true);
-
-    sr.querySelector(".muc-a-check-btn").click();
-    await flushMicrotasks();
-    assert.equal(
-      rpcLog.some((m) => m.type === MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT && m.consultationId === "9901"),
-      true
-    );
-    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Lỗi kiểm tra");
-    assert.match(sr.querySelector(".muc-a-badge").className, /badge-warn/);
-    assert.match(sr.querySelector(".muc-a-info").textContent, /Máy chủ HIS tạm gián đoạn/);
-
-    // Tab 2 refresh button checks both Mục A and P205
-    coverStatusShouldFail = false;
-    const beforeRefreshCount = rpcLog.length;
-    sr.querySelector('[aria-label="Tải lại"]').click();
-    await flushMicrotasks();
-    const afterRefreshTypes = rpcLog.slice(beforeRefreshCount).map((m) => m.type);
-    assert.equal(afterRefreshTypes.includes(MESSAGE_TYPES.GET_COVER_SHEET_STATUS), true);
-    assert.equal(afterRefreshTypes.includes(MESSAGE_TYPES.GET_CONSULTATION_STATUS), true);
-    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Thiếu Mục A [HC]");
-
-    cleanup();
-  });
-
-  it("3. verifies Dynamic Mode Toggle on Floating Widget & Speed Dial, roving tabindex, RA_VIEN signing, and P054 preservation", async () => {
-    const harness = createDomHarness(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/566701`
-    );
-    const { storage, storageOnChanged } = createTrackedStorage({
-      [STORAGE_KEYS.DISCHARGE_SETTINGS]: {
-        ...DEFAULT_DISCHARGE_SETTINGS,
-        dischargeMode: DISCHARGE_MODES.RA_VIEN,
-      },
-    });
-
-    const rpcLog = [];
-    let nextSignDischargeStatus = "signed_all";
-
-    const cleanup = initContentApp({
-      doc: harness.doc,
-      win: harness.win,
-      runtime: {
-        id: "test-extension-id",
-        onMessage: { addListener() {}, removeListener() {} },
-        async sendMessage(msg) {
-          rpcLog.push(msg);
-          if (msg.type === MESSAGE_TYPES.GET_REFERRAL_STATUS) {
-            return {
-              ok: true,
-              data: {
-                mode: msg.mode,
-                patientId: "566701",
-                forms: makeDualModeForms({
-                  p036Signed: true,
-                  p060Signed: true,
-                  p1324Exists: true,
-                  p1324Signed: true,
-                  p025Exists: false,
-                  p054Exists: true,
-                  p054Signed: false,
-                  p054SignerName: "Vũ Văn Cường",
-                }),
-                hasExistingReferral: true,
-                signed: false,
-                soPhieu: "47780/2026/GCT",
-                hospitalName: "BV Bạch Mai",
-                signerName: "Vũ Văn Cường",
-              },
-            };
-          }
-          if (msg.type === MESSAGE_TYPES.SIGN_DISCHARGE_FOUR_FORMS) {
-            if (nextSignDischargeStatus === "no_available_forms") {
-              return {
-                ok: true,
-                status: "no_available_forms",
-                message: "Chưa có tờ nào trong nhóm 4 tờ ra viện phát sinh trên HIS.",
-                data: {
-                  mode: DISCHARGE_MODES.RA_VIEN,
-                  patientId: "566701",
-                  forms: makeDualModeForms({
-                    p036Signed: false,
-                    p060Signed: false,
-                    p1324Exists: false,
-                    p025Exists: false,
-                    p054Exists: false,
-                  }),
-                  hasExistingReferral: false,
-                  signed: false,
-                  soPhieu: null,
-                  hospitalName: null,
-                  signerName: null,
-                },
-              };
-            }
-            return {
-              ok: true,
-              status: "signed_available",
-              message: "Đã gán ký thành công: P036, P060, P1324.",
-              data: {
-                mode: DISCHARGE_MODES.RA_VIEN,
-                patientId: "566701",
-                // Note: includeChuyenVienContext=false omits P054 metadata!
-                forms: makeDualModeForms({
-                  p036Signed: true,
-                  p060Signed: true,
-                  p1324Exists: true,
-                  p1324Signed: true,
-                  p025Exists: false,
-                  p054Exists: false,
-                }),
-                hasExistingReferral: false,
-                signed: false,
-                soPhieu: null,
-                hospitalName: null,
-                signerName: null,
-              },
-            };
-          }
-          if (msg.type === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS) {
-            return {
-              ok: true,
-              status: "signed_all",
-              message: "Đã gán kí 4 tờ chuyển tuyến thành công.",
-              data: {
-                mode: DISCHARGE_MODES.CHUYEN_TUYEN,
-                patientId: "566701",
-                forms: makeDualModeForms({
-                  p036Signed: true,
-                  p060Signed: true,
-                  p1324Exists: true,
-                  p1324Signed: true,
-                  p025Exists: false,
-                  p054Exists: true,
-                  p054Signed: true,
-                  p054SignerName: "Vũ Văn Cường",
-                }),
-                hasExistingReferral: true,
-                signed: true,
-                soPhieu: "47780/2026/GCT",
-                hospitalName: "BV Bạch Mai",
-                signerName: "Vũ Văn Cường",
-              },
-            };
-          }
-          return { ok: true, data: {} };
-        },
-      },
-      storage,
-      storageOnChanged,
-    });
-
-    await flushMicrotasks();
-    const sr = harness.doc.getElementById("his-surgery-helper-root").shadowRoot;
-
-    const referralSection = sr.querySelector(".referral-section");
-    const titleEl = sr.querySelector(".referral-title");
-    const p025Badge = sr.querySelector(".referral-p025-badge");
-    const p054Badge = sr.querySelector(".referral-p054-badge");
-    const dischargeBtn = sr.querySelector(".discharge-action-btn");
-    const referralBtn = sr.querySelector(".referral-action-btn");
-    const fabLauncher = sr.querySelector(".fab-launcher-btn");
-    const fabDischargeBtn = sr.querySelector(".fab-discharge-btn");
-    const fabReferralBtn = sr.querySelector(".fab-referral-btn");
-    const statusSlot = sr.querySelector(".referral-status-slot");
-
-    // Default RA_VIEN UI + Speed Dial open roving tabindex
-    fabLauncher.click();
-    assert.equal(titleEl.textContent, "4 tờ Ra viện");
-    assert.equal(referralSection.className, "referral-section");
-    assert.equal(p025Badge.hidden, false);
-    assert.equal(p054Badge.hidden, true);
-    assert.equal(dischargeBtn.hidden, false);
-    assert.equal(referralBtn.hidden, true);
-    assert.equal(fabDischargeBtn.hidden, false);
-    assert.equal(fabReferralBtn.hidden, true);
-    assert.equal(fabDischargeBtn.getAttribute("tabindex"), "0");
-    assert.equal(fabReferralBtn.getAttribute("tabindex"), "-1");
-
-    // Check status in RA_VIEN -> missing P025 warning message + caches pre-print P054
-    sr.querySelector(".referral-check-btn").click();
-    await flushMicrotasks();
-    assert.equal(sr.querySelector(".referral-badge").textContent, "Thiếu P025");
-    assert.equal(p025Badge.textContent, "P025: Chưa có đơn");
-    assert.match(statusSlot.textContent, /Chưa có Đơn thuốc \(P025\)/);
-
-    // Toggle to Chuyển tuyến while Speed Dial is open -> 0 RPCs, clears stale banner, updates Speed Dial tabindex
-    const rpcCountBeforeToggle = rpcLog.length;
-    sr.querySelector('[data-mode="chuyen_tuyen"]').click();
-    assert.equal(rpcLog.length, rpcCountBeforeToggle);
-    assert.equal(titleEl.textContent, "4 tờ Chuyển tuyến");
-    assert.equal(referralSection.className, "referral-section referral-section-emphasized");
-    assert.equal(p025Badge.hidden, true);
-    assert.equal(p054Badge.hidden, false);
-    assert.equal(p054Badge.textContent, "P054: Chưa ký");
-    assert.equal(dischargeBtn.hidden, true);
-    assert.equal(referralBtn.hidden, false);
-    assert.equal(fabDischargeBtn.hidden, true);
-    assert.equal(fabReferralBtn.hidden, false);
-    assert.equal(fabDischargeBtn.getAttribute("tabindex"), "-1");
-    assert.equal(fabReferralBtn.getAttribute("tabindex"), "0");
-    assert.equal(statusSlot.textContent, "");
-
-    // Toggle back to RA_VIEN -> 0 RPCs, click .fab-discharge-btn -> dispatches SIGN_DISCHARGE_FOUR_FORMS & preserves P054
-    sr.querySelector('[data-mode="ra_vien"]').click();
-    assert.equal(rpcLog.length, rpcCountBeforeToggle);
-    fabDischargeBtn.click();
-    await flushMicrotasks();
-    assert.equal(rpcLog.at(-1).type, MESSAGE_TYPES.SIGN_DISCHARGE_FOUR_FORMS);
-
-    // Switch back to Chuyển tuyến -> pre-print P054 & metadata must still be intact!
-    sr.querySelector('[data-mode="chuyen_tuyen"]').click();
-    assert.equal(p054Badge.textContent, "P054: Chưa ký");
-    assert.match(sr.querySelector(".referral-info").textContent, /47780\/2026\/GCT/);
-    assert.match(sr.querySelector(".referral-info").textContent, /BV Bạch Mai/);
-    assert.equal(referralBtn.disabled, false);
-
-    // Click .referral-action-btn -> dispatches SIGN_REFERRAL_FOUR_FORMS
-    referralBtn.click();
-    await flushMicrotasks();
-    assert.equal(rpcLog.at(-1).type, MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS);
-    assert.equal(sr.querySelector(".referral-badge").textContent, "Đủ 4/4");
-    assert.equal(referralBtn.disabled, true);
-
-    // Verify no_available_forms renders status-warning
-    sr.querySelector('[data-mode="ra_vien"]').click();
-    nextSignDischargeStatus = "no_available_forms";
-    dischargeBtn.click();
-    await flushMicrotasks();
-    assert.match(statusSlot.children[0].className, /status-warning/);
-
+    assert.equal(harness.doc.getElementById("his-surgery-helper-root"), null);
     cleanup();
   });
 

@@ -1189,7 +1189,7 @@ function collectStaticEsModuleGraph(entryRelPath, visited = new Set()) {
 }
 
 describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest Audit", () => {
-  it("1. End-to-end Discharge 'chuyen_tuyen' DOM autofill + selectable Patient Address copy in Floating Widget and Popup", async () => {
+  it("1. End-to-end Discharge 'chuyen_tuyen' DOM autofill + selectable Patient Address copy in Popup & headless Content", async () => {
     const noiTruCapture = extractCurlResponseJson(NOI_TRU_582732_PATH);
     const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
     const preChuyenVienList = extractCurlResponseJson(PRE_CHUYEN_VIEN_LIST_PATH);
@@ -1287,37 +1287,34 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
     });
     await flushMicrotasks();
 
-    // 1A. Floating Widget: DOM address hydration, user-select: text, HTTP execCommand copy
-    const host = sim.doc.getElementById("his-surgery-helper-root");
-    const styleEl = host.shadowRoot.children.find((node) => node.tagName === "STYLE");
-    assert.match(styleEl.textContent, /\.patient-address-value\s*\{[^}]*user-select:\s*text/);
-    assert.match(styleEl.textContent, /\.patient-address-value\s*\{[^}]*-webkit-user-select:\s*text/);
+    // 1A. Headless Content mounts 0 floating DOM & 0 RPCs on mount
+    assert.equal(sim.doc.getElementById("his-surgery-helper-root"), null);
+    assert.equal(sim.doc.getElementById("his-discharge-conflict-root"), null);
 
-    const widgetAddrValue = host.shadowRoot.querySelectorByClass("patient-address-value");
-    const widgetAddrCopyBtn = host.shadowRoot.querySelectorByClass("address-copy-btn");
-    assert.equal(widgetAddrValue.textContent, expectedAddress);
-    assert.equal(widgetAddrCopyBtn.disabled, false);
-
-    widgetAddrCopyBtn.click();
-    await flushMicrotasks();
-    assert.equal(sim.execCalls.length, 1);
-    assert.equal(sim.execCalls[0].value, expectedAddress);
-    assert.equal(widgetAddrCopyBtn.textContent, "Đã copy!");
-
-    // 1B. Floating Widget: open Tab 1 (0 RPCs) -> switch [Chuyển tuyến] -> silent P114 fetch + autofill 14 fields
-    host.shadowRoot.querySelectorByClass("fab-btn").click();
-    await flushMicrotasks();
-    assert.equal(
-      sim.doc.getElementById("his-surgery-helper-root").shadowRoot.querySelectorAll(".field-value").length,
-      0
-    );
-
-    const chuyenTuyenBtn = host.shadowRoot.querySelector(
-      'button[data-mode="chuyen_tuyen"]'
-    );
-    assert.ok(chuyenTuyenBtn);
-    chuyenTuyenBtn.click();
-    host.shadowRoot.querySelectorByClass("autofill-btn").click();
+    // 1B. Popup triggers Discharge 'chuyen_tuyen' autofill -> silent P114 fetch + autofill 14 fields (without touching Viện chuyển đến)
+    const popupSim1 = createPopupDomFromHtml();
+    const popupRuntime1 = createRuntimeBridge(handler, { id: "ext-referral-e2e" });
+    await initPopupApp({
+      doc: popupSim1.doc,
+      win: popupSim1.win,
+      nav: {},
+      runtime: popupRuntime1,
+      storage: storages.local,
+      storageOnChanged: storages.storageOnChanged,
+      tabs: {
+        async query() {
+          return [{ id: 100, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732` }];
+        },
+        sendMessage(tabId, msg) {
+          assert.equal(tabId, 100);
+          return new Promise((resolvePromise) => {
+            contentOnMessageListener(msg, { id: "ext-referral-e2e" }, resolvePromise);
+          });
+        },
+      },
+    });
+    popupSim1.doc.getElementById("mode-chuyentuyen-btn").click();
+    popupSim1.doc.getElementById("autofill-btn").click();
     await flushMicrotasks();
     await flushMicrotasks();
 
@@ -1457,7 +1454,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
     fallbackCleanup();
   });
 
-  it("2. Real-fixture E2E (582732): Widget & Popup 1-click 4-form referral signing with KCV 2202 parity & zero POST /nb-chuyen-vien", async () => {
+  it("2. Real-fixture E2E (582732): Popup 1-click 4-form referral signing with KCV 2202 parity & zero POST /nb-chuyen-vien", async () => {
     const noiTruCapture = extractCurlResponseJson(NOI_TRU_582732_PATH);
     const postReferralResp = extractCurlResponseJson(POST_CHUYEN_VIEN_PATH);
     const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
@@ -1469,18 +1466,16 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
 
     const existingSlipList = { code: 0, data: [postReferralResp.data] };
 
-    // Part A: Floating Widget 1-click .fab-referral-btn E2E (existing unsigned P054 47055)
+    // Popup 1-click #referral-sign-btn E2E with exact POST /trinh-ky parity & zero POST /nb-chuyen-vien
     {
       const storages = createTrackedStoragePair();
-      const captured = await captureBearerFromHeaders(
+      await captureBearerFromHeaders(
         [{ name: "Authorization", value: `Bearer ${SYNTHETIC_CLINICIAN_JWT}` }],
         storages.session
       );
-      assert.equal(captured, true);
 
-      const networkLog = [];
       let signedOnServer = false;
-
+      const networkLog = [];
       const handler = createMessageHandler({
         storage: storages.session,
         settingsStorage: storages.local,
@@ -1494,121 +1489,6 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
             headers: options.headers ?? {},
             body: options.body ? JSON.parse(options.body) : null,
           });
-
-          if (url === `${HIS_API_ORIGIN}/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=${REFERRAL_SIGN_PERMISSION_ID}`) {
-            return new Response(JSON.stringify(kcvCatalog), { status: 200 });
-          }
-          if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/noi-tru/582732`) {
-            return new Response(JSON.stringify(noiTruCapture), { status: 200 });
-          }
-          if (method === "GET" && url === `${HIS_API_ORIGIN}/api/his/v1/nb-chuyen-vien?nbDotDieuTriId=582732`) {
-            return new Response(JSON.stringify(existingSlipList), { status: 200 });
-          }
-          if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/582732?${FOUR_FORM_PHIEU_IN_QUERY}`) {
-            return new Response(
-              JSON.stringify(signedOnServer ? postSignPhieuIn : preSignPhieuIn),
-              { status: 200 }
-            );
-          }
-          if (url === `${HIS_API_ORIGIN}/api/his/v1/nb-chuyen-vien/phieu-chuyen-vien/47055`) {
-            return new Response(JSON.stringify(printChuyenVienResp), { status: 200 });
-          }
-          if (method === "POST" && url === `${HIS_API_ORIGIN}/api/his/v1/nv-lich-su-ky/trinh-ky`) {
-            signedOnServer = true;
-            return new Response(JSON.stringify(postTrinhKyResp), { status: 200 });
-          }
-          return new Response("Not Found", { status: 404 });
-        },
-      });
-
-      const sim = createHisDomSimulator(
-        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-      );
-      const cleanup = initContentApp({
-        doc: sim.doc,
-        win: sim.win,
-        nav: {},
-        runtime: createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN }),
-        storage: storages.local,
-        storageOnChanged: storages.storageOnChanged,
-      });
-      await flushMicrotasks();
-
-      // Zero background network calls on mount
-      assert.equal(networkLog.length, 0);
-
-      const host = sim.doc.getElementById("his-surgery-helper-root");
-      const fabReferralBtn = host.shadowRoot.querySelectorByClass("fab-referral-btn");
-      const referralBadge = host.shadowRoot.querySelectorByClass("referral-badge");
-      const referralInfo = host.shadowRoot.querySelectorByClass("referral-info");
-      const referralActionBtn = host.shadowRoot.querySelectorByClass("referral-action-btn");
-      const referralStatusSlot = host.shadowRoot.querySelectorByClass("referral-status-slot");
-      const addrValueEl = host.shadowRoot.querySelectorByClass("patient-address-value");
-
-      const chuyenTuyenToggle = host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]');
-      assert.ok(chuyenTuyenToggle);
-      assert.equal(fabReferralBtn.hidden, true);
-      chuyenTuyenToggle.click();
-      assert.equal(fabReferralBtn.hidden, false);
-
-      fabReferralBtn.click();
-      await flushMicrotasks();
-      await flushMicrotasks();
-      await flushMicrotasks();
-
-      const postCreateReq = networkLog.find(
-        (r) => r.method === "POST" && r.url.endsWith("/api/his/v1/nb-chuyen-vien")
-      );
-      const postTrinhKyReq = networkLog.find(
-        (r) => r.method === "POST" && r.url.endsWith("/api/his/v1/nv-lich-su-ky/trinh-ky")
-      );
-      assert.equal(postCreateReq, undefined, "v5.1 must never POST /nb-chuyen-vien");
-      assert.ok(postTrinhKyReq);
-
-      // Exact 1:1 parity on POST /nv-lich-su-ky/trinh-ky
-      assert.equal(
-        postTrinhKyReq.headers.uri,
-        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-      );
-      assert.deepEqual(postTrinhKyReq.body, expectedTrinhKyReq);
-      assert.deepEqual(postTrinhKyReq.body, {
-        baoCaoDaInId: 29365502,
-        trinhKyVaiTroId: null,
-        nguoiKyId: 4584,
-      });
-
-      // Verify UI hydrated address, 47055 / 25733/2026/GCT, Vũ Văn Cường, and button remains unlocked if <4/4 exist
-      assert.equal(addrValueEl.textContent, noiTruCapture.data.diaChi);
-      assert.equal(referralBadge.textContent, "1/4 đã ký");
-      assert.equal(referralBadge.className, "referral-badge badge-warn");
-      assert.ok(referralInfo.textContent.includes("25733/2026/GCT"));
-      assert.ok(referralInfo.textContent.includes("Bệnh viện Đa khoa khu vực Phú Thọ"));
-      assert.ok(referralInfo.textContent.includes("Vũ Văn Cường"));
-      assert.equal(fabReferralBtn.disabled, false);
-      assert.equal(referralActionBtn.disabled, false);
-      assert.ok(referralStatusSlot.textContent.includes("thành công"));
-
-      cleanup();
-    }
-
-    // Part B: Toolbar Popup 1-click #referral-sign-btn E2E
-    {
-      const storages = createTrackedStoragePair();
-      await captureBearerFromHeaders(
-        [{ name: "Authorization", value: `Bearer ${SYNTHETIC_CLINICIAN_JWT}` }],
-        storages.session
-      );
-
-      let signedOnServer = false;
-      const calls = [];
-      const handler = createMessageHandler({
-        storage: storages.session,
-        settingsStorage: storages.local,
-        runtimeId: "ext-referral-e2e",
-        nowMs: CAPTURE_NOW_MS,
-        fetchImpl: async (url, options = {}) => {
-          const method = options.method || "GET";
-          calls.push(`${method} ${new URL(url).pathname}`);
 
           if (url.includes("/dm-nhan-vien/tong-hop")) {
             return new Response(JSON.stringify({ code: 0, data: [] }), { status: 200 });
@@ -1664,12 +1544,30 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       await flushMicrotasks();
       await flushMicrotasks();
 
+      const postCreateReq = networkLog.find(
+        (r) => r.method === "POST" && r.url.endsWith("/api/his/v1/nb-chuyen-vien")
+      );
+      const postTrinhKyReq = networkLog.find(
+        (r) => r.method === "POST" && r.url.endsWith("/api/his/v1/nv-lich-su-ky/trinh-ky")
+      );
+      assert.equal(postCreateReq, undefined, "v5.1 must never POST /nb-chuyen-vien");
+      assert.ok(postTrinhKyReq);
+      assert.equal(
+        postTrinhKyReq.headers.uri,
+        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
+      );
+      assert.deepEqual(postTrinhKyReq.body, expectedTrinhKyReq);
+      assert.deepEqual(postTrinhKyReq.body, {
+        baoCaoDaInId: 29365502,
+        trinhKyVaiTroId: null,
+        nguoiKyId: 4584,
+      });
+
       popupSim.doc.getElementById("mode-chuyentuyen-btn").click();
       assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "1/4 đã ký");
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("25733/2026/GCT"));
       assert.ok(popupSim.doc.getElementById("referral-info").textContent.includes("Vũ Văn Cường"));
-      assert.equal(calls.filter((c) => c === "POST /api/his/v1/nb-chuyen-vien").length, 0);
-      assert.equal(calls.filter((c) => c === "POST /api/his/v1/nv-lich-su-ky/trinh-ky").length, 1);
+      assert.equal(networkLog.filter((r) => r.method === "POST" && r.url.endsWith("/nv-lich-su-ky/trinh-ky")).length, 1);
     }
   });
 
@@ -1859,7 +1757,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       }
     }
 
-    // 3D. Concurrent Popup + Floating Widget collision shares Service Worker lock -> 1 POST trinh-ky
+    // 3D. Concurrent Popup collision shares Service Worker lock -> 1 POST trinh-ky
     {
       const storages = createTrackedStoragePair(
         {},
@@ -1908,22 +1806,24 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
         },
       });
 
-      const contentSim = createHisDomSimulator(
-        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-      );
-      const cleanup = initContentApp({
-        doc: contentSim.doc,
-        win: contentSim.win,
+      const popupSimA = createPopupDomFromHtml();
+      const popupSimB = createPopupDomFromHtml();
+      await initPopupApp({
+        doc: popupSimA.doc,
+        win: popupSimA.win,
         nav: {},
-        runtime: createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN }),
+        runtime: createRuntimeBridge(handler, { id: "ext-referral-e2e" }),
         storage: storages.local,
         storageOnChanged: storages.storageOnChanged,
+        tabs: {
+          async query() {
+            return [{ id: 104, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732` }];
+          },
+        },
       });
-
-      const popupSim = createPopupDomFromHtml();
       await initPopupApp({
-        doc: popupSim.doc,
-        win: popupSim.win,
+        doc: popupSimB.doc,
+        win: popupSimB.win,
         nav: {},
         runtime: createRuntimeBridge(handler, { id: "ext-referral-e2e" }),
         storage: storages.local,
@@ -1935,16 +1835,10 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
         },
       });
 
-      contentSim.doc
-        .getElementById("his-surgery-helper-root")
-        .shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]')
-        .click();
-      contentSim.doc
-        .getElementById("his-surgery-helper-root")
-        .shadowRoot.querySelectorByClass("fab-referral-btn")
-        .click();
-      popupSim.doc.getElementById("mode-chuyentuyen-btn").click();
-      popupSim.doc.getElementById("referral-sign-btn").click();
+      popupSimA.doc.getElementById("mode-chuyentuyen-btn").click();
+      popupSimA.doc.getElementById("referral-sign-btn").click();
+      popupSimB.doc.getElementById("mode-chuyentuyen-btn").click();
+      popupSimB.doc.getElementById("referral-sign-btn").click();
       await flushMicrotasks();
 
       releaseKcv();
@@ -1953,17 +1847,11 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       await flushMicrotasks();
 
       assert.equal(postTrinhKyCount, 1);
-      assert.equal(
-        contentSim.doc
-          .getElementById("his-surgery-helper-root")
-          .shadowRoot.querySelectorByClass("referral-badge").textContent,
-        "1/4 đã ký"
-      );
-      assert.equal(popupSim.doc.getElementById("referral-badge").textContent, "1/4 đã ký");
-      cleanup();
+      assert.equal(popupSimA.doc.getElementById("referral-badge").textContent, "1/4 đã ký");
+      assert.equal(popupSimB.doc.getElementById("referral-badge").textContent, "1/4 đã ký");
     }
 
-    // 3E. Expired JWT eviction & SPA navigation abort
+    // 3E. Expired JWT eviction & Popup F5 guidance
     {
       const expiredJwt = createSyntheticJwt({
         nhanVienId: 11152,
@@ -1988,101 +1876,27 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
         },
       });
 
-      const expiredSim = createHisDomSimulator(
-        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-      );
-      const cleanupExpired = initContentApp({
-        doc: expiredSim.doc,
-        win: expiredSim.win,
+      const expiredPopup = createPopupDomFromHtml();
+      await initPopupApp({
+        doc: expiredPopup.doc,
+        win: expiredPopup.win,
         nav: {},
-        runtime: createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN }),
+        runtime: createRuntimeBridge(handler, { id: "ext-referral-e2e" }),
         storage: storages.local,
         storageOnChanged: storages.storageOnChanged,
+        tabs: {
+          async query() {
+            return [{ id: 105, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732` }];
+          },
+        },
       });
-
-      const host = expiredSim.doc.getElementById("his-surgery-helper-root");
-      host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
-      host.shadowRoot.querySelectorByClass("fab-referral-btn").click();
+      expiredPopup.doc.getElementById("mode-chuyentuyen-btn").click();
+      expiredPopup.doc.getElementById("referral-sign-btn").click();
       await flushMicrotasks();
 
       assert.equal(storages.sessionStore.has(STORAGE_KEYS.BEARER_TOKEN), false);
-      assert.ok(
-        host.shadowRoot.querySelectorByClass("referral-status-slot").textContent.includes("F5")
-      );
-      cleanupExpired();
-
-      // SPA navigation mid-referral aborts UI update cleanly without leaking patient A onto patient B
-      const spaStorages = createTrackedStoragePair(
-        {},
-        { [STORAGE_KEYS.BEARER_TOKEN]: SYNTHETIC_CLINICIAN_JWT }
-      );
-      let releaseSlowReferral;
-      const slowReferralGate = new Promise((resolvePromise) => {
-        releaseSlowReferral = resolvePromise;
-      });
-      const spaHandler = createMessageHandler({
-        storage: spaStorages.session,
-        settingsStorage: spaStorages.local,
-        runtimeId: "ext-referral-e2e",
-        nowMs: CAPTURE_NOW_MS,
-        fetchImpl: async (url) => {
-          if (url.includes("/dm-nhan-vien-quyen-ky/nhan-vien")) {
-            await slowReferralGate;
-            return new Response(JSON.stringify(kcvCatalog), { status: 200 });
-          }
-          if (url.includes("/nb-dot-dieu-tri/noi-tru/")) {
-            return new Response(JSON.stringify(noiTruCapture), { status: 200 });
-          }
-          if (url.includes("/nb-chuyen-vien?")) {
-            return new Response(JSON.stringify(existingSlipList), { status: 200 });
-          }
-          if (url.includes("/nb-dot-dieu-tri/phieu-in/")) {
-            return new Response(JSON.stringify(postSignPhieuIn), { status: 200 });
-          }
-          return new Response("Not Found", { status: 404 });
-        },
-      });
-
-      const spaSim = createHisDomSimulator(
-        `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-      );
-      const spaCleanup = initContentApp({
-        doc: spaSim.doc,
-        win: spaSim.win,
-        nav: {},
-        runtime: createRuntimeBridge(spaHandler, { origin: HIS_WEB_ORIGIN }),
-        storage: spaStorages.local,
-        storageOnChanged: spaStorages.storageOnChanged,
-      });
-
-      const spaHost = spaSim.doc.getElementById("his-surgery-helper-root");
-      const fabReferralBtn = spaHost.shadowRoot.querySelectorByClass("fab-referral-btn");
-      const referralBadge = spaHost.shadowRoot.querySelectorByClass("referral-badge");
-      const referralStatusSlot = spaHost.shadowRoot.querySelectorByClass("referral-status-slot");
-
-      const chuyenTuyenToggle = spaHost.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]');
-      assert.ok(chuyenTuyenToggle);
-      assert.equal(fabReferralBtn.hidden, true);
-      chuyenTuyenToggle.click();
-      assert.equal(fabReferralBtn.hidden, false);
-
-      fabReferralBtn.click();
-      assert.equal(fabReferralBtn.disabled, true);
-
-      // Navigate to patient 582733 mid-referral
-      spaSim.win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582733`;
-      spaSim.win.navigation.dispatch("navigatesuccess");
-
-      assert.equal(referralBadge.textContent, "Chưa kiểm tra");
-      assert.equal(fabReferralBtn.disabled, false);
-
-      releaseSlowReferral();
-      await flushMicrotasks();
-      await flushMicrotasks();
-
-      assert.equal(referralBadge.textContent, "Chưa kiểm tra");
-      assert.equal(referralStatusSlot.textContent, "");
-      spaCleanup();
+      assert.equal(expiredPopup.doc.getElementById("auth-error-banner").hidden, false);
+      assert.ok(expiredPopup.doc.getElementById("referral-status").textContent.includes("F5"));
     }
   });
 

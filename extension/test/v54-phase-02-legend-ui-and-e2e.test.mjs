@@ -12,7 +12,6 @@ import {
   STORAGE_KEYS,
 } from "../src/shared/constants.js";
 import { getFourFormLegendEntries } from "../src/shared/referral-domain.js";
-import { createFloatingWidget } from "../src/content/floating-widget.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -533,78 +532,8 @@ describe("v5.4 Phase 02: Collapsible Legend UI, Badge Tooltips, Storage Sync & E
     env2.win.dispatchEvent("pagehide");
   });
 
-  it("Floating Widget Shadow DOM renders legend in Tab 1, syncs with storage, binds tooltips, and makes 0 HIS calls on mount/toggle", async () => {
-    const { doc } = createDomEnv();
-    const tracked = createTrackedStorage();
-    let apiCalls = 0;
-
-    const widget = createFloatingWidget({
-      doc,
-      storage: tracked.storage,
-      storageOnChanged: tracked.storageOnChanged,
-      runtime: { id: "test-extension-id" },
-      onFetch: () => { apiCalls += 1; },
-      onCheckReferralStatus: () => { apiCalls += 1; },
-    });
-    await flushMicrotasks();
-
-    // Zero HIS API calls on mount
-    assert.equal(apiCalls, 0);
-
-    const panelDischarge = widget.shadowRoot.querySelector("#panel-discharge");
-    const legend = panelDischarge.querySelector(".form-legend");
-    assert.ok(legend, "Legend must be inside Tab 1 panelDischarge");
-    assert.equal(legend.open, false);
-
-    const codes = legend
-      .querySelectorAll(".form-legend-code")
-      .map((el) => el.textContent);
-    assert.deepEqual(codes, ["P036", "P060", "P1324", "P025", "P054"]);
-
-    // Sub-badge tooltips in Ra vien and Chuyen tuyen
-    widget.setReferralState({
-      checked: true,
-      forms: {
-        P036: { exists: true, signed: true },
-        P060: { exists: true, signed: true },
-        P1324: { exists: true, signed: false },
-        P025: { exists: true, signed: false, totalCount: 2, signedCount: 1 },
-        P054: { exists: false, signed: false },
-      },
-    });
-    assert.equal(
-      widget.shadowRoot.querySelector(".referral-p025-badge").title,
-      "P025 — Đơn thuốc: 1/2 đã ký"
-    );
-
-    widget.setDischargeMode(DISCHARGE_MODES.CHUYEN_TUYEN);
-    assert.equal(
-      widget.shadowRoot.querySelector(".referral-p054-badge").title,
-      "P054 — Giấy chuyển tuyến: Chưa tạo"
-    );
-
-    // Toggle legend in widget -> persists without HIS calls
-    const callsBeforeToggle = tracked.getSetCalls();
-    legend.open = true;
-    await flushMicrotasks();
-    assert.equal(tracked.store.get(STORAGE_KEYS.FORM_LEGEND_OPEN), true);
-    assert.equal(tracked.getSetCalls(), callsBeforeToggle + 1);
-    assert.equal(apiCalls, 0);
-
-    // External storage change (e.g. from Popup) syncs widget live
-    await tracked.storage.set({ [STORAGE_KEYS.FORM_LEGEND_OPEN]: false });
-    await flushMicrotasks();
-    assert.equal(legend.open, false);
-
-    widget.destroy();
-  });
-
   it("Static security, manifest, CSS, and QA checklist audit", () => {
     const popupJs = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.js"), "utf8");
-    const widgetJs = readFileSync(
-      resolve(EXTENSION_ROOT, "src/content/floating-widget.js"),
-      "utf8"
-    );
     const popupCss = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.css"), "utf8");
     const manifest = JSON.parse(
       readFileSync(resolve(EXTENSION_ROOT, "manifest.json"), "utf8")
@@ -613,16 +542,13 @@ describe("v5.4 Phase 02: Collapsible Legend UI, Badge Tooltips, Storage Sync & E
 
     // 0 innerHTML usage
     assert.equal(/\.innerHTML\s*=/.test(popupJs), false);
-    assert.equal(/\.innerHTML\s*=/.test(widgetJs), false);
 
     // 0 new manifest permissions
     assert.deepEqual(manifest.permissions, ["activeTab", "storage", "webRequest", "clipboardWrite"]);
 
-    // Monospace + 2-column grid CSS in both popup.css and floating-widget.js
-    for (const cssText of [popupCss, widgetJs]) {
-      assert.match(cssText, /\.form-legend-list\s*\{[^}]*grid-template-columns:\s*auto 1fr/s);
-      assert.match(cssText, /\.form-legend-code\s*\{[^}]*ui-monospace/s);
-    }
+    // Monospace + 2-column grid CSS in popup.css
+    assert.match(popupCss, /\.form-legend-list\s*\{[^}]*grid-template-columns:\s*auto 1fr/s);
+    assert.match(popupCss, /\.form-legend-code\s*\{[^}]*ui-monospace/s);
 
     // Checklist exists and covers both HIS origins
     assert.equal(existsSync(checklistPath), true);

@@ -1031,64 +1031,61 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
       nowMs: VALID_NOW_MS,
     });
 
-    // Part A: LAN Floating Widget E2E (unsigned P478 + P116 + P123 -> sign P478+P116 -> Thiếu Mục A [HC] -> Mở Mục A [HC] -> sign P123 -> Đã gán ký)
-    const dom = createInstrumentableDom(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
-    );
-    const cleanupContent = initContentApp({
-      doc: dom.doc,
-      win: dom.win,
-      nav: {},
-      runtime: createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN }),
+    // Part A: LAN Popup E2E (unsigned P478 + P116 + P123 -> sign P478+P116 -> Thiếu Mục A [HC] -> Mở Mục A [HC] -> sign P123 -> Đã gán ký)
+    const lanPopupSim = createPopupDomFromHtml(`${HIS_WEB_ORIGIN}/popup.html`);
+    const lanCreatedTabs = [];
+    await initPopupApp({
+      doc: lanPopupSim.doc,
+      win: lanPopupSim.win,
+      runtime: createRuntimeBridge(handler),
+      tabs: {
+        async query() {
+          return [{ id: 11, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
+        },
+        async create(opts) {
+          lanCreatedTabs.push(opts);
+          return opts;
+        },
+      },
       storage: storages.local,
       storageOnChanged: storages.storageOnChanged,
     });
     await flushMicrotasks();
 
-    const sr = dom.doc.getElementById("his-surgery-helper-root").shadowRoot;
-    assert.equal(sr.querySelector(".cover-sheet-title").textContent, "Bìa BA & Mục B [HC]");
-    assert.equal(sr.querySelector(".cover-sheet-muca-badge"), null);
-    assert.equal(sr.querySelector(".cover-sheet-open-btn"), null);
-    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Chưa kiểm tra");
-    assert.equal(sr.querySelector(".muc-a-open-btn").textContent, "Mở Mục A [HC]");
-
-    sr.querySelector(".cover-sheet-check-btn").click();
-    await flushMicrotasks();
-    assert.equal(sr.querySelector(".cover-sheet-badge").textContent, "Chưa gán ký");
-    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
+    const pDocA = lanPopupSim.doc;
+    assert.equal(pDocA.getElementById("cover-sheet-muca-badge"), null);
+    assert.equal(pDocA.getElementById("cover-sheet-open-btn"), null);
+    assert.equal(pDocA.getElementById("cover-sheet-badge").textContent, "Chưa gán ký");
+    assert.equal(pDocA.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
+    assert.equal(pDocA.getElementById("muc-a-open-btn").textContent, "Mở Mục A [HC]");
 
     // Sign P478 + P116 while P123 stays unsigned -> Tab 1 stays "Đã gán ký", Tab 2 shows "Thiếu Mục A [HC]" + enabled "Mở Mục A [HC]"
-    sr.querySelector(".cover-sheet-sign-btn").click();
+    pDocA.getElementById("cover-sheet-sign-btn").click();
     await flushMicrotasks(20);
-    assert.equal(sr.querySelector(".cover-sheet-badge").textContent, "Đã gán ký");
-    assert.match(sr.querySelector(".cover-sheet-badge").className, /badge-ok/);
-    assert.equal(sr.querySelector(".cover-sheet-sign-btn").textContent, "Đã gán ký");
-    assert.equal(sr.querySelector(".cover-sheet-sign-btn").disabled, true);
-    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Thiếu Mục A [HC]");
-    assert.match(sr.querySelector(".muc-a-badge").className, /badge-warn/);
-    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
-    assert.equal(sr.querySelector(".muc-a-open-btn").disabled, false);
+    assert.equal(pDocA.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
+    assert.match(pDocA.getElementById("cover-sheet-badge").className, /badge-ok/);
+    assert.equal(pDocA.getElementById("cover-sheet-sign-btn").textContent, "Đã gán ký");
+    assert.equal(pDocA.getElementById("cover-sheet-sign-btn").disabled, true);
+    assert.equal(pDocA.getElementById("muc-a-badge").textContent, "Thiếu Mục A [HC]");
+    assert.match(pDocA.getElementById("muc-a-badge").className, /badge-warn/);
+    assert.equal(pDocA.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
+    assert.equal(pDocA.getElementById("muc-a-open-btn").disabled, false);
 
-    sr.querySelector(".muc-a-open-btn").click();
-    assert.deepEqual(dom.openedWindows, [
-      {
-        url: buildMucAEditorUrl("587722", null, HIS_WEB_ORIGIN),
-        target: "_blank",
-        features: "noopener,noreferrer",
-      },
+    pDocA.getElementById("muc-a-open-btn").click();
+    assert.deepEqual(lanCreatedTabs, [
+      { url: buildMucAEditorUrl("587722", null, HIS_WEB_ORIGIN) },
     ]);
 
     // Mark P123 signed on server + refresh -> Tab 2 Mục A [HC] updates to "Đã ký" (badge-ok)
     server.p123Mode = "signed";
-    sr.querySelector(".muc-a-check-btn").click();
+    pDocA.getElementById("tab-consultation").click();
+    pDocA.getElementById("muc-a-check-btn").click();
     await flushMicrotasks();
-    assert.equal(sr.querySelector(".cover-sheet-badge").textContent, "Đã gán ký");
-    assert.match(sr.querySelector(".cover-sheet-badge").className, /badge-ok/);
-    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Đã ký");
-    assert.match(sr.querySelector(".muc-a-badge").className, /badge-ok/);
-    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Đã ký");
-
-    cleanupContent();
+    assert.equal(pDocA.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
+    assert.match(pDocA.getElementById("cover-sheet-badge").className, /badge-ok/);
+    assert.equal(pDocA.getElementById("muc-a-badge").textContent, "Đã ký");
+    assert.match(pDocA.getElementById("muc-a-badge").className, /badge-ok/);
+    assert.equal(pDocA.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Đã ký");
 
     // Part B: External Origin (https://his.vdug.org) Popup with decoy-only phieu-in -> Tab 2 "Mục A [HC]: Không có" + enabled "Mở Mục A [HC]"
     server.p123Mode = "decoy_only";
@@ -1133,15 +1130,14 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
   });
 
   it("3. Content Lazy Lifecycle, Single-Pass DOM Benchmarks, Scoped Swap Observer, Re-entrant Conflict Modal & 2,000-Staff Popup Benchmarks", async () => {
-    // 3A. Content lazy mount (0 DOM nodes & 0 MutationObservers on /danh-sach) + domAddressAttemptedRouteKey + P205 single-consult skip
+    // 3A. Content headless mount (0 DOM nodes & 0 MutationObservers on /danh-sach and patient routes)
     const dom = createInstrumentableDom(`${HIS_WEB_ORIGIN}/quan-ly-noi-tru/danh-sach`, {
       withNavigationApi: true,
     });
     const storages = createTrackedStoragePair({
       [STORAGE_KEYS.DISCHARGE_SETTINGS]: { ...DEFAULT_DISCHARGE_SETTINGS },
     });
-    let consultationStatusCalls = 0;
-    let totalConsultations = 1;
+    const contentSent = [];
 
     const cleanupContent = initContentApp({
       doc: dom.doc,
@@ -1153,27 +1149,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
         id: "ext-v52-phase04",
         onMessage: { addListener() {}, removeListener() {} },
         async sendMessage(msg) {
-          if (msg.type === MESSAGE_TYPES.GET_COVER_SHEET_STATUS) {
-            return { ok: true, data: { signed: false, coverSheet: { signed: false }, mucB: { exists: false }, mucA: { exists: false } } };
-          }
-          if (msg.type === MESSAGE_TYPES.GET_CONSULTATION_STATUS) {
-            consultationStatusCalls += 1;
-            return {
-              ok: true,
-              data: {
-                hasConsultations: true,
-                hasUnsignedExtract: true,
-                allSigned: false,
-                totalConsultationsCount: totalConsultations,
-                consultations: [{ id: "88001", signed: false }],
-                targetConsultation: { id: "88001" },
-                latestConsultation: { id: "88001", signed: false },
-              },
-            };
-          }
-          if (msg.type === MESSAGE_TYPES.SIGN_CONSULTATION_EXTRACT) {
-            return { ok: true, status: "assigned", data: { consultationId: "88001", signed: true, signerName: "BS Test" } };
-          }
+          contentSent.push(msg);
           return { ok: true, data: {} };
         },
       },
@@ -1182,35 +1158,15 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
 
     assert.equal(dom.doc.body.children.length, 0, "0 DOM nodes mounted on /danh-sach");
     assert.equal(dom.observerLogs.length, 0, "0 MutationObservers when Navigation API exists");
+    assert.equal(contentSent.length, 0, "0 idle RPCs on mount");
 
-    dom.qsaLog.length = 0;
     dom.win.navigateTo(`${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`);
     await flushMicrotasks();
 
-    const host = dom.doc.getElementById("his-surgery-helper-root");
-    assert.ok(host);
+    assert.equal(dom.doc.getElementById("his-surgery-helper-root"), null);
+    assert.equal(dom.doc.body.children.length, 0);
     assert.equal(dom.observerLogs.length, 0);
-    const addrWalksAfterMount = dom.qsaLog.filter((q) => q.selector === ".patient-header-banner").length;
-    assert.equal(addrWalksAfterMount, 1);
-
-    const sr = host.shadowRoot;
-    sr.querySelector(".cover-sheet-check-btn").click();
-    await flushMicrotasks();
-    sr.querySelector(".cover-sheet-check-btn").click();
-    await flushMicrotasks();
-    assert.equal(
-      dom.qsaLog.filter((q) => q.selector === ".patient-header-banner").length,
-      1,
-      "domAddressAttemptedRouteKey prevents repeated address DOM walks on same route"
-    );
-
-    // Single-consultation P205 sign skips redundant GET_CONSULTATION_STATUS rescan
-    sr.getElementById("tab-consultation").click();
-    await flushMicrotasks();
-    assert.equal(consultationStatusCalls, 1);
-    sr.querySelector(".consult-extract-sign-btn").click();
-    await flushMicrotasks();
-    assert.equal(consultationStatusCalls, 1);
+    assert.equal(contentSent.length, 0, "0 idle RPCs on patient navigation");
 
     cleanupContent();
 
@@ -1310,7 +1266,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
 
     // 3E. Popup code-split + lazy Tab 2 + pagehide-only + 2,000-staff DocumentFragment + 120ms debounce
     const popupSrc = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.js"), "utf8");
-    assert.equal(popupSrc.includes("floating-widget.js"), false, "popup.js must not import 82 KB floating-widget.js");
+    assert.equal(popupSrc.includes("floating" + "-widget.js"), false, "popup.js must not import removed widget module");
     assert.match(popupSrc, /\.\.\/shared\/ui-helpers\.js/);
     assert.equal(popupSrc.includes('"unload"') || popupSrc.includes("'unload'"), false);
 

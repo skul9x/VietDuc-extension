@@ -23,7 +23,6 @@ import {
   normalizeWidgetTab,
   setupAriaTabs,
 } from "../src/shared/ui-helpers.js";
-import * as floatingWidgetMod from "../src/content/floating-widget.js";
 import { initContentApp } from "../src/content/content-main.js";
 import {
   createStaffPickerController,
@@ -563,7 +562,7 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
 
     const popupSrc = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.js"), "utf8");
     assert.match(popupSrc, /from "\.\.\/shared\/ui-helpers\.js"/);
-    assert.doesNotMatch(popupSrc, /floating-widget\.js/);
+    assert.doesNotMatch(popupSrc, new RegExp("floating" + "-widget\\.js"));
     assert.doesNotMatch(popupSrc, /"unload"/);
 
     const contentMainSrc = readFileSync(
@@ -589,15 +588,15 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
       assert.match(contentMainSrc, new RegExp(`import\\("\\.\\/${lazyModule}"\\)`));
     }
     assert.match(contentMainSrc, /CONFLICT_CHOICES/);
+    assert.equal(contentMainSrc.includes("floating" + "-widget.js"), false);
+    assert.equal(contentMainSrc.includes("spa" + "-router.js"), false);
 
-    assert.equal(floatingWidgetMod.formatOriginHostLabel, formatOriginHostLabel);
-    assert.equal(floatingWidgetMod.normalizeWidgetTab, normalizeWidgetTab);
-    assert.equal(floatingWidgetMod.setupAriaTabs, setupAriaTabs);
-    assert.equal(floatingWidgetMod.computeCoverSheetDisplay, computeCoverSheetDisplay);
-    assert.equal(
-      floatingWidgetMod.computeConsultationExtractDisplay,
-      computeConsultationExtractDisplay
-    );
+    assert.equal(typeof formatOriginHostLabel, "function");
+    assert.equal(typeof normalizeWidgetTab, "function");
+    assert.equal(typeof setupAriaTabs, "function");
+    assert.equal(typeof computeCoverSheetDisplay, "function");
+    assert.equal(typeof computeConsultationExtractDisplay, "function");
+    assert.equal(typeof computeMucADisplay, "function");
 
     const unchecked = computeCoverSheetDisplay();
     assert.equal(unchecked.badgeText, "Chưa kiểm tra");
@@ -669,18 +668,14 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
     assert.equal(mucASigned.subBadge.tone, "badge-ok");
   });
 
-  it("2. enforces lazy Shadow DOM mount on /danh-sach, Mục A widget UX, single address DOM walk, dynamic autofill, and smart P205 rescan skip", async () => {
+  it("2. enforces headless zero-DOM mount, 0 idle RPCs, and dynamic lazy autofill module loading on content-main.js", async () => {
     const harness = createDomHarness(`${HIS_WEB_ORIGIN}/quan-ly-noi-tru/danh-sach-nguoi-benh`);
     const { storage, storageOnChanged } = createTrackedStorage({
       [STORAGE_KEYS.DISCHARGE_SETTINGS]: { ...DEFAULT_DISCHARGE_SETTINGS },
     });
 
-    let addressWalkCount = 0;
-    let createWidgetCalls = 0;
     let loadDischargeCalls = 0;
     let autofillModalCalls = 0;
-    let consultationStatusCalls = 0;
-    let totalConsultationsToReturn = 1;
     let runtimeMessageListener = null;
 
     const sentMessages = [];
@@ -698,70 +693,6 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
       },
       async sendMessage(msg) {
         sentMessages.push(msg);
-        if (msg.type === MESSAGE_TYPES.GET_COVER_SHEET_STATUS) {
-          return {
-            ok: true,
-            data: {
-              patientId: "587722",
-              signed: true,
-              allSigned: true,
-              signerName: "BS Test",
-              coverSheet: { signed: true },
-              mucB: { exists: true, signed: true },
-              mucA: {
-                exists: true,
-                signed: false,
-                editorUrl: `${HIS_WEB_ORIGIN}/editor/bao-cao/${MUC_A_REPORT_CODE}/587722?maPhieuKy=${MUC_A_FORM_CODE}&baoCaoId=${MUC_A_REPORT_ID}`,
-              },
-            },
-          };
-        }
-        if (msg.type === MESSAGE_TYPES.GET_CONSULTATION_STATUS) {
-          consultationStatusCalls += 1;
-          if (totalConsultationsToReturn === 1) {
-            return {
-              ok: true,
-              data: {
-                patientId: "587722",
-                hasConsultations: true,
-                hasUnsignedExtract: true,
-                allSigned: false,
-                totalConsultationsCount: 1,
-                targetConsultation: { id: "901" },
-                latestConsultation: { id: "901", exists: true, signed: false },
-                consultations: [{ id: "901", exists: true, signed: false }],
-              },
-            };
-          }
-          return {
-            ok: true,
-            data: {
-              patientId: "587722",
-              hasConsultations: true,
-              hasUnsignedExtract: true,
-              allSigned: false,
-              totalConsultationsCount: 2,
-              targetConsultation: { id: "902" },
-              latestConsultation: { id: "902", exists: true, signed: false },
-              consultations: [{ id: "902", exists: true, signed: false }],
-            },
-          };
-        }
-        if (msg.type === MESSAGE_TYPES.SIGN_CONSULTATION_EXTRACT) {
-          return {
-            ok: true,
-            status: "assigned",
-            data: {
-              patientId: "587722",
-              consultationId: msg.consultationId ?? "901",
-              signed: true,
-              trangThai: 10,
-              lichSuKyId: 777,
-              signerName: "BS Hội chẩn",
-            },
-            message: "Đã gán ký Trích biên bản hội chẩn (P205) thành công.",
-          };
-        }
         return { ok: true, data: {} };
       },
     };
@@ -772,10 +703,6 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
       runtime,
       storage,
       storageOnChanged,
-      createWidget: (opts) => {
-        createWidgetCalls += 1;
-        return floatingWidgetMod.createFloatingWidget(opts);
-      },
       loadDischargeModules: async () => {
         loadDischargeCalls += 1;
         return {
@@ -799,62 +726,20 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
 
     await flushMicrotasks();
 
-    // Non-patient route mounts 0 Shadow DOM nodes
-    assert.equal(createWidgetCalls, 0);
+    // Zero floating DOM nodes & zero RPCs on /danh-sach and patient_detail
+    assert.equal(harness.doc.getElementById("his-surgery-helper-root"), null);
     assert.equal(harness.doc.body.children.length, 0);
-
-    // Track address DOM walks on patient_detail without address in DOM
-    harness.setDomWalkHooks({
-      onQuerySelectorAll(selector) {
-        if (selector === ".patient-header-banner") {
-          addressWalkCount += 1;
-        }
-      },
-    });
+    assert.equal(sentMessages.length, 0);
+    assert.equal(loadDischargeCalls, 0);
 
     harness.win.navigateTo(
       `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
     );
     await flushMicrotasks();
-
-    assert.equal(createWidgetCalls, 1);
-    const host = harness.doc.getElementById("his-surgery-helper-root");
-    assert.ok(host);
-    assert.equal(host.hidden, false);
-    assert.equal(addressWalkCount, 1);
-
-    const sr = host.shadowRoot;
-    assert.equal(sr.querySelector(".cover-sheet-title").textContent, "Bìa BA & Mục B [HC]");
-    assert.equal(sr.querySelector(".cover-sheet-muca-badge"), null);
-    assert.equal(sr.querySelector(".cover-sheet-open-btn"), null);
-    assert.equal(
-      sr.querySelector(".muc-a-subbadge").textContent,
-      "Mục A [HC]: Chưa kiểm tra"
-    );
-    assert.equal(sr.querySelector(".muc-a-open-btn").textContent, "Mở Mục A [HC]");
-
-    // Clicking check twice walks address DOM 0 additional times on the same no-address route
-    sr.querySelector(".cover-sheet-check-btn").click();
-    await flushMicrotasks();
-    sr.querySelector(".cover-sheet-check-btn").click();
-    await flushMicrotasks();
-    assert.equal(addressWalkCount, 1);
-
-    // Tab 1 stays "Đã gán ký" while Tab 2 Mục A [HC] shows "Thiếu Mục A [HC]" & open btn enabled
-    assert.equal(sr.querySelector(".cover-sheet-badge").textContent, "Đã gán ký");
-    assert.match(sr.querySelector(".cover-sheet-badge").className, /badge-ok/);
-    assert.equal(sr.querySelector(".cover-sheet-sign-btn").disabled, true);
-    assert.equal(sr.querySelector(".cover-sheet-sign-btn").textContent, "Đã gán ký");
-    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Thiếu Mục A [HC]");
-    assert.match(sr.querySelector(".muc-a-badge").className, /badge-warn/);
-    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
-    assert.equal(sr.querySelector(".muc-a-open-btn").disabled, false);
-
-    sr.querySelector(".muc-a-open-btn").click();
-    assert.equal(harness.windowOpens.length, 1);
-    assert.match(harness.windowOpens[0].url, /\/editor\/bao-cao\/EMR_BA012\/587722/);
-    assert.equal(harness.windowOpens[0].target, "_blank");
-    assert.equal(harness.windowOpens[0].features, "noopener,noreferrer");
+    assert.equal(harness.doc.getElementById("his-surgery-helper-root"), null);
+    assert.equal(harness.doc.body.children.length, 0);
+    assert.equal(sentMessages.length, 0);
+    assert.equal(loadDischargeCalls, 0);
 
     // Dynamic autofill module loading (cached across repeated calls)
     let popupResp1 = null;
@@ -890,32 +775,8 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
     assert.equal(loadDischargeCalls, 1);
     assert.equal(autofillModalCalls, 2);
 
-    // Single-consultation P205 sign skips redundant GET_CONSULTATION_STATUS rescan
-    sr.querySelector("#tab-consultation").click();
-    await flushMicrotasks();
-    assert.equal(consultationStatusCalls, 1);
-    assert.equal(sr.querySelector(".consult-extract-sign-btn").hidden, false);
-
-    sr.querySelector(".consult-extract-sign-btn").click();
-    await flushMicrotasks();
-    assert.equal(consultationStatusCalls, 1);
-    assert.equal(sr.querySelector(".consult-extract-badge").textContent, "Đã gán ký");
-
-    // Multi-consultation (totalConsultationsCount: 2, 1 scanned) still rescans after P205 sign
-    totalConsultationsToReturn = 2;
-    harness.win.navigateTo(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587723`
-    );
-    await flushMicrotasks();
-    sr.querySelector("#tab-consultation").click();
-    await flushMicrotasks();
-    assert.equal(consultationStatusCalls, 2);
-
-    sr.querySelector(".consult-extract-sign-btn").click();
-    await flushMicrotasks();
-    assert.equal(consultationStatusCalls, 3);
-
     cleanup();
+    assert.equal(runtimeMessageListener, null);
   });
 
   it("3. verifies Popup parallel startup/Tab 1 hydration, lazy Tab 2, Mục A UI parity, and pagehide-only lifecycle", async () => {

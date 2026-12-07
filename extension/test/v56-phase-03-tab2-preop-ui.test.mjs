@@ -14,7 +14,6 @@ import {
   TEMPLATE_CASES,
 } from "../src/shared/constants.js";
 import { buildPreopDateOptions } from "../src/shared/preop-domain.js";
-import { createFloatingWidget } from "../src/content/floating-widget.js";
 import { initContentApp } from "../src/content/content-main.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
@@ -856,85 +855,11 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
     );
   });
 
-  it("2. Floating Widget Shadow DOM parity, zero mount traffic, consultation-detail patient resolution, lazy hydration, live sync & destroy cleanup, and route reset", async () => {
-    const widgetSrc = readFileSync(
-      resolve(EXTENSION_ROOT, "src/content/floating-widget.js"),
-      "utf8"
-    );
-    assert.match(widgetSrc, /\.preop-status-slot\[hidden\]/);
-
-    // Part A: Direct createFloatingWidget Shadow DOM structure & clear-then-set & ArrowLeft/ArrowRight
-    const { doc: directDoc } = createDomEnv();
-    const directWidget = createFloatingWidget({ doc: directDoc });
-    const sr = directWidget.shadowRoot;
-    const panelConsult = sr.getElementById("panel-consultation");
-    assert.equal(panelConsult.children[0].className, "preop-prep-section");
-    assert.equal(panelConsult.children[1].className, "consultation-autofill-section");
-
-    const careSelect = sr.querySelector(".preop-care-date-select");
-    const mealSelect = sr.querySelector(".preop-meal-date-select");
-    assert.equal(careSelect.id, "preop-care-date-select");
-    assert.equal(mealSelect.id, "preop-meal-date-select");
-    assert.equal(directDoc.getElementById("preop-care-date-select"), null);
-    assert.equal(sr.querySelector(".preop-status-slot").getAttribute("role"), "status");
-    assert.equal(sr.querySelector(".preop-status-slot").getAttribute("aria-live"), "polite");
-    assert.equal(sr.querySelector(".preop-status-slot").hidden, true);
-
-    directWidget.setPatientId("597314");
-    const lungBtn = sr.querySelector(".preop-case-lung-btn");
-    const coBtn = sr.querySelector(".preop-case-co-btn");
-    lungBtn.dispatchEvent({ type: "keydown", key: "ArrowRight" });
-    assert.equal(directDoc.activeElement, coBtn);
-    assert.equal(coBtn.getAttribute("aria-pressed"), "true");
-
-    directWidget.setPreopStatus({ type: "info", message: "Đang xử lý..." });
-    directWidget.setPreopStatus({ type: "success", message: "Hoàn thành!" });
-    const statusSlot = sr.querySelector(".preop-status-slot");
-    assert.equal(statusSlot.hidden, false);
-    assert.ok(statusSlot._textWriteLog.filter((t) => t === "").length >= 2);
-    assert.match(statusSlot.textContent, /Hoàn thành!/);
-    directWidget.destroy();
-
-    // Part B: Full initContentApp on consultation-detail route
+  it("2. Headless content-main.js mounts 0 floating DOM nodes, makes 0 mount RPCs across routes, and cleans up runtime listener", async () => {
     const consultUrl = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/135169`;
     const { doc, win } = createDomEnv(consultUrl);
     const tracked = createTrackedStorage();
     const hub = createRuntimeHub();
-
-    let bgState = {
-      stage: PREOP_STAGES.IDLE,
-      toDieuTriId: null,
-      thoiGianYLenh: null,
-      templateCase: TEMPLATE_CASES.LUNG,
-      mealOrderedDates: [],
-      pendingMealsByDate: {},
-      updatedAt: 1,
-    };
-
-    hub.setHandler(async (msg) => {
-      switch (msg.type) {
-        case MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT:
-          return { ok: true, data: { patientId: "597314" } };
-        case MESSAGE_TYPES.GET_CONSULTATION_STATUS:
-          return { ok: true, data: { hasConsultations: true, hasUnsignedExtract: false, allSigned: true } };
-        case MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE:
-          return { ok: true, pipelineState: structuredClone(bgState) };
-        case MESSAGE_TYPES.RUN_PREOP_CARE_LEVEL2:
-          bgState = {
-            ...bgState,
-            stage: PREOP_STAGES.CARE_CREATED,
-            toDieuTriId: 1281905,
-            templateCase: msg.templateCase || TEMPLATE_CASES.LUNG,
-          };
-          return {
-            ok: true,
-            data: { toDieuTriId: 1281905 },
-            pipelineState: structuredClone(bgState),
-          };
-        default:
-          return { ok: true };
-      }
-    });
 
     const destroy = initContentApp({
       doc,
@@ -945,87 +870,17 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
     });
     await flushMicrotasks();
 
-    // Zero mount traffic invariant on consultation_detail
+    // Zero mount traffic & zero floating DOM invariant on consultation_detail
     assert.equal(hub.sentMessages.length, 0);
+    assert.equal(doc.getElementById("his-surgery-helper-root"), null);
 
-    const host = doc.getElementById("his-surgery-helper-root");
-    assert.ok(host);
-    const widgetRoot = host.shadowRoot;
-
-    // Open Speed Dial -> click "Làm Hội chẩn" -> resolves patientId & lazily hydrates GET_PREOP_PIPELINE_STATE
-    widgetRoot.querySelector(".fab-launcher-btn").click();
-    widgetRoot.querySelector(".fab-consult-btn").click();
-    await flushMicrotasks();
-
-    assert.equal(
-      hub.sentMessages.filter((m) => m.type === MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT).length,
-      1
-    );
-    assert.equal(
-      hub.sentMessages.filter((m) => m.type === MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE).length,
-      1
-    );
-
-    const wCareBtn = widgetRoot.querySelector(".preop-care-btn");
-    const wEnemaBtn = widgetRoot.querySelector(".preop-enema-btn");
-    const wMedicineBtn = widgetRoot.querySelector(".preop-medicine-btn");
-    const wMealBtn = widgetRoot.querySelector(".preop-meal-btn");
-    const wStageBadge = widgetRoot.querySelector(".preop-stage-badge");
-    const wStatusSlot = widgetRoot.querySelector(".preop-status-slot");
-
-    assert.equal(wCareBtn.disabled, false);
-    assert.equal(wEnemaBtn.disabled, true);
-    assert.equal(wMedicineBtn.disabled, true);
-    assert.equal(wMealBtn.disabled, false);
-
-    // Run Care Level 2 on widget -> transitions to CARE_CREATED without page reload
-    wCareBtn.click();
-    await flushMicrotasks();
-    assert.equal(wCareBtn.disabled, true);
-    assert.equal(wEnemaBtn.disabled, false);
-    assert.match(wStageBadge.textContent, /Bước 2\/3/);
-    assert.equal(wStatusSlot.hidden, false);
-    assert.equal(win.getReloadCount(), 0);
-
-    // Refresh button on Tab 2 re-hydrates GET_PREOP_PIPELINE_STATE
-    const beforeRefreshCount = hub.sentMessages.filter(
-      (m) => m.type === MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE
-    ).length;
-    widgetRoot.querySelector('[aria-label="Tải lại"]').click();
-    await flushMicrotasks();
-    const afterRefreshCount = hub.sentMessages.filter(
-      (m) => m.type === MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE
-    ).length;
-    assert.equal(afterRefreshCount, beforeRefreshCount + 1);
-
-    // PREOP_PIPELINE_UPDATED live sync updates widget immediately
-    hub.emitRuntimeMessage({
-      type: MESSAGE_TYPES.PREOP_PIPELINE_UPDATED,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      patientId: "597314",
-      pipelineState: {
-        ...bgState,
-        stage: PREOP_STAGES.ENEMA_ORDERED,
-      },
-    });
-    assert.equal(wEnemaBtn.disabled, true);
-    assert.equal(wMedicineBtn.disabled, false);
-    assert.match(wStageBadge.textContent, /Bước 3\/3/);
-
-    // Navigate away to unrelated list route -> resets preop UI to IDLE, default offsets, clears status, disables all 4 buttons
+    // Navigate to unrelated list route -> still zero floating DOM & zero RPCs
     win.history.pushState({}, "", `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/danh-sach`);
     win.dispatchEvent({ type: "popstate" });
     await flushMicrotasks();
 
-    assert.equal(host.hidden, true);
-    assert.equal(wCareBtn.disabled, true);
-    assert.equal(wEnemaBtn.disabled, true);
-    assert.equal(wMedicineBtn.disabled, true);
-    assert.equal(wMealBtn.disabled, true);
-    assert.equal(wStatusSlot.hidden, true);
-    assert.equal(wStatusSlot.textContent, "");
-    assert.equal(widgetRoot.querySelector(".preop-care-date-select").value, "0");
-    assert.equal(widgetRoot.querySelector(".preop-meal-date-select").value, "1");
+    assert.equal(doc.getElementById("his-surgery-helper-root"), null);
+    assert.equal(hub.sentMessages.length, 0);
 
     // destroy() removes runtime.onMessage listener cleanly
     assert.equal(hub.listeners.size, 1);

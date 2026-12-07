@@ -629,22 +629,10 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
     });
     await flushMicrotasks();
 
-    // 1A. Zero mount RPCs + default RA_VIEN visibility + CSS [hidden] rules
+    // 1A. Headless content mounts 0 floating DOM & 0 mount RPCs
+    assert.equal(dom.doc.getElementById("his-surgery-helper-root"), null);
     assert.equal(server.requests.length, 0);
-    const sr = dom.doc.getElementById("his-surgery-helper-root").shadowRoot;
-    const styleText = sr.children.find((el) => el.tagName === "STYLE").textContent;
-    for (const hiddenRule of [
-      ".referral-p054-badge[hidden]",
-      ".referral-p025-badge[hidden]",
-      ".discharge-action-btn[hidden]",
-      ".referral-action-btn[hidden]",
-      ".fab-discharge-btn[hidden]",
-      ".fab-referral-btn[hidden]",
-    ]) {
-      assert.equal(styleText.includes(hiddenRule), true, `WIDGET_STYLES must contain ${hiddenRule}`);
-    }
-    const cssHiddenBlock = styleText.match(/\.referral-p054-badge\[hidden\][\s\S]*?display:\s*none;/);
-    assert.ok(cssHiddenBlock, "WIDGET_STYLES must enforce display: none for [hidden] badges/buttons");
+    cleanup();
 
     const popupCss = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.css"), "utf8");
     for (const hiddenRule of [".badge[hidden]", ".btn[hidden]"]) {
@@ -653,36 +641,40 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
     assert.match(popupCss, /\.badge\[hidden\]\s*\{[\s\S]*?display:\s*none;/);
     assert.match(popupCss, /\.btn\[hidden\]\s*\{[\s\S]*?display:\s*none;/);
 
-    const fabDischargeBtn = sr.querySelector(".fab-discharge-btn");
-    const fabReferralBtn = sr.querySelector(".fab-referral-btn");
-    const dischargeActionBtn = sr.querySelector(".discharge-action-btn");
-    const referralActionBtn = sr.querySelector(".referral-action-btn");
-    const p025Badge = sr.querySelector(".referral-p025-badge");
-    const p054Badge = sr.querySelector(".referral-p054-badge");
+    const lanPopupSim = createPopupDomFromHtml(`${HIS_WEB_ORIGIN}/popup.html`);
+    await initPopupApp({
+      doc: lanPopupSim.doc,
+      win: lanPopupSim.win,
+      nav: lanPopupSim.win.navigation,
+      runtime: createRuntimeBridge(handler),
+      storage: storages.local,
+      storageOnChanged: storages.storageOnChanged,
+      tabs: {
+        async query() {
+          return [{ id: 10, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/566701` }];
+        },
+      },
+    });
+    await flushMicrotasks();
 
-    assert.equal(sr.querySelector(".referral-title").textContent, "4 tờ Ra viện");
-    assert.equal(fabDischargeBtn.hidden, false);
-    assert.equal(fabDischargeBtn.textContent, "Gán kí 4 tờ ra viện");
+    const pDoc = lanPopupSim.doc;
+    const dischargeActionBtn = pDoc.getElementById("discharge-sign-btn");
+    const referralActionBtn = pDoc.getElementById("referral-sign-btn");
+    const p025Badge = pDoc.getElementById("referral-p025-badge");
+    const p054Badge = pDoc.getElementById("referral-p054-badge");
+
+    assert.equal(pDoc.getElementById("referral-title").textContent, "4 tờ Ra viện");
     assert.equal(dischargeActionBtn.hidden, false);
     assert.equal(dischargeActionBtn.textContent, "Gán kí 4 tờ ra viện");
     assert.equal(p025Badge.hidden, false);
 
-    assert.equal(fabReferralBtn.hidden, true);
     assert.equal(referralActionBtn.hidden, true);
     assert.equal(p054Badge.hidden, true);
+    assert.equal(pDoc.getElementById("referral-badge").textContent, "0/4 đã ký");
 
-    // Pre-hydrate 5-form status (captures P054 slip 25999/2026/GCT metadata)
-    sr.querySelector(".referral-check-btn").click();
-    await flushMicrotasks();
-    assert.equal(sr.querySelector(".referral-badge").textContent, "0/4 đã ký");
-
-    // 1B. Expand Speed Dial & click "Gán kí 4 tờ ra viện" (.fab-discharge-btn)
-    sr.querySelector(".fab-launcher-btn").click();
-    assert.equal(fabDischargeBtn.getAttribute("tabindex"), "0");
-    assert.equal(fabReferralBtn.getAttribute("tabindex"), "-1");
-
+    // 1B. Click "Gán kí 4 tờ ra viện"
     const reqCountBeforeSign = server.requests.length;
-    fabDischargeBtn.click();
+    dischargeActionBtn.click();
     await flushMicrotasks(20);
 
     const signRequests = server.requests.slice(reqCountBeforeSign);
@@ -711,42 +703,35 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
       )
     );
 
-    assert.equal(sr.querySelector(".referral-p036-badge").textContent, "P036: Đã ký");
-    assert.equal(sr.querySelector(".referral-p060-badge").textContent, "P060: Đã ký");
-    assert.equal(sr.querySelector(".referral-p1324-badge").textContent, "P1324: Không có");
-    assert.equal(sr.querySelector(".referral-p025-badge").textContent, "P025: Đã ký");
-    assert.equal(sr.querySelector(".referral-badge").textContent, "3/4 đã ký");
+    assert.equal(pDoc.getElementById("referral-p036-badge").textContent, "P036: Đã ký");
+    assert.equal(pDoc.getElementById("referral-p060-badge").textContent, "P060: Đã ký");
+    assert.equal(pDoc.getElementById("referral-p1324-badge").textContent, "P1324: Không có");
+    assert.equal(pDoc.getElementById("referral-p025-badge").textContent, "P025: Đã ký");
+    assert.equal(pDoc.getElementById("referral-badge").textContent, "3/4 đã ký");
     assert.equal(dischargeActionBtn.disabled, false, "Must stay unlocked when P1324 is missing");
-    assert.equal(fabDischargeBtn.disabled, false);
     assert.ok(
-      sr.querySelector(".referral-status-slot").textContent.includes("Bỏ qua tờ chưa phát sinh: P1324")
+      pDoc.getElementById("referral-status").textContent.includes("Bỏ qua tờ chưa phát sinh: P1324")
     );
 
     // 1C. Toggle to Chuyển tuyến (0 RPCs) -> P054 metadata preserved from pre-sign GET_REFERRAL_STATUS
     const reqCountBeforeToggle = server.requests.length;
-    sr.querySelector('[data-mode="chuyen_tuyen"]').click();
+    pDoc.getElementById("mode-chuyentuyen-btn").click();
     assert.equal(server.requests.length, reqCountBeforeToggle, "Mode toggle must make 0 RPCs");
-    assert.equal(sr.querySelector(".referral-title").textContent, "4 tờ Chuyển tuyến");
-    assert.equal(fabReferralBtn.hidden, false);
-    assert.equal(fabReferralBtn.getAttribute("tabindex"), "0");
+    assert.equal(pDoc.getElementById("referral-title").textContent, "4 tờ Chuyển tuyến");
     assert.equal(referralActionBtn.hidden, false);
     assert.equal(p054Badge.hidden, false);
-    assert.equal(fabDischargeBtn.hidden, true);
-    assert.equal(fabDischargeBtn.getAttribute("tabindex"), "-1");
     assert.equal(dischargeActionBtn.hidden, true);
     assert.equal(p025Badge.hidden, true);
     assert.ok(
-      sr.querySelector(".referral-info").textContent.includes("25999/2026/GCT"),
+      pDoc.getElementById("referral-info").textContent.includes("25999/2026/GCT"),
       "Cached P054 soPhieu metadata must survive SIGN_DISCHARGE_FOUR_FORMS"
     );
 
     // Tab 2 Mục A [HC] check renders P123 Đã ký from phieu-in-566701-001.json
-    sr.querySelector(".muc-a-check-btn").click();
+    pDoc.getElementById("tab-consultation").click();
     await flushMicrotasks();
-    assert.equal(sr.querySelector(".muc-a-badge").textContent, "Đã ký");
-    assert.equal(sr.querySelector(".muc-a-subbadge").textContent, "Mục A [HC]: Đã ký");
-
-    cleanup();
+    assert.equal(pDoc.getElementById("muc-a-badge").textContent, "Đã ký");
+    assert.equal(pDoc.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Đã ký");
   });
 
   it("2. External Origin (https://his.vdug.org) Popup E2E: Thiếu P025 -> Tab 2 Mục A [HC] cache reuse & EMR_BA012 -> Multi-Rx P025 4/4 Lock", async () => {

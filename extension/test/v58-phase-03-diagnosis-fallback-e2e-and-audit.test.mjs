@@ -23,7 +23,6 @@ import {
 import { buildPreopDateOptions } from "../src/shared/preop-domain.js";
 import { createMessageHandler, writeBearerToken } from "../src/background/his-api-service.js";
 import { writePreopSessionState } from "../src/background/preop-service.js";
-import { createFloatingWidget } from "../src/content/floating-widget.js";
 import { initContentApp } from "../src/content/content-main.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
@@ -959,7 +958,7 @@ function stripJsComments(source) {
 }
 
 describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & Static Audit", () => {
-  it("1. Full 4-step E2E replay (Care -> Enema -> Medicine -> Meal) on admission-only, cross-ward, and bare-ID anonymized fixtures across Popup, Floating Widget & both HIS origins", async () => {
+  it("1. Full 4-step E2E replay (Care -> Enema -> Medicine -> Meal) on admission-only, cross-ward, and bare-ID anonymized fixtures across Popup, headless content & both HIS origins", async () => {
     // 1A. LAN origin: full 4-step clinical sequence on admission-diagnosis-only patient 598101
     {
       const replay = createDiagnosisReplayFetch({
@@ -987,16 +986,11 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
         runtime: bus.contentRuntime,
         storage: localTracked.storage,
         storageOnChanged: localTracked.storageOnChanged,
-        createWidgetFn: createFloatingWidget,
         nowDate: FIXED_LOCAL_NOW,
       });
       await flushMicrotasks();
       assert.equal(replay.requests.length, 0, "0 HIS requests on content mount");
-
-      const sr = contentDom.doc.getElementById("his-surgery-helper-root").shadowRoot;
-      const wCareBtn = sr.querySelector(".preop-care-btn");
-      const wEnemaBtn = sr.querySelector(".preop-enema-btn");
-      const wMedBtn = sr.querySelector(".preop-medicine-btn");
+      assert.equal(contentDom.doc.getElementById("his-surgery-helper-root"), null);
 
       const popupDom = createPopupDomFixture(activeUrl);
       await initPopupApp({
@@ -1008,9 +1002,20 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
         tabs: bus.tabsApi,
         nowDate: FIXED_LOCAL_NOW,
       });
+      const popupDom2 = createPopupDomFixture(activeUrl);
+      await initPopupApp({
+        doc: popupDom2.doc,
+        win: popupDom2.win,
+        runtime: bus.popupRuntime,
+        storage: localTracked.storage,
+        storageOnChanged: localTracked.storageOnChanged,
+        tabs: bus.tabsApi,
+        nowDate: FIXED_LOCAL_NOW,
+      });
 
       // Step 1: Chăm sóc cấp 2 (Popup) -> lazy cross-ward lookup -> admission diagnosis S12.90 + V27.1
       popupDom.els["tab-consultation"].click();
+      popupDom2.els["tab-consultation"].click();
       await flushMicrotasks();
       popupDom.els["preop-care-btn"].click();
       await flushMicrotasks();
@@ -1034,14 +1039,11 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
       assert.ok(careStatusBox.className.includes("status-warning"));
       assert.match(careStatusBox.textContent, /Đã tạo Chăm sóc cấp 2.*lưu ý/);
       assert.match(careStatusBox.textContent, /CĐ vào viện \(S12\.90\)/);
-      assert.equal(wCareBtn.disabled, true);
-      assert.equal(wEnemaBtn.disabled, false);
+      assert.equal(popupDom2.els["preop-care-btn"].disabled, true);
+      assert.equal(popupDom2.els["preop-enema-btn"].disabled, false);
 
-      // Step 2: Thụt tháo (Floating Widget) -> 0 trinh-ky calls
-      sr.querySelector(".fab-launcher-btn").click();
-      sr.querySelector(".fab-consult-btn").click();
-      await flushMicrotasks();
-      wEnemaBtn.click();
+      // Step 2: Thụt tháo (Popup 2) -> 0 trinh-ky calls
+      popupDom2.els["preop-enema-btn"].click();
       await flushMicrotasks();
 
       assert.equal(
@@ -1049,8 +1051,8 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
         false,
         "Enema must NOT trigger trinh-ky"
       );
-      assert.equal(wEnemaBtn.disabled, true);
-      assert.equal(wMedBtn.disabled, false);
+      assert.equal(popupDom2.els["preop-enema-btn"].disabled, true);
+      assert.equal(popupDom2.els["preop-medicine-btn"].disabled, false);
       assert.equal(popupDom.els["preop-medicine-btn"].disabled, false);
 
       // Step 3: Thuốc cbm cs (Popup) -> bare PATCH response -> complete P088 trinh-ky payload
@@ -1084,8 +1086,8 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
         medReqs.some((r) => r.method === "PUT" && r.pathname === "/api/his/v1/nb-dich-vu/stt-hien-thi"),
         true
       );
-      assert.equal(wMedBtn.disabled, true);
-      assert.match(sr.querySelector(".preop-stage-badge").textContent, /Đã xong 3 bước CBM/);
+      assert.equal(popupDom2.els["preop-medicine-btn"].disabled, true);
+      assert.match(popupDom2.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
 
       // Step 4: Suất ăn (Popup) -> meal sheet & P088 carry admission diagnosis + yellow warning
       const tomorrowKey = buildPreopDateOptions(FIXED_LOCAL_NOW)[1].dateKey;
@@ -1124,10 +1126,11 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
       assert.equal(bus.getTabReloadCalls(), 0);
 
       popupDom.win.dispatchEvent({ type: "pagehide" });
+      popupDom2.win.dispatchEvent({ type: "pagehide" });
       destroyContent();
     }
 
-    // 1B. https://his.vdug.org Floating Widget replay on admission-diagnosis-only patient
+    // 1B. https://his.vdug.org Popup replay on admission-diagnosis-only patient
     {
       const vdugReplay = createDiagnosisReplayFetch({
         scenario: "admission_only",
@@ -1153,28 +1156,38 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
         runtime: bus.contentRuntime,
         storage: localTracked.storage,
         storageOnChanged: localTracked.storageOnChanged,
-        createWidgetFn: createFloatingWidget,
         nowDate: FIXED_LOCAL_NOW,
       });
       await flushMicrotasks();
+      assert.equal(contentDom.doc.getElementById("his-surgery-helper-root"), null);
 
-      const sr = contentDom.doc.getElementById("his-surgery-helper-root").shadowRoot;
-      sr.querySelector(".fab-launcher-btn").click();
-      sr.querySelector(".fab-consult-btn").click();
+      const vdugPopup = createPopupDomFixture(vdugUrl);
+      await initPopupApp({
+        doc: vdugPopup.doc,
+        win: vdugPopup.win,
+        runtime: bus.popupRuntime,
+        storage: localTracked.storage,
+        storageOnChanged: localTracked.storageOnChanged,
+        tabs: bus.tabsApi,
+        nowDate: FIXED_LOCAL_NOW,
+      });
+      vdugPopup.els["tab-consultation"].click();
       await flushMicrotasks();
 
-      sr.querySelector(".preop-care-btn").click();
+      vdugPopup.els["preop-care-btn"].click();
       await flushMicrotasks();
 
-      const wStatusSlot = sr.querySelector(".preop-status-slot");
-      assert.equal(wStatusSlot.hidden, false);
-      const wStatusBox = wStatusSlot.querySelector(".status-box");
-      assert.ok(wStatusBox);
-      assert.ok(wStatusBox.className.includes("status-warning"));
-      assert.match(wStatusBox.textContent, /CĐ vào viện \(S12\.90\)/);
+      const pStatusSlot = vdugPopup.els["preop-status"];
+      assert.equal(pStatusSlot.hidden, false);
+      const pStatusBox = pStatusSlot.querySelector(".status-box");
+      assert.ok(pStatusBox);
+      assert.ok(pStatusBox.className.includes("status-warning"));
+      assert.match(pStatusBox.textContent, /CĐ vào viện \(S12\.90\)/);
       assert.equal(vdugReplay.requests.every((r) => r.origin === HIS_VDUG_ORIGIN), true);
+      assert.equal(vdugPopup.win.getReloadCount(), 0);
       assert.equal(contentDom.win.getReloadCount(), 0);
 
+      vdugPopup.win.dispatchEvent({ type: "pagehide" });
       destroyContent();
     }
 

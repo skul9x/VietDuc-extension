@@ -5,10 +5,8 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { HIS_WEB_ORIGIN, MESSAGE_TYPES, STORAGE_KEYS } from "../src/shared/constants.js";
+import { HIS_WEB_ORIGIN, MESSAGE_TYPES } from "../src/shared/constants.js";
 import { buildCoverSheetEditorUrl, buildMucAEditorUrl } from "../src/shared/cover-sheet-domain.js";
-import { initContentApp } from "../src/content/content-main.js";
-import { createFloatingWidget } from "../src/content/floating-widget.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -261,334 +259,8 @@ function createPopupDomFromHtml() {
   return { doc, win, html };
 }
 
-describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & Toolbar Popup)", () => {
-  it("1. Floating Widget + initContentApp happy path: 1-click signing without P114 auto-fetch, double-click guard, editor open, and P114 preview independence", async () => {
-    const { doc, win, openedWindows } = createStubDom(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-    );
-    const { storage, storageOnChanged } = createTrackedLocalStorage();
-
-    const sentMessages = [];
-    let resolveAssign;
-    const expectedEditorUrl = buildCoverSheetEditorUrl("582732");
-
-    const runtime = {
-      id: "ext-phase03-cover",
-      onMessage: { addListener() {}, removeListener() {} },
-      sendMessage(msg) {
-        sentMessages.push(msg);
-        if (msg.type === MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER) {
-          return new Promise((resolve) => {
-            resolveAssign = resolve;
-          });
-        }
-        if (msg.type === MESSAGE_TYPES.GET_LATEST_SURGERY) {
-          return Promise.resolve({
-            ok: true,
-            data: {
-              chanDoan: "Chấn động não",
-              tenDichVu: "Phẫu thuật sọ não",
-              source: "xml",
-            },
-          });
-        }
-        return Promise.resolve({ ok: false });
-      },
-    };
-
-    const cleanup = initContentApp({
-      doc,
-      win,
-      nav: {},
-      runtime,
-      storage,
-      storageOnChanged,
-    });
-    await flushMicrotasks();
-
-    // Regression guard: zero messages sent on mount
-    assert.equal(sentMessages.length, 0);
-
-    const host = doc.getElementById("his-surgery-helper-root");
-    assert.ok(host);
-    assert.equal(host.hidden, false);
-
-    // Shadow DOM isolation check
-    const styleEl = host.shadowRoot.children.find((el) => el.tagName === "STYLE");
-    assert.ok(styleEl.textContent.includes("all: initial !important"));
-    assert.ok(styleEl.textContent.includes("2147483000"));
-
-    const card = host.shadowRoot.querySelectorByClass("card");
-    const fabCoverBtn = host.shadowRoot.querySelectorByClass("fab-cover-btn");
-    const fabBtn = host.shadowRoot.querySelectorByClass("fab-btn");
-    const badge = host.shadowRoot.querySelectorByClass("cover-sheet-badge");
-    const signerEl = host.shadowRoot.querySelectorByClass("cover-sheet-signer");
-    const signBtn = host.shadowRoot.querySelectorByClass("cover-sheet-sign-btn");
-    const openBtn = host.shadowRoot.querySelectorByClass("muc-a-open-btn");
-    const checkBtn = host.shadowRoot.querySelectorByClass("cover-sheet-check-btn");
-    const statusSlot = host.shadowRoot.querySelectorByClass("cover-sheet-status-slot");
-
-    assert.equal(card.hidden, true);
-    assert.equal(badge.textContent, "Chưa kiểm tra");
-    assert.ok(signerEl.textContent.includes("Tài khoản HIS đang đăng nhập"));
-
-    // 1-click sign via .fab-cover-btn -> opens card on Tab 1, sends ASSIGN_COVER_SHEET_SIGNER only
-    fabCoverBtn.click();
-    assert.equal(card.hidden, false);
-    assert.deepEqual(
-      sentMessages.map((m) => m.type),
-      [MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER]
-    );
-    assert.equal(sentMessages[0].nbDotDieuTriId, "582732");
-
-    // Busy state disables sign buttons & guards double-clicks
-    assert.equal(fabCoverBtn.disabled, true);
-    assert.equal(signBtn.disabled, true);
-    assert.equal(checkBtn.disabled, true);
-    assert.equal(openBtn.disabled, false);
-    assert.equal(signBtn.textContent, "Đang gán ký P478 & P116...");
-    fabCoverBtn.click();
-    signBtn.click();
-    assert.equal(sentMessages.length, 1);
-
-    // Resolve signing
-    resolveAssign({
-      ok: true,
-      status: "assigned",
-      verified: true,
-      data: {
-        patientId: "582732",
-        signed: true,
-        signerName: "Lê Văn Bình",
-        currentSigner: {
-          nhanVienId: 11152,
-          userName: "BM090",
-          fullName: "Lê Văn Bình",
-          displayLabel: "BM090 - Lê Văn Bình",
-        },
-        editorUrl: expectedEditorUrl,
-      },
-      message: "Đã gán ký Tờ bìa bệnh án thành công.",
-    });
-    await flushMicrotasks();
-
-    assert.equal(badge.textContent, "Đã gán ký");
-    assert.equal(badge.className, "cover-sheet-badge badge-ok");
-    assert.equal(signerEl.textContent, "Người ký: Lê Văn Bình");
-    assert.equal(fabCoverBtn.disabled, true);
-    assert.equal(signBtn.disabled, true);
-    assert.equal(checkBtn.disabled, false);
-    assert.equal(openBtn.disabled, false);
-    assert.ok(statusSlot.textContent.includes("Đã gán ký Tờ bìa bệnh án thành công."));
-
-    // Open editor via .muc-a-open-btn ("Mở Mục A [HC]") in Tab 2 with noopener,noreferrer
-    assert.equal(openBtn.textContent, "Mở Mục A [HC]");
-    openBtn.click();
-    assert.deepEqual(openedWindows, [
-      {
-        url: buildMucAEditorUrl("582732"),
-        target: "_blank",
-        features: "noopener,noreferrer",
-      },
-    ]);
-
-    // Clicking .fab-btn ("Ra viện / Chuyển tuyến") toggles Tab 1 with 0 RPCs without wiping .cover-sheet-section
-    fabBtn.click();
-    await flushMicrotasks();
-    assert.equal(card.hidden, true);
-    fabBtn.click();
-    await flushMicrotasks();
-    assert.equal(card.hidden, false);
-    assert.deepEqual(
-      sentMessages.map((m) => m.type),
-      [MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER]
-    );
-    assert.equal(badge.textContent, "Đã gán ký");
-    assert.equal(signerEl.textContent, "Người ký: Lê Văn Bình");
-
-    cleanup();
-  });
-
-  it("2. Floating Widget resilience: already_signed, check status, NO_TOKEN, CONTEXT_INVALIDATED, XSS textContent safety, and SPA patient-switch sequence guard", async () => {
-    const { doc, win } = createStubDom(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1001`
-    );
-    const { storage, storageOnChanged } = createTrackedLocalStorage();
-
-    let mode = "already_signed";
-    let resolveDelayed1001 = null;
-    let isContextInvalidated = false;
-
-    const runtime = {
-      get id() {
-        return isContextInvalidated ? undefined : "ext-phase03-cover";
-      },
-      onMessage: { addListener() {}, removeListener() {} },
-      sendMessage(msg) {
-        if (msg.type === MESSAGE_TYPES.GET_COVER_SHEET_STATUS) {
-          if (mode === "unsigned_with_xss") {
-            return Promise.resolve({
-              ok: true,
-              data: {
-                patientId: msg.nbDotDieuTriId,
-                signed: false,
-                signerName: null,
-                currentSigner: {
-                  displayLabel: "BM090 - BS <script>alert('xss')</script>",
-                },
-                editorUrl: buildCoverSheetEditorUrl(msg.nbDotDieuTriId),
-              },
-            });
-          }
-          if (mode === "no_token") {
-            return Promise.resolve({
-              ok: false,
-              code: "NO_TOKEN",
-              message: "Chưa lấy được phiên đăng nhập.",
-            });
-          }
-        }
-        if (msg.type === MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER) {
-          if (mode === "already_signed") {
-            return Promise.resolve({
-              ok: true,
-              status: "already_signed",
-              data: {
-                patientId: msg.nbDotDieuTriId,
-                signed: true,
-                signerName: "BS <img src=x onerror=alert(1)>",
-                editorUrl: buildCoverSheetEditorUrl(msg.nbDotDieuTriId),
-              },
-              message: "Tờ bìa bệnh án đã được gán ký trước đó (BS <img src=x onerror=alert(1)>).",
-            });
-          }
-          if (mode === "delayed_1001" && msg.nbDotDieuTriId === "1001") {
-            return new Promise((resolve) => {
-              resolveDelayed1001 = resolve;
-            });
-          }
-          return Promise.resolve({
-            ok: true,
-            status: "assigned",
-            data: {
-              patientId: msg.nbDotDieuTriId,
-              signed: true,
-              signerName: "Bác sĩ B",
-              editorUrl: buildCoverSheetEditorUrl(msg.nbDotDieuTriId),
-            },
-            message: "Đã gán ký Tờ bìa bệnh án thành công.",
-          });
-        }
-        return Promise.resolve({ ok: false });
-      },
-    };
-
-    const cleanup = initContentApp({
-      doc,
-      win,
-      nav: {},
-      runtime,
-      storage,
-      storageOnChanged,
-    });
-    await flushMicrotasks();
-
-    const host = doc.getElementById("his-surgery-helper-root");
-    const card = host.shadowRoot.querySelectorByClass("card");
-    const fabCoverBtn = host.shadowRoot.querySelectorByClass("fab-cover-btn");
-    const badge = host.shadowRoot.querySelectorByClass("cover-sheet-badge");
-    const signerEl = host.shadowRoot.querySelectorByClass("cover-sheet-signer");
-    const signBtn = host.shadowRoot.querySelectorByClass("cover-sheet-sign-btn");
-    const checkBtn = host.shadowRoot.querySelectorByClass("cover-sheet-check-btn");
-    const statusSlot = host.shadowRoot.querySelectorByClass("cover-sheet-status-slot");
-
-    // 2a. Check unsigned status with XSS payload -> renders via textContent only
-    mode = "unsigned_with_xss";
-    checkBtn.click();
-    await flushMicrotasks();
-    assert.equal(badge.textContent, "Chưa gán ký");
-    assert.equal(badge.className, "cover-sheet-badge badge-warn");
-    assert.equal(signerEl.textContent, "Người ký: BM090 - BS <script>alert('xss')</script>");
-    assert.equal(signerEl.queryAll((el) => el.tagName === "SCRIPT").length, 0);
-    assert.equal(signBtn.disabled, false);
-
-    // 2b. Check NO_TOKEN error shows F5 guidance
-    mode = "no_token";
-    checkBtn.click();
-    await flushMicrotasks();
-    assert.ok(statusSlot.textContent.includes("Vui lòng F5 tải lại trang HIS"));
-
-    // 2c. already_signed response disables sign buttons & renders XSS safely via textContent
-    mode = "already_signed";
-    signBtn.click();
-    await flushMicrotasks();
-    assert.equal(badge.textContent, "Đã gán ký");
-    assert.equal(signBtn.disabled, true);
-    assert.equal(fabCoverBtn.disabled, true);
-    assert.ok(statusSlot.textContent.includes("đã được gán ký trước đó"));
-    assert.equal(signerEl.textContent, "Người ký: BS <img src=x onerror=alert(1)>");
-    assert.equal(signerEl.queryAll((el) => el.tagName === "IMG").length, 0);
-
-    // 2d. SPA patient switch resets cover-sheet UI and discards stale in-flight sign response
-    win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1002`;
-    win.navigation.dispatch("navigatesuccess");
-    assert.equal(card.hidden, true);
-    assert.equal(badge.textContent, "Chưa kiểm tra");
-    assert.equal(signBtn.disabled, false);
-    assert.equal(fabCoverBtn.disabled, false);
-    assert.equal(statusSlot.textContent, "");
-
-    // Switch back to 1001, trigger slow sign, then navigate to 1002 before 1001 resolves
-    win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1001`;
-    win.navigation.dispatch("navigatesuccess");
-    mode = "delayed_1001";
-    fabCoverBtn.click();
-    assert.equal(fabCoverBtn.disabled, true);
-
-    win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1002`;
-    win.navigation.dispatch("navigatesuccess");
-    assert.equal(badge.textContent, "Chưa kiểm tra");
-    assert.equal(fabCoverBtn.disabled, false);
-
-    resolveDelayed1001({
-      ok: true,
-      status: "assigned",
-      data: {
-        patientId: "1001",
-        signed: true,
-        signerName: "Stale Doctor 1001",
-      },
-      message: "Đã gán ký 1001",
-    });
-    await flushMicrotasks();
-    assert.equal(badge.textContent, "Chưa kiểm tra");
-    assert.ok(!statusSlot.textContent.includes("Stale Doctor 1001"));
-
-    // 2e. Context invalidated renders F5 guidance cleanly without throwing
-    isContextInvalidated = true;
-    fabCoverBtn.click();
-    assert.ok(statusSlot.textContent.includes("Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS"));
-
-    // 2f. Navigating off patient route hides widget cleanly
-    win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/danh-sach-nguoi-benh`;
-    win.navigation.dispatch("navigatesuccess");
-    assert.equal(host.hidden, true);
-
-    cleanup();
-
-    // Direct widget fallback editorUrl when clicked before any status response
-    const directOpened = [];
-    const widget = createFloatingWidget({
-      doc,
-      onOpenCoverSheet: (url) => directOpened.push(url),
-    });
-    widget.setPatientId("582732");
-    widget.shadowRoot.querySelectorByClass("muc-a-open-btn").click();
-    assert.deepEqual(directOpened, [buildMucAEditorUrl("582732")]);
-    widget.destroy();
-  });
-
-  it("3. Toolbar Popup (popup.html parsed + MV3 CSP verified): hydrates signer, loads initial status, 1-click signs, and opens Editor tab", async () => {
+describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Toolbar Popup)", () => {
+  it("1. Toolbar Popup (popup.html parsed + MV3 CSP verified): hydrates signer, loads initial status, 1-click signs, XSS textContent safety, and opens Editor tab", async () => {
     const { storage, storageOnChanged } = createTrackedLocalStorage();
     const { doc: popupDoc, win: popupWin, html: popupHtml } = createPopupDomFromHtml();
 
@@ -716,10 +388,10 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
     assert.deepEqual(createdTabs, [{ url: buildMucAEditorUrl("582732") }]);
   });
 
-  it("4. Toolbar Popup error & tab states: pre-signed already_signed, NO_TOKEN/UNAUTHORIZED auth disconnect, unmocked status tolerance, and non-patient tab disabling", async () => {
+  it("2. Toolbar Popup error & tab states: XSS textContent safety, pre-signed already_signed, NO_TOKEN/UNAUTHORIZED auth disconnect, unmocked status tolerance, and non-patient tab disabling", async () => {
     const { storage, storageOnChanged } = createTrackedLocalStorage();
 
-    // Case A: Initial pre-signed cover sheet + already_signed click behavior
+    // Case A: Initial pre-signed cover sheet + already_signed + XSS textContent safety
     const { doc: docSigned, win: winSigned } = createPopupDomFromHtml();
     await initPopupApp({
       doc: docSigned,
@@ -751,7 +423,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
               data: {
                 patientId: "582732",
                 signed: true,
-                signerName: "BS. Đã Ký Sẵn",
+                signerName: "BS <img src=x onerror=alert(1)>",
                 editorUrl: buildCoverSheetEditorUrl("582732"),
               },
             };
@@ -761,7 +433,8 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Floating Widget & To
       },
     });
     assert.equal(docSigned.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
-    assert.equal(docSigned.getElementById("cover-sheet-signer").textContent, "Người ký: BS. Đã Ký Sẵn");
+    assert.equal(docSigned.getElementById("cover-sheet-signer").textContent, "Người ký: BS <img src=x onerror=alert(1)>");
+    assert.equal(docSigned.getElementById("cover-sheet-signer").queryAll((el) => el.tagName === "IMG").length, 0);
     assert.equal(docSigned.getElementById("cover-sheet-sign-btn").disabled, true);
     assert.equal(docSigned.getElementById("muc-a-open-btn").disabled, false);
 

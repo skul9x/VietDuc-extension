@@ -12,7 +12,11 @@ import {
   MESSAGE_TYPES,
   STORAGE_KEYS,
 } from "../src/shared/constants.js";
-import { createFloatingWidget } from "../src/content/floating-widget.js";
+import {
+  computeConsultationExtractDisplay,
+  computeCoverSheetDisplay,
+  setupAriaTabs,
+} from "../src/shared/ui-helpers.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -423,36 +427,34 @@ function createPopupDomFromHtml() {
   return { doc, win };
 }
 
-describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Floating Widget & Popup Settings)", () => {
-  it("1. Floating Widget renders WAI-ARIA 2-tab pattern inside Shadow DOM with keyboard navigation and auto-switch vs manual pin", () => {
-    const { doc } = createShadowDomHarness();
+describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Popup & Shared View-Models)", () => {
+  it("1. Popup & shared setupAriaTabs render WAI-ARIA 2-tab pattern with keyboard navigation, and shared view-models enforce P205/P478+P116 rules safely", () => {
+    const { doc } = createPopupDomFromHtml();
     const tabChanges = [];
-    const widget = createFloatingWidget({
-      doc,
-      onTabChange: (tabName) => tabChanges.push(tabName),
+    const tabList = doc.querySelector('[role="tablist"]');
+    const tabDischarge = doc.getElementById("tab-discharge");
+    const tabConsultation = doc.getElementById("tab-consultation");
+    const panelDischarge = doc.getElementById("panel-discharge");
+    const panelConsultation = doc.getElementById("panel-consultation");
+    const tabsApi = setupAriaTabs({
+      tabList,
+      tabs: [
+        { name: "discharge", tabEl: tabDischarge, panelEl: panelDischarge },
+        { name: "consultation", tabEl: tabConsultation, panelEl: panelConsultation },
+      ],
+      onSelect: (tabName) => tabChanges.push(tabName),
     });
 
-    const sr = widget.shadowRoot;
-    const tablist = sr.querySelector('[role="tablist"]');
-    const tabDischarge = sr.getElementById("tab-discharge");
-    const tabConsultation = sr.getElementById("tab-consultation");
-    const panelDischarge = sr.getElementById("panel-discharge");
-    const panelConsultation = sr.getElementById("panel-consultation");
-
-    assert.ok(tablist, "ShadowRoot must contain [role='tablist']");
-    assert.ok(tabDischarge && tabConsultation, "Both [role='tab'] buttons must live inside ShadowRoot");
-    assert.ok(panelDischarge && panelConsultation, "Both [role='tabpanel'] sections must live inside ShadowRoot");
     assert.equal(tabDischarge.getAttribute("role"), "tab");
     assert.equal(tabConsultation.getAttribute("role"), "tab");
-    assert.equal(tabDischarge.getAttribute("aria-controls"), "panel-consultation" ? "panel-discharge" : "panel-discharge");
+    assert.equal(tabDischarge.getAttribute("aria-controls"), "panel-discharge");
     assert.equal(tabConsultation.getAttribute("aria-controls"), "panel-consultation");
     assert.equal(panelDischarge.getAttribute("role"), "tabpanel");
     assert.equal(panelDischarge.getAttribute("aria-labelledby"), "tab-discharge");
     assert.equal(panelConsultation.getAttribute("role"), "tabpanel");
     assert.equal(panelConsultation.getAttribute("aria-labelledby"), "tab-consultation");
 
-    // Default initial state: discharge active
-    assert.equal(widget.getActiveTab(), "discharge");
+    assert.equal(tabsApi.getActiveTab(), "discharge");
     assert.equal(tabDischarge.getAttribute("aria-selected"), "true");
     assert.equal(tabDischarge.getAttribute("tabindex"), "0");
     assert.equal(tabConsultation.getAttribute("aria-selected"), "false");
@@ -460,233 +462,59 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Floating Widget & Popup Settings)
     assert.equal(panelDischarge.hidden, false);
     assert.equal(panelConsultation.hidden, true);
 
-    // ArrowRight switches & moves focus to tab-consultation (user-initiated)
     tabDischarge.focus();
     const rightEv = tabDischarge.dispatchEvent({ type: "keydown", key: "ArrowRight" });
     assert.equal(rightEv.defaultPrevented, true);
-    assert.equal(widget.getActiveTab(), "consultation");
+    assert.equal(tabsApi.getActiveTab(), "consultation");
     assert.equal(doc.activeElement, tabConsultation);
     assert.equal(tabConsultation.getAttribute("aria-selected"), "true");
     assert.equal(tabConsultation.getAttribute("tabindex"), "0");
-    assert.equal(tabDischarge.getAttribute("aria-selected"), "false");
-    assert.equal(tabDischarge.getAttribute("tabindex"), "-1");
     assert.equal(panelDischarge.hidden, true);
     assert.equal(panelConsultation.hidden, false);
 
-    // ArrowRight wraps back to tab-discharge
     tabConsultation.dispatchEvent({ type: "keydown", key: "ArrowRight" });
-    assert.equal(widget.getActiveTab(), "discharge");
+    assert.equal(tabsApi.getActiveTab(), "discharge");
     assert.equal(doc.activeElement, tabDischarge);
 
-    // ArrowLeft wraps to last tab (tab-consultation), Home -> first, End -> last
     tabDischarge.dispatchEvent({ type: "keydown", key: "ArrowLeft" });
-    assert.equal(widget.getActiveTab(), "consultation");
-    assert.equal(doc.activeElement, tabConsultation);
-
+    assert.equal(tabsApi.getActiveTab(), "consultation");
     tabConsultation.dispatchEvent({ type: "keydown", key: "Home" });
-    assert.equal(widget.getActiveTab(), "discharge");
-    assert.equal(doc.activeElement, tabDischarge);
-
+    assert.equal(tabsApi.getActiveTab(), "discharge");
     tabDischarge.dispatchEvent({ type: "keydown", key: "End" });
-    assert.equal(widget.getActiveTab(), "consultation");
-    assert.equal(doc.activeElement, tabConsultation);
-
-    // setRouteContext auto-switches on new consultation route
-    widget.setRouteContext({
-      routeType: "consultation_create",
-      patientId: "587722",
-      webOrigin: HIS_VDUG_ORIGIN,
-    });
-    assert.equal(widget.getActiveTab(), "consultation");
-    assert.equal(sr.querySelector(".origin-chip").textContent, "his.vdug.org");
-
-    // Manual user click pins tab within current route session
-    tabDischarge.click();
-    assert.equal(widget.getActiveTab(), "discharge");
-    widget.setRouteContext({
-      routeType: "consultation_create",
-      patientId: "587722",
-      webOrigin: HIS_VDUG_ORIGIN,
-    });
-    assert.equal(
-      widget.getActiveTab(),
-      "discharge",
-      "Manual tab selection must be respected within the same route session"
-    );
-
-    // Navigating to a new consultation_detail resets manual pin and auto-selects consultation
-    widget.setRouteContext({
-      routeType: "consultation_detail",
-      consultationId: "134593",
-      patientId: null,
-      webOrigin: HIS_WEB_ORIGIN,
-    });
-    assert.equal(widget.getActiveTab(), "consultation");
-    assert.equal(widget.host.hidden, false);
-    assert.equal(sr.querySelector(".origin-chip").textContent, "10.212.1.100");
+    assert.equal(tabsApi.getActiveTab(), "consultation");
     assert.ok(tabChanges.includes("consultation"));
 
-    widget.destroy();
-  });
-
-  it("2. Conditional Trích BBHC (P205) button visibility, combined P478+P116 status, and strict textContent XSS safety", () => {
-    const { doc } = createShadowDomHarness();
-    let signedConsultId = null;
-    const widget = createFloatingWidget({
-      doc,
-      onSignConsultationExtract: (id) => {
-        signedConsultId = id;
-      },
-    });
-
-    widget.setPatientId("587722");
-    const sr = widget.shadowRoot;
-    const signExtractBtn = sr.querySelector(".consult-extract-sign-btn");
-    const extractInfo = sr.querySelector(".consult-extract-info");
-    const extractBadge = sr.querySelector(".consult-extract-badge");
-
-    // Loading -> always visible, disabled
-    widget.setConsultationExtractState({ loading: true, checked: false });
-    assert.equal(signExtractBtn.hidden, false);
-    assert.equal(signExtractBtn.disabled, true);
-    assert.match(extractInfo.textContent, /Đang kiểm tra Biên bản hội chẩn/);
-
-    // No consultations -> always visible, disabled
-    widget.setConsultationExtractState({
+    // Shared view-models: P205 & combined P478+P116
+    const unsignedExtract = computeConsultationExtractDisplay({
       checked: true,
-      loading: false,
-      hasConsultations: false,
-      hasUnsignedExtract: false,
-    });
-    assert.equal(signExtractBtn.hidden, false);
-    assert.equal(signExtractBtn.disabled, true);
-    assert.equal(extractInfo.textContent, "Chưa có Biên bản hội chẩn");
-
-    // Unsigned BBHC -> visible & clickable
-    widget.setConsultationExtractState({
-      checked: true,
-      loading: false,
       hasConsultations: true,
       hasUnsignedExtract: true,
       targetConsultation: { id: "900123" },
     });
-    assert.equal(signExtractBtn.hidden, false);
-    assert.equal(signExtractBtn.disabled, false);
-    assert.match(extractInfo.textContent, /Biên bản #900123 chưa gán ký Trích BBHC \(P205\)/);
-    signExtractBtn.click();
-    assert.equal(signedConsultId, "900123");
+    assert.equal(unsignedExtract.canSign, true);
+    assert.match(unsignedExtract.infoText, /#900123/);
 
-    // Error during sign keeps button visible if still unsigned
-    widget.setConsultationExtractState({
-      statusType: "error",
-      statusMessage: "Thiếu quyền QK003 <img src=x onerror=alert(1)>",
-    });
-    assert.equal(signExtractBtn.hidden, false);
-    assert.equal(sr.querySelectorAll("img").length, 0);
-
-    // Signed -> hidden + signed pill with XSS-safe textContent
-    widget.setConsultationExtractState({
+    const signedExtract = computeConsultationExtractDisplay({
       checked: true,
-      loading: false,
       hasConsultations: true,
       hasUnsignedExtract: false,
       allSigned: true,
-      targetConsultation: null,
-      latestConsultation: {
-        id: "900123",
-        signerName: "BS <script>alert(1)</script> Hùng",
-      },
+      latestConsultation: { id: "900123", signerName: "BS Hùng" },
     });
-    assert.equal(signExtractBtn.hidden, false);
-    assert.equal(signExtractBtn.disabled, true);
-    assert.equal(extractBadge.textContent, "Đã gán ký");
-    assert.ok(extractInfo.textContent.includes("BS <script>alert(1)</script> Hùng"));
-    assert.equal(sr.querySelectorAll("script").length, 0);
+    assert.equal(signedExtract.canSign, false);
+    assert.equal(signedExtract.badgeText, "Đã gán ký");
 
-    // Combined Cover Sheet P478 + Mục B P116 partial & full states
-    const coverBtn = sr.querySelector(".cover-sheet-sign-btn");
-    const p478Badge = sr.querySelector(".cover-sheet-p478-badge");
-    const mucBBadge = sr.querySelector(".cover-sheet-mucb-badge");
-    assert.equal(coverBtn.textContent, "Gán ký Tờ bìa BA + Mục B");
-
-    widget.setCoverSheetState({
+    const partialCover = computeCoverSheetDisplay({
       checked: true,
       signed: false,
       allSigned: false,
       partial: true,
-      coverSheet: { signed: true, signerName: "BS <img src=x> Cường" },
+      coverSheet: { signed: true, signerName: "BS Cường" },
       mucB: { exists: true, signed: false },
-      statusType: "warning",
-      statusMessage: "Tờ bìa BA (P478) đã ký — Mục B (P116) lỗi.",
     });
-    assert.equal(p478Badge.textContent, "P478: Đã ký");
-    assert.equal(mucBBadge.textContent, "Mục B (P116): Chưa ký");
-    assert.equal(coverBtn.disabled, false, "Partial failure must leave combined sign button enabled for Mục B retry");
-    assert.equal(sr.querySelectorAll("img").length, 0);
-
-    widget.setCoverSheetBusy(true);
-    assert.equal(coverBtn.textContent, "Đang gán ký P478 & P116...");
-    assert.equal(coverBtn.disabled, true);
-
-    widget.setCoverSheetState({
-      checked: true,
-      busy: false,
-      signed: true,
-      allSigned: true,
-      partial: false,
-      signerName: "Vũ Văn Cường",
-      coverSheet: { signed: true },
-      mucB: { exists: true, signed: true },
-    });
-    assert.equal(p478Badge.textContent, "P478: Đã ký");
-    assert.equal(mucBBadge.textContent, "Mục B (P116): Đã ký");
-    assert.equal(coverBtn.disabled, true);
-
-    widget.destroy();
-  });
-
-  it("3. Speed Dial 2-step Escape isolation closes card cleanly without bubbling to document", () => {
-    const { doc } = createShadowDomHarness();
-    const docEscapes = [];
-    const onDocKeydown = (ev) => {
-      if (ev.key === "Escape") docEscapes.push(ev);
-    };
-    doc.addEventListener("keydown", onDocKeydown);
-
-    const widget = createFloatingWidget({ doc });
-    widget.setPatientId("587722");
-
-    const sr = widget.shadowRoot;
-    const launcherBtn = sr.querySelector(".fab-launcher-btn");
-    const fabBar = sr.querySelector(".fab-bar");
-    const fabConsultBtn = sr.querySelector(".fab-consult-btn");
-    const card = sr.querySelector(".card");
-    const consultBtn = sr.querySelector(".consult-autofill-btn");
-
-    // Open Speed Dial and Tab 2 card
-    launcherBtn.click();
-    fabConsultBtn.click();
-    assert.equal(widget.isSpeedDialOpen(), true);
-    assert.equal(card.hidden, false);
-
-    // 1st Escape collapses Speed Dial only, focus returns to launcherBtn, 0 document leaks
-    const ev1 = consultBtn.dispatchEvent({ type: "keydown", key: "Escape" });
-    assert.equal(ev1.defaultPrevented, true);
-    assert.equal(widget.isSpeedDialOpen(), false);
-    assert.equal(fabBar.hidden, true);
-    assert.equal(card.hidden, false);
-    assert.equal(doc.activeElement, launcherBtn);
-    assert.equal(docEscapes.length, 0);
-
-    // 2nd Escape inside .card closes .card, focus returns to launcherBtn, still 0 document leaks
-    const ev2 = consultBtn.dispatchEvent({ type: "keydown", key: "Escape" });
-    assert.equal(ev2.defaultPrevented, true);
-    assert.equal(card.hidden, true);
-    assert.equal(doc.activeElement, launcherBtn);
-    assert.equal(docEscapes.length, 0);
-
-    doc.removeEventListener("keydown", onDocKeydown);
-    widget.destroy();
+    assert.equal(partialCover.p478Badge.text, "P478: Đã ký");
+    assert.equal(partialCover.mucBBadge.text, "Mục B (P116): Chưa ký");
+    assert.equal(partialCover.allSigned, false);
   });
 
   it("4. Popup supports both his.vdug.org (with RESOLVE_CONSULTATION_PATIENT) and 10.212.1.100, forwards hisOrigin, and runs Tab 2 actions", async () => {

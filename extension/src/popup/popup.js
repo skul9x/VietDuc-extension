@@ -543,6 +543,7 @@ export async function initPopupApp({
   const preopCareBtn = doc.getElementById("preop-care-btn");
   const preopEnemaBtn = doc.getElementById("preop-enema-btn");
   const preopMedicineBtn = doc.getElementById("preop-medicine-btn");
+  const preopCementBtn = doc.getElementById("preop-cement-btn");
   const preopMealDateSelectEl = doc.getElementById("preop-meal-date-select");
   const preopMealBtn = doc.getElementById("preop-meal-btn");
   const preopStatusEl = doc.getElementById("preop-status");
@@ -654,6 +655,7 @@ export async function initPopupApp({
         preopCareBtn ||
         preopEnemaBtn ||
         preopMedicineBtn ||
+        preopCementBtn ||
         preopMealBtn
     );
   }
@@ -1145,6 +1147,10 @@ export async function initPopupApp({
     if (preopMedicineBtn) {
       preopMedicineBtn.disabled = !display.medicineEnabled;
       preopMedicineBtn.textContent = display.medicineButtonText;
+    }
+    if (preopCementBtn) {
+      preopCementBtn.disabled = !display.cementEnabled;
+      preopCementBtn.textContent = display.cementButtonText;
     }
     if (preopMealDateSelectEl) {
       preopMealDateSelectEl.disabled = display.mealDateDisabled;
@@ -1711,12 +1717,6 @@ export async function initPopupApp({
       return null;
     }
 
-    const resolved = await ensureActivePatientId();
-    if (!resolved.ok) {
-      renderPreopStatus("error", resolved.message);
-      return resolved;
-    }
-
     const reqSeq = ++preopActionSeq;
     preopBusy = true;
     preopBusyAction = actionKey;
@@ -1724,6 +1724,15 @@ export async function initPopupApp({
     renderPreopStatus("info", busyLabel);
 
     try {
+      const resolved = await ensureActivePatientId();
+      if (reqSeq !== preopActionSeq) {
+        return null;
+      }
+      if (!resolved.ok) {
+        renderPreopStatus("error", resolved.message);
+        return resolved;
+      }
+
       const response = await sendRuntimeRpc(messageType, {
         nbDotDieuTriId: resolved.patientId,
         ...payloadExtra,
@@ -2437,6 +2446,28 @@ export async function initPopupApp({
       "medicine",
       MESSAGE_TYPES.RUN_PREOP_MEDICINE,
       "Đang kê thuốc CBM CS & ký P088..."
+    );
+  });
+
+  preopCementBtn?.addEventListener("click", () => {
+    if (preopCementBtn.disabled || preopBusy) {
+      return;
+    }
+    const effectiveOffset = preopCareDateSelectEl
+      ? normalizeDateOffset(preopCareDateSelectEl.value, preopCareDateOffset)
+      : preopCareDateOffset;
+    preopCareDateOffset = effectiveOffset;
+    const selectedOpt = preopDateOptions.find((opt) => opt.offset === effectiveOffset);
+    runPreopAction(
+      "cement",
+      MESSAGE_TYPES.RUN_PREOP_CEMENT,
+      "Đang thực hiện CBM Bơm xi măng (Chăm sóc cấp 2 + Thuốc 21605 + Ký P088)...",
+      {
+        dateOffset: effectiveOffset,
+        dateKey: selectedOpt?.dateKey,
+        selectedDateKey: selectedOpt?.dateKey,
+        templateCase: activePreopTemplateCase,
+      }
     );
   });
 

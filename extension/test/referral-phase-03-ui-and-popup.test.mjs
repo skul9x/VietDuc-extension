@@ -23,7 +23,6 @@ import {
 } from "../src/shared/discharge-domain.js";
 import { autofillDischargeModal } from "../src/content/discharge-autofill-engine.js";
 import { initContentApp } from "../src/content/content-main.js";
-import { extractPatientAddressFromDocument } from "../src/content/floating-widget.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -753,206 +752,7 @@ function createPopupDomFromHtml() {
 }
 
 describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge Mode Toggle", () => {
-  it("1. Floating Widget + initContentApp: zero mount messages, DOM address extraction & selectable copy, 1-click .fab-referral-btn without GET_LATEST_SURGERY, and strict .card-body counts", async () => {
-    const { doc, win, execCalls } = createUiDomHarness(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
-    );
-
-    // Mount decoy nodes + realistic HIS patient banner containing address
-    const hiddenDecoy = doc.createElement("div");
-    hiddenDecoy.style.display = "none";
-    hiddenDecoy.textContent = "- Địa chỉ: Địa chỉ ẩn không được đọc";
-    doc.body.appendChild(hiddenDecoy);
-
-    const scriptDecoy = doc.createElement("script");
-    scriptDecoy.textContent = "window.__addr = '- Địa chỉ: Script không được đọc';";
-    doc.body.appendChild(scriptDecoy);
-
-    const banner = doc.createElement("div");
-    banner.className = "patient-header-banner";
-    const nameSpan = doc.createElement("span");
-    nameSpan.textContent = "Nguyễn Văn A - Nam - 55 tuổi";
-    const addrSpan = doc.createElement("span");
-    addrSpan.textContent = " - Địa chỉ: Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam";
-    const phoneSpan = doc.createElement("span");
-    phoneSpan.textContent = " - SĐT: 0912345678";
-    banner.appendChild(nameSpan);
-    banner.appendChild(addrSpan);
-    banner.appendChild(phoneSpan);
-    doc.body.appendChild(banner);
-
-    assert.equal(
-      extractPatientAddressFromDocument(doc),
-      "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam"
-    );
-
-    const { storage, storageOnChanged } = createTrackedLocalStorage();
-    const sentMessages = [];
-    let resolveReferral;
-
-    const runtime = {
-      id: "ext-referral-phase03",
-      onMessage: { addListener() {}, removeListener() {} },
-      sendMessage(msg) {
-        sentMessages.push(msg);
-        if (msg.type === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS) {
-          return new Promise((resolve) => {
-            resolveReferral = resolve;
-          });
-        }
-        if (msg.type === MESSAGE_TYPES.GET_LATEST_SURGERY) {
-          return Promise.resolve({
-            ok: true,
-            data: {
-              chanDoan: "Trượt đốt sống L5S1",
-              tenDichVu: "Cố định cột sống TLIF",
-              source: "xml",
-            },
-          });
-        }
-        return Promise.resolve({ ok: false });
-      },
-    };
-
-    const cleanup = initContentApp({
-      doc,
-      win,
-      nav: {},
-      runtime,
-      storage,
-      storageOnChanged,
-    });
-    await flushMicrotasks();
-
-    // Regression guard: zero messages on mount
-    assert.equal(sentMessages.length, 0);
-
-    const host = doc.getElementById("his-surgery-helper-root");
-    assert.ok(host);
-    assert.equal(host.hidden, false);
-
-    // Shadow DOM isolation + user-select: text + teal referral styles
-    const styleEl = host.shadowRoot.children.find((el) => el.tagName === "STYLE");
-    assert.ok(styleEl.textContent.includes("all: initial !important"));
-    assert.ok(styleEl.textContent.includes("2147483000"));
-    assert.match(styleEl.textContent, /\.patient-address-value\s*\{[^}]*user-select:\s*text/);
-    assert.match(styleEl.textContent, /\.patient-address-value\s*\{[^}]*-webkit-user-select:\s*text/);
-    assert.ok(styleEl.textContent.includes("#0f766e"));
-
-    const card = host.shadowRoot.querySelectorByClass("card");
-    const addressValueEl = host.shadowRoot.querySelectorByClass("patient-address-value");
-    const addressCopyBtn = host.shadowRoot.querySelectorByClass("address-copy-btn");
-    const fabReferralBtn = host.shadowRoot.querySelectorByClass("fab-referral-btn");
-    const fabBtn = host.shadowRoot.querySelectorByClass("fab-btn");
-    const referralBadge = host.shadowRoot.querySelectorByClass("referral-badge");
-    const referralInfo = host.shadowRoot.querySelectorByClass("referral-info");
-    const referralActionBtn = host.shadowRoot.querySelectorByClass("referral-action-btn");
-    const referralCheckBtn = host.shadowRoot.querySelectorByClass("referral-check-btn");
-    const referralStatusSlot = host.shadowRoot.querySelectorByClass("referral-status-slot");
-
-    assert.equal(card.hidden, true);
-    assert.equal(addressValueEl.textContent, "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam");
-    assert.equal(addressCopyBtn.disabled, false);
-
-    // Copy DOM-hydrated address via HTTP execCommand fallback
-    addressCopyBtn.click();
-    await flushMicrotasks();
-    assert.equal(execCalls.length, 1);
-    assert.equal(execCalls[0].value, "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam");
-    assert.equal(addressCopyBtn.textContent, "Đã copy!");
-
-    // Verify RA_VIEN default hides .fab-referral-btn & .referral-action-btn in favor of discharge equivalents; toggling Chuyển tuyến reveals them
-    const fabDischargeBtn = host.shadowRoot.querySelectorByClass("fab-discharge-btn");
-    const dischargeActionBtn = host.shadowRoot.querySelectorByClass("discharge-action-btn");
-    assert.equal(fabDischargeBtn.hidden, false);
-    assert.equal(dischargeActionBtn.hidden, false);
-    assert.equal(fabReferralBtn.hidden, true);
-    assert.equal(referralActionBtn.hidden, true);
-    host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
-    assert.equal(fabReferralBtn.hidden, false);
-    assert.equal(referralActionBtn.hidden, false);
-
-    // 1-click .fab-referral-btn opens card on Tab 1, sends SIGN_REFERRAL_FOUR_FORMS only
-    fabReferralBtn.click();
-    assert.equal(card.hidden, false);
-    assert.deepEqual(
-      sentMessages.map((m) => m.type),
-      [MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS]
-    );
-    assert.equal(sentMessages[0].nbDotDieuTriId, "582732");
-
-    // Busy state + double-click lock
-    assert.equal(fabReferralBtn.disabled, true);
-    assert.equal(referralActionBtn.disabled, true);
-    assert.equal(referralCheckBtn.disabled, true);
-    assert.equal(referralActionBtn.textContent, "Đang gán kí 4 tờ...");
-    fabReferralBtn.click();
-    referralActionBtn.click();
-    assert.equal(sentMessages.length, 1);
-
-    // Resolve signed_all (4/4) with authoritative patientAddress
-    resolveReferral({
-      ok: true,
-      status: "signed_all",
-      verified: true,
-      data: {
-        patientId: "582732",
-        patientAddress: "Thôn 3, Xã Nguyễn Văn Linh, Hưng Yên",
-        hasExistingReferral: true,
-        signed: true,
-        allFourSigned: true,
-        signedFormsCount: 4,
-        existingFormsCount: 4,
-        soPhieu: "25733/2026/GCT",
-        hospitalName: "Bệnh viện Đa khoa khu vực Phú Thọ",
-        signerName: "Vũ Văn Cường",
-        forms: {
-          P036: { exists: true, signed: true },
-          P060: { exists: true, signed: true, totalCount: 1, signedCount: 1 },
-          P1324: { exists: true, signed: true },
-          P054: { exists: true, signed: true },
-        },
-      },
-      message: "Đã gán kí 4 tờ chuyển tuyến thành công.",
-    });
-    await flushMicrotasks();
-
-    assert.equal(addressValueEl.textContent, "Thôn 3, Xã Nguyễn Văn Linh, Hưng Yên");
-    assert.equal(referralBadge.textContent, "Đủ 4/4");
-    assert.equal(referralBadge.className, "referral-badge badge-ok");
-    assert.ok(referralInfo.textContent.includes("Số phiếu: 25733/2026/GCT"));
-    assert.ok(referralInfo.textContent.includes("Bệnh viện Đa khoa khu vực Phú Thọ"));
-    assert.ok(referralInfo.textContent.includes("Vũ Văn Cường"));
-    assert.equal(fabReferralBtn.disabled, true);
-    assert.equal(referralActionBtn.disabled, true);
-    assert.equal(referralActionBtn.textContent, "Đã gán ký");
-    assert.equal(referralCheckBtn.disabled, false);
-    assert.ok(referralStatusSlot.textContent.includes("thành công"));
-
-    // .fab-btn ("Ra viện / Chuyển tuyến") toggles Tab 1 with 0 RPCs & preserves address + referral state
-    fabBtn.click();
-    await flushMicrotasks();
-    fabBtn.click();
-    await flushMicrotasks();
-    assert.deepEqual(
-      sentMessages.map((m) => m.type),
-      [MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS]
-    );
-    assert.equal(addressValueEl.textContent, "Thôn 3, Xã Nguyễn Văn Linh, Hưng Yên");
-    assert.equal(referralBadge.textContent, "Đủ 4/4");
-
-    // Address extraction must ignore extension's own shadow host & placeholder strings
-    doc.body.removeChild(banner);
-    assert.equal(extractPatientAddressFromDocument(doc), null);
-    const placeholderBanner = doc.createElement("div");
-    placeholderBanner.textContent = "- Địa chỉ: --";
-    doc.body.appendChild(placeholderBanner);
-    assert.equal(extractPatientAddressFromDocument(doc), null);
-
-    cleanup();
-  });
-
-  it("2. Discharge 'chuyen_tuyen' mode toggle in Widget & content-main.js autofills referral status/advice without modifying storage or Viện chuyển đến", async () => {
+  it("1. Headless content-main.js autofills 'chuyen_tuyen' mode without modifying storage or Viện chuyển đến, and mounts 0 floating DOM", async () => {
     const { doc, win } = createUiDomHarness(
       `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`
     );
@@ -961,10 +761,16 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     });
     const { controls, hospitalInput } = mountDischargeModal(doc);
 
+    const sentMessages = [];
+    const onMessageListeners = new Set();
     const runtime = {
       id: "ext-referral-phase03",
-      onMessage: { addListener() {}, removeListener() {} },
+      onMessage: {
+        addListener(fn) { onMessageListeners.add(fn); },
+        removeListener(fn) { onMessageListeners.delete(fn); },
+      },
       async sendMessage(msg) {
+        sentMessages.push(msg);
         if (msg.type === MESSAGE_TYPES.GET_LATEST_SURGERY) {
           return {
             ok: true,
@@ -982,7 +788,6 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     const cleanup = initContentApp({
       doc,
       win,
-      nav: {},
       runtime,
       storage,
       storageOnChanged,
@@ -994,32 +799,28 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     });
     await flushMicrotasks();
 
-    const host = doc.getElementById("his-surgery-helper-root");
-    const fabBtn = host.shadowRoot.querySelectorByClass("fab-btn");
-    fabBtn.click();
-    await flushMicrotasks();
+    // Regression guard: zero messages and zero floating widget nodes on mount
+    assert.equal(sentMessages.length, 0);
+    assert.equal(doc.getElementById("his-surgery-helper-root"), null);
 
-    const raVienBtn = host.shadowRoot.queryAll((el) => el.getAttribute?.("data-mode") === DISCHARGE_MODES.RA_VIEN)[0];
-    const chuyenTuyenBtn = host.shadowRoot.queryAll(
-      (el) => el.getAttribute?.("data-mode") === DISCHARGE_MODES.CHUYEN_TUYEN
-    )[0];
-    const autofillBtn = host.shadowRoot.querySelectorByClass("autofill-btn");
-
-    assert.equal(raVienBtn.getAttribute("aria-pressed"), "true");
-    assert.equal(chuyenTuyenBtn.getAttribute("aria-pressed"), "false");
-
-    // Switch to chuyen_tuyen mode
-    chuyenTuyenBtn.click();
-    assert.equal(raVienBtn.getAttribute("aria-pressed"), "false");
-    assert.equal(chuyenTuyenBtn.getAttribute("aria-pressed"), "true");
-    assert.ok(chuyenTuyenBtn.className.includes("toggle-btn-active"));
+    // Execute AUTOFILL_DISCHARGE with chuyen_tuyen mode from Popup
+    const res = await new Promise((resolve) => {
+      for (const fn of onMessageListeners) {
+        fn(
+          {
+            type: MESSAGE_TYPES.AUTOFILL_DISCHARGE,
+            nbDotDieuTriId: "582732",
+            dischargeMode: DISCHARGE_MODES.CHUYEN_TUYEN,
+          },
+          { id: "ext-referral-phase03" },
+          resolve
+        );
+      }
+    });
+    assert.equal(res.ok, true);
 
     // Storage DISCHARGE_SETTINGS remains strictly { templateCase, doctorCode, doctorName }
     assert.deepEqual(store.get(STORAGE_KEYS.DISCHARGE_SETTINGS), DEFAULT_DISCHARGE_SETTINGS);
-
-    // Execute autofill
-    autofillBtn.click();
-    await new Promise((r) => setTimeout(r, 30));
 
     assert.equal(controls.loiDanBacSi.value, REFERRAL_ADVICE_TEXT);
     assert.equal(controls.huongDieuTri.innerHTML, `<b>${REFERRAL_ADVICE_TEXT}</b>`);
@@ -1049,295 +850,12 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     });
     assert.equal(engineRes.ok, true);
     assert.equal(engineRes.dischargeMode, DISCHARGE_MODES.CHUYEN_TUYEN);
-
-    // SPA patient switch resets discharge mode back to ra_vien
-    win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582733`;
-    win.navigation.dispatch("navigatesuccess");
-    fabBtn.click();
-    await flushMicrotasks();
-    const resetRaVienBtn = host.shadowRoot.queryAll(
-      (el) => el.getAttribute?.("data-mode") === DISCHARGE_MODES.RA_VIEN
-    )[0];
-    assert.equal(resetRaVienBtn.getAttribute("aria-pressed"), "true");
+    assert.equal(doc.getElementById("his-surgery-helper-root"), null);
 
     cleanup();
   });
 
-  it("3. Resilience & SPA safety: unsigned/signed_existing/already_signed, error codes, XSS textContent safety, and stale SPA response discard", async () => {
-    const { doc, win } = createUiDomHarness(
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1001`
-    );
-    const { storage, storageOnChanged } = createTrackedLocalStorage();
-
-    let scenario = "unsigned_existing";
-    let resolveSlow1001 = null;
-    let isContextInvalidated = false;
-
-    const runtime = {
-      get id() {
-        return isContextInvalidated ? undefined : "ext-referral-phase03";
-      },
-      onMessage: { addListener() {}, removeListener() {} },
-      sendMessage(msg) {
-        if (msg.type === MESSAGE_TYPES.GET_REFERRAL_STATUS) {
-          if (scenario === "no_slip") {
-            return Promise.resolve({
-              ok: true,
-              data: {
-                patientId: msg.nbDotDieuTriId,
-                patientAddress: "Hưng Yên",
-                hasExistingReferral: false,
-                signed: false,
-                allFourSigned: false,
-                soPhieu: null,
-                hospitalName: null,
-                signerName: null,
-                forms: {
-                  P036: { exists: false, signed: false },
-                  P060: { exists: false, signed: false },
-                  P1324: { exists: false, signed: false },
-                  P054: { exists: false, signed: false },
-                },
-              },
-            });
-          }
-          if (scenario === "unsigned_existing") {
-            return Promise.resolve({
-              ok: true,
-              data: {
-                patientId: msg.nbDotDieuTriId,
-                patientAddress: "Xã A <script>alert(1)</script>",
-                hasExistingReferral: true,
-                signed: false,
-                allFourSigned: false,
-                soPhieu: "25733/2026/GCT",
-                hospitalName: "BV <img src=x onerror=alert(1)>",
-                signerName: null,
-                forms: {
-                  P036: { exists: true, signed: false },
-                  P060: { exists: true, signed: false },
-                  P1324: { exists: true, signed: false },
-                  P054: { exists: true, signed: false },
-                },
-              },
-            });
-          }
-          if (scenario === "no_token") {
-            return Promise.resolve({
-              ok: false,
-              code: "NO_TOKEN",
-              message: "Chưa lấy được phiên đăng nhập.",
-            });
-          }
-        }
-        if (msg.type === MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS) {
-          if (scenario === "signed_existing") {
-            return Promise.resolve({
-              ok: true,
-              status: "signed_all",
-              data: {
-                patientId: msg.nbDotDieuTriId,
-                soPhieu: "25733/2026/GCT",
-                hospitalName: "BV Đa khoa Phú Thọ",
-                signerName: "Vũ Văn Cường",
-                signed: true,
-                allFourSigned: true,
-                forms: {
-                  P036: { exists: true, signed: true },
-                  P060: { exists: true, signed: true },
-                  P1324: { exists: true, signed: true },
-                  P054: { exists: true, signed: true },
-                },
-              },
-              message: "Đã gán ký Giấy chuyển tuyến có sẵn (25733/2026/GCT) (Vũ Văn Cường) thành công.",
-            });
-          }
-          if (scenario === "already_signed") {
-            return Promise.resolve({
-              ok: true,
-              status: "already_signed",
-              data: {
-                patientId: msg.nbDotDieuTriId,
-                soPhieu: "25733/2026/GCT",
-                hospitalName: "BV Đa khoa Phú Thọ",
-                signerName: "Vũ Văn Cường",
-                signed: true,
-                allFourSigned: true,
-                forms: {
-                  P036: { exists: true, signed: true },
-                  P060: { exists: true, signed: true },
-                  P1324: { exists: true, signed: true },
-                  P054: { exists: true, signed: true },
-                },
-              },
-              message: "Bệnh nhân đã có Giấy chuyển tuyến (25733/2026/GCT) và đã được gán ký (Vũ Văn Cường).",
-            });
-          }
-          if (scenario === "missing_kcv") {
-            return Promise.resolve({
-              ok: false,
-              code: "SIGNER_MISSING_KCV_PERMISSION",
-              message: "Bác sĩ VD99999 chưa có quyền Ký Chuyển viện (KCV).",
-            });
-          }
-          if (scenario === "missing_hospital") {
-            return Promise.resolve({
-              ok: false,
-              code: "MISSING_TARGET_HOSPITAL",
-              patientAddress: "Địa chỉ từ server",
-              message: "Chưa có Bệnh viện chuyển đến. Vui lòng chọn Viện chuyển đến và bấm Lưu Thông tin ra viện trước.",
-            });
-          }
-          if (scenario === "missing_diagnosis") {
-            return Promise.resolve({
-              ok: false,
-              code: "MISSING_DIAGNOSIS",
-              message: "Thiếu Chẩn đoán sau phẫu thuật (phiếu phẫu thuật chưa có XML chữ ký).",
-            });
-          }
-          if (scenario === "slow_1001" && msg.nbDotDieuTriId === "1001") {
-            return new Promise((resolve) => {
-              resolveSlow1001 = resolve;
-            });
-          }
-        }
-        return Promise.resolve({ ok: false });
-      },
-    };
-
-    const cleanup = initContentApp({
-      doc,
-      win,
-      nav: {},
-      runtime,
-      storage,
-      storageOnChanged,
-    });
-    await flushMicrotasks();
-
-    const host = doc.getElementById("his-surgery-helper-root");
-    const card = host.shadowRoot.querySelectorByClass("card");
-    const addressValueEl = host.shadowRoot.querySelectorByClass("patient-address-value");
-    const fabReferralBtn = host.shadowRoot.querySelectorByClass("fab-referral-btn");
-    const referralBadge = host.shadowRoot.querySelectorByClass("referral-badge");
-    const referralInfo = host.shadowRoot.querySelectorByClass("referral-info");
-    const referralActionBtn = host.shadowRoot.querySelectorByClass("referral-action-btn");
-    const referralCheckBtn = host.shadowRoot.querySelectorByClass("referral-check-btn");
-    const referralStatusSlot = host.shadowRoot.querySelectorByClass("referral-status-slot");
-
-    // Switch to Chuyển tuyến mode (0 RPCs) before checking/signing referral flow
-    host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
-
-    // 3a. No slip yet
-    scenario = "no_slip";
-    referralCheckBtn.click();
-    await flushMicrotasks();
-    assert.equal(referralBadge.textContent, "Thiếu P054");
-    assert.equal(referralBadge.className, "referral-badge badge-warn");
-    assert.equal(referralActionBtn.disabled, false);
-
-    // 3b. Unsigned existing slip + XSS textContent safety
-    scenario = "unsigned_existing";
-    referralCheckBtn.click();
-    await flushMicrotasks();
-    assert.equal(referralBadge.textContent, "0/4 đã ký");
-    assert.equal(referralBadge.className, "referral-badge badge-warn");
-    assert.equal(referralActionBtn.disabled, false);
-    assert.equal(addressValueEl.textContent, "Xã A <script>alert(1)</script>");
-    assert.equal(addressValueEl.queryAll((el) => el.tagName === "SCRIPT").length, 0);
-    assert.ok(referralInfo.textContent.includes("BV <img src=x onerror=alert(1)>"));
-    assert.equal(referralInfo.queryAll((el) => el.tagName === "IMG").length, 0);
-
-    // 3c. Missing KCV, missing hospital (hydrates address), missing diagnosis, NO_TOKEN
-    scenario = "missing_kcv";
-    referralActionBtn.click();
-    await flushMicrotasks();
-    assert.ok(referralStatusSlot.textContent.includes("quyền Ký Chuyển viện (KCV)"));
-
-    scenario = "missing_hospital";
-    referralActionBtn.click();
-    await flushMicrotasks();
-    assert.ok(referralStatusSlot.textContent.includes("Chưa có Bệnh viện chuyển đến"));
-    assert.equal(addressValueEl.textContent, "Địa chỉ từ server");
-
-    scenario = "missing_diagnosis";
-    referralActionBtn.click();
-    await flushMicrotasks();
-    assert.ok(referralStatusSlot.textContent.includes("Thiếu Chẩn đoán sau phẫu thuật"));
-
-    scenario = "no_token";
-    referralCheckBtn.click();
-    await flushMicrotasks();
-    assert.ok(referralStatusSlot.textContent.includes("Vui lòng F5 tải lại trang HIS"));
-
-    // 3d. signed_existing & already_signed
-    scenario = "signed_existing";
-    referralActionBtn.click();
-    await flushMicrotasks();
-    assert.equal(referralBadge.textContent, "Đủ 4/4");
-    assert.equal(referralActionBtn.disabled, true);
-    assert.ok(referralStatusSlot.textContent.includes("có sẵn (25733/2026/GCT)"));
-
-    // Switch patient to test already_signed and slow SPA discard (resets mode to default RA_VIEN, so re-select Chuyển tuyến)
-    win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1002`;
-    win.navigation.dispatch("navigatesuccess");
-    assert.equal(card.hidden, true);
-    assert.equal(referralBadge.textContent, "Chưa kiểm tra");
-    assert.equal(referralActionBtn.disabled, false);
-    assert.equal(addressValueEl.textContent, "Chưa tải địa chỉ");
-
-    host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
-    scenario = "already_signed";
-    fabReferralBtn.click();
-    await flushMicrotasks();
-    assert.equal(referralBadge.textContent, "Đủ 4/4");
-    assert.ok(referralStatusSlot.textContent.includes("đã được gán ký"));
-
-    // Slow 1001 request discarded after switching to 1002
-    win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1001`;
-    win.navigation.dispatch("navigatesuccess");
-    host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
-    scenario = "slow_1001";
-    fabReferralBtn.click();
-    assert.equal(fabReferralBtn.disabled, true);
-
-    win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1002`;
-    win.navigation.dispatch("navigatesuccess");
-    assert.equal(fabReferralBtn.disabled, false);
-
-    resolveSlow1001({
-      ok: true,
-      status: "created_and_signed",
-      data: {
-        patientId: "1001",
-        patientAddress: "Stale Address 1001",
-        soPhieu: "STALE-1001",
-        signed: true,
-      },
-      message: "Stale 1001 message",
-    });
-    await flushMicrotasks();
-    assert.equal(referralBadge.textContent, "Chưa kiểm tra");
-    assert.equal(addressValueEl.textContent, "Chưa tải địa chỉ");
-    assert.ok(!referralStatusSlot.textContent.includes("Stale"));
-
-    // 3e. CONTEXT_INVALIDATED
-    host.shadowRoot.querySelector('button[data-mode="chuyen_tuyen"]').click();
-    isContextInvalidated = true;
-    fabReferralBtn.click();
-    assert.ok(
-      referralStatusSlot.textContent.includes("Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS")
-    );
-
-    // 3f. Off-patient route hides widget
-    win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/danh-sach-nguoi-benh`;
-    win.navigation.dispatch("navigatesuccess");
-    assert.equal(host.hidden, true);
-
-    cleanup();
-  });
-
-  it("4. Toolbar Popup (popup.html + CSP + popup.css + popup.js): hydrates address & referral, switches Chuyển tuyến mode, 1-click signs, and handles UNAUTHORIZED & non-patient tabs", async () => {
+  it("2. Toolbar Popup (popup.html + CSP + popup.css + popup.js): hydrates address & referral, XSS safety, switches Chuyển tuyến mode, 1-click signs, and handles UNAUTHORIZED & non-patient tabs", async () => {
     const { storage, storageOnChanged } = createTrackedLocalStorage();
     const { doc: popupDoc, win: popupWin, html: popupHtml, execCalls } = createPopupDomFromHtml();
     const popupCss = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.css"), "utf8");
@@ -1380,12 +898,12 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
             ok: true,
             data: {
               patientId: "582732",
-              patientAddress: "Xã Nguyễn Văn Linh, Hưng Yên",
+              patientAddress: "Xã Nguyễn Văn Linh, <script>alert(1)</script>Hưng Yên",
               hasExistingReferral: true,
               signed: false,
               allFourSigned: false,
               soPhieu: "25733/2026/GCT",
-              hospitalName: "BV Đa khoa Phú Thọ",
+              hospitalName: "BV <img src=x onerror=alert(1)>",
               signerName: null,
               forms: {
                 P036: { exists: true, signed: false },
@@ -1441,7 +959,9 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     const referralSignBtn = popupDoc.getElementById("referral-sign-btn");
     const referralStatus = popupDoc.getElementById("referral-status");
 
-    assert.equal(addressEl.textContent, "Xã Nguyễn Văn Linh, Hưng Yên");
+    assert.equal(addressEl.textContent, "Xã Nguyễn Văn Linh, <script>alert(1)</script>Hưng Yên");
+    assert.equal(addressEl.queryAll((el) => el.tagName === "SCRIPT").length, 0);
+    assert.equal(referralInfo.queryAll((el) => el.tagName === "IMG").length, 0);
     assert.equal(copyAddressBtn.disabled, false);
 
     // Default RA_VIEN hides referralSignBtn and shows dischargeSignBtn; switching to Chuyển tuyến reveals 4-form referral state (0 RPCs)
@@ -1459,7 +979,7 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     // Copy address in popup
     copyAddressBtn.click();
     await flushMicrotasks();
-    assert.equal(execCalls[0].value, "Xã Nguyễn Văn Linh, Hưng Yên");
+    assert.equal(execCalls[0].value, "Xã Nguyễn Văn Linh, <script>alert(1)</script>Hưng Yên");
     assert.equal(copyAddressBtn.textContent, "Đã copy!");
 
     // Trigger autofill in Chuyển tuyến mode (silently fetches P114)

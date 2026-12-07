@@ -22,7 +22,6 @@ import {
 } from "../src/shared/constants.js";
 import { buildPreopDateOptions } from "../src/shared/preop-domain.js";
 import { createMessageHandler, writeBearerToken } from "../src/background/his-api-service.js";
-import { createFloatingWidget } from "../src/content/floating-widget.js";
 import { initContentApp } from "../src/content/content-main.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
@@ -898,8 +897,8 @@ function stripJsComments(source) {
 }
 
 describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit", () => {
-  it("1. Full 4-step E2E replay (Care -> Enema -> Medicine [Agatop: 0 -> Stiprol 46119 fallback] -> Meal) across Popup, Floating Widget & both HIS origins", async () => {
-    // 1A. LAN origin: Popup + Floating Widget cross-surface sync with Stiprol fallback in Popup
+  it("1. Full 4-step E2E replay (Care -> Enema -> Medicine [Agatop: 0 -> Stiprol 46119 fallback] -> Meal) across Popup, headless content & both HIS origins", async () => {
+    // 1A. LAN origin: headless content + Popup <-> Popup cross-surface sync with Stiprol fallback in Popup
     {
       const replay = createStiprolReplayFetch({ patientId: "594809", careSheetId: 1286926, mealSheetId: 1286950 });
       const sessionTracked = createTrackedStorage();
@@ -920,16 +919,11 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
         runtime: bus.contentRuntime,
         storage: localTracked.storage,
         storageOnChanged: localTracked.storageOnChanged,
-        createWidgetFn: createFloatingWidget,
         nowDate: FIXED_LOCAL_NOW,
       });
       await flushMicrotasks();
       assert.equal(replay.requests.length, 0, "0 HIS API calls on content mount");
-
-      const sr = contentDom.doc.getElementById("his-surgery-helper-root").shadowRoot;
-      const wCareBtn = sr.querySelector(".preop-care-btn");
-      const wEnemaBtn = sr.querySelector(".preop-enema-btn");
-      const wMedBtn = sr.querySelector(".preop-medicine-btn");
+      assert.equal(contentDom.doc.getElementById("his-surgery-helper-root"), null);
 
       const popupDom = createPopupDomFixture();
       await initPopupApp({
@@ -941,9 +935,20 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
         tabs: bus.tabsApi,
         nowDate: FIXED_LOCAL_NOW,
       });
+      const popupDom2 = createPopupDomFixture();
+      await initPopupApp({
+        doc: popupDom2.doc,
+        win: popupDom2.win,
+        runtime: bus.popupRuntime,
+        storage: localTracked.storage,
+        storageOnChanged: localTracked.storageOnChanged,
+        tabs: bus.tabsApi,
+        nowDate: FIXED_LOCAL_NOW,
+      });
 
       // Switch to Tab 2 -> Step 1: Chăm sóc cấp 2 from Popup
       popupDom.els["tab-consultation"].click();
+      popupDom2.els["tab-consultation"].click();
       await flushMicrotasks();
       popupDom.els["preop-care-btn"].click();
       await flushMicrotasks();
@@ -951,19 +956,17 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       const carePost = replay.requests.find((r) => r.method === "POST" && r.pathname === "/api/his/v1/nb-to-dieu-tri");
       assert.ok(carePost);
       assert.equal(carePost.body.dienBienBenh, PREOP_CARE_PROGRESS_BY_CASE[TEMPLATE_CASES.LUNG]);
-      assert.equal(wCareBtn.disabled, true);
-      assert.equal(wEnemaBtn.disabled, false);
+      assert.equal(popupDom2.els["preop-care-btn"].disabled, true);
+      assert.equal(popupDom2.els["preop-enema-btn"].disabled, false);
 
-      // Step 2: Thụt tháo from Floating Widget
-      sr.querySelector(".fab-launcher-btn").click();
-      sr.querySelector(".fab-consult-btn").click();
-      await flushMicrotasks();
-      wEnemaBtn.click();
+      // Step 2: Thụt tháo from Popup 2
+      popupDom2.els["preop-enema-btn"].click();
       await flushMicrotasks();
 
-      assert.equal(wEnemaBtn.disabled, true);
-      assert.equal(wMedBtn.disabled, false);
+      assert.equal(popupDom.els["preop-enema-btn"].disabled, true);
       assert.equal(popupDom.els["preop-medicine-btn"].disabled, false);
+      assert.equal(popupDom2.els["preop-enema-btn"].disabled, true);
+      assert.equal(popupDom2.els["preop-medicine-btn"].disabled, false);
 
       // Step 3: Thuốc cbm cs from Popup (Agatop: 0 -> Stiprol 46119 fallback)
       const reqStartMed = replay.requests.length;
@@ -1058,8 +1061,8 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       assert.match(pStatusBox.textContent, /Đã kê thuốc thay thế \(Agatop hết kho → Stiprol\) & ký P088:/);
       assert.match(pStatusBox.textContent, /Agatop - 133ml hết tồn kho — đã thay thế bằng Stiprol - 6\.75g\/9g/);
       assert.match(popupDom.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
-      assert.equal(wMedBtn.disabled, true);
-      assert.match(sr.querySelector(".preop-stage-badge").textContent, /Đã xong 3 bước CBM/);
+      assert.equal(popupDom2.els["preop-medicine-btn"].disabled, true);
+      assert.match(popupDom2.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
 
       assert.ok(bus.broadcasts.some((b) => b.type === MESSAGE_TYPES.PREOP_PIPELINE_UPDATED));
       for (const b of bus.broadcasts) {
@@ -1084,10 +1087,11 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       assert.equal(bus.getTabReloadCalls(), 0);
 
       popupDom.win.dispatchEvent({ type: "pagehide" });
+      popupDom2.win.dispatchEvent({ type: "pagehide" });
       destroyContent();
     }
 
-    // 1B. https://his.vdug.org origin: Floating Widget runs Care -> Enema -> Medicine and renders yellow .preop-status-slot
+    // 1B. https://his.vdug.org origin: Popup runs Care -> Enema -> Medicine and renders yellow status-warning
     {
       const vdugReplay = createStiprolReplayFetch({ patientId: "594809", careSheetId: 1286926 });
       const sessionTracked = createTrackedStorage();
@@ -1110,34 +1114,44 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
         runtime: bus.contentRuntime,
         storage: localTracked.storage,
         storageOnChanged: localTracked.storageOnChanged,
-        createWidgetFn: createFloatingWidget,
         nowDate: FIXED_LOCAL_NOW,
       });
       await flushMicrotasks();
+      assert.equal(contentDom.doc.getElementById("his-surgery-helper-root"), null);
 
-      const sr = contentDom.doc.getElementById("his-surgery-helper-root").shadowRoot;
-      sr.querySelector(".fab-launcher-btn").click();
-      sr.querySelector(".fab-consult-btn").click();
+      const vdugPopup = createPopupDomFixture();
+      await initPopupApp({
+        doc: vdugPopup.doc,
+        win: vdugPopup.win,
+        runtime: bus.popupRuntime,
+        storage: localTracked.storage,
+        storageOnChanged: localTracked.storageOnChanged,
+        tabs: bus.tabsApi,
+        nowDate: FIXED_LOCAL_NOW,
+      });
+      vdugPopup.els["tab-consultation"].click();
       await flushMicrotasks();
 
-      sr.querySelector(".preop-care-btn").click();
+      vdugPopup.els["preop-care-btn"].click();
       await flushMicrotasks();
-      sr.querySelector(".preop-enema-btn").click();
+      vdugPopup.els["preop-enema-btn"].click();
       await flushMicrotasks();
-      sr.querySelector(".preop-medicine-btn").click();
+      vdugPopup.els["preop-medicine-btn"].click();
       await flushMicrotasks();
 
-      const wStatusSlot = sr.querySelector(".preop-status-slot");
-      assert.equal(wStatusSlot.hidden, false);
-      const wStatusBox = wStatusSlot.querySelector(".status-box");
-      assert.ok(wStatusBox);
-      assert.ok(wStatusBox.className.includes("status-warning"));
-      assert.match(wStatusBox.textContent, /Đã kê thuốc thay thế \(Agatop hết kho → Stiprol\) & ký P088:/);
-      assert.match(wStatusBox.textContent, /Agatop - 133ml hết tồn kho — đã thay thế bằng Stiprol - 6\.75g\/9g/);
+      const pStatusSlot = vdugPopup.els["preop-status"];
+      assert.equal(pStatusSlot.hidden, false);
+      const pStatusBox = pStatusSlot.querySelector(".status-box");
+      assert.ok(pStatusBox);
+      assert.ok(pStatusBox.className.includes("status-warning"));
+      assert.match(pStatusBox.textContent, /Đã kê thuốc thay thế \(Agatop hết kho → Stiprol\) & ký P088:/);
+      assert.match(pStatusBox.textContent, /Agatop - 133ml hết tồn kho — đã thay thế bằng Stiprol - 6\.75g\/9g/);
       assert.equal(vdugReplay.requests.every((r) => r.origin === HIS_VDUG_ORIGIN), true);
+      assert.equal(vdugPopup.win.getReloadCount(), 0);
       assert.equal(contentDom.win.getReloadCount(), 0);
       assert.equal(bus.getTabReloadCalls(), 0);
 
+      vdugPopup.win.dispatchEvent({ type: "pagehide" });
       destroyContent();
     }
   });
@@ -1304,13 +1318,10 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       assert.equal(/\bchrome\.|\bwindow\b|\bdocument\b/.test(codeNoComments), false, `Purity violated in ${rel}`);
     }
 
-    // [hidden] { display: none; } coverage in popup.css and floating-widget.js
+    // [hidden] { display: none; } coverage in popup.css
     const popupCss = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.css"), "utf8");
-    const widgetJs = readFileSync(resolve(EXTENSION_ROOT, "src/content/floating-widget.js"), "utf8");
     assert.match(popupCss, /\.preop-status-slot\[hidden\][\s\S]*?display:\s*none/);
     assert.match(popupCss, /\.status-slot\[hidden\][\s\S]*?display:\s*none/);
-    assert.match(widgetJs, /\.preop-status-slot\[hidden\][\s\S]*?display:\s*none/);
-    assert.match(widgetJs, /\.status-slot\[hidden\][\s\S]*?display:\s*none/);
 
     // Manifest permissions & host_permissions unchanged
     const manifest = JSON.parse(readFileSync(resolve(EXTENSION_ROOT, "manifest.json"), "utf8"));

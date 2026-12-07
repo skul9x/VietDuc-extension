@@ -31,6 +31,7 @@ import {
 import {
   getPreopPipelineState,
   runPreopCareLevel2,
+  runPreopCement,
   runPreopEnema,
   runPreopMeal,
   runPreopMedicine,
@@ -1183,6 +1184,30 @@ export function createMessageHandler(deps = {}) {
             patientId: message.patientId,
             dateOffset: message.dateOffset,
             dateKey: message.dateKey,
+            hisOrigin: message.hisOrigin,
+          },
+          {
+            ...deps,
+            storage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: preopInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.RUN_PREOP_CEMENT) {
+      return respondWithPromise(
+        runPreopCement(
+          {
+            nbDotDieuTriId: message.nbDotDieuTriId,
+            patientId: message.patientId,
+            dateOffset: message.dateOffset,
+            dateKey: message.dateKey ?? message.selectedDateKey,
+            selectedDateKey: message.selectedDateKey,
+            templateCase: message.templateCase,
             hisOrigin: message.hisOrigin,
           },
           {

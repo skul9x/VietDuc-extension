@@ -18,7 +18,6 @@ import {
 } from "../src/shared/constants.js";
 import { buildPreopDateOptions, buildPreopSessionKey } from "../src/shared/preop-domain.js";
 import { createMessageHandler, writeBearerToken } from "../src/background/his-api-service.js";
-import { createFloatingWidget } from "../src/content/floating-widget.js";
 import { initContentApp } from "../src/content/content-main.js";
 import { initPopupApp } from "../src/popup/popup.js";
 
@@ -1069,7 +1068,7 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
     }
   });
 
-  it("2. Cross-surface Popup <-> Floating Widget live sync, chrome.storage.session continuity, zero mount traffic & multi-origin isolation", async () => {
+  it("2. Cross-surface Popup <-> Popup live sync, chrome.storage.session continuity, headless content zero-DOM/zero-traffic & multi-origin isolation", async () => {
     const replay = createFixtureReplayFetch({ stockMode: "partial" });
     const sessionTracked = createTrackedStorage();
     const localTracked = createTrackedStorage();
@@ -1082,7 +1081,7 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
       activeUrl: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/597314`,
     });
 
-    // Mount Floating Widget -> must make 0 HIS RPC calls on mount
+    // Mount headless content -> must make 0 HIS RPC calls & 0 floating DOM nodes on mount
     const contentDom = createDomEnv(`${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/597314`);
     const destroyContent = initContentApp({
       doc: contentDom.doc,
@@ -1090,19 +1089,12 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
       runtime: bus.contentRuntime,
       storage: localTracked.storage,
       storageOnChanged: localTracked.storageOnChanged,
-      createWidgetFn: createFloatingWidget,
-      nowDate: FIXED_LOCAL_NOW,
     });
     await flushMicrotasks();
     assert.equal(replay.requests.length, 0, "0 HIS API calls on content mount");
+    assert.equal(contentDom.doc.getElementById("his-surgery-helper-root"), null);
 
-    const widgetHost = contentDom.doc.getElementById("his-surgery-helper-root");
-    const sr = widgetHost.shadowRoot;
-    const wCareBtn = sr.querySelector(".preop-care-btn");
-    const wEnemaBtn = sr.querySelector(".preop-enema-btn");
-    const wMedBtn = sr.querySelector(".preop-medicine-btn");
-
-    // Mount Popup and switch to Tab 2 -> Step 1 (Care Level 2) from Popup
+    // Mount two Popup views -> Step 1 (Care Level 2) in popupDom1 live-syncs to popupDom2 via PREOP_PIPELINE_UPDATED
     const popupDom1 = createPopupDomFixture();
     await initPopupApp({
       doc: popupDom1.doc,
@@ -1113,7 +1105,18 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
       tabs: bus.tabsApi,
       nowDate: FIXED_LOCAL_NOW,
     });
+    const popupDom2 = createPopupDomFixture();
+    await initPopupApp({
+      doc: popupDom2.doc,
+      win: popupDom2.win,
+      runtime: bus.popupRuntime,
+      storage: localTracked.storage,
+      storageOnChanged: localTracked.storageOnChanged,
+      tabs: bus.tabsApi,
+      nowDate: FIXED_LOCAL_NOW,
+    });
     popupDom1.els["tab-consultation"].click();
+    popupDom2.els["tab-consultation"].click();
     await flushMicrotasks();
 
     popupDom1.els["preop-care-btn"].click();
@@ -1128,48 +1131,44 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
       assert.equal(JSON.stringify(msg).includes("Bearer"), false);
     }
 
-    // Floating Widget received live broadcast immediately
-    assert.equal(wCareBtn.disabled, true);
-    assert.equal(wEnemaBtn.disabled, false);
-    assert.equal(wMedBtn.disabled, true);
+    // popupDom2 received live broadcast immediately
+    assert.equal(popupDom2.els["preop-care-btn"].disabled, true);
+    assert.equal(popupDom2.els["preop-enema-btn"].disabled, false);
+    assert.equal(popupDom2.els["preop-medicine-btn"].disabled, true);
 
-    // Open Widget Tab 2 and run Step 2 (Thụt tháo) from Floating Widget
-    sr.querySelector(".fab-launcher-btn").click();
-    sr.querySelector(".fab-consult-btn").click();
+    // Run Step 2 (Thụt tháo) from popupDom2 -> live-syncs to popupDom1
+    popupDom2.els["preop-enema-btn"].click();
     await flushMicrotasks();
-
-    wEnemaBtn.click();
-    await flushMicrotasks();
-    assert.equal(wEnemaBtn.disabled, true);
-    assert.equal(wMedBtn.disabled, false);
+    assert.equal(popupDom1.els["preop-enema-btn"].disabled, true);
+    assert.equal(popupDom1.els["preop-medicine-btn"].disabled, false);
 
     // Reopen fresh Popup instance -> hydrates ENEMA_ORDERED from chrome.storage.session and completes Step 3
-    const popupDom2 = createPopupDomFixture();
+    const popupDom3 = createPopupDomFixture();
     await initPopupApp({
-      doc: popupDom2.doc,
-      win: popupDom2.win,
+      doc: popupDom3.doc,
+      win: popupDom3.win,
       runtime: bus.popupRuntime,
       storage: localTracked.storage,
       storageOnChanged: localTracked.storageOnChanged,
       tabs: bus.tabsApi,
       nowDate: FIXED_LOCAL_NOW,
     });
-    popupDom2.els["tab-consultation"].click();
+    popupDom3.els["tab-consultation"].click();
     await flushMicrotasks();
 
-    assert.equal(popupDom2.els["preop-care-btn"].disabled, true);
-    assert.equal(popupDom2.els["preop-enema-btn"].disabled, true);
-    assert.equal(popupDom2.els["preop-medicine-btn"].disabled, false);
+    assert.equal(popupDom3.els["preop-care-btn"].disabled, true);
+    assert.equal(popupDom3.els["preop-enema-btn"].disabled, true);
+    assert.equal(popupDom3.els["preop-medicine-btn"].disabled, false);
 
-    popupDom2.els["preop-medicine-btn"].click();
+    popupDom3.els["preop-medicine-btn"].click();
     await flushMicrotasks();
 
-    // Both Popup and Floating Widget reach COMPLETED with 0 HIS reloads
-    assert.equal(popupDom2.els["preop-medicine-btn"].disabled, true);
-    assert.equal(wMedBtn.disabled, true);
-    assert.match(sr.querySelector(".preop-stage-badge").textContent, /Đã xong 3 bước CBM/);
+    // Popup views reach COMPLETED with 0 HIS reloads
+    assert.equal(popupDom3.els["preop-medicine-btn"].disabled, true);
+    assert.equal(popupDom1.els["preop-medicine-btn"].disabled, true);
+    assert.match(popupDom3.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
     assert.equal(contentDom.win.getReloadCount(), 0);
-    assert.equal(popupDom2.win.getReloadCount(), 0);
+    assert.equal(popupDom3.win.getReloadCount(), 0);
 
     // Origin isolation check: his.vdug.org does NOT see LAN 10.212.1.100:2301 session state
     await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUG_ORIGIN);
@@ -1189,6 +1188,7 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
 
     popupDom1.win.dispatchEvent({ type: "pagehide" });
     popupDom2.win.dispatchEvent({ type: "pagehide" });
+    popupDom3.win.dispatchEvent({ type: "pagehide" });
     destroyContent();
   });
 
@@ -1226,13 +1226,10 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
       assert.equal(/\bchrome\.|\bwindow\b|\bdocument\b/.test(codeNoComments), false, `Purity violated in ${rel}`);
     }
 
-    // [hidden] { display: none; } coverage in popup.css and floating-widget.js
+    // [hidden] { display: none; } coverage in popup.css
     const popupCss = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.css"), "utf8");
-    const widgetJs = readFileSync(resolve(EXTENSION_ROOT, "src/content/floating-widget.js"), "utf8");
     assert.match(popupCss, /\.preop-status-slot\[hidden\][\s\S]*?display:\s*none/);
     assert.match(popupCss, /\.status-slot\[hidden\][\s\S]*?display:\s*none/);
-    assert.match(widgetJs, /\.preop-status-slot\[hidden\][\s\S]*?display:\s*none/);
-    assert.match(widgetJs, /\.status-slot\[hidden\][\s\S]*?display:\s*none/);
 
     // Broadcast payload in preop-service.js never includes bearerToken / Authorization
     const broadcastFnMatch = preopServiceSrc.match(/export async function broadcastPreopPipelineUpdate[\s\S]*?\n\}/);

@@ -827,3 +827,32 @@ body {
   flex: 0 0 auto;
   min-width: 82px;
 }
+
+.preop-cement-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 2px;
+  padding: 6px 8px;
+  background: var(--his-referral-soft);
+  border: 1px dashed var(--his-referral);
+  border-radius: var(--his-radius-sm);
+}
+
+.btn-cement {
+  border: none;
+  background: var(--his-referral);
+  color: #ffffff;
+  width: 100%;
+}
+
+.btn-cement:hover:not(:disabled) {
+  background: var(--his-referral-hover);
+}
+
+.preop-cement-note {
+  font-size: 11px;
+  color: var(--his-text-muted);
+  text-align: center;
+  line-height: 1.3;
+}
