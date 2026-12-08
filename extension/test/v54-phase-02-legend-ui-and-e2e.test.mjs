@@ -554,6 +554,6 @@ describe("v5.4 Phase 02: Collapsible Legend UI, Badge Tooltips, Storage Sync & E
     assert.equal(existsSync(checklistPath), true);
     const checklist = readFileSync(checklistPath, "utf8");
     assert.match(checklist, /10\.212\.1\.100:2320/);
-    assert.match(checklist, /his\.vdug\.org/);
+    assert.match(checklist, /his\.vduh\.org/);
   });
 });

@@ -9,7 +9,7 @@ import {
   CONFLICT_CHOICES,
   DEFAULT_DISCHARGE_SETTINGS,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PREOP_CARE_PROGRESS_BY_CASE,
@@ -749,7 +749,7 @@ function stripJsComments(source) {
 }
 
 describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & Static Security Audit", () => {
-  it("1. Dual-Origin Cement Replay (:2320/:2301 & https://his.vdug.org): IDLE/CARE_CREATED/OOS flows, warnings, diagnosis fallback, 4-button lock & independent Suất ăn", async () => {
+  it("1. Dual-Origin Cement Replay (:2320/:2301 & https://his.vduh.org): IDLE/CARE_CREATED/OOS flows, warnings, diagnosis fallback, 4-button lock & independent Suất ăn", async () => {
     // 1A. LAN (:2320 -> :2301): Fresh IDLE -> Mổ cổ + future dateKey -> skips Enema & Agatop/Stiprol -> locks 4 CBM buttons -> Suất ăn stays independent
     {
       const server = createCementReplayServer({ patientId: "597314", scenario: "standard" });
@@ -878,7 +878,7 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
       popup.win.dispatchEvent({ type: "pagehide" });
     }
 
-    // 1B. https://his.vdug.org: Mid-flow CARE_CREATED + v5.8 empty cdSoBo admission diagnosis fallback + non-destructive Agatop/Stiprol warning
+    // 1B. https://his.vduh.org: Mid-flow CARE_CREATED + v5.8 empty cdSoBo admission diagnosis fallback + non-destructive Agatop/Stiprol warning
     {
       const server = createCementReplayServer({
         patientId: "598101",
@@ -890,11 +890,11 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
       });
       const { storage: sessionStorage } = createTrackedStorage();
       const { storage: localStorage, storageOnChanged } = createTrackedStorage();
-      await writeBearerToken(sessionStorage, createFakeJwt(), HIS_VDUG_ORIGIN);
+      await writeBearerToken(sessionStorage, createFakeJwt(), HIS_VDUH_ORIGIN);
 
       await writePreopSessionState(
         {
-          apiOrigin: HIS_VDUG_ORIGIN,
+          apiOrigin: HIS_VDUH_ORIGIN,
           patientId: "598101",
           signerNhanVienId: 4586,
           state: {
@@ -919,10 +919,10 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
         runtime: { async sendMessage() {} },
       });
 
-      const vdugPopup = createPopupDomFixture();
+      const vduhPopup = createPopupDomFixture();
       await initPopupApp({
-        doc: vdugPopup.doc,
-        win: vdugPopup.win,
+        doc: vduhPopup.doc,
+        win: vduhPopup.win,
         runtime: {
           id: "ext-v59-phase04",
           onMessage: { addListener() {}, removeListener() {} },
@@ -940,32 +940,32 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
         storageOnChanged,
         tabs: {
           async query() {
-            return [{ id: 2, url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/598101` }];
+            return [{ id: 2, url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/598101` }];
           },
         },
         nowDate: FIXED_LOCAL_NOW,
       });
-      vdugPopup.els["tab-consultation"].click();
+      vduhPopup.els["tab-consultation"].click();
       await flushMicrotasks();
 
       // CARE_CREATED state allows mid-flow diversion to CBM Bơm xi măng
-      assert.equal(vdugPopup.els["preop-cement-btn"].disabled, false);
-      vdugPopup.els["preop-cement-btn"].click();
+      assert.equal(vduhPopup.els["preop-cement-btn"].disabled, false);
+      vduhPopup.els["preop-cement-btn"].click();
       await flushMicrotasks();
 
-      assert.equal(server.requests.every((r) => r.origin === HIS_VDUG_ORIGIN), true);
+      assert.equal(server.requests.every((r) => r.origin === HIS_VDUH_ORIGIN), true);
       assert.equal(server.state.careSheetsCreatedCount, 0, "Must reuse existing CARE_CREATED toDieuTriId with 0 duplicate sheets");
       assert.equal(server.requests.some((r) => r.method === "DELETE"), false, "Must never delete pre-existing Agatop/Stiprol");
 
-      const statusBox = vdugPopup.els["preop-status"].querySelector(".status-box");
+      const statusBox = vduhPopup.els["preop-status"].querySelector(".status-box");
       assert.ok(statusBox);
       assert.ok(statusBox.className.includes("status-warning"));
       assert.match(statusBox.textContent, /Agatop|Stiprol/);
-      assert.equal(vdugPopup.els["preop-cement-btn"].disabled, true);
-      assert.equal(vdugPopup.els["preop-care-btn"].disabled, true);
-      assert.equal(vdugPopup.els["preop-enema-btn"].disabled, true);
-      assert.equal(vdugPopup.els["preop-medicine-btn"].disabled, true);
-      vdugPopup.win.dispatchEvent({ type: "pagehide" });
+      assert.equal(vduhPopup.els["preop-cement-btn"].disabled, true);
+      assert.equal(vduhPopup.els["preop-care-btn"].disabled, true);
+      assert.equal(vduhPopup.els["preop-enema-btn"].disabled, true);
+      assert.equal(vduhPopup.els["preop-medicine-btn"].disabled, true);
+      vduhPopup.win.dispatchEvent({ type: "pagehide" });
     }
 
     // 1C. OUT_OF_STOCK_ALL fail-closed + stock-return retry recovery
@@ -1193,8 +1193,8 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
     assert.equal(listenersP.size, 0);
     popup.win.dispatchEvent({ type: "pagehide" });
 
-    // Consultation Autofill via Popup on https://his.vdug.org
-    const cEnv = createDomEnv(`${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`);
+    // Consultation Autofill via Popup on https://his.vduh.org
+    const cEnv = createDomEnv(`${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`);
     const cListeners = new Set();
     let consultFilled = false;
     initContentApp({
@@ -1247,7 +1247,7 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
       },
       tabs: {
         async query() {
-          return [{ id: 12, url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593` }];
+          return [{ id: 12, url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593` }];
         },
         async sendMessage(_tabId, msg) {
           return await new Promise((resolveTab) => {
@@ -1300,7 +1300,7 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
 
     function globToRegex(glob) {
@@ -1308,7 +1308,7 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
     }
     const warEntry = manifest.web_accessible_resources?.[0];
     assert.ok(warEntry);
-    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`]);
+    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUH_ORIGIN}/*`]);
     const warMatchers = (warEntry.resources ?? []).map(globToRegex);
 
     const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
@@ -1377,7 +1377,7 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
     assert.equal(existsSync(checklistPath), true);
     const checklist = readFileSync(checklistPath, "utf8");
     assert.match(checklist, /10\.212\.1\.100:2320/);
-    assert.match(checklist, /his\.vdug\.org/);
+    assert.match(checklist, /his\.vduh\.org/);
     assert.match(checklist, /CBM Bơm xi măng/);
     assert.match(checklist, /CARE_CREATED/);
     assert.match(checklist, /OUT_OF_STOCK_ALL/);

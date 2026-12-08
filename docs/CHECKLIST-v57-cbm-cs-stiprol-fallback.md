@@ -2,7 +2,7 @@
 
 **Environments:**
 - `http://10.212.1.100:2320` (Hospital LAN HIS)
-- `https://his.vdug.org` (Public HIS domain)
+- `https://his.vduh.org` (Public HIS domain)
 
 **Scope:** Popup (`popup.html` / `popup.js`) and Shadow DOM Floating Widget (`floating-widget.js` / `content-main.js`) Tab 2 (`Làm Hội chẩn` -> `Chuẩn bị mổ cột sống`) across inpatient detail (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{id}`) and consultation detail (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/{id}`) routes.
 
@@ -10,7 +10,7 @@
 
 ## 1. Fallback Substitution (`Agatop - 133ml` Out of Stock -> `Stiprol - 6.75g/9g`)
 
-Run on both `http://10.212.1.100:2320` and `https://his.vdug.org`:
+Run on both `http://10.212.1.100:2320` and `https://his.vduh.org`:
 
 - [ ] **Preconditions (`IDLE -> CARE_CREATED -> ENEMA_ORDERED`):**
   1. Open Tab 2 (`Làm Hội chẩn`) in Popup or Floating Widget on an inpatient chart where `Agatop - 133ml` (`46161`) has `soLuongKhaDung: 0` in `Kho lẻ thuốc nội trú` (`KL`) and `Stiprol - 6.75g/9g` (`46119`) is in stock (`>= 1`).
@@ -53,5 +53,5 @@ Run on both `http://10.212.1.100:2320` and `https://his.vdug.org`:
 - [ ] **Dual Out-of-Stock & All-Out-of-Stock (`OUT_OF_STOCK_ALL`):**
   1. When `Agatop: 0`, `Stiprol: 0`, `Seduxen > 0`: confirm `Seduxen` is prescribed, `P088` is signed, and **yellow warning** lists both `Agatop - 133ml hết tồn kho` and `Stiprol - 6.75g/9g hết tồn kho`.
   2. When all 3 (`Seduxen`, `Agatop`, `Stiprol`) have `0` stock: confirm `OUT_OF_STOCK_ALL` halts before `P088` signing with **red error** and keeps `ENEMA_ORDERED`.
-- [ ] **Cross-Origin Isolation (`10.212.1.100:2320` <-> `https://his.vdug.org`):**
+- [ ] **Cross-Origin Isolation (`10.212.1.100:2320` <-> `https://his.vduh.org`):**
   - Confirm pre-op pipeline state and tokens remain strictly isolated per HIS origin, and zero HIS API calls occur on `/quan-ly-noi-tru/danh-sach-nguoi-benh`.

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PREOP_AGATOP_DRUG_ID,
@@ -1091,22 +1091,22 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       destroyContent();
     }
 
-    // 1B. https://his.vdug.org origin: Popup runs Care -> Enema -> Medicine and renders yellow status-warning
+    // 1B. https://his.vduh.org origin: Popup runs Care -> Enema -> Medicine and renders yellow status-warning
     {
-      const vdugReplay = createStiprolReplayFetch({ patientId: "594809", careSheetId: 1286926 });
+      const vduhReplay = createStiprolReplayFetch({ patientId: "594809", careSheetId: 1286926 });
       const sessionTracked = createTrackedStorage();
       const localTracked = createTrackedStorage();
-      await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUG_ORIGIN);
+      await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUH_ORIGIN);
 
       const bus = createCrossSurfaceBus({
         sessionStorage: sessionTracked.storage,
-        fetchImpl: vdugReplay.fetchImpl,
-        activeOrigin: HIS_VDUG_ORIGIN,
-        activeUrl: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594809`,
+        fetchImpl: vduhReplay.fetchImpl,
+        activeOrigin: HIS_VDUH_ORIGIN,
+        activeUrl: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594809`,
       });
 
       const contentDom = createDomEnv(
-        `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594809`
+        `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594809`
       );
       const destroyContent = initContentApp({
         doc: contentDom.doc,
@@ -1119,39 +1119,39 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       await flushMicrotasks();
       assert.equal(contentDom.doc.getElementById("his-surgery-helper-root"), null);
 
-      const vdugPopup = createPopupDomFixture();
+      const vduhPopup = createPopupDomFixture();
       await initPopupApp({
-        doc: vdugPopup.doc,
-        win: vdugPopup.win,
+        doc: vduhPopup.doc,
+        win: vduhPopup.win,
         runtime: bus.popupRuntime,
         storage: localTracked.storage,
         storageOnChanged: localTracked.storageOnChanged,
         tabs: bus.tabsApi,
         nowDate: FIXED_LOCAL_NOW,
       });
-      vdugPopup.els["tab-consultation"].click();
+      vduhPopup.els["tab-consultation"].click();
       await flushMicrotasks();
 
-      vdugPopup.els["preop-care-btn"].click();
+      vduhPopup.els["preop-care-btn"].click();
       await flushMicrotasks();
-      vdugPopup.els["preop-enema-btn"].click();
+      vduhPopup.els["preop-enema-btn"].click();
       await flushMicrotasks();
-      vdugPopup.els["preop-medicine-btn"].click();
+      vduhPopup.els["preop-medicine-btn"].click();
       await flushMicrotasks();
 
-      const pStatusSlot = vdugPopup.els["preop-status"];
+      const pStatusSlot = vduhPopup.els["preop-status"];
       assert.equal(pStatusSlot.hidden, false);
       const pStatusBox = pStatusSlot.querySelector(".status-box");
       assert.ok(pStatusBox);
       assert.ok(pStatusBox.className.includes("status-warning"));
       assert.match(pStatusBox.textContent, /Đã kê thuốc thay thế \(Agatop hết kho → Stiprol\) & ký P088:/);
       assert.match(pStatusBox.textContent, /Agatop - 133ml hết tồn kho — đã thay thế bằng Stiprol - 6\.75g\/9g/);
-      assert.equal(vdugReplay.requests.every((r) => r.origin === HIS_VDUG_ORIGIN), true);
-      assert.equal(vdugPopup.win.getReloadCount(), 0);
+      assert.equal(vduhReplay.requests.every((r) => r.origin === HIS_VDUH_ORIGIN), true);
+      assert.equal(vduhPopup.win.getReloadCount(), 0);
       assert.equal(contentDom.win.getReloadCount(), 0);
       assert.equal(bus.getTabReloadCalls(), 0);
 
-      vdugPopup.win.dispatchEvent({ type: "pagehide" });
+      vduhPopup.win.dispatchEvent({ type: "pagehide" });
       destroyContent();
     }
   });
@@ -1285,7 +1285,7 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
     assert.equal(existsSync(checklistPath), true, "v5.7 QA checklist must exist");
     const checklist = readFileSync(checklistPath, "utf8");
     assert.equal(checklist.includes("10.212.1.100:2320"), true);
-    assert.equal(checklist.includes("his.vdug.org"), true);
+    assert.equal(checklist.includes("his.vduh.org"), true);
 
     // Verify all 6 stiprol-594809 fixtures exist, parse cleanly with code === 0, and contain no trace or raw JWT
     const actualFixtures = readdirSync(STIPROL_FIXTURE_DIR).sort();
@@ -1330,7 +1330,7 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
 
     // Zero raw JWT headers across entire extension/

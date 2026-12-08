@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PREOP_CARE_PROGRESS_BY_CASE,
@@ -1170,21 +1170,21 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
     assert.equal(contentDom.win.getReloadCount(), 0);
     assert.equal(popupDom3.win.getReloadCount(), 0);
 
-    // Origin isolation check: his.vdug.org does NOT see LAN 10.212.1.100:2301 session state
-    await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUG_ORIGIN);
-    const vdugState = await new Promise((resolve) =>
+    // Origin isolation check: his.vduh.org does NOT see LAN 10.212.1.100:2301 session state
+    await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUH_ORIGIN);
+    const vduhState = await new Promise((resolve) =>
       bus.handler(
         {
           type: MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE,
           nbDotDieuTriId: "597314",
-          hisOrigin: HIS_VDUG_ORIGIN,
+          hisOrigin: HIS_VDUH_ORIGIN,
         },
-        { id: "ext-v56-e2e", origin: HIS_VDUG_ORIGIN, url: `${HIS_VDUG_ORIGIN}/` },
+        { id: "ext-v56-e2e", origin: HIS_VDUH_ORIGIN, url: `${HIS_VDUH_ORIGIN}/` },
         resolve
       )
     );
-    assert.equal(vdugState.ok, true);
-    assert.equal(vdugState.pipelineState.stage, PREOP_STAGES.IDLE);
+    assert.equal(vduhState.ok, true);
+    assert.equal(vduhState.pipelineState.stage, PREOP_STAGES.IDLE);
 
     popupDom1.win.dispatchEvent({ type: "pagehide" });
     popupDom2.win.dispatchEvent({ type: "pagehide" });
@@ -1197,7 +1197,7 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
     assert.equal(existsSync(checklistPath), true, "QA checklist must exist");
     const checklist = readFileSync(checklistPath, "utf8");
     assert.equal(checklist.includes("10.212.1.100:2320"), true);
-    assert.equal(checklist.includes("his.vdug.org"), true);
+    assert.equal(checklist.includes("his.vduh.org"), true);
 
     // Verify all 12 fixtures exist & parse cleanly
     const actualFixtures = readdirSync(FIXTURE_DIR).sort();
@@ -1243,7 +1243,7 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
 
     // Zero raw JWT headers across entire extension/ and zero capture PII across src + preop fixtures + v56 tests

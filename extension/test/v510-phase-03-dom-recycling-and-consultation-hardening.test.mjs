@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 import {
   DEFAULT_DISCHARGE_SETTINGS,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   STORAGE_KEYS,
@@ -448,7 +448,7 @@ function createPopupDomEnv() {
 }
 
 function createConsultationDomHarness(
-  initialHref = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722`
+  initialHref = `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722`
 ) {
   let activeElement = null;
   let getComputedStyleCalls = 0;

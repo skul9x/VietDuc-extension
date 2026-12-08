@@ -9,7 +9,7 @@ import {
   DEFAULT_DISCHARGE_SETTINGS,
   DISCHARGE_MODES,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PHIEU_IN_QUERY,
@@ -68,7 +68,7 @@ const LAN_USER_JWT = createSyntheticJwt({
   exp: VALID_EXP_SEC,
 });
 
-const VDUG_USER_JWT = createSyntheticJwt({
+const VDUH_USER_JWT = createSyntheticJwt({
   id: 5281,
   nhanVienId: 4586,
   user_name: "VD01263",
@@ -1211,7 +1211,7 @@ function createUnifiedHisDomHarness(initialHref) {
 }
 
 describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Security Audit", () => {
-  it("1. Dual-Origin Concurrent Session Isolation Replay (10.212.1.100:2301 & https://his.vdug.org)", async () => {
+  it("1. Dual-Origin Concurrent Session Isolation Replay (10.212.1.100:2301 & https://his.vduh.org)", async () => {
     const storages = createTrackedStoragePair();
 
     await captureBearerFromHeaders(
@@ -1220,9 +1220,9 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       { requestUrl: `${HIS_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/100` }
     );
     await captureBearerFromHeaders(
-      [{ name: "Authorization", value: `Bearer ${VDUG_USER_JWT}` }],
+      [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUG_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/200` }
+      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/200` }
     );
 
     const requestLog = [];
@@ -1234,8 +1234,8 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       if (parsed.origin === HIS_API_ORIGIN && auth !== `Bearer ${LAN_USER_JWT}`) {
         return new Response("Wrong LAN token", { status: 401 });
       }
-      if (parsed.origin === HIS_VDUG_ORIGIN && auth !== `Bearer ${VDUG_USER_JWT}`) {
-        return new Response("Wrong VDUG token", { status: 401 });
+      if (parsed.origin === HIS_VDUH_ORIGIN && auth !== `Bearer ${VDUH_USER_JWT}`) {
+        return new Response("Wrong VDUH token", { status: 401 });
       }
       if (parsed.pathname.includes("/phieu-in/")) {
         return new Response(
@@ -1249,7 +1249,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
                   {
                     soPhieu: parsed.origin === HIS_API_ORIGIN ? "111" : "222",
                     thoiGianThucHien: "2026-12-02T09:00:00+07:00",
-                    ten2: parsed.origin === HIS_API_ORIGIN ? "[VD1]PT LAN" : "[VD2]PT VDUG",
+                    ten2: parsed.origin === HIS_API_ORIGIN ? "[VD1]PT LAN" : "[VD2]PT VDUH",
                     dsDuongDan: [],
                     dsChuKy: [],
                   },
@@ -1272,45 +1272,45 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     });
 
     const lanRuntime = createRuntimeBridge(handler, { origin: HIS_WEB_ORIGIN });
-    const vdugRuntime = createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN });
+    const vduhRuntime = createRuntimeBridge(handler, { origin: HIS_VDUH_ORIGIN });
 
-    const [lanAuth, vdugAuth, lanSurgery, vdugSurgery] = await Promise.all([
+    const [lanAuth, vduhAuth, lanSurgery, vduhSurgery] = await Promise.all([
       lanRuntime.sendMessage({ type: MESSAGE_TYPES.GET_AUTH_STATUS }),
-      vdugRuntime.sendMessage({ type: MESSAGE_TYPES.GET_AUTH_STATUS }),
+      vduhRuntime.sendMessage({ type: MESSAGE_TYPES.GET_AUTH_STATUS }),
       lanRuntime.sendMessage({ type: MESSAGE_TYPES.GET_LATEST_SURGERY, nbDotDieuTriId: "587722" }),
-      vdugRuntime.sendMessage({ type: MESSAGE_TYPES.GET_LATEST_SURGERY, nbDotDieuTriId: "587722" }),
+      vduhRuntime.sendMessage({ type: MESSAGE_TYPES.GET_LATEST_SURGERY, nbDotDieuTriId: "587722" }),
     ]);
 
     assert.equal(lanAuth.signer.nhanVienId, 1001);
-    assert.equal(vdugAuth.signer.nhanVienId, 4586);
+    assert.equal(vduhAuth.signer.nhanVienId, 4586);
     assert.equal(lanSurgery.data.tenDichVu, "PT LAN");
-    assert.equal(vdugSurgery.data.tenDichVu, "PT VDUG");
+    assert.equal(vduhSurgery.data.tenDichVu, "PT VDUH");
 
     assert.deepEqual(
       requestLog.filter((r) => r.origin === HIS_API_ORIGIN).map((r) => r.auth),
       [`Bearer ${LAN_USER_JWT}`]
     );
     assert.deepEqual(
-      requestLog.filter((r) => r.origin === HIS_VDUG_ORIGIN).map((r) => r.auth),
-      [`Bearer ${VDUG_USER_JWT}`]
+      requestLog.filter((r) => r.origin === HIS_VDUH_ORIGIN).map((r) => r.auth),
+      [`Bearer ${VDUH_USER_JWT}`]
     );
 
-    // Clearing LAN token leaves his.vdug.org session intact & functional
+    // Clearing LAN token leaves his.vduh.org session intact & functional
     await clearBearerToken(storages.session, HIS_API_ORIGIN);
     assert.equal(storages.sessionStore.has(getBearerTokenStorageKey(HIS_API_ORIGIN)), false);
-    assert.equal(storages.sessionStore.get(getBearerTokenStorageKey(HIS_VDUG_ORIGIN)), VDUG_USER_JWT);
+    assert.equal(storages.sessionStore.get(getBearerTokenStorageKey(HIS_VDUH_ORIGIN)), VDUH_USER_JWT);
 
     const lanAfterClear = await lanRuntime.sendMessage({ type: MESSAGE_TYPES.GET_AUTH_STATUS });
-    const vdugAfterClear = await vdugRuntime.sendMessage({
+    const vduhAfterClear = await vduhRuntime.sendMessage({
       type: MESSAGE_TYPES.GET_LATEST_SURGERY,
       nbDotDieuTriId: "587722",
     });
     assert.equal(lanAfterClear.hasToken, false);
-    assert.equal(vdugAfterClear.ok, true);
-    assert.equal(vdugAfterClear.data.tenDichVu, "PT VDUG");
+    assert.equal(vduhAfterClear.ok, true);
+    assert.equal(vduhAfterClear.data.tenDichVu, "PT VDUH");
   });
 
-  it("2. Tab 1 Full Clinical Journey (https://his.vdug.org): P114 -> 14-Field Discharge (11:00:00 + Split Signers) -> P478 + P116 Mục B -> P054 Referral (hospitalDirectorCode)", async () => {
+  it("2. Tab 1 Full Clinical Journey (https://his.vduh.org): P114 -> 14-Field Discharge (11:00:00 + Split Signers) -> P478 + P116 Mục B -> P054 Referral (hospitalDirectorCode)", async () => {
     const phieuIn200Pre = readJsonFixture(resolve(V5_FIXTURES_DIR, "phieu-in-587722-200.json"));
     const phieuIn201Pre = readJsonFixture(resolve(V5_FIXTURES_DIR, "phieu-in-587722-201.json"));
     const mucBRecord = readJsonFixture(resolve(V5_FIXTURES_DIR, "muc-b-587722.json"));
@@ -1336,9 +1336,9 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       },
     });
     await captureBearerFromHeaders(
-      [{ name: "Authorization", value: `Bearer ${VDUG_USER_JWT}` }],
+      [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUG_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
+      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
     );
 
     const serverState = {
@@ -1357,8 +1357,8 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     const fetchImpl = async (url, options = {}) => {
       const method = options.method || "GET";
       const parsed = new URL(url);
-      assert.equal(parsed.origin, HIS_VDUG_ORIGIN, "All Tab 1 requests must route to his.vdug.org");
-      assert.equal(options.headers?.Authorization, `Bearer ${VDUG_USER_JWT}`);
+      assert.equal(parsed.origin, HIS_VDUH_ORIGIN, "All Tab 1 requests must route to his.vduh.org");
+      assert.equal(options.headers?.Authorization, `Bearer ${VDUH_USER_JWT}`);
 
       const body = options.body ? JSON.parse(options.body) : null;
       networkLog.push({ method, url, pathname: parsed.pathname, headers: options.headers ?? {}, body });
@@ -1483,12 +1483,12 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     });
 
     const dom = createUnifiedHisDomHarness(
-      `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
+      `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
     );
     const { reactState } = dom.mountDischargeModal();
 
     let contentOnMessageListener = null;
-    const baseContentRuntime = createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN });
+    const baseContentRuntime = createRuntimeBridge(handler, { origin: HIS_VDUH_ORIGIN });
     const contentRuntime = {
       id: "ext-v5-phase06",
       sendMessage: baseContentRuntime.sendMessage,
@@ -1518,7 +1518,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
 
     // Mount Popup for Tab 1 Clinical Journey
     const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
-    const popupDom = createUnifiedHisDomHarness(`${HIS_VDUG_ORIGIN}/popup.html`);
+    const popupDom = createUnifiedHisDomHarness(`${HIS_VDUH_ORIGIN}/popup.html`);
     const voidTags = new Set(["meta", "link", "input", "br", "hr", "img"]);
     const stack = [popupDom.doc.body];
     const tokenRegex = /<!--[\s\S]*?-->|<\/?([a-zA-Z0-9-]+)([^>]*)>|([^<]+)/g;
@@ -1562,7 +1562,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       storageOnChanged: storages.storageOnChanged,
       tabs: {
         async query() {
-          return [{ id: 101, url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
+          return [{ id: 101, url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
         },
         async sendMessage(_tabId, msg) {
           return new Promise((resolvePromise) => {
@@ -1601,8 +1601,8 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     assert.equal(mucBPost.body.baoCaoId, 493);
     assert.equal(mucBPost.body.nguoiKyId, 4586);
     assert.ok(
-      mucBPost.headers.uri.startsWith(`${HIS_VDUG_ORIGIN}/editor/bao-cao/EMR_BA002.2/587722`),
-      "Mục B Editor URI must use active his.vdug.org webOrigin"
+      mucBPost.headers.uri.startsWith(`${HIS_VDUH_ORIGIN}/editor/bao-cao/EMR_BA002.2/587722`),
+      "Mục B Editor URI must use active his.vduh.org webOrigin"
     );
     for (const nestedKey of [
       "cdhaTdcn",
@@ -1659,9 +1659,9 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
 
     const storages = createTrackedStoragePair();
     await captureBearerFromHeaders(
-      [{ name: "Authorization", value: `Bearer ${VDUG_USER_JWT}` }],
+      [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUG_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan` }
+      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan` }
     );
 
     let p205Signed = false;
@@ -1749,12 +1749,12 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     });
 
     const dom = createUnifiedHisDomHarness(
-      `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722`
+      `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722`
     );
     const { form: createForm, state: createState } = dom.mountConsultationWorkspace({ prePopulated: false });
 
     let contentOnMessageListener = null;
-    const baseContentRuntime = createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN });
+    const baseContentRuntime = createRuntimeBridge(handler, { origin: HIS_VDUH_ORIGIN });
     const contentRuntime = {
       id: "ext-v5-phase06",
       sendMessage: baseContentRuntime.sendMessage,
@@ -1817,13 +1817,13 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     const { state: detailState } = dom.mountConsultationWorkspace({ prePopulated: true });
     networkUrls.length = 0;
 
-    dom.win.location.href = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`;
+    dom.win.location.href = `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`;
     await flushMicrotasks();
     assert.equal(networkUrls.length, 0);
 
     // Build Popup DOM on /chi-tiet/134593 -> resolves patientId 587722 lazily and finds unsigned P205 on 134593
     const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
-    const popupDom = createUnifiedHisDomHarness(`${HIS_VDUG_ORIGIN}/popup.html`);
+    const popupDom = createUnifiedHisDomHarness(`${HIS_VDUH_ORIGIN}/popup.html`);
     const voidTags = new Set(["meta", "link", "input", "br", "hr", "img"]);
     const stack = [popupDom.doc.body];
     const tokenRegex = /<!--[\s\S]*?-->|<\/?([a-zA-Z0-9-]+)([^>]*)>|([^<]+)/g;
@@ -1867,7 +1867,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       storageOnChanged: storages.storageOnChanged,
       tabs: {
         async query() {
-          return [{ id: 102, url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593` }];
+          return [{ id: 102, url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593` }];
         },
         async sendMessage(_tabId, msg) {
           return new Promise((resolvePromise) => {
@@ -1915,7 +1915,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     });
     assert.equal(
       trinhKyRequests[0].headers.uri,
-      `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`
+      `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`
     );
     assert.equal(signExtractBtn.hidden, false, "P205 sign button must remain inline visible once signed");
     assert.equal(signExtractBtn.disabled, true, "P205 sign button must disable once signed");
@@ -1932,7 +1932,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
     assert.equal(manifest.host_permissions.includes("<all_urls>"), false);
 
@@ -1966,7 +1966,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
 
     const warEntry = manifest.web_accessible_resources?.[0];
     assert.ok(warEntry);
-    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`]);
+    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUH_ORIGIN}/*`]);
     const warMatchers = (warEntry.resources ?? []).map(globToRegex);
 
     const allSrcFiles = [];

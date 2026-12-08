@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { HIS_VDUG_ORIGIN, HIS_WEB_ORIGIN, MESSAGE_TYPES } from "../src/shared/constants.js";
+import { HIS_VDUH_ORIGIN, HIS_WEB_ORIGIN, MESSAGE_TYPES } from "../src/shared/constants.js";
 import { copyTextToClipboard } from "../src/content/clipboard.js";
 import { initContentApp } from "../src/content/content-main.js";
 
@@ -232,7 +232,7 @@ test("manifest.json declares scoped web_accessible_resources and content.js entr
   assert.deepEqual(manifest.web_accessible_resources, [
     {
       resources: ["src/content/*.js", "src/shared/*.js"],
-      matches: [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`],
+      matches: [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUH_ORIGIN}/*`],
     },
   ]);
 });

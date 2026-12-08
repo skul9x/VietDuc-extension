@@ -17,7 +17,7 @@ import {
   HIS_ALLOWED_WEB_ORIGINS,
   HIS_API_ORIGIN,
   HIS_ORIGIN_PAIRS,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   MUC_B_EXCLUDED_FORM_CODE,
@@ -190,7 +190,7 @@ describe("v5 Phase 01: Multi-Domain Manifest, Constants & Service Worker Registr
     assert.deepEqual(manifest.host_permissions, [
       "http://10.212.1.100:2320/*",
       "http://10.212.1.100:2301/*",
-      "https://his.vdug.org/*",
+      "https://his.vduh.org/*",
     ]);
     for (const forbidden of ["<all_urls>", "http://*/*", "https://*/*"]) {
       assert.ok(!manifest.host_permissions.includes(forbidden));
@@ -198,21 +198,21 @@ describe("v5 Phase 01: Multi-Domain Manifest, Constants & Service Worker Registr
 
     assert.deepEqual(manifest.content_scripts?.[0]?.matches, [
       "http://10.212.1.100:2320/*",
-      "https://his.vdug.org/*",
+      "https://his.vduh.org/*",
     ]);
     assert.deepEqual(manifest.web_accessible_resources?.[0]?.matches, [
       "http://10.212.1.100:2320/*",
-      "https://his.vdug.org/*",
+      "https://his.vduh.org/*",
     ]);
 
     assert.equal(HIS_WEB_ORIGIN, "http://10.212.1.100:2320");
     assert.equal(HIS_API_ORIGIN, "http://10.212.1.100:2301");
-    assert.equal(HIS_VDUG_ORIGIN, "https://his.vdug.org");
+    assert.equal(HIS_VDUH_ORIGIN, "https://his.vduh.org");
     assert.equal(HIS_ORIGIN_PAIRS.length, 2);
     assert.equal(HIS_ALLOWED_WEB_ORIGINS.has(HIS_WEB_ORIGIN), true);
-    assert.equal(HIS_ALLOWED_WEB_ORIGINS.has(HIS_VDUG_ORIGIN), true);
+    assert.equal(HIS_ALLOWED_WEB_ORIGINS.has(HIS_VDUH_ORIGIN), true);
     assert.equal(HIS_ALLOWED_API_ORIGINS.has(HIS_API_ORIGIN), true);
-    assert.equal(HIS_ALLOWED_API_ORIGINS.has(HIS_VDUG_ORIGIN), true);
+    assert.equal(HIS_ALLOWED_API_ORIGINS.has(HIS_VDUH_ORIGIN), true);
 
     assert.equal(PHIEU_IN_QUERY, "maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=200");
     assert.equal(MUC_B_PHIEU_IN_QUERY, "maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201");
@@ -252,7 +252,7 @@ describe("v5 Phase 01: Multi-Domain Manifest, Constants & Service Worker Registr
 
     assert.equal(capturedAddCalls.length, 1);
     assert.deepEqual(capturedAddCalls[0].filter, {
-      urls: ["http://10.212.1.100:2301/api/*", "https://his.vdug.org/api/*"],
+      urls: ["http://10.212.1.100:2301/api/*", "https://his.vduh.org/api/*"],
       types: ["xmlhttprequest"],
     });
     assert.deepEqual(capturedAddCalls[0].extraInfo, ["requestHeaders", "extraHeaders"]);
@@ -271,20 +271,32 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
       webOrigin: "http://10.212.1.100:2320",
       apiOrigin: "http://10.212.1.100:2301",
     });
-    assert.deepEqual(resolveHisOriginContext("https://his.vdug.org"), {
-      id: "vdug",
-      webOrigin: "https://his.vdug.org",
-      apiOrigin: "https://his.vdug.org",
+    assert.deepEqual(resolveHisOriginContext("https://his.vduh.org"), {
+      id: "vduh",
+      webOrigin: "https://his.vduh.org",
+      apiOrigin: "https://his.vduh.org",
     });
-    assert.equal(resolveHisOriginContext("https://his.vdug.org.evil.com"), null);
+    assert.equal(resolveHisOriginContext("https://his.vduh.org.evil.com"), null);
+    assert.equal(resolveHisOriginContext("https://his.vdug.org"), null);
     assert.equal(resolveHisOriginContext("http://user:pass@10.212.1.100:2320"), null);
     assert.equal(resolveHisOriginContext("not-a-url"), null);
 
     assert.equal(isAllowedHisOrigin("http://10.212.1.100:2320"), true);
-    assert.equal(isAllowedHisOrigin("https://his.vdug.org/foo"), true);
+    assert.equal(isAllowedHisOrigin("https://his.vduh.org/foo"), true);
+    assert.equal(isAllowedHisOrigin("https://his.vdug.org"), false);
     assert.equal(isAllowedHisOrigin("http://10.212.1.100:2301"), false);
     assert.equal(isAllowedHisOrigin("http://10.212.1.100:2301", { allowApiOrigins: true }), true);
     assert.equal(isAllowedHisOrigin("https://evil.example.com"), false);
+    assert.deepEqual(
+      parseHisRoute("https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722"),
+      {
+        webOrigin: null,
+        apiOrigin: null,
+        routeType: null,
+        patientId: null,
+        consultationId: null,
+      }
+    );
 
     // 1. LAN patient detail + trailing slash
     assert.deepEqual(
@@ -298,19 +310,19 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
       }
     );
 
-    // 2. his.vdug.org patient detail
+    // 2. his.vduh.org patient detail
     assert.deepEqual(
-      parseHisRoute("https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722?tab=1"),
+      parseHisRoute("https://his.vduh.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722?tab=1"),
       {
-        webOrigin: "https://his.vdug.org",
-        apiOrigin: "https://his.vdug.org",
+        webOrigin: "https://his.vduh.org",
+        apiOrigin: "https://his.vduh.org",
         routeType: "patient_detail",
         patientId: "587722",
         consultationId: null,
       }
     );
 
-    // 2b. Trailing numeric maHoSo segment (e.g. /594441/2612011190) on LAN & his.vdug.org
+    // 2b. Trailing numeric maHoSo segment (e.g. /594441/2612011190) on LAN & his.vduh.org
     assert.deepEqual(
       parseHisRoute(
         "http://10.212.1.100:2320/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594441/2612011190"
@@ -325,11 +337,11 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
     );
     assert.deepEqual(
       parseHisRoute(
-        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594441/2612011190/?tab=0"
+        "https://his.vduh.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/594441/2612011190/?tab=0"
       ),
       {
-        webOrigin: "https://his.vdug.org",
-        apiOrigin: "https://his.vdug.org",
+        webOrigin: "https://his.vduh.org",
+        apiOrigin: "https://his.vduh.org",
         routeType: "patient_detail",
         patientId: "594441",
         consultationId: null,
@@ -345,11 +357,11 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
     // 3. Consultation create with ?nbDotDieuTriId=587722
     assert.deepEqual(
       parseHisRoute(
-        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722"
+        "https://his.vduh.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722"
       ),
       {
-        webOrigin: "https://his.vdug.org",
-        apiOrigin: "https://his.vdug.org",
+        webOrigin: "https://his.vduh.org",
+        apiOrigin: "https://his.vduh.org",
         routeType: "consultation_create",
         patientId: "587722",
         consultationId: null,
@@ -363,7 +375,7 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
     );
     assert.equal(
       parseHisRoute(
-        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=0"
+        "https://his.vduh.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=0"
       ).patientId,
       null
     );
@@ -381,11 +393,11 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
     );
     assert.deepEqual(
       parseHisRoute(
-        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi/594441"
+        "https://his.vduh.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi/594441"
       ),
       {
-        webOrigin: "https://his.vdug.org",
-        apiOrigin: "https://his.vdug.org",
+        webOrigin: "https://his.vduh.org",
+        apiOrigin: "https://his.vduh.org",
         routeType: "consultation_create",
         patientId: "594441",
         consultationId: null,
@@ -395,11 +407,11 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
     // 4. Consultation detail: legacy 1-segment + updated 3-segment ({nbDotDieuTriId}/{maHoSo}/{bienBanHoiChanId})
     assert.deepEqual(
       parseHisRoute(
-        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593"
+        "https://his.vduh.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593"
       ),
       {
-        webOrigin: "https://his.vdug.org",
-        apiOrigin: "https://his.vdug.org",
+        webOrigin: "https://his.vduh.org",
+        apiOrigin: "https://his.vduh.org",
         routeType: "consultation_detail",
         patientId: null,
         consultationId: "134593",
@@ -407,11 +419,11 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
     );
     assert.deepEqual(
       parseHisRoute(
-        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593/?nbDotDieuTriId=587722"
+        "https://his.vduh.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593/?nbDotDieuTriId=587722"
       ),
       {
-        webOrigin: "https://his.vdug.org",
-        apiOrigin: "https://his.vdug.org",
+        webOrigin: "https://his.vduh.org",
+        apiOrigin: "https://his.vduh.org",
         routeType: "consultation_detail",
         patientId: "587722",
         consultationId: "134593",
@@ -431,11 +443,11 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
     );
     assert.deepEqual(
       parseHisRoute(
-        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/594441/2612011190/135169/"
+        "https://his.vduh.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/594441/2612011190/135169/"
       ),
       {
-        webOrigin: "https://his.vdug.org",
-        apiOrigin: "https://his.vdug.org",
+        webOrigin: "https://his.vduh.org",
+        apiOrigin: "https://his.vduh.org",
         routeType: "consultation_detail",
         patientId: "594441",
         consultationId: "135169",
@@ -449,9 +461,9 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
     );
 
     // 5. Other route & invalid / rejected origins
-    assert.deepEqual(parseHisRoute("https://his.vdug.org/quan-ly-noi-tru/danh-sach"), {
-      webOrigin: "https://his.vdug.org",
-      apiOrigin: "https://his.vdug.org",
+    assert.deepEqual(parseHisRoute("https://his.vduh.org/quan-ly-noi-tru/danh-sach"), {
+      webOrigin: "https://his.vduh.org",
+      apiOrigin: "https://his.vduh.org",
       routeType: "other",
       patientId: null,
       consultationId: null,
@@ -471,18 +483,18 @@ describe("v5 Phase 01: Origin Resolver & Multi-Domain Route Parser", () => {
       null
     );
     assert.equal(
-      extractPatientIdFromUrl("https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/abc123"),
+      extractPatientIdFromUrl("https://his.vduh.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/abc123"),
       null
     );
     assert.equal(
       extractPatientIdFromUrl(
-        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722"
+        "https://his.vduh.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722"
       ),
       "587722"
     );
     assert.equal(
       extractPatientIdFromUrl(
-        "https://his.vdug.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593"
+        "https://his.vduh.org/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593"
       ),
       null
     );
@@ -522,7 +534,7 @@ describe("v5 Phase 01: Per-Origin Bearer Isolation, Request Routing & Auth Statu
       full_name: "Vũ Văn Cường",
       exp: futureExp,
     });
-    const tokenVdug = makeFakeJwt({
+    const tokenVduh = makeFakeJwt({
       nhanVienId: 2002,
       user_name: "VD01244",
       full_name: "Đỗ Mạnh Hùng",
@@ -537,44 +549,44 @@ describe("v5 Phase 01: Per-Origin Bearer Isolation, Request Routing & Auth Statu
     );
     assert.equal(ignoredExternal, false);
 
-    // Concurrent capture on both LAN and vdug serialized via per-storage mutex
-    const [capLan, capVdug, capDupVdug] = await Promise.all([
+    // Concurrent capture on both LAN and vduh serialized via per-storage mutex
+    const [capLan, capVduh, capDupVduh] = await Promise.all([
       captureBearerFromHeaders(
         [{ name: "authorization", value: `Bearer ${tokenLan}` }],
         storage,
         { requestUrl: "http://10.212.1.100:2301/api/his/v1/ping" }
       ),
       captureBearerFromHeaders(
-        [{ name: "Authorization", value: `Bearer ${tokenVdug}` }],
+        [{ name: "Authorization", value: `Bearer ${tokenVduh}` }],
         storage,
-        { requestUrl: "https://his.vdug.org/api/his/v1/ping" }
+        { requestUrl: "https://his.vduh.org/api/his/v1/ping" }
       ),
       captureBearerFromHeaders(
-        [{ name: "Authorization", value: `Bearer ${tokenVdug}` }],
+        [{ name: "Authorization", value: `Bearer ${tokenVduh}` }],
         storage,
-        { requestUrl: "https://his.vdug.org/api/his/v1/ping2" }
+        { requestUrl: "https://his.vduh.org/api/his/v1/ping2" }
       ),
     ]);
 
     assert.equal(capLan, true);
-    assert.equal(capVdug, true);
-    assert.equal(capDupVdug, false);
+    assert.equal(capVduh, true);
+    assert.equal(capDupVduh, false);
 
     assert.equal(await readBearerToken(storage, HIS_API_ORIGIN), tokenLan);
-    assert.equal(await readBearerToken(storage, HIS_VDUG_ORIGIN), tokenVdug);
+    assert.equal(await readBearerToken(storage, HIS_VDUH_ORIGIN), tokenVduh);
     assert.equal(await readBearerToken(storage, "https://evil.example.com"), null);
 
     // Legacy key synced ONLY for HIS_API_ORIGIN
     const rawSnap = storage.snapshot();
     assert.equal(rawSnap[STORAGE_KEYS.BEARER_TOKEN], tokenLan);
     assert.equal(rawSnap[getBearerTokenStorageKey(HIS_API_ORIGIN)], tokenLan);
-    assert.equal(rawSnap[getBearerTokenStorageKey(HIS_VDUG_ORIGIN)], tokenVdug);
+    assert.equal(rawSnap[getBearerTokenStorageKey(HIS_VDUH_ORIGIN)], tokenVduh);
 
-    // fetchLatestSurgery & fetchStaffDirectory on https://his.vdug.org use tokenVdug ONLY
+    // fetchLatestSurgery & fetchStaffDirectory on https://his.vduh.org use tokenVduh ONLY
     const seenRequests = [];
     const fetchImpl = async (url, init) => {
       seenRequests.push({ url, auth: init.headers.Authorization });
-      if (url === `${HIS_VDUG_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722?${PHIEU_IN_QUERY}`) {
+      if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722?${PHIEU_IN_QUERY}`) {
         return new Response(
           JSON.stringify({
             data: [
@@ -594,7 +606,7 @@ describe("v5 Phase 01: Per-Origin Bearer Isolation, Request Routing & Auth Statu
           { status: 200 }
         );
       }
-      if (url === `${HIS_VDUG_ORIGIN}/api/his/v1/dm-nhan-vien/tong-hop?${STAFF_DIRECTORY_QUERY}`) {
+      if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/dm-nhan-vien/tong-hop?${STAFF_DIRECTORY_QUERY}`) {
         return new Response(
           JSON.stringify({
             data: [{ id: 2002, ma: "VD01244", ten: "Đỗ Mạnh Hùng", tenChucVu: "Bác sĩ" }],
@@ -608,27 +620,27 @@ describe("v5 Phase 01: Per-Origin Bearer Isolation, Request Routing & Auth Statu
       return new Response("Not Found", { status: 404 });
     };
 
-    const surgeryVdug = await fetchLatestSurgery("587722", {
+    const surgeryVduh = await fetchLatestSurgery("587722", {
       storage,
-      apiOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
       fetchImpl,
     });
-    assert.equal(surgeryVdug.ok, true);
-    assert.equal(surgeryVdug.data.tenDichVu, "Phẫu thuật cột sống");
+    assert.equal(surgeryVduh.ok, true);
+    assert.equal(surgeryVduh.data.tenDichVu, "Phẫu thuật cột sống");
 
-    const staffVdug = await fetchStaffDirectory({
+    const staffVduh = await fetchStaffDirectory({
       storage,
-      apiOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
       fetchImpl,
     });
-    assert.equal(staffVdug.ok, true);
-    assert.equal(staffVdug.data[0].ma, "VD01244");
+    assert.equal(staffVduh.ok, true);
+    assert.equal(staffVduh.data[0].ma, "VD01244");
 
-    assert.equal(seenRequests[0].auth, `Bearer ${tokenVdug}`);
-    assert.equal(seenRequests[1].auth, `Bearer ${tokenVdug}`);
-    assert.ok(seenRequests.every((req) => req.url.startsWith(HIS_VDUG_ORIGIN)));
+    assert.equal(seenRequests[0].auth, `Bearer ${tokenVduh}`);
+    assert.equal(seenRequests[1].auth, `Bearer ${tokenVduh}`);
+    assert.ok(seenRequests.every((req) => req.url.startsWith(HIS_VDUH_ORIGIN)));
 
-    // 401 on LAN clears ONLY LAN token and legacy key, leaving his.vdug.org token intact!
+    // 401 on LAN clears ONLY LAN token and legacy key, leaving his.vduh.org token intact!
     const lan401 = await fetchLatestSurgery("587722", {
       storage,
       apiOrigin: HIS_API_ORIGIN,
@@ -638,13 +650,13 @@ describe("v5 Phase 01: Per-Origin Bearer Isolation, Request Routing & Auth Statu
     assert.equal(lan401.code, "UNAUTHORIZED");
     assert.equal(await readBearerToken(storage, HIS_API_ORIGIN), null);
     assert.equal(storage.snapshot()[STORAGE_KEYS.BEARER_TOKEN], undefined);
-    assert.equal(await readBearerToken(storage, HIS_VDUG_ORIGIN), tokenVdug);
+    assert.equal(await readBearerToken(storage, HIS_VDUH_ORIGIN), tokenVduh);
 
-    // Legacy key without scoped key falls back ONLY for HIS_API_ORIGIN, never for his.vdug.org
-    await clearBearerToken(storage, HIS_VDUG_ORIGIN);
+    // Legacy key without scoped key falls back ONLY for HIS_API_ORIGIN, never for his.vduh.org
+    await clearBearerToken(storage, HIS_VDUH_ORIGIN);
     await storage.set({ [STORAGE_KEYS.BEARER_TOKEN]: "legacy-lan-only" });
     assert.equal(await readBearerToken(storage, HIS_API_ORIGIN), "legacy-lan-only");
-    assert.equal(await readBearerToken(storage, HIS_VDUG_ORIGIN), null);
+    assert.equal(await readBearerToken(storage, HIS_VDUH_ORIGIN), null);
 
     // Invalid explicit apiOrigin rejected
     const badOriginRes = await fetchStaffDirectory({
@@ -668,8 +680,8 @@ describe("v5 Phase 01: Per-Origin Bearer Isolation, Request Routing & Auth Statu
       [getTokenCapturedAtStorageKey(HIS_API_ORIGIN)]: 2000,
       [STORAGE_KEYS.BEARER_TOKEN]: expiredLanJwt,
       [STORAGE_KEYS.TOKEN_CAPTURED_AT]: 2000,
-      [getBearerTokenStorageKey(HIS_VDUG_ORIGIN)]: tokenVdug,
-      [getTokenCapturedAtStorageKey(HIS_VDUG_ORIGIN)]: 1000,
+      [getBearerTokenStorageKey(HIS_VDUH_ORIGIN)]: tokenVduh,
+      [getTokenCapturedAtStorageKey(HIS_VDUH_ORIGIN)]: 1000,
     });
 
     const handler = createMessageHandler({
@@ -691,7 +703,7 @@ describe("v5 Phase 01: Per-Origin Bearer Isolation, Request Routing & Auth Statu
     assert.equal(explicitLanAuth.signer?.isExpired, true);
     assert.equal("origins" in explicitLanAuth, false);
 
-    // Non-HIS Popup request (hasExplicitOrigin === false) selects non-expired his.vdug.org session
+    // Non-HIS Popup request (hasExplicitOrigin === false) selects non-expired his.vduh.org session
     const popupFallbackAuth = await new Promise((resolve) => {
       handler(
         { type: MESSAGE_TYPES.GET_AUTH_STATUS },
@@ -701,29 +713,29 @@ describe("v5 Phase 01: Per-Origin Bearer Isolation, Request Routing & Auth Statu
     });
     assert.equal(popupFallbackAuth.ok, true);
     assert.equal(popupFallbackAuth.hasToken, true);
-    assert.equal(popupFallbackAuth.apiOrigin, HIS_VDUG_ORIGIN);
-    assert.equal(popupFallbackAuth.webOrigin, HIS_VDUG_ORIGIN);
+    assert.equal(popupFallbackAuth.apiOrigin, HIS_VDUH_ORIGIN);
+    assert.equal(popupFallbackAuth.webOrigin, HIS_VDUH_ORIGIN);
     assert.equal(popupFallbackAuth.signer?.userName, "VD01244");
     assert.equal(popupFallbackAuth.origins?.length, 2);
 
     // resolveRequestOrigins ignores chrome-extension:// and resolves priority order cleanly
     assert.deepEqual(
       resolveRequestOrigins(
-        { hisOrigin: HIS_VDUG_ORIGIN, tabUrl: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/1` },
+        { hisOrigin: HIS_VDUH_ORIGIN, tabUrl: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/1` },
         { origin: "chrome-extension://ext-v5" }
       ),
-      { webOrigin: HIS_VDUG_ORIGIN, apiOrigin: HIS_VDUG_ORIGIN, hasExplicitOrigin: true }
+      { webOrigin: HIS_VDUH_ORIGIN, apiOrigin: HIS_VDUH_ORIGIN, hasExplicitOrigin: true }
     );
     assert.deepEqual(
       resolveRequestOrigins({}, { origin: "chrome-extension://ext-v5" }),
       { webOrigin: HIS_WEB_ORIGIN, apiOrigin: HIS_API_ORIGIN, hasExplicitOrigin: false }
     );
-    assert.equal(await writeBearerToken(authStorage, "", HIS_VDUG_ORIGIN), false);
+    assert.equal(await writeBearerToken(authStorage, "", HIS_VDUH_ORIGIN), false);
   });
 });
 
 describe("v5 Phase 01: Sender Authorization Allowlist", () => {
-  it("accepts LAN, his.vdug.org, and extension popup senders while rejecting untrusted origins and IDs", () => {
+  it("accepts LAN, his.vduh.org, and extension popup senders while rejecting untrusted origins and IDs", () => {
     const runtimeId = "ext-v5";
 
     assert.equal(
@@ -731,7 +743,7 @@ describe("v5 Phase 01: Sender Authorization Allowlist", () => {
       true
     );
     assert.equal(
-      isAuthorizedSender({ id: runtimeId, origin: HIS_VDUG_ORIGIN, tab: { url: `${HIS_VDUG_ORIGIN}/x` } }, runtimeId),
+      isAuthorizedSender({ id: runtimeId, origin: HIS_VDUH_ORIGIN, tab: { url: `${HIS_VDUH_ORIGIN}/x` } }, runtimeId),
       true
     );
     assert.equal(
@@ -747,7 +759,7 @@ describe("v5 Phase 01: Sender Authorization Allowlist", () => {
     );
     assert.equal(
       isAuthorizedSender(
-        { id: runtimeId, origin: "https://evil.example.com", tab: { url: `${HIS_VDUG_ORIGIN}/x` } },
+        { id: runtimeId, origin: "https://evil.example.com", tab: { url: `${HIS_VDUH_ORIGIN}/x` } },
         runtimeId
       ),
       false
@@ -757,7 +769,11 @@ describe("v5 Phase 01: Sender Authorization Allowlist", () => {
       false
     );
     assert.equal(
-      isAuthorizedSender({ id: "other-ext", origin: HIS_VDUG_ORIGIN, tab: { url: `${HIS_VDUG_ORIGIN}/x` } }, runtimeId),
+      isAuthorizedSender({ id: "other-ext", origin: HIS_VDUH_ORIGIN, tab: { url: `${HIS_VDUH_ORIGIN}/x` } }, runtimeId),
+      false
+    );
+    assert.equal(
+      isAuthorizedSender({ id: runtimeId, origin: "https://his.vdug.org", tab: { url: "https://his.vdug.org/x" } }, runtimeId),
       false
     );
     assert.equal(isAuthorizedSender(null, runtimeId), false);

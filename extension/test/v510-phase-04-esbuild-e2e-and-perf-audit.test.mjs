@@ -11,7 +11,7 @@ import {
   DEFAULT_DISCHARGE_SETTINGS,
   DISCHARGE_MODES,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PREOP_STAGES,
@@ -772,10 +772,10 @@ describe("v5.10 Phase 04: MV3 esbuild Production Bundle, Reconciliation & E2E Pe
     }
   });
 
-  it("3. Dual-Origin E2E Performance Replay (:2320/:2301 & https://his.vdug.org) combining AUD-001..AUD-006", async () => {
+  it("3. Dual-Origin E2E Performance Replay (:2320/:2301 & https://his.vduh.org) combining AUD-001..AUD-006", async () => {
     const origins = [
       { webOrigin: HIS_WEB_ORIGIN, apiOrigin: HIS_API_ORIGIN },
-      { webOrigin: HIS_VDUG_ORIGIN, apiOrigin: HIS_VDUG_ORIGIN },
+      { webOrigin: HIS_VDUH_ORIGIN, apiOrigin: HIS_VDUH_ORIGIN },
     ];
 
     for (const { webOrigin, apiOrigin } of origins) {

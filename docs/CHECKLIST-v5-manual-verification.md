@@ -2,14 +2,14 @@
 
 **Target Environments:**
 - LAN HIS: `http://10.212.1.100:2320` (API `http://10.212.1.100:2301`)
-- External HIS: `https://his.vdug.org` (same-origin API `https://his.vdug.org`)
+- External HIS: `https://his.vduh.org` (same-origin API `https://his.vduh.org`)
 - Chrome `Load unpacked` pointing to `extension/`
 
 ---
 
-## 1. Multi-Domain Login & Origin Isolation (`:2320` + `his.vdug.org`)
-- [ ] Open Chrome with both `http://10.212.1.100:2320` and `https://his.vdug.org` logged in (same or distinct clinician accounts) and F5 both tabs.
-- [ ] Open the extension Toolbar Popup on the `his.vdug.org` tab — confirm the origin chip shows `his.vdug.org` and `Phiên HIS` shows `Đã kết nối HIS`.
+## 1. Multi-Domain Login & Origin Isolation (`:2320` + `his.vduh.org`)
+- [ ] Open Chrome with both `http://10.212.1.100:2320` and `https://his.vduh.org` logged in (same or distinct clinician accounts) and F5 both tabs.
+- [ ] Open the extension Toolbar Popup on the `his.vduh.org` tab — confirm the origin chip shows `his.vduh.org` and `Phiên HIS` shows `Đã kết nối HIS`.
 - [ ] Switch to the `10.212.1.100:2320` tab and open Popup — confirm the origin chip shows `10.212.1.100` and requests route to `:2301` without cross-domain token leakage.
 - [ ] Confirm on page load (with Floating Widget collapsed) that DevTools Network tab shows **0** extension-initiated API calls until a user action is clicked.
 

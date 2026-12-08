@@ -11,7 +11,7 @@ import {
   COVER_SHEET_REPORT_CODE,
   COVER_SHEET_REPORT_ID,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   MUC_A_API_PATH,
@@ -335,12 +335,12 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     assert.deepEqual(reg.filter.types, ["xmlhttprequest"]);
     assert.deepEqual(
       [...reg.filter.urls].sort(),
-      [`${HIS_API_ORIGIN}/api/*`, `${HIS_VDUG_ORIGIN}/api/*`].sort()
+      [`${HIS_API_ORIGIN}/api/*`, `${HIS_VDUH_ORIGIN}/api/*`].sort()
     );
     assert.deepEqual(reg.extraInfoSpec, ["requestHeaders", "extraHeaders"]);
 
     const jwtLan = createFakeJwt({ nhanVienId: 4586, user_name: "VD01263" });
-    const jwtVdug = createFakeJwt({ nhanVienId: 5001, user_name: "VD02001" });
+    const jwtVduh = createFakeJwt({ nhanVienId: 5001, user_name: "VD02001" });
     const storageA = createTrackedStorage();
     const storageB = createTrackedStorage();
 
@@ -383,7 +383,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     assert.equal(storageB.stats.setCalls, 1);
 
     // Multi-origin isolation + 401 eviction clears only failing origin's token cache
-    await writeBearerToken(storageA, jwtVdug, HIS_VDUG_ORIGIN);
+    await writeBearerToken(storageA, jwtVduh, HIS_VDUH_ORIGIN);
     const unauth = await fetchLatestSurgery("587722", {
       storage: storageA,
       apiOrigin: HIS_API_ORIGIN,
@@ -393,7 +393,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     assert.equal(unauth.code, "UNAUTHORIZED");
     assert.equal(storageA.stats.removeCalls, 1);
     assert.equal(await readBearerToken(storageA, HIS_API_ORIGIN), null);
-    assert.equal(await readBearerToken(storageA, HIS_VDUG_ORIGIN), jwtVdug);
+    assert.equal(await readBearerToken(storageA, HIS_VDUH_ORIGIN), jwtVduh);
 
     // Same JWT can be re-captured after 401 eviction (cache was invalidated)
     const reCaptured = await captureBearerFromHeaders(
@@ -431,7 +431,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
       full_name: "Vũ Văn Cường",
       exp: expSec,
     });
-    const vdugJwt = createFakeJwt({
+    const vduhJwt = createFakeJwt({
       nhanVienId: 4586,
       user_name: "VD01263",
       full_name: "Bùi Hải Nam",
@@ -443,8 +443,8 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
       [getTokenCapturedAtStorageKey(HIS_API_ORIGIN)]: 1000,
       [STORAGE_KEYS.BEARER_TOKEN]: lanJwt,
       [STORAGE_KEYS.TOKEN_CAPTURED_AT]: 1000,
-      [getBearerTokenStorageKey(HIS_VDUG_ORIGIN)]: vdugJwt,
-      [getTokenCapturedAtStorageKey(HIS_VDUG_ORIGIN)]: 2000,
+      [getBearerTokenStorageKey(HIS_VDUH_ORIGIN)]: vduhJwt,
+      [getTokenCapturedAtStorageKey(HIS_VDUH_ORIGIN)]: 2000,
     });
 
     const handler = createMessageHandler({
@@ -462,7 +462,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
       assert.equal(keepOpen, true);
     });
     assert.equal(authRes.ok, true);
-    assert.equal(authRes.apiOrigin, HIS_VDUG_ORIGIN);
+    assert.equal(authRes.apiOrigin, HIS_VDUH_ORIGIN);
     assert.equal(authRes.origins.length, 2);
     assert.equal(authStorage.stats.getCalls, 1);
 
@@ -843,16 +843,16 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     assert.equal(extractMucASignStatus(multiEntry).signed, false);
     assert.equal(extractMucASignStatus(null).signed, false);
 
-    // Editor URL parity across LAN & his.vdug.org (with and without formMeta)
+    // Editor URL parity across LAN & his.vduh.org (with and without formMeta)
     const expectedLanUrl =
       `${HIS_WEB_ORIGIN}/editor/bao-cao/EMR_BA012/587722` +
       "?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=587722&baoCaoId=463&khongIn=false";
-    const expectedVdugUrl =
-      `${HIS_VDUG_ORIGIN}/editor/bao-cao/EMR_BA012/587722` +
+    const expectedVduhUrl =
+      `${HIS_VDUH_ORIGIN}/editor/bao-cao/EMR_BA012/587722` +
       "?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=587722&baoCaoId=463&khongIn=false";
 
     assert.equal(buildMucAEditorUrl("587722", selected, HIS_WEB_ORIGIN), expectedLanUrl);
-    assert.equal(buildMucAEditorUrl("587722", null, HIS_VDUG_ORIGIN), expectedVdugUrl);
+    assert.equal(buildMucAEditorUrl("587722", null, HIS_VDUH_ORIGIN), expectedVduhUrl);
   });
 
   it("5. Piggybacks read-only mucA in getCoverSheetStatus & assignCoverSheetSigner (200->201 fallback, allSigned invariance, partial failure & 0 /nb-benh-an-muc-a calls)", async () => {
@@ -864,7 +864,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
       exp: Math.floor((nowMs + 3600_000) / 1000),
     });
     const storage = createTrackedStorage();
-    await writeBearerToken(storage, token, HIS_VDUG_ORIGIN);
+    await writeBearerToken(storage, token, HIS_VDUH_ORIGIN);
 
     // Scenario A: 200 has P478 + P116 (both signed) WITHOUT P123 -> falls back to 201 for P123 (unsigned)
     const callsA = [];
@@ -892,8 +892,8 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     const statusA = await getCoverSheetStatus("587722", {
       storage,
       fetchImpl: fetchA,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      webOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
+      webOrigin: HIS_VDUH_ORIGIN,
       nowMs,
     });
     assert.equal(statusA.ok, true);
@@ -903,7 +903,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     assert.equal(statusA.data.mucA.status, "unsigned");
     assert.equal(
       statusA.data.mucA.editorUrl,
-      `${HIS_VDUG_ORIGIN}/editor/bao-cao/EMR_BA012/587722?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=587722&baoCaoId=463&khongIn=false`
+      `${HIS_VDUH_ORIGIN}/editor/bao-cao/EMR_BA012/587722?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId=587722&baoCaoId=463&khongIn=false`
     );
     assert.equal(callsA.length, 2);
     assert.equal(callsA.some((u) => u.includes("nb-benh-an-muc-a")), false);
@@ -912,8 +912,8 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     const signAlreadyRes = await assignCoverSheetSigner("587722", {
       storage,
       nowMs,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      webOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
+      webOrigin: HIS_VDUH_ORIGIN,
       fetchImpl: async (url) => {
         if (url.includes(PHIEU_IN_QUERY)) {
           return jsonResponse({
@@ -935,7 +935,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     assert.equal(signAlreadyRes.data.allSigned, true);
     assert.equal(
       signAlreadyRes.data.editorUrl,
-      buildCoverSheetEditorUrl("587722", null, HIS_VDUG_ORIGIN)
+      buildCoverSheetEditorUrl("587722", null, HIS_VDUH_ORIGIN)
     );
     assert.equal(signAlreadyRes.data.mucA.signed, true);
     assert.equal(signAlreadyRes.data.mucA.status, "signed");
@@ -946,8 +946,8 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     const signP478OnlyRes = await assignCoverSheetSigner("587722", {
       storage,
       nowMs,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      webOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
+      webOrigin: HIS_VDUH_ORIGIN,
       uuidGenerator: () => "uuid-52-01",
       fetchImpl: async (url, init = {}) => {
         const method = init.method || "GET";
@@ -991,8 +991,8 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     const partialRes = await assignCoverSheetSigner("587722", {
       storage,
       nowMs,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      webOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
+      webOrigin: HIS_VDUH_ORIGIN,
       fetchImpl: async (url, init = {}) => {
         const method = init.method || "GET";
         if (url.includes(PHIEU_IN_QUERY)) {

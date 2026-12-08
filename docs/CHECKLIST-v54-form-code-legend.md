@@ -2,7 +2,7 @@
 
 **Environments:**
 - `http://10.212.1.100:2320` (Hospital LAN HIS)
-- `https://his.vdug.org` (Public HIS domain)
+- `https://his.vduh.org` (Public HIS domain)
 
 **Scope:** Tab 1 (`Ra viện / Chuyển tuyến`) in both **Extension Popup** and **Floating Widget (Shadow DOM)**.
 

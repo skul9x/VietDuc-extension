@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PREOP_CARE_PROGRESS_BY_CASE,
@@ -1130,26 +1130,26 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
       destroyContent();
     }
 
-    // 1B. https://his.vdug.org Popup replay on admission-diagnosis-only patient
+    // 1B. https://his.vduh.org Popup replay on admission-diagnosis-only patient
     {
-      const vdugReplay = createDiagnosisReplayFetch({
+      const vduhReplay = createDiagnosisReplayFetch({
         scenario: "admission_only",
         patientId: "598101",
         careSheetId: 1291002,
       });
       const sessionTracked = createTrackedStorage();
       const localTracked = createTrackedStorage();
-      await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUG_ORIGIN);
+      await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUH_ORIGIN);
 
-      const vdugUrl = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/598101`;
+      const vduhUrl = `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/598101`;
       const bus = createCrossSurfaceBus({
         sessionStorage: sessionTracked.storage,
-        fetchImpl: vdugReplay.fetchImpl,
-        activeOrigin: HIS_VDUG_ORIGIN,
-        activeUrl: vdugUrl,
+        fetchImpl: vduhReplay.fetchImpl,
+        activeOrigin: HIS_VDUH_ORIGIN,
+        activeUrl: vduhUrl,
       });
 
-      const contentDom = createDomEnv(vdugUrl);
+      const contentDom = createDomEnv(vduhUrl);
       const destroyContent = initContentApp({
         doc: contentDom.doc,
         win: contentDom.win,
@@ -1161,33 +1161,33 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
       await flushMicrotasks();
       assert.equal(contentDom.doc.getElementById("his-surgery-helper-root"), null);
 
-      const vdugPopup = createPopupDomFixture(vdugUrl);
+      const vduhPopup = createPopupDomFixture(vduhUrl);
       await initPopupApp({
-        doc: vdugPopup.doc,
-        win: vdugPopup.win,
+        doc: vduhPopup.doc,
+        win: vduhPopup.win,
         runtime: bus.popupRuntime,
         storage: localTracked.storage,
         storageOnChanged: localTracked.storageOnChanged,
         tabs: bus.tabsApi,
         nowDate: FIXED_LOCAL_NOW,
       });
-      vdugPopup.els["tab-consultation"].click();
+      vduhPopup.els["tab-consultation"].click();
       await flushMicrotasks();
 
-      vdugPopup.els["preop-care-btn"].click();
+      vduhPopup.els["preop-care-btn"].click();
       await flushMicrotasks();
 
-      const pStatusSlot = vdugPopup.els["preop-status"];
+      const pStatusSlot = vduhPopup.els["preop-status"];
       assert.equal(pStatusSlot.hidden, false);
       const pStatusBox = pStatusSlot.querySelector(".status-box");
       assert.ok(pStatusBox);
       assert.ok(pStatusBox.className.includes("status-warning"));
       assert.match(pStatusBox.textContent, /CĐ vào viện \(S12\.90\)/);
-      assert.equal(vdugReplay.requests.every((r) => r.origin === HIS_VDUG_ORIGIN), true);
-      assert.equal(vdugPopup.win.getReloadCount(), 0);
+      assert.equal(vduhReplay.requests.every((r) => r.origin === HIS_VDUH_ORIGIN), true);
+      assert.equal(vduhPopup.win.getReloadCount(), 0);
       assert.equal(contentDom.win.getReloadCount(), 0);
 
-      vdugPopup.win.dispatchEvent({ type: "pagehide" });
+      vduhPopup.win.dispatchEvent({ type: "pagehide" });
       destroyContent();
     }
 
@@ -1544,7 +1544,7 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
     assert.equal(existsSync(checklistPath), true, "v5.8 QA checklist must exist");
     const checklist = readFileSync(checklistPath, "utf8");
     assert.equal(checklist.includes("10.212.1.100:2320"), true);
-    assert.equal(checklist.includes("his.vdug.org"), true);
+    assert.equal(checklist.includes("his.vduh.org"), true);
     assert.equal(checklist.includes("MISSING_DIAGNOSIS"), true);
     assert.equal(checklist.includes("P088"), true);
 
@@ -1609,7 +1609,7 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
     const pkg = JSON.parse(readFileSync(resolve(EXTENSION_ROOT, "package.json"), "utf8"));
     assert.equal(pkg.dependencies, undefined);

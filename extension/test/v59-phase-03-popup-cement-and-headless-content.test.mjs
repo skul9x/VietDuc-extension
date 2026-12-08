@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   CONFLICT_CHOICES,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PREOP_STAGES,
@@ -924,14 +924,14 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
     // Mismatched origin or patient is ignored
     hub.emitRuntimeMessage({
       type: MESSAGE_TYPES.PREOP_PIPELINE_UPDATED,
-      apiOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
       patientId: "597314",
       pipelineState: { ...sessionState, stage: PREOP_STAGES.IDLE },
     });
     assert.equal(fixtureA.els["preop-cement-btn"].disabled, true);
     fixtureA.win.dispatchEvent({ type: "pagehide" });
 
-    // Part B: consultation_detail on his.vdug.org + CARE_CREATED -> OUT_OF_STOCK_ALL -> UNAUTHORIZED -> Warning success
+    // Part B: consultation_detail on his.vduh.org + CARE_CREATED -> OUT_OF_STOCK_ALL -> UNAUTHORIZED -> Warning success
     const fixtureB = createPopupDomFixture({ includePreop: true });
     const hubB = createRuntimeHub();
     sessionState = {
@@ -949,7 +949,7 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
           return {
             ok: true,
             hasToken: true,
-            webOrigin: HIS_VDUG_ORIGIN,
+            webOrigin: HIS_VDUH_ORIGIN,
             signer: { nhanVienId: 11152, displayLabel: "BS Test", isExpired: false },
           };
         case MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT:
@@ -1009,7 +1009,7 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
         async query() {
           return [{
             id: 202,
-            url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/99001`,
+            url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/99001`,
           }];
         },
         async reload() {
@@ -1018,7 +1018,7 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
       },
     });
 
-    // Tab 2 auto-selected on consultation_detail & patient resolved on his.vdug.org
+    // Tab 2 auto-selected on consultation_detail & patient resolved on his.vduh.org
     fixtureB.els["preop-care-btn"].click();
     await flushMicrotasks();
     assert.equal(fixtureB.els["preop-cement-btn"].disabled, false);
@@ -1046,10 +1046,10 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
     assert.match(fixtureB.els["preop-status"].children[0].className, /status-warning/);
     assert.match(fixtureB.els["preop-status"].textContent, /Agatop - 133ml đã kê sẵn/);
     assert.equal(fixtureB.els["preop-cement-btn"].disabled, true);
-    const vdugCementCall = hubB.sentMessages.filter((m) => m.type === MESSAGE_TYPES.RUN_PREOP_CEMENT).pop();
-    assert.equal(vdugCementCall.nbDotDieuTriId, "600111");
-    assert.equal(vdugCementCall.hisOrigin, HIS_VDUG_ORIGIN);
-    assert.equal(vdugCementCall.selectedDateKey, tomorrowKey.replace(tomorrowKey, dateOptions[0].dateKey));
+    const vduhCementCall = hubB.sentMessages.filter((m) => m.type === MESSAGE_TYPES.RUN_PREOP_CEMENT).pop();
+    assert.equal(vduhCementCall.nbDotDieuTriId, "600111");
+    assert.equal(vduhCementCall.hisOrigin, HIS_VDUH_ORIGIN);
+    assert.equal(vduhCementCall.selectedDateKey, tomorrowKey.replace(tomorrowKey, dateOptions[0].dateKey));
 
     // Minimal legacy DOM stub without #preop-* initializes cleanly
     const minimalFixture = createPopupDomFixture({ includePreop: false });
@@ -1233,8 +1233,8 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
       assert.equal(dischargeCalls[dischargeCalls.length - 1].mode, "fill_empty_only");
       cleanup2();
 
-      // Consultation Autofill on 1-segment consultation_detail route on his.vdug.org
-      const consultUrl = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/135169`;
+      // Consultation Autofill on 1-segment consultation_detail route on his.vduh.org
+      const consultUrl = `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/135169`;
       const envC = createDomEnv(consultUrl);
       const hubC = createRuntimeHub();
       let containerPresent = false;
@@ -1308,7 +1308,7 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
       const ctxMsg = hubC.sentMessages.find((m) => m.type === MESSAGE_TYPES.GET_CONSULTATION_CONTEXT);
       assert.equal(ctxMsg.nbDotDieuTriId, "600222");
       assert.equal(ctxMsg.consultationId, "135169");
-      assert.equal(ctxMsg.hisOrigin, HIS_VDUG_ORIGIN);
+      assert.equal(ctxMsg.hisOrigin, HIS_VDUH_ORIGIN);
 
       // pagehide removes runtime.onMessage and storage.onChanged listeners cleanly
       assert.equal(hubC.listeners.size, 1);

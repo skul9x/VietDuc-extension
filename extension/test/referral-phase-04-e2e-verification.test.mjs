@@ -10,7 +10,7 @@ import {
   DISCHARGE_MODES,
   FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   LOGIN_SIGN_PERMISSION_ID,
   MESSAGE_TYPES,
@@ -1916,7 +1916,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
     assert.equal(manifest.host_permissions.includes("<all_urls>"), false);
 
@@ -1937,7 +1937,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
 
     const warEntry = manifest.web_accessible_resources?.[0];
     assert.ok(warEntry);
-    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`]);
+    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUH_ORIGIN}/*`]);
     const warMatchers = (warEntry.resources ?? []).map(globToRegex);
 
     const allContentAndShared = [

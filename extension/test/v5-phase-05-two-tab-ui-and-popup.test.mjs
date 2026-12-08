@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   DEFAULT_DISCHARGE_SETTINGS,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   STORAGE_KEYS,
@@ -517,8 +517,8 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Popup & Shared View-Models)", () 
     assert.equal(partialCover.allSigned, false);
   });
 
-  it("4. Popup supports both his.vdug.org (with RESOLVE_CONSULTATION_PATIENT) and 10.212.1.100, forwards hisOrigin, and runs Tab 2 actions", async () => {
-    // Case A: https://his.vdug.org/.../bien-ban-hoi-chan/chi-tiet/134593
+  it("4. Popup supports both his.vduh.org (with RESOLVE_CONSULTATION_PATIENT) and 10.212.1.100, forwards hisOrigin, and runs Tab 2 actions", async () => {
+    // Case A: https://his.vduh.org/.../bien-ban-hoi-chan/chi-tiet/134593
     {
       const { doc, win } = createPopupDomFromHtml();
       const { storage, storageOnChanged } = createTrackedLocalStorage();
@@ -534,7 +534,7 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Popup & Shared View-Models)", () 
             return {
               ok: true,
               hasToken: true,
-              webOrigin: HIS_VDUG_ORIGIN,
+              webOrigin: HIS_VDUH_ORIGIN,
               signer: { nhanVienId: 77, userName: "bs_a", fullName: "Bác sĩ A", displayLabel: "bs_a - Bác sĩ A", isExpired: false },
             };
           }
@@ -585,7 +585,7 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Popup & Shared View-Models)", () 
           return [
             {
               id: 88,
-              url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`,
+              url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`,
             },
           ];
         },
@@ -599,7 +599,7 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Popup & Shared View-Models)", () 
       const popupApi = await initPopupApp({ doc, win, runtime, tabs, storage, storageOnChanged });
       await flushMicrotasks();
 
-      assert.equal(doc.getElementById("origin-chip").textContent, "his.vdug.org");
+      assert.equal(doc.getElementById("origin-chip").textContent, "his.vduh.org");
       assert.equal(doc.getElementById("origin-chip").hidden, false);
       assert.equal(doc.getElementById("auth-error-banner").hidden, true);
       assert.equal(popupApi.getActiveTab(), "consultation");
@@ -609,7 +609,7 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Popup & Shared View-Models)", () 
       // Verify hisOrigin forwarded on every RPC
       assert.ok(rpcCalls.length >= 5);
       for (const call of rpcCalls) {
-        assert.equal(call.hisOrigin, HIS_VDUG_ORIGIN, `${call.type} must forward hisOrigin=${HIS_VDUG_ORIGIN}`);
+        assert.equal(call.hisOrigin, HIS_VDUH_ORIGIN, `${call.type} must forward hisOrigin=${HIS_VDUH_ORIGIN}`);
       }
       assert.ok(rpcCalls.some((c) => c.type === MESSAGE_TYPES.RESOLVE_CONSULTATION_PATIENT && c.consultationId === "134593"));
 
@@ -632,7 +632,7 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Popup & Shared View-Models)", () 
         rpcCalls.some(
           (c) =>
             c.type === MESSAGE_TYPES.SIGN_CONSULTATION_EXTRACT &&
-            c.hisOrigin === HIS_VDUG_ORIGIN &&
+            c.hisOrigin === HIS_VDUH_ORIGIN &&
             c.consultationId === "134593"
         )
       );
@@ -721,11 +721,11 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Popup & Shared View-Models)", () 
       id: "test-ext-id",
       async sendMessage(msg) {
         if (msg.type === MESSAGE_TYPES.GET_AUTH_STATUS) {
-          return { ok: true, hasToken: true, webOrigin: HIS_VDUG_ORIGIN, signer: { displayLabel: "bs_a", isExpired: false } };
+          return { ok: true, hasToken: true, webOrigin: HIS_VDUH_ORIGIN, signer: { displayLabel: "bs_a", isExpired: false } };
         }
         if (msg.type === MESSAGE_TYPES.GET_STAFF_DIRECTORY) {
           staffFetchCount += 1;
-          assert.equal(msg.hisOrigin, HIS_VDUG_ORIGIN);
+          assert.equal(msg.hisOrigin, HIS_VDUH_ORIGIN);
           return { ok: true, data: catalog };
         }
         return { ok: true, data: {} };
@@ -734,7 +734,7 @@ describe("v5.0 Phase 05: 2-Tab WAI-ARIA UI/UX (Popup & Shared View-Models)", () 
 
     const tabs = {
       async query() {
-        return [{ id: 5, url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/danh-sach` }];
+        return [{ id: 5, url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/danh-sach` }];
       },
       async create() {},
     };

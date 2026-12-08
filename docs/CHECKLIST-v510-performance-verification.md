@@ -2,7 +2,7 @@
 
 **Origins under test:**
 - LAN HIS Web + API: `http://10.212.1.100:2320` -> `http://10.212.1.100:2301`
-- External HIS: `https://his.vdug.org`
+- External HIS: `https://his.vduh.org`
 
 > Build the production MV3 bundle first with `npm --prefix extension run build`, then load `extension/dist/` via `chrome://extensions` (**Developer mode** -> **Load unpacked**). Also verify `extension/` (unpacked pure-ESM dev mode) continues to work with zero build step.
 
@@ -20,7 +20,7 @@
 
 ## 2. Popup Startup Waterfall & Lazy Hydration (`AUD-002` + `AUD-003`)
 - [ ] **Check 2.1 (Consultation Route Startup — Tab 2 First, Zero Tab 1 Blocking):**
-  - Navigate to `/bien-ban-hoi-chan/...` on `http://10.212.1.100:2320` or `https://his.vdug.org`.
+  - Navigate to `/bien-ban-hoi-chan/...` on `http://10.212.1.100:2320` or `https://his.vduh.org`.
   - Right-click the extension icon -> **Inspect Popup** -> **Performance** + **Network**.
   - Record Popup open: verify Tab 2 (`Làm Hội chẩn`) hydrates immediately, `GET_COVER_SHEET_STATUS` / `GET_REFERRAL_STATUS` do **not** block startup, and `GET_PATIENT_ADDRESS` populates `#patient-address-value` non-blockingly.
   - Click Tab 1 (`Ra viện + Chuyển tuyến`) -> verify Tab 1 hydrates lazily on first switch and does not fire duplicate `GET_COVER_SHEET_STATUS` calls on subsequent tab switches.
@@ -48,9 +48,9 @@
 
 ---
 
-## 5. WAN `his.vdug.org` `runPreopCement` RTT Waterfall & 2-Tier Cache (`AUD-001` + `AUD-006`)
+## 5. WAN `his.vduh.org` `runPreopCement` RTT Waterfall & 2-Tier Cache (`AUD-001` + `AUD-006`)
 - [ ] **Check 5.1 (Parallelized `runPreopCement` Waterfall):**
-  - On `https://his.vdug.org`, open Popup -> Tab 2 -> **Chuẩn bị trước mổ (CBM)** -> click **CBM Bơm xi măng** on an `IDLE` patient.
+  - On `https://his.vduh.org`, open Popup -> Tab 2 -> **Chuẩn bị trước mổ (CBM)** -> click **CBM Bơm xi măng** on an `IDLE` patient.
   - Inspect Service Worker **Network** waterfall:
     - `tinh-tien` + `tuong-tac-thuoc` execute concurrently before `POST /nb-dv-thuoc`.
     - `PUT /nb-dich-vu/stt-hien-thi` + post-check `phieu-in` execute concurrently after `PATCH /nb-to-dieu-tri`.
@@ -62,7 +62,7 @@
 ---
 
 ## 6. Sign-Off
-| Check Group | `http://10.212.1.100:2320` (`dist/`) | `https://his.vdug.org` (`dist/`) | Reviewer | Date |
+| Check Group | `http://10.212.1.100:2320` (`dist/`) | `https://his.vduh.org` (`dist/`) | Reviewer | Date |
 | --- | --- | --- | --- | --- |
 | 1. `esbuild` Bundle & SW Single-File Cold Start | [ ] | [ ] | | |
 | 2. Popup Lazy Hydration & Non-Blocking Address | [ ] | [ ] | | |

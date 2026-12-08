@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PREOP_STAGES,
@@ -810,7 +810,7 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
     // Mismatched origin or patientId is ignored
     hub.emitRuntimeMessage({
       type: MESSAGE_TYPES.PREOP_PIPELINE_UPDATED,
-      apiOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
       patientId: "597314",
       pipelineState: { stage: PREOP_STAGES.IDLE, mealOrderedDates: [] },
     });
@@ -856,7 +856,7 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
   });
 
   it("2. Headless content-main.js mounts 0 floating DOM nodes, makes 0 mount RPCs across routes, and cleans up runtime listener", async () => {
-    const consultUrl = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/135169`;
+    const consultUrl = `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/135169`;
     const { doc, win } = createDomEnv(consultUrl);
     const tracked = createTrackedStorage();
     const hub = createRuntimeHub();
@@ -875,7 +875,7 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
     assert.equal(doc.getElementById("his-surgery-helper-root"), null);
 
     // Navigate to unrelated list route -> still zero floating DOM & zero RPCs
-    win.history.pushState({}, "", `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/danh-sach`);
+    win.history.pushState({}, "", `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/danh-sach`);
     win.dispatchEvent({ type: "popstate" });
     await flushMicrotasks();
 

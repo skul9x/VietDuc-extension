@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PREOP_AGATOP_DRUG_CODE,
@@ -663,9 +663,9 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
       assert.equal(JSON.stringify(runtimeMessages).includes("BS_KIEM_THU"), false);
     });
 
-    await t.test("Mổ cổ + his.vdug.org origin + multi-drug future non-enema item", async () => {
+    await t.test("Mổ cổ + his.vduh.org origin + multi-drug future non-enema item", async () => {
       const storage = createMemoryStorage();
-      await writeBearerToken(storage, createFakeJwt({ nhanVienId: 4586 }), HIS_VDUG_ORIGIN);
+      await writeBearerToken(storage, createFakeJwt({ nhanVienId: 4586 }), HIS_VDUH_ORIGIN);
       const futureDrug = {
         dichVuId: 99123,
         ma: "26.99999.1",
@@ -689,7 +689,7 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
           nbDotDieuTriId: "597315",
           selectedDateKey: "2026-12-08",
           templateCase: TEMPLATE_CASES.CO,
-          hisOrigin: HIS_VDUG_ORIGIN,
+          hisOrigin: HIS_VDUH_ORIGIN,
         },
         {
           storage,
@@ -711,14 +711,14 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
         res.data.orderedDrugs.map((d) => d.dichVuId),
         [46074, 99123]
       );
-      assert.equal(env.calls[0].url.startsWith(HIS_VDUG_ORIGIN), true);
+      assert.equal(env.calls[0].url.startsWith(HIS_VDUH_ORIGIN), true);
 
       // Verify broadcastPreopPipelineUpdate also swallows synchronous throws cleanly
       await assert.doesNotReject(() =>
         broadcastPreopPipelineUpdate(
           {
-            apiOrigin: HIS_VDUG_ORIGIN,
-            webOrigin: HIS_VDUG_ORIGIN,
+            apiOrigin: HIS_VDUH_ORIGIN,
+            webOrigin: HIS_VDUH_ORIGIN,
             patientId: "597315",
             signerNhanVienId: 4586,
             pipelineState: res.pipelineState,
@@ -1204,7 +1204,7 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
 
     await t.test("createMessageHandler routes RUN_PREOP_CEMENT cleanly and rejects unauthorized senders", async () => {
       const storage = createMemoryStorage();
-      await writeBearerToken(storage, createFakeJwt({ nhanVienId: 4586 }), HIS_VDUG_ORIGIN);
+      await writeBearerToken(storage, createFakeJwt({ nhanVienId: 4586 }), HIS_VDUH_ORIGIN);
       const env = createCementHisEnvironment({ patientId: "597314" });
       const handler = createMessageHandler({
         storage,
@@ -1231,7 +1231,7 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
             nbDotDieuTriId: "597314",
             selectedDateKey: "2026-12-09",
             templateCase: TEMPLATE_CASES.CO,
-            hisOrigin: HIS_VDUG_ORIGIN,
+            hisOrigin: HIS_VDUH_ORIGIN,
           },
           { id: "ext-id-1", origin: "chrome-extension://ext-id-1" },
           resolve

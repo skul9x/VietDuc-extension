@@ -192,8 +192,8 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
 
   it("2. verifies session key/sanitization (pendingMealsByDate pruning + self-healing) and validatePreopStageTransition across all stages x actions", () => {
     assert.equal(
-      buildPreopSessionKey("https://his.vdug.org/", 597314, 11152),
-      "hisPreopPipeline::https://his.vdug.org::597314::11152"
+      buildPreopSessionKey("https://his.vduh.org/", 597314, 11152),
+      "hisPreopPipeline::https://his.vduh.org::597314::11152"
     );
 
     assert.deepEqual(createDefaultPreopSessionState(), {

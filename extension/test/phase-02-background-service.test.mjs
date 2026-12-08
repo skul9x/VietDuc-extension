@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   PHIEU_IN_QUERY,
   STORAGE_KEYS,
@@ -303,9 +303,9 @@ test("createMessageHandler returns true for async actions, validates sender, and
         signer: null,
       },
       {
-        id: "vdug",
-        webOrigin: HIS_VDUG_ORIGIN,
-        apiOrigin: HIS_VDUG_ORIGIN,
+        id: "vduh",
+        webOrigin: HIS_VDUH_ORIGIN,
+        apiOrigin: HIS_VDUH_ORIGIN,
         hasToken: false,
         tokenCapturedAt: null,
         signer: null,

@@ -2,24 +2,24 @@
 
 **Origins under test:**
 - LAN HIS Web + API: `http://10.212.1.100:2320` -> `http://10.212.1.100:2301`
-- External HIS: `https://his.vdug.org`
+- External HIS: `https://his.vduh.org`
 
 > Run the checks below in Chrome with DevTools Network + Elements open after loading the unpacked extension from `extension/`.
 
 ---
 
 ## 1. Headless Content Script (Zero Floating Widget & Zero Idle Traffic)
-- [ ] **Check 1.1 (`/danh-sach` & Patient Detail routes on both `http://10.212.1.100:2320` and `https://his.vdug.org`):**
+- [ ] **Check 1.1 (`/danh-sach` & Patient Detail routes on both `http://10.212.1.100:2320` and `https://his.vduh.org`):**
   - Open DevTools -> Elements: verify `#his-surgery-helper-root`, `#his-discharge-floating-root`, and `.his-widget-launcher` do **not** exist in the DOM on any HIS page.
   - Open DevTools -> Network: verify **0** idle extension RPC/API requests fire upon page load or SPA navigation until the Toolbar Popup is opened or an action is clicked.
 - [ ] **Check 1.2 (Reload & Bearer Token Capture):**
-  - Press `F5` on both `http://10.212.1.100:2320` and `https://his.vdug.org`.
-  - Open the Toolbar Popup -> verify the origin chip (`10.212.1.100` or `his.vdug.org`) and clinician signer display load cleanly with `#auth-error-banner` hidden.
+  - Press `F5` on both `http://10.212.1.100:2320` and `https://his.vduh.org`.
+  - Open the Toolbar Popup -> verify the origin chip (`10.212.1.100` or `his.vduh.org`) and clinician signer display load cleanly with `#auth-error-banner` hidden.
 
 ---
 
 ## 2. Tab 2 — CBM Bơm xi măng (4th Button & Single-Click Pipeline)
-- [ ] **Check 2.1 (Fresh `IDLE` -> `CBM Bơm xi măng` on `http://10.212.1.100:2320` & `https://his.vdug.org`):**
+- [ ] **Check 2.1 (Fresh `IDLE` -> `CBM Bơm xi măng` on `http://10.212.1.100:2320` & `https://his.vduh.org`):**
   - Open Toolbar Popup -> Tab 2 **Làm Hội chẩn** -> **Chuẩn bị trước mổ (CBM)**.
   - Verify all 4 CBM buttons are visible: `Chăm sóc cấp 2`, `Thụt tháo`, `Thuốc cbm cs`, and **`CBM Bơm xi măng`**.
   - On an `IDLE` patient with stocked Order Set `21605` non-enema items (`Seduxen`, etc.), click **`CBM Bơm xi măng`**.
@@ -60,7 +60,7 @@
 ---
 
 ## 4. Sign-Off
-| Check Group | `http://10.212.1.100:2320` | `https://his.vdug.org` | Reviewer | Date |
+| Check Group | `http://10.212.1.100:2320` | `https://his.vduh.org` | Reviewer | Date |
 | --- | --- | --- | --- | --- |
 | 1. Headless Content (0 Widget DOM / 0 Idle RPC) | [ ] | [ ] | | |
 | 2. CBM Bơm xi măng (IDLE / CARE_CREATED / Warnings / OOS / Suất ăn) | [ ] | [ ] | | |

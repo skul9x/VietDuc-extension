@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   STORAGE_KEYS,
   SURGERY_FORM_CODE,
@@ -40,7 +40,7 @@ describe("Phase 01: Manifest V3 & Test Environment Bootstrap", () => {
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
     assert.ok(!manifest.host_permissions.includes("<all_urls>"));
     assert.equal(manifest.content_scripts?.[0]?.run_at, "document_idle");

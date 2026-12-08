@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   LOGIN_SIGN_PERMISSION_ID,
   MESSAGE_TYPES,
@@ -76,7 +76,7 @@ const VALID_TOKEN = createFakeJwt({
   exp: VALID_EXP_SEC,
 });
 
-const VDUG_TOKEN = createFakeJwt({
+const VDUH_TOKEN = createFakeJwt({
   nhanVienId: 5100,
   user_name: "VD01264",
   full_name: "Trần Đức Minh",
@@ -1175,10 +1175,10 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
     assert.equal(transientRes.verified, false);
   });
 
-  it("7. enforces 4/4 already_signed idempotency, his.vdug.org dual-origin routing, and createMessageHandler concurrency deduplication", async () => {
+  it("7. enforces 4/4 already_signed idempotency, his.vduh.org dual-origin routing, and createMessageHandler concurrency deduplication", async () => {
     const storage = createTrackedStorage({
       [STORAGE_KEYS.BEARER_TOKEN]: VALID_TOKEN,
-      [getBearerTokenStorageKey(HIS_VDUG_ORIGIN)]: VDUG_TOKEN,
+      [getBearerTokenStorageKey(HIS_VDUH_ORIGIN)]: VDUH_TOKEN,
     });
 
     // A: 4/4 already_signed -> zero permission/write/post-check calls
@@ -1215,7 +1215,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
     assert.equal(alreadyRes.data.allFourSigned, true);
     assert.equal(idempCalls.length, 3);
 
-    // B: Dual-origin https://his.vdug.org routing & uri header + concurrent createMessageHandler deduplication
+    // B: Dual-origin https://his.vduh.org routing & uri header + concurrent createMessageHandler deduplication
     const referralInFlightMap = new Map();
     const coverSheetInFlightMap = new Map();
     coverSheetInFlightMap.set("587722", Promise.resolve({ sentinel: true }));
@@ -1226,8 +1226,8 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
     });
 
     let signCount = 0;
-    const vdugRequests = [];
-    const signedVdug = new Set();
+    const vduhRequests = [];
+    const signedVduh = new Set();
 
     const handler = createMessageHandler({
       storage,
@@ -1237,10 +1237,10 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
       coverSheetInFlightMap,
       fetchImpl: async (url, options = {}) => {
         const method = options.method || "GET";
-        vdugRequests.push({ method, url, headers: options.headers || {} });
+        vduhRequests.push({ method, url, headers: options.headers || {} });
 
-        assert.equal(new URL(url).origin, HIS_VDUG_ORIGIN);
-        assert.equal(options.headers?.Authorization, `Bearer ${VDUG_TOKEN}`);
+        assert.equal(new URL(url).origin, HIS_VDUH_ORIGIN);
+        assert.equal(options.headers?.Authorization, `Bearer ${VDUH_TOKEN}`);
 
         if (url.includes("/noi-tru/")) return createJsonResponse({ code: 0, data: makeNoiTruRecord() });
         if (url.includes("/nb-chuyen-vien?")) {
@@ -1249,7 +1249,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
         if (url.includes("/phieu-in/")) {
           return createJsonResponse(
             makePhieuIn({
-              p036Signed: signedVdug.has("P036"),
+              p036Signed: signedVduh.has("P036"),
               p060Signed: true,
               p1324Signed: true,
               p054Signed: true,
@@ -1265,10 +1265,10 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
         }
         if (url.endsWith("/nv-lich-su-ky/trinh-ky") && method === "POST") {
           signCount += 1;
-          signedVdug.add("P036");
+          signedVduh.add("P036");
           return new Response("", { status: 200 });
         }
-        throw new Error(`Unexpected vdug call: ${method} ${url}`);
+        throw new Error(`Unexpected vduh call: ${method} ${url}`);
       },
     });
 
@@ -1287,7 +1287,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
         {
           type: MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
           nbDotDieuTriId: "587722",
-          hisOrigin: HIS_VDUG_ORIGIN,
+          hisOrigin: HIS_VDUH_ORIGIN,
         },
         { id: "ext-v51" },
         resolve
@@ -1300,7 +1300,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
           type: MESSAGE_TYPES.CREATE_AND_SIGN_REFERRAL,
           nbDotDieuTriId: "587722",
         },
-        { origin: HIS_VDUG_ORIGIN },
+        { origin: HIS_VDUH_ORIGIN },
         resolve
       );
       assert.equal(keepOpen, true);
@@ -1309,7 +1309,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
     // Wait a tick for the microtask inside signReferralFourForms to register lock
     await new Promise((r) => setTimeout(r, 10));
     assert.equal(referralInFlightMap.size, 1);
-    assert.equal(referralInFlightMap.has(`${HIS_VDUG_ORIGIN}::587722`), true);
+    assert.equal(referralInFlightMap.has(`${HIS_VDUH_ORIGIN}::587722`), true);
 
     releasePermGate();
     const [res1, res2] = await Promise.all([p1, p2]);
@@ -1321,10 +1321,10 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
     assert.equal(referralInFlightMap.size, 0);
     assert.equal(coverSheetInFlightMap.size, 1);
 
-    const trinhKyReq = vdugRequests.find((r) => r.method === "POST");
+    const trinhKyReq = vduhRequests.find((r) => r.method === "POST");
     assert.equal(
       trinhKyReq.headers.uri,
-      `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
+      `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
     );
 
     // Also verify direct createAndSignReferral alias works cleanly
@@ -1333,8 +1333,8 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
       {},
       {
         storage,
-        apiOrigin: HIS_VDUG_ORIGIN,
-        webOrigin: HIS_VDUG_ORIGIN,
+        apiOrigin: HIS_VDUH_ORIGIN,
+        webOrigin: HIS_VDUH_ORIGIN,
         nowMs: VALID_NOW_MS,
         fetchImpl: async (url) => {
           if (url.includes("/noi-tru/")) return createJsonResponse({ code: 0, data: makeNoiTruRecord() });

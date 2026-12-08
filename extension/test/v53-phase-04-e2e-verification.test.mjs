@@ -10,7 +10,7 @@ import {
   DISCHARGE_MODES,
   FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   LOGIN_SIGN_PERMISSION_ID,
   MESSAGE_TYPES,
@@ -57,7 +57,7 @@ const LAN_JWT = makeSyntheticJwt({
   exp: VALID_EXP_SEC,
 });
 
-const VDUG_JWT = makeSyntheticJwt({
+const VDUH_JWT = makeSyntheticJwt({
   id: 5281,
   nhanVienId: 4586,
   user_name: "VD01263",
@@ -451,7 +451,7 @@ function createDomHarness(initialHref = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/danh-
   return { doc, win, openedWindows };
 }
 
-function createPopupDomFromHtml(href = `${HIS_VDUG_ORIGIN}/popup.html`) {
+function createPopupDomFromHtml(href = `${HIS_VDUH_ORIGIN}/popup.html`) {
   const { doc, win } = createDomHarness(href);
   const html = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
 
@@ -740,7 +740,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
     assert.equal(pDoc.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Đã ký");
   });
 
-  it("2. External Origin (https://his.vdug.org) Popup E2E: Thiếu P025 -> Tab 2 Mục A [HC] cache reuse & EMR_BA012 -> Multi-Rx P025 4/4 Lock", async () => {
+  it("2. External Origin (https://his.vduh.org) Popup E2E: Thiếu P025 -> Tab 2 Mục A [HC] cache reuse & EMR_BA012 -> Multi-Rx P025 4/4 Lock", async () => {
     const phieuIn201MucAUnsigned = readJsonFixture(resolve(VO_BA_DIR, "phieu-in-201-muc-a-unsigned.json"));
     const donThuoc29960860 = readJsonFixture(resolve(DON_THUOC_DIR, "don-thuoc-29960860.json"));
 
@@ -758,9 +758,9 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
       {}
     );
     await captureBearerFromHeaders(
-      [{ name: "Authorization", value: `Bearer ${VDUG_JWT}` }],
+      [{ name: "Authorization", value: `Bearer ${VDUH_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUG_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
+      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
     );
 
     const server = {
@@ -775,7 +775,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
     const fetchImpl = async (url, options = {}) => {
       const method = options.method || "GET";
       const parsed = new URL(url);
-      assert.equal(parsed.origin, HIS_VDUG_ORIGIN);
+      assert.equal(parsed.origin, HIS_VDUH_ORIGIN);
       const body = options.body ? JSON.parse(options.body) : null;
       server.requests.push({ method, pathname: parsed.pathname, search: parsed.search, body, headers: options.headers ?? {} });
 
@@ -880,7 +880,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
       nowMs: VALID_NOW_MS,
     });
 
-    const popupSim = createPopupDomFromHtml(`${HIS_VDUG_ORIGIN}/popup.html`);
+    const popupSim = createPopupDomFromHtml(`${HIS_VDUH_ORIGIN}/popup.html`);
     const createdTabs = [];
     await initPopupApp({
       doc: popupSim.doc,
@@ -891,7 +891,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
       storageOnChanged: storages.storageOnChanged,
       tabs: {
         async query() {
-          return [{ id: 88, url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
+          return [{ id: 88, url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
         },
         async create(opts) {
           createdTabs.push(opts);
@@ -903,7 +903,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
 
     const pDoc = popupSim.doc;
     // 2A. Tab 1 initial state: Cover Sheet = "Đã gán ký" (badge-ok), 4-form Discharge = "Thiếu P025" (badge-warn) + enabled button
-    assert.equal(pDoc.getElementById("origin-chip").textContent, "his.vdug.org");
+    assert.equal(pDoc.getElementById("origin-chip").textContent, "his.vduh.org");
     assert.equal(pDoc.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
     assert.match(pDoc.getElementById("cover-sheet-badge").className, /badge-ok/);
     assert.equal(pDoc.getElementById("cover-sheet-sign-btn").disabled, true);
@@ -935,7 +935,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
 
     pDoc.getElementById("muc-a-open-btn").click();
     assert.deepEqual(createdTabs, [
-      { url: buildMucAEditorUrl("587722", null, HIS_VDUG_ORIGIN) },
+      { url: buildMucAEditorUrl("587722", null, HIS_VDUH_ORIGIN) },
     ]);
 
     // 2C. Clinician prescribes 2 P025 items -> return to Tab 1 & click "Gán kí 4 tờ ra viện" -> signs both -> 4/4 lock
@@ -973,7 +973,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
 
     const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
@@ -987,7 +987,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
     }
     const warEntry = manifest.web_accessible_resources?.[0];
     assert.ok(warEntry);
-    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`]);
+    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUH_ORIGIN}/*`]);
     const warMatchers = (warEntry.resources ?? []).map(globToRegex);
 
     const allSrcFiles = [];

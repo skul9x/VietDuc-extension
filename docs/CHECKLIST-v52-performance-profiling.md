@@ -2,7 +2,7 @@
 
 **Target Environments (Chrome `Load unpacked` → `extension/`):**
 - LAN HIS: `http://10.212.1.100:2320` (API `http://10.212.1.100:2301`)
-- External HIS: `https://his.vdug.org` (same-origin API `https://his.vdug.org`)
+- External HIS: `https://his.vduh.org` (same-origin API `https://his.vduh.org`)
 
 ---
 

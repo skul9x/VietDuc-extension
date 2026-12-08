@@ -6,7 +6,7 @@ import {
   CONFLICT_CHOICES as CONSTANT_CONFLICT_CHOICES,
   DEFAULT_DISCHARGE_SETTINGS,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   TEMPLATE_CASES,
 } from "../src/shared/constants.js";
@@ -40,7 +40,7 @@ import {
   showDischargeConflictModal,
 } from "../src/content/discharge-conflict-modal.js";
 
-function createBenchmarkDomHarness(initialHref = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`) {
+function createBenchmarkDomHarness(initialHref = `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`) {
   let activeElement = null;
   let qsaStarCalls = 0;
   const qsaSelectors = [];

@@ -585,7 +585,7 @@ export function computeFourFormsDisplay(state = {}) {
 }
 
 /**
- * Formats an allowed HIS web origin into a compact host label (`his.vdug.org` or `10.212.1.100`).
+ * Formats an allowed HIS web origin into a compact host label (`his.vduh.org` or `10.212.1.100`).
  *
  * @param {string | null | undefined} webOrigin
  * @returns {string}

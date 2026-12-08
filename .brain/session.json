@@ -1,29 +1,37 @@
 {
-  "updated_at": "2026-12-07T13:30:39.344Z",
+  "updated_at": "2026-12-08T19:44:05+07:00",
   "working_on": {
-    "feature": "v5.10 Performance Hardening (Network Parallelization, 2-Tier Caching, Popup Lazy Hydration, DOM Recycling & MV3 esbuild Pipeline)",
-    "phase": "phase-04-completed",
-    "task": "Completed v5.10 Phase 04: created extension/scripts/build.mjs (4-target MV3 esbuild pipeline + validateDistBundle CSP/manifest validator), added esbuild ^0.25.0 devDependency and build script to extension/package.json, updated .gitignore for extension/dist/ and extension/node_modules/, fixed chuyenVienLoaded in buildResultData() (referral-service.js), reconciled 6 legacy tests, published docs/CHECKLIST-v510-performance-verification.md, created and passed extension/test/v510-phase-04-esbuild-e2e-and-perf-audit.test.mjs (4/4 pass), verified npm --prefix extension run build and full npm --prefix extension test (317/317 across 72 suites, 0 failures, 0 skipped).",
+    "feature": "v5.11 External HIS Domain Migration (https://his.vdug.org -> https://his.vduh.org)",
+    "phase": "phase-03-completed",
+    "task": "Completed v5.11 Phase 03 (Production esbuild Bundle, Dual-Origin E2E Replay & Static Audit). Installed devDependencies via npm --prefix extension ci and built extension/dist/ via npm --prefix extension run build (SW 185.51 KB, Popup 79.26 KB, validateDistBundle passed); published docs/CHECKLIST-v511-his-vduh-domain-verification.md; created and passed extension/test/v511-phase-03-dist-e2e-and-static-audit.test.mjs (4/4 pass, 0 fail, 0 skipped) covering isolated & dist bundle audits, dual-origin Service Worker replay (:2320/:2301 vs https://his.vduh.org), HTTPS vs HTTP clipboard parity, and static hygiene; marked phase-03 and plan.md completed.",
     "status": "completed",
     "files": [
-      ".gitignore",
-      "extension/package.json",
-      "extension/scripts/build.mjs",
-      "extension/src/background/referral-service.js",
-      "extension/test/cover-sheet-phase-04-e2e-verification.test.mjs",
-      "extension/test/referral-phase-04-e2e-verification.test.mjs",
-      "extension/test/v52-phase-03-ui-lazy-and-muc-a.test.mjs",
-      "extension/test/v52-phase-04-e2e-perf-and-muc-a.test.mjs",
-      "extension/test/v53-phase-04-e2e-verification.test.mjs",
-      "extension/test/v58-phase-02-diagnosis-fallback-service-and-self-heal.test.mjs",
-      "extension/test/v510-phase-04-esbuild-e2e-and-perf-audit.test.mjs",
-      "docs/CHECKLIST-v510-performance-verification.md",
-      "plans/261207-1935-v510-performance-hardening/phase-04-esbuild-production-bundle-reconciliation-and-e2e-audit.md",
-      "plans/261207-1935-v510-performance-hardening/plan.md"
+      "extension/dist/",
+      "docs/CHECKLIST-v511-his-vduh-domain-verification.md",
+      "extension/test/v511-phase-03-dist-e2e-and-static-audit.test.mjs",
+      "plans/261208-1930-v511-his-vduh-domain-migration/phase-03-dist-bundle-e2e-and-static-audit.md",
+      "plans/261208-1930-v511-his-vduh-domain-migration/plan.md"
     ]
   },
-  "pending_tasks": [],
+  "pending_tasks": [
+    {
+      "priority": "low",
+      "task": "Manual Chrome live QA on https://his.vduh.org and http://10.212.1.100:2320 per docs/CHECKLIST-v511-his-vduh-domain-verification.md"
+    }
+  ],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-08T19:44:05+07:00",
+      "type": "feature",
+      "description": "Completed v5.11 Phase 03: built production MV3 bundle into extension/dist/ via npm --prefix extension run build (SW 185.51 KB, Popup 79.26 KB, 9 manifest targets, 13 content JS files, 16 JS/HTML files validated); created docs/CHECKLIST-v511-his-vduh-domain-verification.md; created and passed extension/test/v511-phase-03-dist-e2e-and-static-audit.test.mjs (4/4 pass, 0 failures, 0 skipped); marked phase-03 and plan.md completed.",
+      "files": [
+        "extension/dist/",
+        "docs/CHECKLIST-v511-his-vduh-domain-verification.md",
+        "extension/test/v511-phase-03-dist-e2e-and-static-audit.test.mjs",
+        "plans/261208-1930-v511-his-vduh-domain-migration/phase-03-dist-bundle-e2e-and-static-audit.md",
+        "plans/261208-1930-v511-his-vduh-domain-migration/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-07T20:17:43+07:00",
       "type": "feature",
@@ -920,6 +928,11 @@
       "timestamp": "2026-12-03T22:40:00+07:00",
       "decision": "Gate Popup Tab 2 lazy pre-op hydration on hasPreopUiElements(), use shared ensureActivePatientId() in popup.js, and return false synchronously from PREOP_PIPELINE_UPDATED runtime.onMessage listeners",
       "reason": "Preserves backward compatibility with minimal legacy Popup mock DOMs, deduplicates consultation patient resolution across startup/Mục A/Pre-Op actions, and prevents broadcast listeners from holding open MV3 async sendResponse ports."
+    },
+    {
+      "timestamp": "2026-12-08T19:37:00+07:00",
+      "decision": "v5.11 Phase 01: Full replacement of https://his.vdug.org with https://his.vduh.org (same-origin API) and clean rename HIS_VDUG_ORIGIN -> HIS_VDUH_ORIGIN with no deprecated alias",
+      "reason": "Keeps host_permissions least-privilege and surfaces legacy test imports cleanly for Phase 02 reconciliation while preserving LAN 10.212.1.100:2320/:2301 isolation."
     }
   ],
   "last_audit": {

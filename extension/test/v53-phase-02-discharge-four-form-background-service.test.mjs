@@ -6,7 +6,7 @@ import {
   DISCHARGE_MODES,
   FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   LOGIN_SIGN_PERMISSION_ID,
   MESSAGE_TYPES,
@@ -88,7 +88,7 @@ const VALID_TOKEN = createFakeJwt({
   exp: VALID_EXP_SEC,
 });
 
-const VDUG_TOKEN = createFakeJwt({
+const VDUH_TOKEN = createFakeJwt({
   nhanVienId: 5100,
   user_name: "VD01264",
   full_name: "Trần Đức Minh",
@@ -899,7 +899,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
   it("5. validates perm-3 failure, 5-form getReferralStatus + modeSummaries, message routing, in-flight lock, dual-origin & CHUYEN_TUYEN compatibility", async () => {
     const storage = createTrackedStorage({
       [STORAGE_KEYS.BEARER_TOKEN]: VALID_TOKEN,
-      [getBearerTokenStorageKey(HIS_VDUG_ORIGIN)]: VDUG_TOKEN,
+      [getBearerTokenStorageKey(HIS_VDUH_ORIGIN)]: VDUH_TOKEN,
     });
 
     // A: Missing dsQuyenKyId=3 stops before any render/trinh-ky
@@ -974,15 +974,15 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
     assert.equal(statusRes.data.allFourSigned, true);
 
     // C: createMessageHandler routing SIGN_DISCHARGE_FOUR_FORMS, GET_REFERRAL_STATUS (with mode),
-    //    concurrent referralInFlightMap deduplication across RA_VIEN / CHUYEN_TUYEN, and dual-origin vdug
+    //    concurrent referralInFlightMap deduplication across RA_VIEN / CHUYEN_TUYEN, and dual-origin vduh
     const referralInFlightMap = new Map();
     let releasePermGate;
     const permGate = new Promise((resolve) => {
       releasePermGate = resolve;
     });
     let trinhKyCount = 0;
-    const vdugRequests = [];
-    const signedVdug = new Set();
+    const vduhRequests = [];
+    const signedVduh = new Set();
 
     const handler = createMessageHandler({
       storage,
@@ -991,9 +991,9 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
       referralInFlightMap,
       fetchImpl: async (url, options = {}) => {
         const method = options.method || "GET";
-        vdugRequests.push({ method, url, headers: options.headers || {} });
-        assert.equal(new URL(url).origin, HIS_VDUG_ORIGIN);
-        assert.equal(options.headers?.Authorization, `Bearer ${VDUG_TOKEN}`);
+        vduhRequests.push({ method, url, headers: options.headers || {} });
+        assert.equal(new URL(url).origin, HIS_VDUH_ORIGIN);
+        assert.equal(options.headers?.Authorization, `Bearer ${VDUH_TOKEN}`);
 
         if (url.includes("/noi-tru/")) return createJsonResponse({ code: 0, data: makeNoiTruRecord(566701) });
         if (url.includes("/nb-chuyen-vien?")) {
@@ -1006,7 +1006,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
               p036Signed: true,
               p060Signed: true,
               p1324Signed: true,
-              p025Signed: signedVdug.has("P025"),
+              p025Signed: signedVduh.has("P025"),
               p054Exists: true,
               p054Signed: false,
             })
@@ -1021,10 +1021,10 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
         }
         if (url.endsWith("/nv-lich-su-ky/trinh-ky") && method === "POST") {
           trinhKyCount += 1;
-          signedVdug.add("P025");
+          signedVduh.add("P025");
           return new Response("", { status: 200 });
         }
-        throw new Error(`Unexpected vdug call: ${method} ${url}`);
+        throw new Error(`Unexpected vduh call: ${method} ${url}`);
       },
     });
 
@@ -1047,7 +1047,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
           {
             type: MESSAGE_TYPES.SIGN_DISCHARGE_FOUR_FORMS,
             nbDotDieuTriId: "566701",
-            hisOrigin: HIS_VDUG_ORIGIN,
+            hisOrigin: HIS_VDUH_ORIGIN,
           },
           { id: "ext-v53" },
           resolve
@@ -1062,7 +1062,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
             type: MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
             nbDotDieuTriId: "566701",
           },
-          { origin: HIS_VDUG_ORIGIN },
+          { origin: HIS_VDUH_ORIGIN },
           resolve
         ),
         true
@@ -1071,7 +1071,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
 
     await new Promise((r) => setTimeout(r, 10));
     assert.equal(referralInFlightMap.size, 1);
-    assert.equal(referralInFlightMap.has(`${HIS_VDUG_ORIGIN}::566701`), true);
+    assert.equal(referralInFlightMap.has(`${HIS_VDUH_ORIGIN}::566701`), true);
 
     releasePermGate();
     const [r1, r2] = await Promise.all([p1, p2]);
@@ -1082,10 +1082,10 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
     assert.equal(trinhKyCount, 1);
     assert.equal(referralInFlightMap.size, 0);
 
-    const trinhKyReq = vdugRequests.find((r) => r.method === "POST");
+    const trinhKyReq = vduhRequests.find((r) => r.method === "POST");
     assert.equal(
       trinhKyReq.headers.uri,
-      `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/566701`
+      `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/566701`
     );
 
     // GET_REFERRAL_STATUS forwards optional message.mode
@@ -1096,7 +1096,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
             type: MESSAGE_TYPES.GET_REFERRAL_STATUS,
             nbDotDieuTriId: "566701",
             mode: DISCHARGE_MODES.CHUYEN_TUYEN,
-            hisOrigin: HIS_VDUG_ORIGIN,
+            hisOrigin: HIS_VDUH_ORIGIN,
           },
           { id: "ext-v53" },
           resolve

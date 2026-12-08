@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PREOP_CARE_PROGRESS_BY_CASE,
@@ -899,20 +899,20 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     assert.equal(dupMeal.code, "DUPLICATE_MEAL_DATE");
   });
 
-  it("4. supports his.vdug.org routing, 401 token eviction, metadata-only broadcast, runWithPreopStorageLock, per-patient OPERATION_IN_PROGRESS mutex, and security constraints", async () => {
+  it("4. supports his.vduh.org routing, 401 token eviction, metadata-only broadcast, runWithPreopStorageLock, per-patient OPERATION_IN_PROGRESS mutex, and security constraints", async () => {
     const storage = createMemoryStorage();
     const lanToken = createFakeJwt({ nhanVienId: 11152 });
-    const vdugToken = createFakeJwt({ nhanVienId: 22222 });
+    const vduhToken = createFakeJwt({ nhanVienId: 22222 });
     await writeBearerToken(storage, lanToken, HIS_API_ORIGIN);
-    await writeBearerToken(storage, vdugToken, HIS_VDUG_ORIGIN);
+    await writeBearerToken(storage, vduhToken, HIS_VDUH_ORIGIN);
 
-    const vdugEnv = createMockHisEnvironment({ patientId: "597340", stockMode: "full" });
+    const vduhEnv = createMockHisEnvironment({ patientId: "597340", stockMode: "full" });
     const broadcasts = [];
     let tabSendCalls = 0;
     const tabsMock = {
       async query() {
         return [
-          { id: 1, url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/597340` },
+          { id: 1, url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/597340` },
           { id: 2, url: `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/597340` },
         ];
       },
@@ -930,7 +930,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
 
     const handler = createMessageHandler({
       storage,
-      fetchImpl: vdugEnv.fetchImpl,
+      fetchImpl: vduhEnv.fetchImpl,
       runtimeId: "ext-test-id",
       tabs: tabsMock,
       runtime: runtimeMock,
@@ -941,7 +941,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
       new Promise((resolve) => {
         const ret = handler(
           msg,
-          { id: "ext-test-id", origin: HIS_VDUG_ORIGIN, tab: { url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/597340` } },
+          { id: "ext-test-id", origin: HIS_VDUH_ORIGIN, tab: { url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/597340` } },
           resolve
         );
         assert.equal(ret, true);
@@ -950,28 +950,28 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     const initialStateRes = await invokeMsg({
       type: MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE,
       nbDotDieuTriId: "597340",
-      hisOrigin: HIS_VDUG_ORIGIN,
+      hisOrigin: HIS_VDUH_ORIGIN,
     });
     assert.equal(initialStateRes.ok, true);
     assert.equal(initialStateRes.pipelineState.stage, PREOP_STAGES.IDLE);
 
-    const careVdug = await invokeMsg({
+    const careVduh = await invokeMsg({
       type: MESSAGE_TYPES.RUN_PREOP_CARE_LEVEL2,
       nbDotDieuTriId: "597340",
       templateCase: TEMPLATE_CASES.CO,
-      hisOrigin: HIS_VDUG_ORIGIN,
+      hisOrigin: HIS_VDUH_ORIGIN,
     });
-    assert.equal(careVdug.ok, true);
-    assert.equal(careVdug.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
+    assert.equal(careVduh.ok, true);
+    assert.equal(careVduh.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
     assert.equal(
-      vdugEnv.calls.every((c) => c.url.startsWith(HIS_VDUG_ORIGIN)),
+      vduhEnv.calls.every((c) => c.url.startsWith(HIS_VDUH_ORIGIN)),
       true
     );
     assert.equal(tabSendCalls, 0);
     assert.equal(broadcasts.length, 1);
     assert.equal(broadcasts[0].type, MESSAGE_TYPES.PREOP_PIPELINE_UPDATED);
-    assert.equal(broadcasts[0].apiOrigin, HIS_VDUG_ORIGIN);
-    assert.equal(JSON.stringify(broadcasts[0]).includes(vdugToken), false);
+    assert.equal(broadcasts[0].apiOrigin, HIS_VDUH_ORIGIN);
+    assert.equal(JSON.stringify(broadcasts[0]).includes(vduhToken), false);
 
     // Per-patient in-flight mutex (OPERATION_IN_PROGRESS)
     let releaseSlowFetch;
@@ -1021,21 +1021,21 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
       "2026-12-06",
     ]);
 
-    // 401 eviction on his.vdug.org preserves LAN token
+    // 401 eviction on his.vduh.org preserves LAN token
     const unauthEnv = createMockHisEnvironment({
       patientId: "597340",
       failOn: () => createJsonResponse({ message: "Unauthorized" }, 401),
     });
     const unauthRes = await runPreopEnema(
       { nbDotDieuTriId: "597340" },
-      { storage, fetchImpl: unauthEnv.fetchImpl, apiOrigin: HIS_VDUG_ORIGIN, webOrigin: HIS_VDUG_ORIGIN }
+      { storage, fetchImpl: unauthEnv.fetchImpl, apiOrigin: HIS_VDUH_ORIGIN, webOrigin: HIS_VDUH_ORIGIN }
     );
     assert.equal(unauthRes.ok, false);
     assert.equal(unauthRes.code, "UNAUTHORIZED");
-    assert.equal(await readBearerToken(storage, HIS_VDUG_ORIGIN), null);
+    assert.equal(await readBearerToken(storage, HIS_VDUH_ORIGIN), null);
     assert.equal(await readBearerToken(storage, HIS_API_ORIGIN), lanToken);
     assert.equal(
-      storage._map.has(getBearerTokenStorageKey(HIS_VDUG_ORIGIN)),
+      storage._map.has(getBearerTokenStorageKey(HIS_VDUH_ORIGIN)),
       false
     );
 

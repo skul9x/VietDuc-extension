@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   DEFAULT_DOCTOR,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PHIEU_IN_QUERY,
@@ -1862,7 +1862,7 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
     assert.equal(manifest.host_permissions.includes("<all_urls>"), false);
 
@@ -1871,7 +1871,7 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     assert.equal(existsSync(resolve(EXTENSION_ROOT, manifest.background.service_worker)), true);
     assert.deepEqual(manifest.content_scripts?.[0]?.matches, [
       `${HIS_WEB_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
     for (const jsFile of manifest.content_scripts?.[0]?.js ?? []) {
       assert.equal(existsSync(resolve(EXTENSION_ROOT, jsFile)), true);
@@ -1901,7 +1901,7 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     // Verify web_accessible_resources globs match every module imported by content-main.js
     const warEntry = manifest.web_accessible_resources?.[0];
     assert.ok(warEntry, "Expected web_accessible_resources entry");
-    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`]);
+    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUH_ORIGIN}/*`]);
     const warMatchers = (warEntry.resources ?? []).map(globToRegex);
 
     for (const modPath of contentGraph) {

@@ -9,7 +9,7 @@ import {
   CATALOG_CACHE_TTL_MS,
   DISCHARGE_MODES,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   LOGIN_SIGN_PERMISSION_ID,
   MESSAGE_TYPES,
@@ -595,10 +595,10 @@ describe("v5.10 Phase 01: Backend Parallelization, 2-Tier Caching & Address RPC"
     const tokenA = createFakeJwt({ nhanVienId: 4586, sub: "BS_A" });
     const tokenB = createFakeJwt({ nhanVienId: 4586, sub: "BS_B" });
     await writeBearerToken(storage, tokenA, HIS_API_ORIGIN);
-    await writeBearerToken(storage, tokenB, HIS_VDUG_ORIGIN);
+    await writeBearerToken(storage, tokenB, HIS_VDUH_ORIGIN);
 
     const catalogCalls = { perm3: 0, perm2202: 0, staff: 0 };
-    const signedByOrigin = { [HIS_API_ORIGIN]: new Set(), [HIS_VDUG_ORIGIN]: new Set() };
+    const signedByOrigin = { [HIS_API_ORIGIN]: new Set(), [HIS_VDUH_ORIGIN]: new Set() };
     let return401OnOriginA = false;
 
     const createEnvFetch = () => async (url, init = {}) => {
@@ -626,7 +626,7 @@ describe("v5.10 Phase 01: Backend Parallelization, 2-Tier Caching & Address RPC"
         return createJsonResponse({ data: [{ id: 5001, soChuyenVien: "CV01" }] });
       }
       if (url.includes("/nb-dot-dieu-tri/phieu-in")) {
-        const origin = url.startsWith(HIS_VDUG_ORIGIN) ? HIS_VDUG_ORIGIN : HIS_API_ORIGIN;
+        const origin = url.startsWith(HIS_VDUH_ORIGIN) ? HIS_VDUH_ORIGIN : HIS_API_ORIGIN;
         const s = signedByOrigin[origin];
         return createJsonResponse({
           data: [
@@ -652,7 +652,7 @@ describe("v5.10 Phase 01: Backend Parallelization, 2-Tier Caching & Address RPC"
         return createJsonResponse({ data: { id: 5001 } });
       }
       if (url.includes("/nv-lich-su-ky/trinh-ky")) {
-        const origin = url.startsWith(HIS_VDUG_ORIGIN) ? HIS_VDUG_ORIGIN : HIS_API_ORIGIN;
+        const origin = url.startsWith(HIS_VDUH_ORIGIN) ? HIS_VDUH_ORIGIN : HIS_API_ORIGIN;
         const body = JSON.parse(init.body);
         if (body.baoCaoId === 128) signedByOrigin[origin].add("P036");
         if (body.baoCaoId === 7) signedByOrigin[origin].add("P054");
@@ -698,11 +698,11 @@ describe("v5.10 Phase 01: Backend Parallelization, 2-Tier Caching & Address RPC"
 
     // Populate staff & perm caches on BOTH Origin A and Origin B
     await fetchStaffDirectory({ fetchImpl, storage, apiOrigin: HIS_API_ORIGIN, nowMs: t0 });
-    await fetchStaffDirectory({ fetchImpl, storage, apiOrigin: HIS_VDUG_ORIGIN, nowMs: t0 });
-    await signReferralFourForms("201", {}, { fetchImpl, storage, apiOrigin: HIS_VDUG_ORIGIN, nowMs: t0 });
-    const perm3KeyB = `${STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX}${HIS_VDUG_ORIGIN}::${LOGIN_SIGN_PERMISSION_ID}`;
+    await fetchStaffDirectory({ fetchImpl, storage, apiOrigin: HIS_VDUH_ORIGIN, nowMs: t0 });
+    await signReferralFourForms("201", {}, { fetchImpl, storage, apiOrigin: HIS_VDUH_ORIGIN, nowMs: t0 });
+    const perm3KeyB = `${STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX}${HIS_VDUH_ORIGIN}::${LOGIN_SIGN_PERMISSION_ID}`;
     const staffKeyA = `${STORAGE_KEYS.STAFF_CATALOG_ORIGIN_PREFIX}${HIS_API_ORIGIN}`;
-    const staffKeyB = `${STORAGE_KEYS.STAFF_CATALOG_ORIGIN_PREFIX}${HIS_VDUG_ORIGIN}`;
+    const staffKeyB = `${STORAGE_KEYS.STAFF_CATALOG_ORIGIN_PREFIX}${HIS_VDUH_ORIGIN}`;
     assert.ok(storage._map.has(perm3KeyB));
     assert.ok(storage._map.has(staffKeyA));
     assert.ok(storage._map.has(staffKeyB));
@@ -717,11 +717,11 @@ describe("v5.10 Phase 01: Backend Parallelization, 2-Tier Caching & Address RPC"
     assert.equal(storage._map.has(`${STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX}${HIS_API_ORIGIN}::${LOGIN_SIGN_PERMISSION_ID}`), false);
 
     // Origin B must remain untouched
-    assert.equal(await readBearerToken(storage, HIS_VDUG_ORIGIN), tokenB);
+    assert.equal(await readBearerToken(storage, HIS_VDUH_ORIGIN), tokenB);
     assert.ok(storage._map.has(staffKeyB));
     assert.ok(storage._map.has(perm3KeyB));
 
-    await clearBearerToken(storage, HIS_VDUG_ORIGIN);
+    await clearBearerToken(storage, HIS_VDUH_ORIGIN);
     assert.equal(storage._map.has(perm3KeyB), false);
   });
 

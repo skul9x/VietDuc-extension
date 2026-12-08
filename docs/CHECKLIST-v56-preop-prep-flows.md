@@ -2,7 +2,7 @@
 
 **Environments:**
 - `http://10.212.1.100:2320` (Hospital LAN HIS)
-- `https://his.vdug.org` (Public HIS domain)
+- `https://his.vduh.org` (Public HIS domain)
 
 **Scope:** Popup (`popup.html` / `popup.js`) and Shadow DOM Floating Widget (`floating-widget.js` / `content-main.js`) across inpatient detail (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{id}`) and consultation detail (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/{id}`) routes.
 
@@ -60,5 +60,5 @@
 - [ ] **Popup <-> Floating Widget Live Sync:**
   - Open the Floating Widget on Tab 2 and open the Extension Popup alongside it (or run Step 1 in Popup, check Widget; run Step 2 in Widget, reopen Popup; run Step 3 in Popup).
   - Confirm `Chăm sóc cấp 2` -> `Thụt tháo` -> `Thuốc cbm cs` button states and stage badge stay synchronized across both surfaces and persist across Popup close/reopen.
-- [ ] **Dual-Domain Verification (`10.212.1.100:2320` & `his.vdug.org`):** Verify pipeline state on LAN does not leak onto `https://his.vdug.org` and vice versa.
+- [ ] **Dual-Domain Verification (`10.212.1.100:2320` & `his.vduh.org`):** Verify pipeline state on LAN does not leak onto `https://his.vduh.org` and vice versa.
 - [ ] **Auth Error Recovery & Narrow Viewport (`1280×720` / `1366×768`):** With an expired/missing token, confirm `auth-error-banner` surfaces (`Chưa có token — hãy F5 trang HIS`) and clears on the next successful HIS RPC after pressing `F5`. Confirm no horizontal clipping on `720p` / `768p` viewports and zero regression across Tab 1 (`Ra viện ↔ Chuyển tuyến`, `P478 + P116`, `4 tờ`, legend) and Tab 2 (`Tự động điền Hội chẩn`, `Mục A [HC]`, inline `P205`).

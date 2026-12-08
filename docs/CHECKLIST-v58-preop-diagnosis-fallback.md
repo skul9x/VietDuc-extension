@@ -2,7 +2,7 @@
 
 **Môi trường kiểm thử:**
 - `http://10.212.1.100:2320` (LAN Bệnh viện)
-- `https://his.vdug.org` (Tên miền HIS công khai)
+- `https://his.vduh.org` (Tên miền HIS công khai)
 
 **Phạm vi:** Popup (`popup.html` / `popup.js`) và Floating Widget Shadow DOM (`floating-widget.js` / `content-main.js`) tại Tab 2 (`Làm Hội chẩn` -> `Chuẩn bị mổ cột sống`) trên route chi tiết người bệnh nội trú (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{id}`) và chi tiết biên bản hội chẩn.
 
@@ -10,7 +10,7 @@
 
 ## 1. Happy Path — 0 Request bổ sung (`Tier 1–2` đã đủ `{ ma, ten }`)
 
-Thực hiện trên cả `http://10.212.1.100:2320` và `https://his.vdug.org`:
+Thực hiện trên cả `http://10.212.1.100:2320` và `https://his.vduh.org`:
 
 - [ ] **Điều kiện:** Bệnh nhân đã có tờ điều trị trước đó tại **khoa hiện tại** hoặc `noi-tru` đã có `dsCdChinh` đầy đủ `{ id, ma, ten }`.
 - [ ] **Zero Extra Traffic:** Mở Chrome DevTools -> **Network** (lọc `his/v1`) và bấm **`Chăm sóc cấp 2`** hoặc **`Suất ăn`**.
@@ -60,5 +60,5 @@ Thực hiện trên cả `http://10.212.1.100:2320` và `https://his.vdug.org`:
   1. Bấm **`Chăm sóc cấp 2`** -> xác nhận **0 request** `ton-tai-to-dieu-tri` và **0 request** `POST /nb-to-dieu-tri`, hiện thông báo lỗi màu đỏ (`status-error`) mã `MISSING_DIAGNOSIS`, giữ nguyên trạng thái `IDLE`.
   2. Bấm **`Suất ăn`** -> xác nhận **0 request** `POST /nb-to-dieu-tri` / `POST /nb-dv-suat-an`, giữ nguyên `pendingMealsByDate` và `mealOrderedDates` sạch sẽ.
 - [ ] **Cô lập đa tên miền & Không hồi quy:**
-  - Xác nhận state và token cô lập hoàn toàn giữa `http://10.212.1.100:2320` và `https://his.vdug.org`.
+  - Xác nhận state và token cô lập hoàn toàn giữa `http://10.212.1.100:2320` và `https://his.vduh.org`.
   - Xác nhận `0` HIS API request khi mở trang `/quan-ly-noi-tru/danh-sach-nguoi-benh`, và các nút Tab 1 / Tab 2 khác (`Điền thông tin ra viện`, `P478 + P116`, `4 tờ`, `Hội chẩn`, `Mục A [HC]`, inline `P205`) hoạt động bình thường.

@@ -2,11 +2,11 @@
 
 **Target Environments (Chrome `Load unpacked` → `extension/`):**
 - LAN HIS: `http://10.212.1.100:2320` (API `http://10.212.1.100:2301`)
-- External HIS: `https://his.vdug.org` (same-origin API `https://his.vdug.org`)
+- External HIS: `https://his.vduh.org` (same-origin API `https://his.vduh.org`)
 
 ---
 
-## 1. Streamlined Tab 1 Layout & Popup Cleanup (`:2320` & `https://his.vdug.org`)
+## 1. Streamlined Tab 1 Layout & Popup Cleanup (`:2320` & `https://his.vduh.org`)
 - [ ] Open Chrome DevTools → Network tab on an inpatient detail page (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{id}`) with the Floating Widget collapsed — confirm **0** extension-initiated API requests on initial page load.
 - [ ] Open the Toolbar Popup and Floating Widget Tab 1 (`Ra viện + Chuyển tuyến`) — confirm removed obsolete controls are **absent**:
   - No `"Lấy thông tin PT"` button (`#fetch-btn`)
@@ -48,4 +48,4 @@
   1. Click `"Gán kí 4 tờ chuyển tuyến"` — confirm Group 1 (`P036`, `P060`, `P1324`) signs cleanly, execution halts at `P054` (0 `POST /nb-chuyen-vien`), `P054` sub-badge turns red (`P054: Lỗi`), header shows `"Lỗi ở P054"`, and clear guidance appears below the button.
   2. Manually create `P054` (`Giấy chuyển tuyến`) on HIS, then click `"Gán kí 4 tờ chuyển tuyến"` again — confirm Group 1 is **not** re-signed, only `P054` signs, and all 4 badges reach `"Đủ 4/4"` (`"Đã gán ký"`).
 - [ ] **Missing `KCV (2202)` privilege:** Set `Thủ trưởng đơn vị*` in Popup `⚙️ Cài đặt` to a doctor without `KCV (2202)` — confirm Group 1 signs first and execution halts cleanly at `P054` with a clear `KCV` permission error.
-- [ ] **Dual-origin isolation:** Repeat check/sign on both `http://10.212.1.100:2320` and `https://his.vdug.org` tabs — confirm origin chip, Bearer tokens, and `uri` headers stay isolated per active origin.
+- [ ] **Dual-origin isolation:** Repeat check/sign on both `http://10.212.1.100:2320` and `https://his.vduh.org` tabs — confirm origin chip, Bearer tokens, and `uri` headers stay isolated per active origin.

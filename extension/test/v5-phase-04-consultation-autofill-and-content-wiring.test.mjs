@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 import {
   DEFAULT_DISCHARGE_SETTINGS,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   MESSAGE_TYPES,
 } from "../src/shared/constants.js";
 import {
@@ -36,7 +36,7 @@ const flushMicrotasks = () => new Promise((resolve) => setTimeout(resolve, 0));
  * and dynamic "Hội chẩn thường" -> "Hội chẩn thông qua mổ" form swaps.
  */
 function createConsultationDomHarness(
-  initialHref = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722`
+  initialHref = `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/them-moi?nbDotDieuTriId=587722`
 ) {
   let activeElement = null;
   const mutationObservers = new Set();
@@ -989,7 +989,7 @@ describe("v5.0 Phase 04 — Consultation DOM Autofill Engine & Content Controlle
     // (c) Non-consultation page returns null even if extension shadow hosts contain consultation strings
     {
       const harness = createConsultationDomHarness(
-        `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
+        `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
       );
       const decoyHost = harness.doc.createElement("div");
       decoyHost.id = "his-surgery-helper-root";
@@ -1200,8 +1200,8 @@ describe("v5.0 Phase 04 — Consultation DOM Autofill Engine & Content Controlle
     assert.equal(await dischargeHandle.promise, CONFLICT_CHOICES.CANCEL);
   });
 
-  it("4. Headless Content Main Orchestration on https://his.vdug.org/bien-ban-hoi-chan/chi-tiet/134593 enforces zero mount traffic/DOM, resolves patientId, forwards hisOrigin, and runs popup autofill", async () => {
-    const detailUrl = `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`;
+  it("4. Headless Content Main Orchestration on https://his.vduh.org/bien-ban-hoi-chan/chi-tiet/134593 enforces zero mount traffic/DOM, resolves patientId, forwards hisOrigin, and runs popup autofill", async () => {
+    const detailUrl = `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/134593`;
     const harness = createConsultationDomHarness(detailUrl);
     const workspace = buildSurgicalConsultationWorkspace(harness, {
       asModal: false,
@@ -1287,9 +1287,9 @@ describe("v5.0 Phase 04 — Consultation DOM Autofill Engine & Content Controlle
     assert.equal(runtimeCalls[1].nbDotDieuTriId, "587722");
     assert.equal(workspace.getSaveButtonClickCount(), 0);
 
-    // Every single outgoing runtime call carried hisOrigin = https://his.vdug.org
+    // Every single outgoing runtime call carried hisOrigin = https://his.vduh.org
     assert.equal(
-      runtimeCalls.every((m) => m.hisOrigin === HIS_VDUG_ORIGIN),
+      runtimeCalls.every((m) => m.hisOrigin === HIS_VDUH_ORIGIN),
       true
     );
 

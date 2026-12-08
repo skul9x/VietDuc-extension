@@ -597,7 +597,7 @@ export async function fetchStaffDirectory(deps = {}) {
 
 /**
  * Validates that a `chrome.runtime.onMessage` sender belongs to the extension popup
- * or an allowed HIS web origin (`10.212.1.100:2320` or `https://his.vdug.org`).
+ * or an allowed HIS web origin (`10.212.1.100:2320` or `https://his.vduh.org`).
  *
  * @param {chrome.runtime.MessageSender} sender
  * @param {string} [runtimeId]

@@ -12,7 +12,7 @@ import {
   COVER_SHEET_REPORT_ID,
   DISCHARGE_MODES,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   MUC_B_API_PATH,
@@ -1098,12 +1098,12 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
 
     // Editor URLs strictly use webOrigin
     assert.equal(
-      buildCoverSheetEditorUrl("587722", null, HIS_VDUG_ORIGIN),
-      `${HIS_VDUG_ORIGIN}/editor/bao-cao/${COVER_SHEET_REPORT_CODE}/587722?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=${COVER_SHEET_FORM_CODE}&nbDotDieuTriId=587722&baoCaoId=${COVER_SHEET_REPORT_ID}&khongIn=false`
+      buildCoverSheetEditorUrl("587722", null, HIS_VDUH_ORIGIN),
+      `${HIS_VDUH_ORIGIN}/editor/bao-cao/${COVER_SHEET_REPORT_CODE}/587722?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=${COVER_SHEET_FORM_CODE}&nbDotDieuTriId=587722&baoCaoId=${COVER_SHEET_REPORT_ID}&khongIn=false`
     );
     assert.equal(
-      buildMucBEditorUrl("587722", selected, HIS_VDUG_ORIGIN),
-      `${HIS_VDUG_ORIGIN}/editor/bao-cao/${MUC_B_REPORT_CODE}/587722?baoCaoId=493&maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P116&nbDotDieuTriId=587722&khongIn=false`
+      buildMucBEditorUrl("587722", selected, HIS_VDUH_ORIGIN),
+      `${HIS_VDUH_ORIGIN}/editor/bao-cao/${MUC_B_REPORT_CODE}/587722?baoCaoId=493&maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P116&nbDotDieuTriId=587722&khongIn=false`
     );
 
     // Compare against live captured files when available, or synthetic full record
@@ -1177,9 +1177,9 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
     assert.equal(trinhKy.duLieu, trinhKy.duLieu);
   });
 
-  it("5. orchestrates combined P478 + P116 matrix, partial retry, dual-origin routing, empty-200 trinh-ky, and referral signing on his.vdug.org", async () => {
+  it("5. orchestrates combined P478 + P116 matrix, partial retry, dual-origin routing, empty-200 trinh-ky, and referral signing on his.vduh.org", async () => {
     const futureExpSec = Math.floor(Date.now() / 1000) + 3600;
-    const vdugJwt = createFakeJwt({
+    const vduhJwt = createFakeJwt({
       nhanVienId: 4586,
       user_name: "VD01263",
       full_name: "Bùi Hải Nam",
@@ -1193,7 +1193,7 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
     });
 
     const storage = createTrackedStorage();
-    await writeBearerToken(storage, vdugJwt, HIS_VDUG_ORIGIN);
+    await writeBearerToken(storage, vduhJwt, HIS_VDUH_ORIGIN);
     await writeBearerToken(storage, lanJwt, HIS_API_ORIGIN);
 
     const makePhieuIn200 = (p478Signed) => ({
@@ -1329,27 +1329,27 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
       return { calls, fetchImpl, state };
     }
 
-    // Case A: Both unsigned -> signs P478 then P116 sequentially on https://his.vdug.org
+    // Case A: Both unsigned -> signs P478 then P116 sequentially on https://his.vduh.org
     const mockA = createMatrixMock({ p478Signed: false, mucBSigned: false });
     const statusBefore = await getCoverSheetStatus("587722", {
       fetchImpl: mockA.fetchImpl,
       storage,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      webOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
+      webOrigin: HIS_VDUH_ORIGIN,
     });
     assert.equal(statusBefore.ok, true);
     assert.equal(statusBefore.data.signed, false);
     assert.equal(statusBefore.data.mucB.exists, true);
     assert.equal(statusBefore.data.mucB.signed, false);
     assert.equal(statusBefore.data.allSigned, false);
-    assert.ok(statusBefore.data.editorUrl.startsWith(HIS_VDUG_ORIGIN));
-    assert.ok(statusBefore.data.mucB.editorUrl.startsWith(HIS_VDUG_ORIGIN));
+    assert.ok(statusBefore.data.editorUrl.startsWith(HIS_VDUH_ORIGIN));
+    assert.ok(statusBefore.data.mucB.editorUrl.startsWith(HIS_VDUH_ORIGIN));
 
     const resA = await assignCoverSheetSigner("587722", {
       fetchImpl: mockA.fetchImpl,
       storage,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      webOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
+      webOrigin: HIS_VDUH_ORIGIN,
     });
     assert.equal(resA.ok, true);
     assert.equal(resA.status, "assigned");
@@ -1359,16 +1359,16 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
     assert.equal(resA.data.allSigned, true);
     const writesA = mockA.calls.filter((c) => c.method === "PUT" || c.method === "POST");
     assert.equal(writesA.length, 4);
-    assert.ok(writesA.every((c) => c.url.startsWith(`${HIS_VDUG_ORIGIN}/api/`)));
-    assert.ok(writesA.every((c) => c.headers.uri.startsWith(HIS_VDUG_ORIGIN)));
+    assert.ok(writesA.every((c) => c.url.startsWith(`${HIS_VDUH_ORIGIN}/api/`)));
+    assert.ok(writesA.every((c) => c.headers.uri.startsWith(HIS_VDUH_ORIGIN)));
 
     // Case B: P478 signed / P116 unsigned -> signs ONLY P116
     const mockB = createMatrixMock({ p478Signed: true, mucBSigned: false });
     const resB = await assignCoverSheetSigner("587722", {
       fetchImpl: mockB.fetchImpl,
       storage,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      webOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
+      webOrigin: HIS_VDUH_ORIGIN,
     });
     assert.equal(resB.ok, true);
     assert.equal(resB.status, "assigned");
@@ -1383,8 +1383,8 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
     const resC = await assignCoverSheetSigner("587722", {
       fetchImpl: mockC.fetchImpl,
       storage,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      webOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
+      webOrigin: HIS_VDUH_ORIGIN,
     });
     assert.equal(resC.ok, true);
     assert.equal(resC.status, "already_signed");
@@ -1396,8 +1396,8 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
     const resDFail = await assignCoverSheetSigner("587722", {
       fetchImpl: mockD.fetchImpl,
       storage,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      webOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
+      webOrigin: HIS_VDUH_ORIGIN,
     });
     assert.equal(resDFail.ok, false);
     assert.equal(resDFail.partial, true);
@@ -1413,8 +1413,8 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
     const resDRetry = await assignCoverSheetSigner("587722", {
       fetchImpl: mockDRetry.fetchImpl,
       storage,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      webOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
+      webOrigin: HIS_VDUH_ORIGIN,
     });
     assert.equal(resDRetry.ok, true);
     assert.equal(resDRetry.status, "assigned");
@@ -1514,8 +1514,8 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
         },
         {
           id: "ext-v5-test",
-          origin: HIS_VDUG_ORIGIN,
-          tab: { url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` },
+          origin: HIS_VDUH_ORIGIN,
+          tab: { url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` },
         },
         resolve
       );
@@ -1524,7 +1524,7 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
     assert.equal(referralRes.ok, true);
     assert.equal(referralRes.status, "signed_available");
     assert.equal(referralRes.data.assignedDirectorSigner.ma, "VD02222");
-    assert.ok(referralCalls.every((c) => c.url.startsWith(`${HIS_VDUG_ORIGIN}/api/his/v1/`)));
+    assert.ok(referralCalls.every((c) => c.url.startsWith(`${HIS_VDUH_ORIGIN}/api/his/v1/`)));
     assert.equal(
       referralCalls.some((c) => c.method === "POST" && c.url.endsWith("/nb-chuyen-vien")),
       false
@@ -1533,19 +1533,19 @@ describe("v5 Phase 02: Discharge Time (11:00:00) & Combined Cover Sheet (P478) +
     assert.equal(writeReferralCalls.length, 1);
     assert.equal(
       writeReferralCalls[0].headers.uri,
-      `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
+      `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
     );
 
     // Per-origin 401 token eviction only removes the failing origin's token
     const unauthRes = await getCoverSheetStatus("587722", {
       fetchImpl: async () => new Response("Unauthorized", { status: 401 }),
       storage,
-      apiOrigin: HIS_VDUG_ORIGIN,
-      webOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
+      webOrigin: HIS_VDUH_ORIGIN,
     });
     assert.equal(unauthRes.ok, false);
     assert.equal(unauthRes.code, "UNAUTHORIZED");
-    assert.equal(await readBearerToken(storage, HIS_VDUG_ORIGIN), null);
+    assert.equal(await readBearerToken(storage, HIS_VDUH_ORIGIN), null);
     assert.equal(await readBearerToken(storage, HIS_API_ORIGIN), lanJwt);
   });
 });

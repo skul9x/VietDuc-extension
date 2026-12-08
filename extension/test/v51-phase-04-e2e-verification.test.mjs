@@ -9,7 +9,7 @@ import {
   DEFAULT_DISCHARGE_SETTINGS,
   FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   PHIEU_IN_QUERY,
@@ -74,7 +74,7 @@ const LAN_USER_JWT = createSyntheticJwt({
   exp: VALID_EXP_SEC,
 });
 
-const VDUG_USER_JWT = createSyntheticJwt({
+const VDUH_USER_JWT = createSyntheticJwt({
   id: 5281,
   nhanVienId: 4586,
   user_name: "VD01263",
@@ -1319,7 +1319,7 @@ function createStatefulKi4ToSimulator({
 }
 
 describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery & Security Audit", () => {
-  it("1. Full Ki-4-to 4-Form Stateful E2E Replay across LAN (:2320/:2301) Popup & https://his.vdug.org Popup", async () => {
+  it("1. Full Ki-4-to 4-Form Stateful E2E Replay across LAN (:2320/:2301) Popup & https://his.vduh.org Popup", async () => {
     // Part A: LAN origin (10.212.1.100:2320 -> :2301) via Popup + headless content with multi-surgery P060 (2 items) & VD01244 (4585)
     {
       const storages = createTrackedStoragePair({
@@ -1446,7 +1446,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
       cleanup();
     }
 
-    // Part B: External origin (https://his.vdug.org) via Toolbar Popup with VD01207 (4584)
+    // Part B: External origin (https://his.vduh.org) via Toolbar Popup with VD01207 (4584)
     {
       const storages = createTrackedStoragePair({
         [STORAGE_KEYS.DISCHARGE_SETTINGS]: {
@@ -1456,14 +1456,14 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
         },
       });
       await captureBearerFromHeaders(
-        [{ name: "Authorization", value: `Bearer ${VDUG_USER_JWT}` }],
+        [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
         storages.session,
-        { requestUrl: `${HIS_VDUG_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
+        { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
       );
 
       const simServer = createStatefulKi4ToSimulator({
-        expectedOrigin: HIS_VDUG_ORIGIN,
-        expectedJwt: VDUG_USER_JWT,
+        expectedOrigin: HIS_VDUH_ORIGIN,
+        expectedJwt: VDUH_USER_JWT,
         p060MultiSurgery: false,
         p054Created: true,
       });
@@ -1489,7 +1489,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
             return [
               {
                 id: 55,
-                url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`,
+                url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`,
               },
             ];
           },
@@ -1498,7 +1498,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
       await flushMicrotasks();
 
       const { doc: pDoc } = popupSim;
-      assert.equal(pDoc.getElementById("origin-chip").textContent, "his.vdug.org");
+      assert.equal(pDoc.getElementById("origin-chip").textContent, "his.vduh.org");
       pDoc.getElementById("mode-chuyentuyen-btn").click();
       assert.equal(pDoc.getElementById("referral-badge").textContent, "0/4 đã ký");
       assert.equal(pDoc.getElementById("referral-p036-badge").textContent, "P036: Chưa ký");
@@ -1529,7 +1529,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
         trinhKyPosts.every(
           (p) =>
             p.headers.uri ===
-            `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
+            `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
         )
       );
     }
@@ -1630,14 +1630,14 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
         },
       });
       await captureBearerFromHeaders(
-        [{ name: "Authorization", value: `Bearer ${VDUG_USER_JWT}` }],
+        [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
         storages.session,
-        { requestUrl: `${HIS_VDUG_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
+        { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
       );
 
       const simServer = createStatefulKi4ToSimulator({
-        expectedOrigin: HIS_VDUG_ORIGIN,
-        expectedJwt: VDUG_USER_JWT,
+        expectedOrigin: HIS_VDUH_ORIGIN,
+        expectedJwt: VDUH_USER_JWT,
         p054Created: true,
       });
       const handler = createMessageHandler({
@@ -1648,7 +1648,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
         nowMs: VALID_NOW_MS,
       });
 
-      const res = await createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN }).sendMessage({
+      const res = await createRuntimeBridge(handler, { origin: HIS_VDUH_ORIGIN }).sendMessage({
         type: MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
         nbDotDieuTriId: "587722",
       });
@@ -1755,14 +1755,14 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
       },
     });
     await captureBearerFromHeaders(
-      [{ name: "Authorization", value: `Bearer ${VDUG_USER_JWT}` }],
+      [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUG_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
+      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
     );
 
     const simServer = createStatefulKi4ToSimulator({
-      expectedOrigin: HIS_VDUG_ORIGIN,
-      expectedJwt: VDUG_USER_JWT,
+      expectedOrigin: HIS_VDUH_ORIGIN,
+      expectedJwt: VDUH_USER_JWT,
     });
     const handler = createMessageHandler({
       fetchImpl: simServer.fetchImpl,
@@ -1773,13 +1773,13 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
     });
 
     const dom = createUnifiedHisDomHarness(
-      `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
+      `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
     );
     const { reactState } = dom.mountDischargeModal();
 
     const contentListeners = [];
     const contentRuntime = {
-      ...createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN }),
+      ...createRuntimeBridge(handler, { origin: HIS_VDUH_ORIGIN }),
       onMessage: {
         addListener(fn) {
           contentListeners.push(fn);
@@ -1819,7 +1819,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
           return [
             {
               id: 91,
-              url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`,
+              url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`,
             },
           ];
         },
@@ -1886,7 +1886,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
     assert.equal(manifest.host_permissions.includes("<all_urls>"), false);
 
@@ -1935,7 +1935,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
 
     const warEntry = manifest.web_accessible_resources?.[0];
     assert.ok(warEntry);
-    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`]);
+    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUH_ORIGIN}/*`]);
     const warMatchers = (warEntry.resources ?? []).map(globToRegex);
 
     const allSrcFiles = [];

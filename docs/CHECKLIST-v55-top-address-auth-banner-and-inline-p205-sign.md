@@ -2,7 +2,7 @@
 
 **Environments:**
 - `http://10.212.1.100:2320` (Hospital LAN HIS)
-- `https://his.vdug.org` (Public HIS domain)
+- `https://his.vduh.org` (Public HIS domain)
 
 **Scope:** Popup (`popup.html` / `popup.js`) and Floating Widget Shadow DOM (`floating-widget.js` / `content-main.js`) across inpatient detail (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{id}`) and consultation detail (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/bien-ban-hoi-chan/chi-tiet/{id}`) routes.
 
@@ -42,4 +42,4 @@
 
 ## 4. `720p` / `768p` Narrow Viewport & Regression Check
 
-- [ ] **Narrow Viewport (`1280×720` / `1366×768`):** Open Popup and Floating Widget on both `http://10.212.1.100:2320` and `https://his.vdug.org`. Confirm no horizontal overflow, P205 header buttons wrap cleanly, and Tab 1 (`Ra viện ↔ Chuyển tuyến`, `P478 + P116`, `v5.4` legend) + Tab 2 (`Mục A [HC]`, `P205`, `Hội chẩn` 2-phase autofill without auto-save) all remain ergonomic and unobstructed.
+- [ ] **Narrow Viewport (`1280×720` / `1366×768`):** Open Popup and Floating Widget on both `http://10.212.1.100:2320` and `https://his.vduh.org`. Confirm no horizontal overflow, P205 header buttons wrap cleanly, and Tab 1 (`Ra viện ↔ Chuyển tuyến`, `P478 + P116`, `v5.4` legend) + Tab 2 (`Mục A [HC]`, `P205`, `Hội chẩn` 2-phase autofill without auto-save) all remain ergonomic and unobstructed.

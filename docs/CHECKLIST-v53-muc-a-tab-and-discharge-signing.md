@@ -2,12 +2,12 @@
 
 **Target Environments (Chrome `Load unpacked` → `extension/`):**
 - LAN HIS: `http://10.212.1.100:2320` (API `http://10.212.1.100:2301`)
-- External HIS: `https://his.vdug.org` (same-origin API `https://his.vdug.org`)
+- External HIS: `https://his.vduh.org` (same-origin API `https://his.vduh.org`)
 
 ---
 
 ## 1. Tab 1 Cover Sheet Cleanup vs Tab 2 `Mục A [HC]` (`P123`) Placement
-- [ ] Open an inpatient detail page (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{id}`) on both `http://10.212.1.100:2320` and `https://his.vdug.org`.
+- [ ] Open an inpatient detail page (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{id}`) on both `http://10.212.1.100:2320` and `https://his.vduh.org`.
 - [ ] Inspect **Tab 1 (`Ra viện + Chuyển tuyến`)** in both Toolbar Popup and Floating Widget:
   - Confirm `Bìa BA & Mục B [HC]` shows **only** `P478` and `Mục B (P116)` sub-badges plus `"Gán ký Tờ bìa BA + Mục B"`.
   - Confirm **no** `Mục A [HC]` sub-badge, **no** `"Thiếu Mục A [HC]"` header warning, and **no** `"Mở Mục A [HC]"` button remain in Tab 1.
@@ -51,4 +51,4 @@
   - On a patient with `P036`, `P060`, `P1324`, and **2+** `P025` prescriptions:
     - Confirm all unsigned prescriptions sign sequentially, `P025` sub-badge reaches green **`"P025: 2/2 đã ký"`**, header badge shows **`"Đủ 4/4"`**, and `"Gán kí 4 tờ ra viện"` locks to **`"Đã gán ký"`** (`disabled`).
     - Re-click / re-open Popup — confirm **0** duplicate `POST /nv-lich-su-ky/trinh-ky` writes.
-- [ ] **Dual-origin isolation:** Verify all Tab 1 & Tab 2 flows on both `http://10.212.1.100:2320` and `https://his.vdug.org`.
+- [ ] **Dual-origin isolation:** Verify all Tab 1 & Tab 2 flows on both `http://10.212.1.100:2320` and `https://his.vduh.org`.

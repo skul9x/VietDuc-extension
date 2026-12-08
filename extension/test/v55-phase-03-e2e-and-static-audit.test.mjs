@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   STORAGE_KEYS,
@@ -618,7 +618,7 @@ describe("v5.5 Phase 03: Anonymized P205 Fixtures, E2E Replay & Static Security/
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
 
     // Zero innerHTML usage introduced across v5.5 UI, content-main, shared, and background files
@@ -650,6 +650,6 @@ describe("v5.5 Phase 03: Anonymized P205 Fixtures, E2E Replay & Static Security/
     assert.equal(existsSync(checklistPath), true);
     const checklist = readFileSync(checklistPath, "utf8");
     assert.equal(checklist.includes("10.212.1.100:2320"), true);
-    assert.equal(checklist.includes("his.vdug.org"), true);
+    assert.equal(checklist.includes("his.vduh.org"), true);
   });
 });

@@ -9,7 +9,7 @@ import {
   CONFLICT_CHOICES,
   DEFAULT_DISCHARGE_SETTINGS,
   HIS_API_ORIGIN,
-  HIS_VDUG_ORIGIN,
+  HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   MUC_A_FORM_CODE,
@@ -70,7 +70,7 @@ const LAN_JWT = makeFakeJwt({
   exp: VALID_EXP_SEC,
 });
 
-const VDUG_JWT = makeFakeJwt({
+const VDUH_JWT = makeFakeJwt({
   nhanVienId: 4586,
   user_name: "VD01263",
   full_name: "Bùi Hải Nam",
@@ -534,7 +534,7 @@ function createInstrumentableDom(initialHref = `${HIS_WEB_ORIGIN}/quan-ly-noi-tr
   return { doc, win, winListeners, openedWindows, qsaLog, observerLogs, StubEvent };
 }
 
-function createPopupDomFromHtml(initialHref = `${HIS_VDUG_ORIGIN}/popup.html`) {
+function createPopupDomFromHtml(initialHref = `${HIS_VDUH_ORIGIN}/popup.html`) {
   const html = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
   const sim = createInstrumentableDom(initialHref);
   const { doc } = sim;
@@ -631,9 +631,9 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     assert.equal(storages.sessionStats.setCalls, 0);
 
     await captureBearerFromHeaders(
-      [{ name: "Authorization", value: `Bearer ${VDUG_JWT}` }],
+      [{ name: "Authorization", value: `Bearer ${VDUH_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUG_ORIGIN}/api/his/v1/nb-dot-dieu-tri/587722` }
+      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/587722` }
     );
 
     // 1C. Single-IPC GET_AUTH_STATUS batch across HIS_ORIGIN_PAIRS
@@ -783,7 +783,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
       runtimeId: "ext-v52-phase04",
       nowMs: VALID_NOW_MS,
     });
-    const vdugRuntime = createRuntimeBridge(handler, { origin: HIS_VDUG_ORIGIN });
+    const vduhRuntime = createRuntimeBridge(handler, { origin: HIS_VDUH_ORIGIN });
     const popupRuntime = createRuntimeBridge(handler);
 
     storages.sessionStats.reset();
@@ -795,7 +795,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     // 1D. 2-Tier 15m Staff Cache + forceRefresh + TTL expiry
     const staff1 = await fetchStaffDirectory({
       storage: storages.session,
-      apiOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
       fetchImpl,
       nowMs: nowClock,
     });
@@ -804,7 +804,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
 
     const staff2 = await fetchStaffDirectory({
       storage: storages.session,
-      apiOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
       fetchImpl,
       nowMs: nowClock,
     });
@@ -815,7 +815,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     const tier2Storage = storages.makeSessionHooks({});
     const staffTier2 = await fetchStaffDirectory({
       storage: tier2Storage,
-      apiOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
       fetchImpl,
       nowMs: nowClock,
     });
@@ -823,7 +823,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     assert.equal(staffFetchCount, 1, "Tier-2 storage.session cache hit after SW restart");
 
     // forceRefresh bypasses cache
-    const staffRefreshed = await vdugRuntime.sendMessage({
+    const staffRefreshed = await vduhRuntime.sendMessage({
       type: MESSAGE_TYPES.GET_STAFF_DIRECTORY,
       forceRefresh: true,
     });
@@ -834,7 +834,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     nowClock = Date.now() + STAFF_CATALOG_TTL_MS + 5000;
     const staffExpired = await fetchStaffDirectory({
       storage: storages.session,
-      apiOrigin: HIS_VDUG_ORIGIN,
+      apiOrigin: HIS_VDUH_ORIGIN,
       fetchImpl,
       nowMs: nowClock,
     });
@@ -844,7 +844,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     // 1E. Hybrid 1-first + parallel tail Consultation P205 scan
     firstConsultationSigned = false;
     consultationFetchUrls.length = 0;
-    const consult1First = await vdugRuntime.sendMessage({
+    const consult1First = await vduhRuntime.sendMessage({
       type: MESSAGE_TYPES.GET_CONSULTATION_STATUS,
       nbDotDieuTriId: "587722",
     });
@@ -855,7 +855,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
 
     firstConsultationSigned = true;
     consultationFetchUrls.length = 0;
-    const consultParallelTail = await vdugRuntime.sendMessage({
+    const consultParallelTail = await vduhRuntime.sendMessage({
       type: MESSAGE_TYPES.GET_CONSULTATION_STATUS,
       nbDotDieuTriId: "587722",
     });
@@ -863,8 +863,8 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     assert.equal(consultParallelTail.data.targetConsultation.id, "503");
     assert.deepEqual(consultationFetchUrls, ["501", "502", "503", "504", "505"]);
 
-    // 1F. Full 4-form Ki-4-to parity on https://his.vdug.org (0 POST /nb-chuyen-vien)
-    const signFourRes = await vdugRuntime.sendMessage({
+    // 1F. Full 4-form Ki-4-to parity on https://his.vduh.org (0 POST /nb-chuyen-vien)
+    const signFourRes = await vduhRuntime.sendMessage({
       type: MESSAGE_TYPES.SIGN_REFERRAL_FOUR_FORMS,
       nbDotDieuTriId: "587722",
     });
@@ -915,9 +915,9 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
       { requestUrl: `${HIS_API_ORIGIN}/api/his/v1/ping` }
     );
     await captureBearerFromHeaders(
-      [{ name: "Authorization", value: `Bearer ${VDUG_JWT}` }],
+      [{ name: "Authorization", value: `Bearer ${VDUH_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUG_ORIGIN}/api/his/v1/ping` }
+      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/ping` }
     );
 
     const server = {
@@ -1087,9 +1087,9 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     assert.match(pDocA.getElementById("muc-a-badge").className, /badge-ok/);
     assert.equal(pDocA.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Đã ký");
 
-    // Part B: External Origin (https://his.vdug.org) Popup with decoy-only phieu-in -> Tab 2 "Mục A [HC]: Không có" + enabled "Mở Mục A [HC]"
+    // Part B: External Origin (https://his.vduh.org) Popup with decoy-only phieu-in -> Tab 2 "Mục A [HC]: Không có" + enabled "Mở Mục A [HC]"
     server.p123Mode = "decoy_only";
-    const popupSim = createPopupDomFromHtml(`${HIS_VDUG_ORIGIN}/popup.html`);
+    const popupSim = createPopupDomFromHtml(`${HIS_VDUH_ORIGIN}/popup.html`);
     const createdTabs = [];
     await initPopupApp({
       doc: popupSim.doc,
@@ -1097,7 +1097,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
       runtime: createRuntimeBridge(handler),
       tabs: {
         async query() {
-          return [{ id: 21, url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
+          return [{ id: 21, url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
         },
         async create(opts) {
           createdTabs.push(opts);
@@ -1118,7 +1118,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
 
     popupSim.doc.getElementById("muc-a-open-btn").click();
     assert.deepEqual(createdTabs, [
-      { url: buildMucAEditorUrl("587722", null, HIS_VDUG_ORIGIN) },
+      { url: buildMucAEditorUrl("587722", null, HIS_VDUH_ORIGIN) },
     ]);
 
     // Zero heavy /nb-benh-an-muc-a requests and zero P123 trinh-ky posts
@@ -1282,7 +1282,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
       storageOnChanged: pStorages.storageOnChanged,
       tabs: {
         async query() {
-          return [{ id: 1, url: `${HIS_VDUG_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
+          return [{ id: 1, url: `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722` }];
         },
       },
       runtime: {
@@ -1290,7 +1290,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
         async sendMessage(msg) {
           popupRpcLog.push(msg.type);
           if (msg.type === MESSAGE_TYPES.GET_AUTH_STATUS) {
-            return { ok: true, hasToken: true, webOrigin: HIS_VDUG_ORIGIN, signer: { displayLabel: "BS" } };
+            return { ok: true, hasToken: true, webOrigin: HIS_VDUH_ORIGIN, signer: { displayLabel: "BS" } };
           }
           return { ok: true, data: {} };
         },
@@ -1348,7 +1348,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     assert.deepEqual(manifest.host_permissions, [
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
-      `${HIS_VDUG_ORIGIN}/*`,
+      `${HIS_VDUH_ORIGIN}/*`,
     ]);
     assert.equal(manifest.host_permissions.includes("<all_urls>"), false);
 
@@ -1368,7 +1368,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
 
     const warEntry = manifest.web_accessible_resources?.[0];
     assert.ok(warEntry);
-    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUG_ORIGIN}/*`]);
+    assert.deepEqual(warEntry.matches, [`${HIS_WEB_ORIGIN}/*`, `${HIS_VDUH_ORIGIN}/*`]);
     const warMatchers = (warEntry.resources ?? []).map(globToRegex);
 
     const allSrcFiles = [];

@@ -2,12 +2,12 @@
 
 **Target Environments (Chrome `Load unpacked` → `extension/`):**
 - LAN HIS: `http://10.212.1.100:2320` (API `http://10.212.1.100:2301`)
-- External HIS: `https://his.vdug.org` (same-origin API `https://his.vdug.org`)
+- External HIS: `https://his.vduh.org` (same-origin API `https://his.vduh.org`)
 
 ---
 
 ## 1. Card Title, 3rd Sub-Badge & `"Mở Mục A [HC]"` Parity (Popup & Floating Widget)
-- [ ] Open an inpatient detail page (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{id}`) on both `http://10.212.1.100:2320` and `https://his.vdug.org`.
+- [ ] Open an inpatient detail page (`/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{id}`) on both `http://10.212.1.100:2320` and `https://his.vduh.org`.
 - [ ] Inspect **both** the Toolbar Popup and Floating Widget Tab 1 (`Ra viện + Chuyển tuyến`):
   - Confirm card title reads **`"Bìa BA & Mục B [HC]"`** (replacing `"Tờ bìa BA (P478) & Mục B (P116)"`).
   - Confirm the 3rd sub-badge **`Mục A [HC]`** renders beside `P478` and `Mục B (P116)`.
@@ -38,7 +38,7 @@
 - [ ] Click **`"Mở Mục A [HC]"`** from **both** Toolbar Popup and Floating Widget:
   - Confirm a new browser tab opens (`noopener,noreferrer` from Widget) to:
     `{activeWebOrigin}/editor/bao-cao/EMR_BA012/{nbDotDieuTriId}?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=201&kySo=true&maPhieuKy=P123&nbDotDieuTriId={nbDotDieuTriId}&baoCaoId=463&khongIn=false`
-  - Confirm active origin matches the current HIS tab (`http://10.212.1.100:2320` vs `https://his.vdug.org`).
+  - Confirm active origin matches the current HIS tab (`http://10.212.1.100:2320` vs `https://his.vduh.org`).
 - [ ] On a patient where `P123` was initially unsigned: sign `P123` manually on HIS, then click `"Kiểm tra"` / `"↻"` (or reopen Popup) — confirm `Mục A [HC]` sub-badge updates to **`"Mục A [HC]: Đã ký"`** and header badge updates from `"Thiếu Mục A [HC]"` to **`"Đã gán ký"`**.
 - [ ] Inspect Chrome DevTools → **Network** during `GET_COVER_SHEET_STATUS` and `ASSIGN_COVER_SHEET_SIGNER`:
   - Confirm `GET /api/his/v1/nb-dot-dieu-tri/phieu-in/{id}?maManHinh=006&maViTri=00601&chiDinhTuLoaiDichVu=200` runs first and automatically falls back to `chiDinhTuLoaiDichVu=201` if `P116` or `P123` is missing.

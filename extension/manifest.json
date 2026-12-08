@@ -12,7 +12,7 @@
   "host_permissions": [
     "http://10.212.1.100:2320/*",
     "http://10.212.1.100:2301/*",
-    "https://his.vdug.org/*"
+    "https://his.vduh.org/*"
   ],
   "background": {
     "service_worker": "src/background/service-worker.js",
@@ -22,7 +22,7 @@
     {
       "matches": [
         "http://10.212.1.100:2320/*",
-        "https://his.vdug.org/*"
+        "https://his.vduh.org/*"
       ],
       "js": [
         "src/content/content.js"
@@ -38,7 +38,7 @@
       ],
       "matches": [
         "http://10.212.1.100:2320/*",
-        "https://his.vdug.org/*"
+        "https://his.vduh.org/*"
       ]
     }
   ],
