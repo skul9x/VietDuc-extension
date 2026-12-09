@@ -266,6 +266,7 @@ function createP478Group({ signed = false } = {}) {
         maBaoCao: COVER_SHEET_REPORT_CODE,
         maPhieu: COVER_SHEET_FORM_CODE,
         soPhieu: "587722",
+        soCapKy: 1,
         trangThai: signed ? 10 : 0,
         lichSuKyId: signed ? 3300001 : null,
         dsChuKy: signed

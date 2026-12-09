@@ -346,7 +346,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Toolbar Popup)", () 
 
     assert.equal(badge.textContent, "Chưa gán ký");
     assert.equal(badge.className, "badge badge-warn");
-    assert.equal(signerEl.textContent, "Người ký: BM090 - Lê Văn Bình");
+    assert.equal(signerEl.textContent, "Người ký: Cấp 1: BM090 - Lê Văn Bình · Cấp 2: VD01207 - Vũ Văn Cường");
     assert.equal(signBtn.disabled, false);
     assert.equal(openBtn.disabled, false);
 
@@ -376,7 +376,7 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Toolbar Popup)", () 
 
     assert.equal(badge.textContent, "Đã gán ký");
     assert.equal(badge.className, "badge badge-ok");
-    assert.equal(signerEl.textContent, "Người ký: Lê Văn Bình");
+    assert.equal(signerEl.textContent, "Người ký: Cấp 1: Lê Văn Bình · Cấp 2: VD01207 - Vũ Văn Cường");
     assert.equal(signBtn.disabled, true);
     assert.equal(openBtn.disabled, false);
     assert.equal(statusEl.hidden, false);
@@ -433,7 +433,10 @@ describe("Phase 03: Unified 1-Click Cover Sheet Signing UI (Toolbar Popup)", () 
       },
     });
     assert.equal(docSigned.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
-    assert.equal(docSigned.getElementById("cover-sheet-signer").textContent, "Người ký: BS <img src=x onerror=alert(1)>");
+    assert.equal(
+      docSigned.getElementById("cover-sheet-signer").textContent,
+      "Người ký: Cấp 1: BS <img src=x onerror=alert(1)> · Cấp 2: VD01207 - Vũ Văn Cường"
+    );
     assert.equal(docSigned.getElementById("cover-sheet-signer").queryAll((el) => el.tagName === "IMG").length, 0);
     assert.equal(docSigned.getElementById("cover-sheet-sign-btn").disabled, true);
     assert.equal(docSigned.getElementById("muc-a-open-btn").disabled, false);

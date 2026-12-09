@@ -25,6 +25,7 @@ import {
 import {
   getPatientAddress,
   getReferralStatus,
+  signDirectorTwoForms,
   signDischargeFourForms,
   signReferralFourForms,
 } from "./referral-service.js";
@@ -867,6 +868,7 @@ export function createMessageHandler(deps = {}) {
           storage,
           apiOrigin,
           webOrigin,
+          ...(message.settings !== undefined ? { settings: message.settings } : {}),
           ...(typeof message.includeMucB === "boolean"
             ? { includeMucB: message.includeMucB }
             : {}),
@@ -926,6 +928,25 @@ export function createMessageHandler(deps = {}) {
     if (message.type === MESSAGE_TYPES.SIGN_DISCHARGE_FOUR_FORMS) {
       return respondWithPromise(
         signDischargeFourForms(
+          message.nbDotDieuTriId,
+          {
+            settings: message.settings,
+          },
+          {
+            ...deps,
+            storage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: referralInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.SIGN_DIRECTOR_TWO_FORMS) {
+      return respondWithPromise(
+        signDirectorTwoForms(
           message.nbDotDieuTriId,
           {
             settings: message.settings,

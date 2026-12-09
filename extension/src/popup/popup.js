@@ -27,6 +27,7 @@ import {
   buildPreopDateOptions,
   computeConsultationExtractDisplay,
   computeCoverSheetDisplay,
+  computeDirectorTwoFormsDisplay,
   computeFourFormsDisplay,
   computeMucADisplay,
   computePreopPanelDisplay,
@@ -615,6 +616,10 @@ export async function initPopupApp({
   const referralInfoEl = doc.getElementById("referral-info");
   const dischargeSignBtn = doc.getElementById("discharge-sign-btn");
   const referralSignBtn = doc.getElementById("referral-sign-btn");
+  const directorSignGroupEl = doc.getElementById("director-sign-group");
+  const directorSignInfoEl = doc.getElementById("director-sign-info");
+  const directorSignBtn = doc.getElementById("director-sign-btn");
+  const directorSignStatusEl = doc.getElementById("director-sign-status");
   const referralStatusEl = doc.getElementById("referral-status");
   const formLegendEl = doc.getElementById("form-legend");
   const formLegendListEl = doc.getElementById("form-legend-list");
@@ -697,8 +702,11 @@ export async function initPopupApp({
     soPhieu: null,
     hospitalName: null,
     signerName: null,
+    directorTwoForms: null,
   };
   let referralActionSeq = 0;
+  let directorBusy = false;
+  let directorActionSeq = 0;
   let consultationExtractState = {
     checked: false,
     loading: false,
@@ -865,6 +873,8 @@ export async function initPopupApp({
       partial: coverSheetPartial,
       signerName: coverSheetSignerName,
       currentSigner,
+      directorCode: savedSettings.hospitalDirectorCode,
+      directorName: savedSettings.hospitalDirectorName,
       coverSheet: coverSheetData,
       mucB: coverSheetMucBData,
     });
@@ -883,11 +893,7 @@ export async function initPopupApp({
     }
 
     if (coverSheetSignerEl) {
-      const displaySigner =
-        display.allSigned && coverSheetSignerName
-          ? coverSheetSignerName
-          : currentSigner?.displayLabel || "Chưa xác định";
-      coverSheetSignerEl.textContent = `Người ký: ${displaySigner}`;
+      coverSheetSignerEl.textContent = `Người ký: ${display.signerSummaryText}`;
     }
 
     const hasPatient = Boolean(activePatientId);
@@ -932,7 +938,38 @@ export async function initPopupApp({
     }
     coverSheetChecked = checked;
     coverSheetPartial = Boolean(partial);
-    coverSheetData = payload.coverSheet ?? null;
+
+    const twoLevelKeys = [
+      "requiredLevels",
+      "level1Signed",
+      "level2Signed",
+      "level2Skipped",
+      "signedLevelsCount",
+      "level1SignerName",
+      "level1SignerId",
+      "level2SignerName",
+      "level2SignerId",
+      "signerName",
+      "signerId",
+      "lichSuKyId",
+      "trangThai",
+      "editorUrl",
+      "signed",
+    ];
+    const baseCoverSheet =
+      payload.coverSheet && typeof payload.coverSheet === "object"
+        ? { ...payload.coverSheet }
+        : {};
+    let hasCoverSheetField = Boolean(
+      payload.coverSheet && typeof payload.coverSheet === "object"
+    );
+    for (const key of twoLevelKeys) {
+      if (payload[key] !== undefined && baseCoverSheet[key] === undefined) {
+        baseCoverSheet[key] = payload[key];
+        hasCoverSheetField = true;
+      }
+    }
+    coverSheetData = hasCoverSheetField ? baseCoverSheet : null;
     coverSheetMucBData = payload.mucB ?? null;
     if ("mucA" in payload) {
       coverSheetMucAData = payload.mucA ?? null;
@@ -940,8 +977,24 @@ export async function initPopupApp({
       mucALoading = false;
       mucAError = null;
     }
-    coverSheetSigned = Boolean(payload.coverSheet?.signed ?? payload.signed);
-    if (partial) {
+
+    const hasExplicitTwoLevel = Boolean(
+      coverSheetData &&
+        (coverSheetData.requiredLevels !== undefined ||
+          coverSheetData.level1Signed !== undefined ||
+          coverSheetData.level2Signed !== undefined ||
+          coverSheetData.level2Skipped !== undefined)
+    );
+    const isCoverSheetTwoLevelIncomplete = Boolean(
+      hasExplicitTwoLevel &&
+        coverSheetData.requiredLevels !== 1 &&
+        coverSheetData.level2Skipped !== true &&
+        coverSheetData.level1Signed === true &&
+        coverSheetData.level2Signed !== true
+    );
+    const rawCoverSheetSigned = Boolean(coverSheetData?.signed ?? payload.signed);
+    coverSheetSigned = isCoverSheetTwoLevelIncomplete ? false : rawCoverSheetSigned;
+    if (partial || isCoverSheetTwoLevelIncomplete) {
       coverSheetAllSigned = false;
     } else if ("allSigned" in payload) {
       coverSheetAllSigned = Boolean(payload.allSigned);
@@ -950,12 +1003,12 @@ export async function initPopupApp({
     } else {
       coverSheetAllSigned = coverSheetSigned;
     }
-    coverSheetSignerName = payload.signerName ?? payload.coverSheet?.signerName ?? null;
+    coverSheetSignerName = payload.signerName ?? coverSheetData?.signerName ?? null;
     if (payload.currentSigner) {
       currentSigner = payload.currentSigner;
     }
-    if (payload.editorUrl || payload.coverSheet?.editorUrl) {
-      coverSheetEditorUrl = payload.editorUrl ?? payload.coverSheet?.editorUrl;
+    if (payload.editorUrl || coverSheetData?.editorUrl) {
+      coverSheetEditorUrl = payload.editorUrl ?? coverSheetData?.editorUrl;
     }
     syncCoverSheetUI();
     syncMucAUI();
@@ -971,6 +1024,37 @@ export async function initPopupApp({
     }
     if (copyAddressBtn) {
       copyAddressBtn.disabled = !hasAddress || !activePatientId;
+    }
+  }
+
+  function syncDirectorUI() {
+    const directorDisplay = computeDirectorTwoFormsDisplay({
+      checked: referralState.checked,
+      busy: directorBusy,
+      directorTwoForms: referralState.directorTwoForms,
+      directorCode: savedSettings.hospitalDirectorCode,
+      directorName: savedSettings.hospitalDirectorName,
+    });
+
+    if (directorSignGroupEl) {
+      directorSignGroupEl.hidden = false;
+    }
+
+    if (directorSignInfoEl) {
+      const toneClass =
+        directorDisplay.statusTone === "badge-ok"
+          ? "tone-ok"
+          : directorDisplay.statusTone === "badge-warn"
+            ? "tone-warn"
+            : "tone-muted";
+      directorSignInfoEl.textContent = directorDisplay.statusText;
+      directorSignInfoEl.className = `director-sign-info ${toneClass}`;
+    }
+
+    if (directorSignBtn) {
+      directorSignBtn.hidden = false;
+      directorSignBtn.disabled = !activePatientId || directorDisplay.disabled;
+      directorSignBtn.textContent = directorDisplay.buttonText;
     }
   }
 
@@ -1098,6 +1182,7 @@ export async function initPopupApp({
       referralSignBtn.disabled = signDisabled;
       referralSignBtn.textContent = !isRaVien ? display.buttonText : "Gán kí 4 tờ chuyển tuyến";
     }
+    syncDirectorUI();
   }
 
   function applyReferralPayload(
@@ -1170,6 +1255,10 @@ export async function initPopupApp({
           payload.assignedSigner?.ten ??
           payload.assignedSigner?.display ??
           null,
+      directorTwoForms:
+        payload.directorTwoForms !== undefined
+          ? payload.directorTwoForms
+          : referralState.directorTwoForms,
     };
     if (payload.chuyenVienLoaded === false) {
       chuyenVienHydrated = Boolean(chuyenVienHydrated);
@@ -1353,6 +1442,10 @@ export async function initPopupApp({
     renderStatusBox(referralStatusEl, type, message, details);
   }
 
+  function renderDirectorSignStatus(type, message, details = []) {
+    renderStatusBox(directorSignStatusEl, type, message, details);
+  }
+
   function renderConsultationAutofillStatus(type, message, details = []) {
     renderStatusBox(consultAutofillStatusEl, type, message, details);
   }
@@ -1487,6 +1580,7 @@ export async function initPopupApp({
     if (prevMode !== activeDischargeMode && referralStatusMode !== activeDischargeMode) {
       renderReferralStatus(null, "");
     }
+    syncCoverSheetUI();
     syncReferralUI();
 
     for (const cfg of pickerConfigs) {
@@ -2115,6 +2209,9 @@ export async function initPopupApp({
       signed: coverSheetSigned,
       allSigned: coverSheetAllSigned,
       partial: coverSheetPartial,
+      currentSigner,
+      directorCode: savedSettings.hospitalDirectorCode,
+      directorName: savedSettings.hospitalDirectorName,
       coverSheet: coverSheetData,
       mucB: coverSheetMucBData,
     });
@@ -2130,6 +2227,7 @@ export async function initPopupApp({
     try {
       const response = await sendRuntimeRpc(MESSAGE_TYPES.ASSIGN_COVER_SHEET_SIGNER, {
         nbDotDieuTriId: activePatientId,
+        settings: { ...savedSettings },
       });
 
       if (reqSeq !== coverSheetActionSeq) {
@@ -2141,7 +2239,7 @@ export async function initPopupApp({
         applyCoverSheetPayload(
           {
             ...data,
-            signed: true,
+            signed: data.coverSheet?.signed ?? data.signed ?? true,
             allSigned: data.allSigned ?? true,
           },
           { checked: true, partial: false }
@@ -2162,8 +2260,12 @@ export async function initPopupApp({
 
       if (response?.partial) {
         applyCoverSheetPayload(response.data ?? {}, { checked: true, partial: true });
+        const l2Err = response.data?.level2Error;
+        const defaultPartialMsg = l2Err
+          ? `Tờ bìa BA (P478) Cấp 1 & Mục B đã xử lý, Cấp 2 chưa hoàn tất: ${l2Err.message || "Vui lòng kiểm tra Thủ trưởng đơn vị và bấm lại để tiếp tục."}`
+          : "Tờ bìa BA (P478) đã xử lý, Mục B (P116) gặp lỗi.";
         const partialErr = appendReconnectGuidance(
-          response?.message || "Tờ bìa BA (P478) đã xử lý, Mục B (P116) gặp lỗi.",
+          response?.message || defaultPartialMsg,
           response?.code
         );
         renderCoverSheetStatus("warning", partialErr);
@@ -2189,7 +2291,11 @@ export async function initPopupApp({
         return;
       }
 
-      if (response?.code === "NO_TOKEN" || response?.code === "UNAUTHORIZED") {
+      if (
+        response?.code === "NO_TOKEN" ||
+        response?.code === "UNAUTHORIZED" ||
+        response?.code === "INVALID_TOKEN"
+      ) {
         markAuthDisconnected();
       }
       const errMessage = appendReconnectGuidance(
@@ -2345,6 +2451,112 @@ export async function initPopupApp({
       return;
     }
     triggerFourFormSign(DISCHARGE_MODES.CHUYEN_TUYEN);
+  });
+
+  directorSignBtn?.addEventListener("click", async () => {
+    const currentDisplay = computeDirectorTwoFormsDisplay({
+      checked: referralState.checked,
+      busy: directorBusy,
+      directorTwoForms: referralState.directorTwoForms,
+      directorCode: savedSettings.hospitalDirectorCode,
+      directorName: savedSettings.hospitalDirectorName,
+    });
+    if (!activePatientId || directorBusy || currentDisplay.disabled || !runtime?.sendMessage) {
+      return;
+    }
+
+    const reqSeq = ++directorActionSeq;
+    directorBusy = true;
+    syncDirectorUI();
+    renderDirectorSignStatus("info", "Đang gán kí thủ trưởng (P036, P060)...");
+
+    try {
+      const response = await sendRuntimeRpc(MESSAGE_TYPES.SIGN_DIRECTOR_TWO_FORMS, {
+        nbDotDieuTriId: activePatientId,
+        settings: { ...savedSettings },
+      });
+
+      if (reqSeq !== directorActionSeq) {
+        return;
+      }
+
+      if (response?.data?.directorTwoForms) {
+        referralState = {
+          ...referralState,
+          checked: true,
+          directorTwoForms: response.data.directorTwoForms,
+        };
+        syncDirectorUI();
+      }
+
+      if (response?.ok) {
+        renderDirectorSignStatus(
+          response.status === "already_signed" ? "info" : "success",
+          response.message || "Đã gán kí thủ trưởng (P036, P060) thành công."
+        );
+        return;
+      }
+
+      if (
+        response?.code === "NO_TOKEN" ||
+        response?.code === "UNAUTHORIZED" ||
+        response?.code === "INVALID_TOKEN"
+      ) {
+        markAuthDisconnected();
+        renderDirectorSignStatus(
+          "error",
+          appendReconnectGuidance(
+            response?.message || "Phiên đăng nhập đã hết hạn.",
+            response?.code
+          )
+        );
+        return;
+      }
+
+      if (
+        response?.partial ||
+        response?.code === "LEVEL1_NOT_DIGITALLY_SIGNED" ||
+        response?.code === "MISSING_LICH_SU_KY_ID" ||
+        response?.code === "NO_DIRECTOR_FORMS"
+      ) {
+        const mainMessage =
+          response?.message || "Một số phiếu chưa thể gán kí thủ trưởng.";
+        const failedItems = Array.isArray(response?.data?.failedItems)
+          ? response.data.failedItems
+          : [];
+        const details = failedItems
+          .map((item) => item?.message)
+          .filter(
+            (msg) =>
+              typeof msg === "string" &&
+              msg.trim() !== "" &&
+              !mainMessage.includes(msg.trim())
+          );
+        renderDirectorSignStatus("warning", mainMessage, details);
+        return;
+      }
+
+      renderDirectorSignStatus(
+        "error",
+        appendReconnectGuidance(
+          response?.message || "Không thể gán kí thủ trưởng (P036, P060).",
+          response?.code
+        )
+      );
+    } catch (error) {
+      if (reqSeq !== directorActionSeq) {
+        return;
+      }
+      const errMessage = /Extension context invalidated/i.test(error?.message || "")
+        ? "Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS."
+        : error?.message || "Lỗi giao tiếp với Service Worker.";
+      renderDirectorSignStatus("error", errMessage);
+    } finally {
+      if (reqSeq === directorActionSeq) {
+        directorBusy = false;
+        syncDirectorUI();
+      }
+    }
   });
 
   consultAutofillBtn?.addEventListener("click", async () => {
@@ -2929,6 +3141,9 @@ export async function initPopupApp({
             checked: true,
             signed: coverSheetSigned,
             allSigned: coverSheetAllSigned,
+            currentSigner,
+            directorCode: savedSettings.hospitalDirectorCode,
+            directorName: savedSettings.hospitalDirectorName,
             coverSheet: coverSheetData,
             mucB: coverSheetMucBData,
           });
@@ -2936,9 +3151,27 @@ export async function initPopupApp({
             const label = coverSheetMucBData?.exists
               ? "Tờ bìa BA (P478) và Mục B (P116) đã được gán ký"
               : "Tờ bìa bệnh án đã được gán ký";
+            const signerSuffix =
+              display.requiredLevels >= 2 && coverSheetData?.level2SignerName
+                ? `${coverSheetData.level1SignerName || statusRes.data.signerName || "Cấp 1"} · ${coverSheetData.level2SignerName}`
+                : statusRes.data.signerName;
             renderCoverSheetStatus(
               "success",
-              statusRes.data.signerName ? `${label} (${statusRes.data.signerName}).` : `${label}.`
+              signerSuffix ? `${label} (${signerSuffix}).` : `${label}.`
+            );
+          } else if (
+            display.requiredLevels >= 2 &&
+            display.level1Signed &&
+            !display.level2Signed
+          ) {
+            const mucBSuffix = coverSheetMucBData?.exists
+              ? coverSheetMucBData.signed
+                ? " — Mục B (P116) đã ký"
+                : " — Mục B (P116) chưa ký"
+              : "";
+            renderCoverSheetStatus(
+              "warning",
+              `Tờ bìa BA (P478) đã ký Cấp 1, chờ ký Cấp 2 (Thủ trưởng đơn vị)${mucBSuffix}. Bấm để tiếp tục Cấp 2.`
             );
           } else if (coverSheetMucBData?.exists && coverSheetSigned !== Boolean(coverSheetMucBData.signed)) {
             renderCoverSheetStatus(
@@ -2948,7 +3181,11 @@ export async function initPopupApp({
                 : "Tờ bìa BA (P478) chưa gán ký — Mục B (P116) đã ký."
             );
           }
-        } else if (statusRes?.code === "NO_TOKEN" || statusRes?.code === "UNAUTHORIZED") {
+        } else if (
+          statusRes?.code === "NO_TOKEN" ||
+          statusRes?.code === "UNAUTHORIZED" ||
+          statusRes?.code === "INVALID_TOKEN"
+        ) {
           markAuthDisconnected();
           renderCoverSheetStatus(
             "error",
@@ -2966,7 +3203,11 @@ export async function initPopupApp({
       !activePatientId ||
       !hasAuthToken ||
       !runtime?.sendMessage ||
-      (!referralSignBtn && !dischargeSignBtn && !referralBadgeEl && !patientAddressValueEl)
+      (!referralSignBtn &&
+        !dischargeSignBtn &&
+        !directorSignBtn &&
+        !referralBadgeEl &&
+        !patientAddressValueEl)
     ) {
       return;
     }

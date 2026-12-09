@@ -946,6 +946,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
               data: [
                 structuredClone(phieuInMucAUnsigned.data.find((x) => x.ma === "P478")),
               ].map((p478) => {
+                p478.dsSoPhieu[0].soCapKy = 1;
                 if (server.p478Signed) {
                   p478.dsSoPhieu[0].trangThai = 10;
                   p478.dsSoPhieu[0].lichSuKyId = 3235452;
@@ -969,8 +970,11 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
           if (server.p123Mode === "decoy_only") {
             base.data = base.data.filter((x) => x.ma !== "P123");
           }
+          const p478 = base.data.find((x) => x.ma === "P478");
+          if (p478?.dsSoPhieu?.[0]) {
+            p478.dsSoPhieu[0].soCapKy = 1;
+          }
           if (server.p478Signed) {
-            const p478 = base.data.find((x) => x.ma === "P478");
             p478.dsSoPhieu[0].trangThai = 10;
             p478.dsSoPhieu[0].lichSuKyId = 3235452;
             p478.dsSoPhieu[0].dsChuKy = [

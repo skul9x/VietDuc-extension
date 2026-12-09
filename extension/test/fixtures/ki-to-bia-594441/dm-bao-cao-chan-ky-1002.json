@@ -1,0 +1,29 @@
+{
+  "code": 0,
+  "data": {
+    "id": 1002,
+    "baoCaoId": 1002,
+    "active": true,
+    "anhKy": false,
+    "soCapKy": 2,
+    "loaiKy1": 0,
+    "loaiKy2": 0,
+    "dieuKienKy1": [20],
+    "dieuKienKy2": [20],
+    "quyenKy1Id": 3,
+    "quyenKy1": {
+      "active": true,
+      "id": 3,
+      "ma": "QK003",
+      "ten": "Bác sĩ điều trị"
+    },
+    "quyenKy2Id": 2202,
+    "quyenKy2": {
+      "active": true,
+      "id": 2202,
+      "ma": "KCV",
+      "ten": "Ký Chuyển viện"
+    }
+  },
+  "message": null
+}

@@ -1,0 +1,109 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 316,
+      "ma": "P035",
+      "baoCaoId": 331,
+      "maBaoCao": "EMR_BA254",
+      "kySo": true,
+      "apiBaoCao": "api/his/v1/nb-benh-an-to-bia",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 331,
+          "maBaoCao": "EMR_BA254",
+          "maPhieu": "P035",
+          "soPhieu": "594441",
+          "chuKySo": 1,
+          "trangThai": 0,
+          "dsChuKy": []
+        }
+      ]
+    },
+    {
+      "id": 1424,
+      "ma": "P478",
+      "baoCaoId": 1002,
+      "maBaoCao": "EMR_BA001.1",
+      "kySo": true,
+      "khongIn": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-to-bia",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1002,
+          "maBaoCao": "EMR_BA001.1",
+          "maPhieu": "P478",
+          "soPhieu": "594441",
+          "soCapKy": 2,
+          "chuKySo": 2,
+          "trangThai": 10,
+          "lichSuKyId": 3553299,
+          "quyenKyTiepTheoId": 2202,
+          "dsChuKy": [
+            {
+              "id": 3553299,
+              "chuKySo": 1,
+              "viTri": 1,
+              "nguoiKyId": 4576,
+              "quyenKyId": 3,
+              "tenNguoiKy": "BS_LEVEL1",
+              "trangThai": 10,
+              "fileTruocKy": "ky/synthetic/2026-12-09/truoc-ky/p478-l1.xml",
+              "fileSauKy": null,
+              "thoiGianKy": null
+            },
+            {
+              "id": 3553299,
+              "chuKySo": 2,
+              "viTri": 1,
+              "nguoiKyId": 4584,
+              "quyenKyId": 2202,
+              "tenNguoiKy": "BS_DIRECTOR",
+              "trangThai": 10,
+              "fileTruocKy": "ky/synthetic/2026-12-09/truoc-ky/p478-l2.xml",
+              "fileSauKy": null,
+              "thoiGianKy": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 367,
+      "ma": "P116",
+      "baoCaoId": 493,
+      "maBaoCao": "EMR_BA002.2",
+      "kySo": true,
+      "khongIn": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-b",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 493,
+          "maBaoCao": "EMR_BA002.2",
+          "maPhieu": "P116",
+          "soPhieu": "594441",
+          "soCapKy": 3,
+          "chuKySo": 1,
+          "trangThai": 10,
+          "lichSuKyId": 3553300,
+          "quyenKyTiepTheoId": 3,
+          "dsChuKy": [
+            {
+              "id": 3553300,
+              "chuKySo": 1,
+              "viTri": 1,
+              "nguoiKyId": 4576,
+              "quyenKyId": 3,
+              "tenNguoiKy": "BS_LEVEL1",
+              "trangThai": 10,
+              "fileTruocKy": "ky/synthetic/2026-12-09/truoc-ky/p116-l1.xml",
+              "fileSauKy": null,
+              "thoiGianKy": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "message": null
+}

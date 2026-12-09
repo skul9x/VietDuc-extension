@@ -1,0 +1,169 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 140,
+      "ma": "P054",
+      "baoCaoId": 7,
+      "maBaoCao": "EMR_BA072",
+      "kySo": true,
+      "khongIn": false,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 7,
+          "maBaoCao": "EMR_BA072",
+          "maPhieu": "P054",
+          "soPhieu": "48453",
+          "soCapKy": 1,
+          "chuKySo": 1,
+          "trangThai": 10,
+          "lichSuKyId": 3553324,
+          "quyenKyTiepTheoId": 2202,
+          "dsChuKy": [
+            {
+              "id": 3553324,
+              "chuKySo": 1,
+              "viTri": 1,
+              "nguoiKyId": 4584,
+              "quyenKyId": 2202,
+              "tenNguoiKy": "BS_DIRECTOR",
+              "trangThai": 10,
+              "fileTruocKy": "ky/synthetic/2026-12-09/truoc-ky/p054.xml",
+              "fileSauKy": null,
+              "thoiGianKy": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 155,
+      "ma": "P036",
+      "baoCaoId": 128,
+      "maBaoCao": "EMR_BA070",
+      "kySo": true,
+      "khongIn": false,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 128,
+          "maBaoCao": "EMR_BA070",
+          "maPhieu": "P036",
+          "soPhieu": "594441",
+          "soCapKy": 2,
+          "chuKySo": 2,
+          "trangThai": 10,
+          "lichSuKyId": 3553301,
+          "quyenKyTiepTheoId": 2202,
+          "dsChuKy": [
+            {
+              "id": 3553301,
+              "chuKySo": 1,
+              "viTri": 1,
+              "nguoiKyId": 4576,
+              "quyenKyId": 3,
+              "tenNguoiKy": "BS_LEVEL1",
+              "trangThai": 50,
+              "fileTruocKy": "ky/synthetic/2026-12-09/truoc-ky/p036.xml",
+              "fileSauKy": "ky/synthetic/2026-12-09/da-ky/p036-l1.xml",
+              "thoiGianKy": "2026-12-09T09:24:12+07:00"
+            },
+            {
+              "id": 3553301,
+              "chuKySo": 2,
+              "viTri": 1,
+              "nguoiKyId": 4584,
+              "quyenKyId": 2202,
+              "tenNguoiKy": "BS_DIRECTOR",
+              "trangThai": 10,
+              "fileTruocKy": "ky/synthetic/2026-12-09/truoc-ky/p036.xml",
+              "fileSauKy": null,
+              "thoiGianKy": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 130,
+      "ma": "P060",
+      "baoCaoId": 130,
+      "maBaoCao": "giay_chung_nhan_phau_thuat",
+      "kySo": true,
+      "khongIn": true,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 130,
+          "maBaoCao": "giay_chung_nhan_phau_thuat",
+          "maPhieu": "P060",
+          "soPhieu": "20678920",
+          "soCapKy": 2,
+          "chuKySo": 1,
+          "trangThai": 50,
+          "lichSuKyId": 3553320,
+          "quyenKyTiepTheoId": 2202,
+          "dsChuKy": [
+            {
+              "id": 3553320,
+              "chuKySo": 1,
+              "viTri": 1,
+              "nguoiKyId": 4576,
+              "quyenKyId": 3,
+              "tenNguoiKy": "BS_LEVEL1",
+              "trangThai": 50,
+              "fileTruocKy": "ky/synthetic/2026-12-09/truoc-ky/p060.xml",
+              "fileSauKy": "ky/synthetic/2026-12-09/da-ky/p060-l1.xml",
+              "thoiGianKy": "2026-12-09T09:24:12+07:00"
+            },
+            {
+              "id": 3553320,
+              "chuKySo": 2,
+              "viTri": 1,
+              "nguoiKyId": null,
+              "quyenKyId": 2202,
+              "tenNguoiKy": null,
+              "trangThai": 10,
+              "fileTruocKy": "ky/synthetic/2026-12-09/truoc-ky/p060.xml",
+              "fileSauKy": null,
+              "thoiGianKy": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 148,
+      "ma": "P1324",
+      "baoCaoId": 53,
+      "maBaoCao": "EMR_BA125",
+      "kySo": true,
+      "khongIn": false,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 53,
+          "maBaoCao": "EMR_BA125",
+          "maPhieu": "P1324",
+          "soPhieu": "594441",
+          "soCapKy": 1,
+          "chuKySo": 1,
+          "trangThai": 60,
+          "lichSuKyId": 3553322,
+          "dsChuKy": [
+            {
+              "id": 3553322,
+              "chuKySo": 1,
+              "viTri": 1,
+              "nguoiKyId": 4576,
+              "quyenKyId": 3,
+              "tenNguoiKy": "BS_LEVEL1",
+              "trangThai": 50,
+              "fileTruocKy": "ky/synthetic/2026-12-09/truoc-ky/p1324.xml",
+              "fileSauKy": "ky/synthetic/2026-12-09/da-ky/p1324-l1.xml",
+              "thoiGianKy": "2026-12-09T09:24:12+07:00"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "message": null
+}

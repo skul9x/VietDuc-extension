@@ -1,0 +1,71 @@
+{
+  "code": 0,
+  "data": {
+    "id": 594441,
+    "baoCaoId": 1002,
+    "nbDotDieuTriId": 594441,
+    "soPhieu": "594441",
+    "tenNb": "BN_ANONYMIZED",
+    "cdTruocPhauThuatId": 6064,
+    "cdTruocPhauThuat": {
+      "id": 6064,
+      "ma": "M51.1",
+      "ten": "Rối loạn đĩa đệm thắt lưng"
+    },
+    "cdSauPhauThuatId": 6064,
+    "cdSauPhauThuat": {
+      "id": 6064,
+      "ma": "M51.1",
+      "ten": "Rối loạn đĩa đệm thắt lưng"
+    },
+    "cdVaoDieuTriId": 6064,
+    "cdVaoDieuTri": {
+      "id": 6064,
+      "ma": "M51.1",
+      "ten": "Rối loạn đĩa đệm thắt lưng"
+    },
+    "cdTuVong": null,
+    "benhAn": {
+      "id": 594441,
+      "dsCdChinhId": [6064]
+    },
+    "khoaNhapVien": {
+      "id": 180,
+      "ma": "TTPTCS",
+      "ten": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG"
+    },
+    "lichSuKy": {
+      "id": 3553299,
+      "baoCaoId": 1002,
+      "soCapKy": 2,
+      "chuKySo": 2,
+      "trangThai": 10,
+      "quyenKyTiepTheoId": 2202,
+      "dsChuKy": [
+        {
+          "id": 3553299,
+          "chuKySo": 1,
+          "viTri": 1,
+          "nguoiKyId": 4576,
+          "quyenKyId": 3,
+          "tenNguoiKy": "BS_LEVEL1",
+          "trangThai": 10,
+          "fileTruocKy": "ky/synthetic/2026-12-09/truoc-ky/p478-l1.xml",
+          "fileSauKy": null
+        },
+        {
+          "id": 3553299,
+          "chuKySo": 2,
+          "viTri": 1,
+          "nguoiKyId": 4584,
+          "quyenKyId": 2202,
+          "tenNguoiKy": "BS_DIRECTOR",
+          "trangThai": 10,
+          "fileTruocKy": "ky/synthetic/2026-12-09/truoc-ky/p478-l2.xml",
+          "fileSauKy": null
+        }
+      ]
+    }
+  },
+  "message": null
+}

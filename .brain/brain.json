@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "v5_11_completed"
+    "status": "v5_12_completed"
   },
   "tech_stack": {
     "extension": {
@@ -241,6 +241,48 @@
         "extension/src/content/content-main.js",
         "extension/src/content/consultation-autofill-engine.js"
       ]
+    },
+    {
+      "name": "v5.12 Phase 01: Shared Constants, Pure 2-Level P478 + Director (P036/P060) Domain & UI View-Models",
+      "status": "completed",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/cover-sheet-domain.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/test/v512-phase-01-p478-two-level-domain-and-viewmodel.test.mjs"
+      ]
+    },
+    {
+      "name": "v5.12 Phase 02: Resumable Background 2-Level P478 & signDirectorTwoForms Orchestrators + Shared KCV Cache",
+      "status": "completed",
+      "files": [
+        "extension/src/background/cover-sheet-service.js",
+        "extension/src/background/referral-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/v512-phase-02-p478-two-level-background-service.test.mjs"
+      ]
+    },
+    {
+      "name": "v5.12 Phase 03: Popup 2-Level P478 Display & 'Gán kí thủ trưởng' UI + Partial-Recovery UX",
+      "status": "completed",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/test/v512-phase-03-popup-two-level-ui.test.mjs"
+      ]
+    },
+    {
+      "name": "v5.12 Phase 04: Anonymized ki-to-bia & Gan-ki-thu-truong Fixtures, Legacy Reconciliation, esbuild Bundle & E2E/Static Audit",
+      "status": "completed",
+      "files": [
+        "extension/test/fixtures/ki-to-bia-594441/",
+        "extension/test/fixtures/gan-ki-thu-truong-594441/",
+        "docs/CHECKLIST-v512-p478-two-level-signing.md",
+        "extension/dist/",
+        "extension/test/v512-phase-04-e2e-dist-and-static-audit.test.mjs"
+      ]
     }
   ],
   "knowledge_items": {
@@ -307,7 +349,10 @@
       "v5.9 Phase 04 Legacy Reconciliation, Dual-Origin E2E & Static Audit: Decommission widget-only speed-dial-phase-01/02 test suites, reconcile 19 legacy/hybrid test files to Popup + Headless Autofill Bridge + runtime.sendMessage-only Pre-Op broadcasts without weakening security/XSS/autofill/clinical invariants, publish docs/CHECKLIST-v59-cement-preop-and-popup-only.md covering 10.212.1.100:2320 and his.vdug.org, and verify 3/3 in extension/test/v59-phase-04-e2e-and-static-audit.test.mjs plus 297/297 across 68 suites (0 failures, 0 skipped) via npm --prefix extension test.",
       "v5.10 Phase 02 Popup Lazy Hydration & Pure ESM Module Splitting: Relocate 7 Popup helpers (buildMucAEditorUrl + shared buildBaoCaoEditorUrl, buildPreopDateOptions, createDefaultPreopSessionState, normalizeDateOffset, sanitizePreopSessionState, computeFourFormsDisplay, getFourFormLegendEntries) into pure extension/src/shared/ui-helpers.js (importing strictly from constants.js, zero chrome.*/window/document/domain imports) and re-export from cover-sheet-domain.js/preop-domain.js/referral-domain.js for === reference identity; cut popup.js static ESM graph to <=8 modules and <195 KB; batch DISCHARGE_SETTINGS + FORM_LEGEND_OPEN via loadPopupLocalPreferences() in 1 storage.local.get with unified pagehide cleanup; branch startup on activeTab (consultation runs Tab 2 immediately -> non-blocking GET_PATIENT_ADDRESS with pagehide/Tab-1 race guards -> lazy Tab 1 skipping duplicate GET_COVER_SHEET_STATUS); and lazy-hydrate Chuyển tuyến P054 metadata once on first mode toggle when chuyenVienLoaded === false.",
       "v5.10 Phase 03 Settings DOM Recycling & Consultation DOM Hardening: Cache (lastRenderedCatalog, lastRenderedQuery, hasRenderedOptions, renderedCodes) in createStaffPickerController for O(1) selectEl.value updates, cap unfiltered <select> rendering at DEFAULT_MAX_UNFILTERED_OPTIONS=250 (preserving selected currentCode + disabled truncation hint, full-catalog search on non-empty query), and suppress storage.onChanged self-echoes + untouched pickers via areSettingsEqual() in syncSettingsUI(); guard buildLabelIndex() and hasAnyConsultationMarker() with DEFAULT_MAX_LABEL_TEXT_LENGTH=200 while still descending into child elements; pass containerFound.container from content-main.js into autofillConsultationForm(), reuse connected activeContainer in refreshContainer({ force }), share 1 Phase A LabelIndex across triggers, and skip redundant Phase B locateConsultationFieldControl() calls when inspection.fieldStates already inspected the key; and replace getComputedStyle() in readConsultationDemographicsFromDom() with header-first scoping + isFastElementHidden().",
-      "v5.11 External HIS Domain Migration (https://his.vduh.org): Replace https://his.vdug.org with same-origin https://his.vduh.org across manifest.json (host_permissions, content_scripts, web_accessible_resources), HIS_VDUH_ORIGIN and id:'vduh' in constants.js (zero deprecated alias), all 34 legacy test suites, 12 active checklists, and the rebuilt MV3 esbuild bundle (extension/dist/), verifying dual-origin Service Worker isolation (:2320/:2301 vs https://his.vduh.org), HTTPS navigator.clipboard.writeText vs HTTP execCommand parity, zero /vdug/i bundle residue, and docs/CHECKLIST-v511-his-vduh-domain-verification.md."
+      "v5.11 External HIS Domain Migration (https://his.vduh.org): Replace https://his.vdug.org with same-origin https://his.vduh.org across manifest.json (host_permissions, content_scripts, web_accessible_resources), HIS_VDUH_ORIGIN and id:'vduh' in constants.js (zero deprecated alias), all 34 legacy test suites, 12 active checklists, and the rebuilt MV3 esbuild bundle (extension/dist/), verifying dual-origin Service Worker isolation (:2320/:2301 vs https://his.vduh.org), HTTPS navigator.clipboard.writeText vs HTTP execCommand parity, zero /vdug/i bundle residue, and docs/CHECKLIST-v511-his-vduh-domain-verification.md.",
+      "v5.12 Phase 01 Pure 2-Level P478 & Director (P036/P060) Domain + Option 4A View-Models: Export COVER_SHEET_LEVEL2_*, DIRECTOR_SIGN_*, and MESSAGE_TYPES.SIGN_DIRECTOR_TWO_FORMS in constants.js (after REFERRAL_SIGN_PERMISSION_ID to avoid TDZ); add placeholder-safe isSignatureEntryAssigned(entry) (rejecting HIS pre-created { chuKySo: 2, nguoiKyId: null, trangThai: 10 } placeholders), findSignatureByLevel(), resolveCoverSheetRequiredLevels(), chuKySo/hasLevel2Config in selectCoverSheetForm(), 2-level extractCoverSheetSignStatus(), and flattenCoverSheetLevel2DuLieu()/buildCoverSheetLevel2TrinhKyPayload() (keeping lichSuKy_*, cdTuVong: null, omitting uniqKey, filtering __proto__/constructor/prototype) in cover-sheet-domain.js without altering Level-1 buildTrinhKyPayload(); add Decision 3B strict gate isFormEntryLevel1DigitallySigned() (requiring lichSuKyId and trangThai >= 50 || fileSauKy || thoiGianKy), isFormEntryLevel2Assigned(), minimal buildDirectorLevel2TrinhKyPayload() ({ id, chuKySo: 2, nguoiKyId }), extractDirectorTwoFormStatus(), and extractFourFormStatuses().directorTwoForms in referral-domain.js without altering isFormEntrySigned(); and update computeCoverSheetDisplay() (Option 4A + legacy fallback) + export computeDirectorTwoFormsDisplay() in pure ui-helpers.js.",
+      "v5.12 Phase 02 Resumable 2-Level P478, signDirectorTwoForms & Shared KCV Cache: Export fetchPermissionCatalogWithCache() from cover-sheet-service.js (reused by referral-service.js with zero circular imports or dynamic import()) so P478 L2, P054, and P036/P060 L2 share one origin-isolated 2-tier dsQuyenKyId=2202 cache; upgrade runCoverSheetPhase()/executeAssignCoverSheetSigner() in cover-sheet-service.js to L1 -> L2 -> Mục B with 1/2 resume (even across clinicians), soCapKy === 1 skip, fresh GET + phieu-in lichSuKyId fallback, non-auth L2 partial continuation into Mục B, L2 timeout reconciliation, and auth short-circuit; and implement signDirectorTwoForms() in referral-service.js (+ MESSAGE_TYPES.SIGN_DIRECTOR_TWO_FORMS & settings forwarding in his-api-service.js) with Decision 3B digital L1 gating, silent missing-P060 skip, per-item 4C non-blocking continuation, 401 short-circuit, and post-check timeout reconciliation.",
+      "v5.12 Phase 03 Popup 2-Level P478 & 'Gán kí thủ trưởng' UI: Render Option 4A P478 badges ('P478: Chưa ký', 'P478: 1/2 cấp', 'P478: Đã ký (2/2)', 'P478: Đã ký') and dual-level 'Người ký:' summary live-synced with Thủ trưởng đơn vị* inside syncCoverSheetUI()/syncSettingsUI(), forwarding settings on ASSIGN_COVER_SHEET_SIGNER and keeping #cover-sheet-sign-btn enabled on partial L2 failure; mount #director-sign-group (#director-sign-info, #director-sign-btn, #director-sign-status) inside #referral-section visible in both Ra viện & Chuyển tuyến, hydrated with 0 extra RPCs from GET_REFERRAL_STATUS.directorTwoForms, locked on allAssigned, guarded by directorBusy + directorActionSeq, forwarding settings to SIGN_DIRECTOR_TWO_FORMS, and displaying warning/recovery details on partial/3B blocks with zero innerHTML and full minimal-stub null safety."
     ],
     "gotchas": [
       "MV3 Service Workers lack DOMParser; XML <duLieuKy> extraction must use pure JS string/regex parsing.",
@@ -347,5 +392,5 @@
       "Least-privilege manifest permissions (activeTab, storage, webRequest, clipboardWrite) and scoped host_permissions."
     ]
   },
-  "updated_at": "2026-12-08T19:44:05+07:00"
+  "updated_at": "2026-12-09T11:15:00+07:00"
 }

@@ -364,6 +364,16 @@ describe("Cover Sheet Phase 01: 2-Layer Idempotent Signing Status Extraction", (
 
     assert.deepEqual(status, {
       signed: false,
+      level1Signed: false,
+      level2Signed: false,
+      requiredLevels: 2,
+      signedLevelsCount: 0,
+      level2Skipped: false,
+      level1SignerName: null,
+      level1SignerId: null,
+      level2SignerName: null,
+      level2SignerId: null,
+      quyenKyTiepTheoId: 3,
       trangThai: 0,
       lichSuKyId: null,
       signerName: null,
@@ -374,7 +384,7 @@ describe("Cover Sheet Phase 01: 2-Layer Idempotent Signing Status Extraction", (
   });
 
   it("reports signed across trangThai >= 10, lichSuKyId, Level-1 dsChuKy, and coverSheetData.lichSuKy", () => {
-    const signedFormMeta = selectCoverSheetForm(createSamplePhieuInPayload({ signed: true }));
+    const signedFormMeta = { ...selectCoverSheetForm(createSamplePhieuInPayload({ signed: true })), soCapKy: 1 };
     const fromForm = extractCoverSheetSignStatus({ formMeta: signedFormMeta });
     assert.equal(fromForm.signed, true);
     assert.equal(fromForm.trangThai, 10);
@@ -387,17 +397,18 @@ describe("Cover Sheet Phase 01: 2-Layer Idempotent Signing Status Extraction", (
     );
     assert.equal(fromForm.fileSauKy, null);
 
-    const byTrangThaiOnly = extractCoverSheetSignStatus({ formMeta: { trangThai: 10 } });
+    const byTrangThaiOnly = extractCoverSheetSignStatus({ formMeta: { trangThai: 10, soCapKy: 1 } });
     assert.equal(byTrangThaiOnly.signed, true);
 
     const byLichSuKyIdOnly = extractCoverSheetSignStatus({
-      formMeta: { trangThai: 0, lichSuKyId: 999 },
+      formMeta: { trangThai: 0, lichSuKyId: 999, soCapKy: 1 },
     });
     assert.equal(byLichSuKyIdOnly.signed, true);
 
     const byNestedLevel1 = extractCoverSheetSignStatus({
       formMeta: {
         trangThai: 0,
+        soCapKy: 1,
         dsChuKy: [
           {
             id: { chuKySo: 1, id: 777, viTri: 1 },
@@ -413,7 +424,7 @@ describe("Cover Sheet Phase 01: 2-Layer Idempotent Signing Status Extraction", (
     assert.equal(byNestedLevel1.fileSauKy, "ky/da-ky/EMR_BA001.1.xml");
 
     const byCoverSheetLichSuKy = extractCoverSheetSignStatus({
-      formMeta: { trangThai: 0, lichSuKyId: null, dsChuKy: [] },
+      formMeta: { trangThai: 0, lichSuKyId: null, soCapKy: 1, dsChuKy: [] },
       coverSheetData: createSampleCoverSheetData({
         lichSuKy: {
           id: 3235452,

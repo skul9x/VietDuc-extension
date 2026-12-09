@@ -791,7 +791,12 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
       if (parsed.pathname === "/api/his/v1/nb-dot-dieu-tri/phieu-in/587722") {
         if (parsed.searchParams.get("maManHinh") === "006") {
           server.phieuIn006Calls += 1;
-          return new Response(JSON.stringify(phieuIn006Signed), { status: 200 });
+          const cloned006 = structuredClone(phieuIn006Signed);
+          const p478 = cloned006.data?.find((x) => x.ma === "P478");
+          if (p478?.dsSoPhieu?.[0]) {
+            p478.dsSoPhieu[0].soCapKy = 1;
+          }
+          return new Response(JSON.stringify(cloned006), { status: 200 });
         }
         // maManHinh=001: P036, P060, P1324 signed; P025 initially missing, then 2 prescriptions
         const data = [

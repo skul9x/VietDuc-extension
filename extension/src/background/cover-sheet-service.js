@@ -2,6 +2,7 @@ import {
   COVER_SHEET_API_PATH,
   COVER_SHEET_EDITOR_QUERY_DEFAULTS,
   COVER_SHEET_FORM_CODE,
+  COVER_SHEET_LEVEL2_PERMISSION_ID,
   COVER_SHEET_REPORT_ID,
   HIS_API_ORIGIN,
   HIS_WEB_ORIGIN,
@@ -10,11 +11,13 @@ import {
   MUC_B_PHIEU_IN_QUERY,
   MUC_B_REPORT_ID,
   PHIEU_IN_QUERY,
+  STORAGE_KEYS,
 } from "../shared/constants.js";
 import { decodeJwtSigner } from "../shared/jwt-decoder.js";
 import { resolveHisOriginContext } from "../shared/url-parser.js";
 import {
   buildCoverSheetEditorUrl,
+  buildCoverSheetLevel2TrinhKyPayload,
   buildCoverSheetPutPayload,
   buildMucAEditorUrl,
   buildMucBEditorUrl,
@@ -30,7 +33,10 @@ import {
   selectMucAForm,
   selectMucBForm,
 } from "../shared/cover-sheet-domain.js";
+import { loadDischargeSettings, sanitizeDischargeSettings } from "../shared/discharge-settings.js";
+import { resolveReferralSignerFromCatalog } from "../shared/referral-domain.js";
 import { clearBearerToken, readBearerToken } from "./his-api-service.js";
+import { fetchWithTwoTierCache } from "./session-catalog-cache.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const defaultInFlightMap = new Map();
@@ -372,6 +378,55 @@ export async function requestHisApi({
   }
 }
 
+/**
+ * Fetches a HIS signing-permission staff catalog (e.g. `dsQuyenKyId=2202` KCV or `3`)
+ * via the shared origin-scoped 2-tier cache (Tier-1 RAM + Tier-2 `chrome.storage.session`).
+ * Hosted here so both `cover-sheet-service.js` and `referral-service.js` share one cache
+ * without circular ESM imports.
+ *
+ * @param {{
+ *   permissionId: number | string,
+ *   errorLabel?: string,
+ *   fetchImpl?: typeof fetch,
+ *   storage?: chrome.storage.StorageArea,
+ *   bearerToken?: string | null,
+ *   apiOrigin?: string,
+ *   timeoutMs?: number,
+ *   nowMs?: number
+ * }} params
+ * @returns {Promise<object>}
+ */
+export function fetchPermissionCatalogWithCache({
+  permissionId,
+  errorLabel,
+  fetchImpl,
+  storage,
+  bearerToken,
+  apiOrigin = HIS_API_ORIGIN,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  nowMs,
+}) {
+  const cacheKey = `${STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX}${apiOrigin}::${permissionId}`;
+  return fetchWithTwoTierCache({
+    storage,
+    cacheKey,
+    apiOrigin,
+    bearerToken,
+    nowMs,
+    fetcher: (token) =>
+      requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken: token,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=${encodeURIComponent(permissionId)}`,
+        method: "GET",
+        timeoutMs,
+        errorLabel,
+      }),
+  });
+}
+
 function buildPhieuInUrl(patientId, apiOrigin = HIS_API_ORIGIN, query = PHIEU_IN_QUERY) {
   return `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/phieu-in/${encodeURIComponent(patientId)}?${query}`;
 }
@@ -481,45 +536,62 @@ function createMissingMucBState(patientId, webOrigin) {
   };
 }
 
-function buildPartialMucBFailure({
+function buildPartialCoverSheetFailure({
   patientId,
   signer,
   coverSheetResult,
-  mucBError,
-  mucBEditorUrl,
+  level2Error = null,
+  mucBOutcome,
+  mucBError = null,
   mucA,
 }) {
-  const coverSheetPhaseText =
-    coverSheetResult.status === "already_signed" ? "đã ký trước đó" : "đã xử lý";
-  const mucBMessage = mucBError?.message || "Lỗi xử lý Mục B (P116).";
+  const parts = [];
+  if (level2Error) {
+    const l1Text = coverSheetResult.level1Performed ? "đã gán ký" : "đã ký trước đó";
+    const l2Msg = level2Error.message || "Lỗi gán ký Cấp 2.";
+    parts.push(`Tờ bìa BA (P478) Cấp 1 ${l1Text}, Cấp 2 lỗi: ${l2Msg}`);
+    if (mucBError) {
+      parts.push(`Mục B (P116) lỗi: ${mucBError.message || "Lỗi xử lý Mục B (P116)."}`);
+    } else if (mucBOutcome?.exists) {
+      parts.push(
+        mucBOutcome.status === "already_signed"
+          ? "Mục B (P116): đã ký trước đó"
+          : "Mục B (P116): đã gán ký"
+      );
+    }
+  } else if (mucBError) {
+    const coverSheetPhaseText =
+      coverSheetResult.status === "already_signed" ? "đã ký trước đó" : "đã xử lý";
+    const mucBMessage = mucBError.message || "Lỗi xử lý Mục B (P116).";
+    parts.push(`Tờ bìa BA (P478): ${coverSheetPhaseText}. Mục B (P116): ${mucBMessage}`);
+  }
+
+  const primaryError = level2Error ?? mucBError;
 
   return {
     ok: false,
     partial: true,
-    code: mucBError?.code || "API_ERROR",
-    ...(mucBError?.hisCode !== undefined ? { hisCode: mucBError.hisCode } : {}),
-    message: `Tờ bìa BA (P478): ${coverSheetPhaseText}. Mục B (P116): ${mucBMessage}`,
+    code: primaryError?.code || "API_ERROR",
+    ...(primaryError?.hisCode !== undefined ? { hisCode: primaryError.hisCode } : {}),
+    message: parts.join(". "),
     data: {
       patientId,
       ...coverSheetResult,
       currentSigner: signer,
       coverSheet: coverSheetResult,
-      mucB: {
-        exists: true,
-        ok: false,
-        signed: false,
-        code: mucBError?.code || "API_ERROR",
-        message: mucBMessage,
-        editorUrl: mucBEditorUrl,
-      },
+      mucB: mucBOutcome,
       mucA,
       allSigned: false,
+      ...(level2Error ? { level2Error } : {}),
     },
   };
 }
 
 function buildCombinedSuccessMessage({ coverSheetResult, mucBOutcome, verified }) {
-  const p478Already = coverSheetResult.status === "already_signed";
+  const p478Already =
+    !coverSheetResult.level1Performed &&
+    !coverSheetResult.level2Performed &&
+    coverSheetResult.status === "already_signed";
   const mucBExists = Boolean(mucBOutcome?.exists);
   const mucBAlready = mucBOutcome?.status === "already_signed";
 
@@ -527,15 +599,26 @@ function buildCombinedSuccessMessage({ coverSheetResult, mucBOutcome, verified }
     if (mucBExists) {
       return "Tờ bìa bệnh án (P478) và Mục B (P116) đều đã được gán ký trước đó.";
     }
-    return coverSheetResult.signerName
-      ? `Tờ bìa bệnh án đã được gán ký trước đó (${coverSheetResult.signerName}).`
+    const levelLabel =
+      coverSheetResult.requiredLevels >= 2 && coverSheetResult.level2SignerName
+        ? `${coverSheetResult.level1SignerName || coverSheetResult.signerName || "C1"} · ${coverSheetResult.level2SignerName}`
+        : coverSheetResult.signerName;
+    return levelLabel
+      ? `Tờ bìa bệnh án đã được gán ký trước đó (${levelLabel}).`
       : "Tờ bìa bệnh án đã được gán ký trước đó.";
   }
 
-  if (coverSheetResult.status === "assigned" && mucBOutcome?.status === "assigned") {
+  const p478LevelDesc =
+    coverSheetResult.level2Performed && !coverSheetResult.level1Performed
+      ? "Cấp 2 Tờ bìa BA (P478)"
+      : coverSheetResult.requiredLevels >= 2 && !coverSheetResult.level2Skipped
+        ? "Tờ bìa bệnh án (P478 — 2 cấp)"
+        : "Tờ bìa bệnh án (P478)";
+
+  if (!p478Already && mucBOutcome?.status === "assigned") {
     return verified
-      ? "Đã gán ký Tờ bìa bệnh án (P478) và Mục B (P116) thành công."
-      : "Đã gửi yêu cầu gán ký Tờ bìa bệnh án (P478) và Mục B (P116).";
+      ? `Đã gán ký ${p478LevelDesc} và Mục B (P116) thành công.`
+      : `Đã gửi yêu cầu gán ký ${p478LevelDesc} và Mục B (P116).`;
   }
 
   if (p478Already && mucBOutcome?.status === "assigned") {
@@ -544,15 +627,15 @@ function buildCombinedSuccessMessage({ coverSheetResult, mucBOutcome, verified }
       : "Tờ bìa BA (P478) đã ký trước đó. Đã gửi yêu cầu gán ký Mục B (P116).";
   }
 
-  if (coverSheetResult.status === "assigned" && mucBAlready) {
+  if (!p478Already && mucBAlready) {
     return verified
-      ? "Đã gán ký Tờ bìa BA (P478) thành công (Mục B P116 đã ký trước đó)."
-      : "Đã gửi yêu cầu gán ký Tờ bìa BA (P478) (Mục B P116 đã ký trước đó).";
+      ? `Đã gán ký ${p478LevelDesc} thành công (Mục B P116 đã ký trước đó).`
+      : `Đã gửi yêu cầu gán ký ${p478LevelDesc} (Mục B P116 đã ký trước đó).`;
   }
 
   return verified
-    ? "Đã gán ký Tờ bìa bệnh án thành công."
-    : "Đã gửi yêu cầu gán ký Tờ bìa bệnh án.";
+    ? `Đã gán ký ${p478LevelDesc} thành công.`
+    : `Đã gửi yêu cầu gán ký ${p478LevelDesc}.`;
 }
 
 /**
@@ -623,6 +706,11 @@ export async function getCoverSheetStatus(nbDotDieuTriId, deps = {}) {
 
   const allSigned = Boolean(signStatus.signed && (!mucB.exists || mucB.signed));
 
+  const coverSheet = {
+    ...signStatus,
+    editorUrl,
+  };
+
   return {
     ok: true,
     data: {
@@ -630,6 +718,7 @@ export async function getCoverSheetStatus(nbDotDieuTriId, deps = {}) {
       ...signStatus,
       editorUrl,
       currentSigner: auth.signer,
+      coverSheet,
       mucB,
       mucA,
       allSigned,
@@ -644,7 +733,11 @@ async function runCoverSheetPhase({
   bearerToken,
   fetchImpl,
   storage,
+  settingsStorage,
+  runtime,
+  settings,
   timeoutMs,
+  nowMs,
   apiOrigin,
   webOrigin,
   uuidGenerator,
@@ -658,11 +751,232 @@ async function runCoverSheetPhase({
         status: "already_signed",
         ...layer1Status,
         editorUrl,
+        level1Performed: false,
+        level2Performed: false,
+        level2Attempted: false,
+        level2Error: null,
       },
     };
   }
 
-  const coverSheetGetRes = await requestHisApi({
+  let level1Performed = false;
+  let filledDiagnoses = null;
+  let currentStatus = layer1Status;
+
+  // Step A: Level 1 (chuKySo: 1, jwt.nhanVienId). Skip completely if already L1 signed (even by another clinician).
+  if (!layer1Status.level1Signed) {
+    const coverSheetGetRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: buildEditorGetUrl(patientId, formMeta, apiOrigin),
+      method: "GET",
+      headers: { uri: editorUrl },
+      timeoutMs,
+      errorLabel: "Lỗi tải dữ liệu Tờ bìa bệnh án",
+    });
+    if (!coverSheetGetRes.ok) {
+      return { ok: false, error: coverSheetGetRes };
+    }
+
+    const coverSheetData = coverSheetGetRes.data;
+    if (!isPlainObject(coverSheetData)) {
+      return {
+        ok: false,
+        error: {
+          ok: false,
+          code: "API_ERROR",
+          message: "Dữ liệu Tờ bìa bệnh án từ máy chủ HIS không hợp lệ.",
+        },
+      };
+    }
+
+    const layer2Status = extractCoverSheetSignStatus({ formMeta, coverSheetData });
+    if (layer2Status.signed) {
+      return {
+        ok: true,
+        result: {
+          status: "already_signed",
+          ...layer2Status,
+          editorUrl,
+          level1Performed: false,
+          level2Performed: false,
+          level2Attempted: false,
+          level2Error: null,
+        },
+      };
+    }
+
+    if (layer2Status.level1Signed) {
+      currentStatus = layer2Status;
+    } else {
+      const {
+        payload: putPayload,
+        filledPreOp,
+        filledPostOp,
+        primaryDiagnosisId,
+      } = buildCoverSheetPutPayload({
+        coverSheetData,
+        patientId,
+        formMeta,
+      });
+      filledDiagnoses = { filledPreOp, filledPostOp, primaryDiagnosisId };
+
+      const putRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/${COVER_SHEET_API_PATH}/${encodeURIComponent(patientId)}`,
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          uri: editorUrl,
+        },
+        body: JSON.stringify(putPayload),
+        timeoutMs,
+        errorLabel: "Lỗi cập nhật Tờ bìa bệnh án",
+      });
+      if (!putRes.ok) {
+        return { ok: false, error: putRes };
+      }
+      if (!isPlainObject(putRes.data)) {
+        return {
+          ok: false,
+          error: {
+            ok: false,
+            code: "API_ERROR",
+            message: "Dữ liệu Tờ bìa bệnh án trả về sau khi lưu không hợp lệ.",
+          },
+        };
+      }
+
+      const trinhKyPayload = buildTrinhKyPayload({
+        savedCoverSheetData: putRes.data,
+        patientId,
+        formMeta,
+        nguoiKyId: signer.nhanVienId,
+        uuidGenerator,
+      });
+
+      const trinhKyRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/nv-lich-su-ky/trinh-ky`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          uri: editorUrl,
+        },
+        body: JSON.stringify(trinhKyPayload),
+        timeoutMs,
+        errorLabel: "Lỗi gán ký Tờ bìa bệnh án",
+      });
+      if (!trinhKyRes.ok) {
+        return { ok: false, error: trinhKyRes };
+      }
+
+      level1Performed = true;
+      const fallbackL1Name = signer.fullName || signer.userName || null;
+      const requiredLevels = layer2Status.requiredLevels;
+      const level2Skipped = requiredLevels === 1;
+      currentStatus = {
+        ...layer2Status,
+        level1Signed: true,
+        level2Signed: false,
+        requiredLevels,
+        signedLevelsCount: 1,
+        level2Skipped,
+        signed: level2Skipped,
+        trangThai: 10,
+        level1SignerName: fallbackL1Name,
+        level1SignerId: signer.nhanVienId,
+        signerName: fallbackL1Name,
+        signerId: signer.nhanVienId,
+      };
+    }
+  }
+
+  // Skip Level 2 completely (0 KCV catalog calls, 0 L2 calls) if soCapKy === 1 or already L2 signed.
+  if (currentStatus.requiredLevels === 1 || currentStatus.level2Signed) {
+    return {
+      ok: true,
+      result: {
+        status: level1Performed ? "assigned" : "already_signed",
+        ...currentStatus,
+        signed: true,
+        editorUrl,
+        ...(filledDiagnoses ? { filledDiagnoses } : {}),
+        level1Performed,
+        level2Performed: false,
+        level2Attempted: false,
+        level2Error: null,
+      },
+    };
+  }
+
+  const partialLevel2Outcome = (
+    level2Error,
+    { level2Attempted = false, status = currentStatus, assignedDirectorSigner = null } = {}
+  ) => ({
+    ok: true,
+    result: {
+      status: level1Performed ? "assigned" : "already_signed",
+      ...status,
+      level1Signed: true,
+      level2Signed: false,
+      signed: false,
+      signedLevelsCount: 1,
+      level1SignerName: status.level1SignerName || currentStatus.level1SignerName,
+      level1SignerId: status.level1SignerId ?? currentStatus.level1SignerId,
+      signerName: status.signerName || currentStatus.signerName,
+      signerId: status.signerId ?? currentStatus.signerId,
+      editorUrl,
+      ...(filledDiagnoses ? { filledDiagnoses } : {}),
+      ...(assignedDirectorSigner ? { assignedDirectorSigner } : {}),
+      level1Performed,
+      level2Performed: false,
+      level2Attempted,
+      level2Error,
+    },
+  });
+
+  // Step B: Level 2 (chuKySo: 2, hospitalDirectorCode, KCV / 2202)
+  const resolvedSettings = isPlainObject(settings)
+    ? sanitizeDischargeSettings(settings)
+    : await loadDischargeSettings({
+        storage: settingsStorage ?? globalThis.chrome?.storage?.local,
+        runtime,
+      });
+
+  const catalogRes = await fetchPermissionCatalogWithCache({
+    permissionId: COVER_SHEET_LEVEL2_PERMISSION_ID,
+    errorLabel: "Lỗi kiểm tra danh sách bác sĩ có quyền ký Cấp 2 (KCV)",
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    timeoutMs,
+    nowMs,
+  });
+  if (!catalogRes.ok) {
+    if (AUTH_ERROR_CODES.has(catalogRes.code)) {
+      return { ok: false, fatalAuth: true, error: catalogRes };
+    }
+    return partialLevel2Outcome(catalogRes);
+  }
+
+  const directorLookup = resolveReferralSignerFromCatalog(catalogRes.data, resolvedSettings);
+  if (!directorLookup.ok) {
+    return partialLevel2Outcome(directorLookup);
+  }
+  const directorSigner = directorLookup.signer;
+
+  // Mandatory fresh GET before Level 2 (L1 POST /trinh-ky returns empty 200 OK body; also handles 1/2 resume).
+  const l2GetRes = await requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
@@ -671,49 +985,116 @@ async function runCoverSheetPhase({
     method: "GET",
     headers: { uri: editorUrl },
     timeoutMs,
-    errorLabel: "Lỗi tải dữ liệu Tờ bìa bệnh án",
+    errorLabel: "Lỗi tải lại dữ liệu Tờ bìa bệnh án (Cấp 2)",
   });
-  if (!coverSheetGetRes.ok) {
-    return { ok: false, error: coverSheetGetRes };
+  if (!l2GetRes.ok) {
+    if (AUTH_ERROR_CODES.has(l2GetRes.code)) {
+      return { ok: false, fatalAuth: true, error: l2GetRes };
+    }
+    return partialLevel2Outcome(l2GetRes, { assignedDirectorSigner: directorSigner });
   }
-
-  const coverSheetData = coverSheetGetRes.data;
-  if (!isPlainObject(coverSheetData)) {
-    return {
-      ok: false,
-      error: {
+  if (!isPlainObject(l2GetRes.data)) {
+    return partialLevel2Outcome(
+      {
         ok: false,
         code: "API_ERROR",
-        message: "Dữ liệu Tờ bìa bệnh án từ máy chủ HIS không hợp lệ.",
+        message: "Dữ liệu Tờ bìa bệnh án (Cấp 2) từ máy chủ HIS không hợp lệ.",
       },
-    };
+      { assignedDirectorSigner: directorSigner }
+    );
   }
 
-  const layer2Status = extractCoverSheetSignStatus({ formMeta, coverSheetData });
-  if (layer2Status.signed) {
+  const rawRefreshedStatus = extractCoverSheetSignStatus({
+    formMeta,
+    coverSheetData: l2GetRes.data,
+  });
+  const refreshedStatus = {
+    ...rawRefreshedStatus,
+    level1SignerName: rawRefreshedStatus.level1SignerName || currentStatus.level1SignerName,
+    level1SignerId: rawRefreshedStatus.level1SignerId ?? currentStatus.level1SignerId,
+    signerName: rawRefreshedStatus.signerName || currentStatus.signerName,
+    signerId: rawRefreshedStatus.signerId ?? currentStatus.signerId,
+  };
+
+  if (refreshedStatus.requiredLevels === 1) {
     return {
       ok: true,
       result: {
-        status: "already_signed",
-        ...layer2Status,
+        status: level1Performed ? "assigned" : "already_signed",
+        ...refreshedStatus,
+        level1Signed: true,
+        level2Signed: false,
+        signed: true,
+        requiredLevels: 1,
+        signedLevelsCount: 1,
+        level2Skipped: true,
         editorUrl,
+        ...(filledDiagnoses ? { filledDiagnoses } : {}),
+        level1Performed,
+        level2Performed: false,
+        level2Attempted: false,
+        level2Error: null,
       },
     };
   }
 
-  const {
-    payload: putPayload,
-    filledPreOp,
-    filledPostOp,
-    primaryDiagnosisId,
-  } = buildCoverSheetPutPayload({
-    coverSheetData,
+  if (refreshedStatus.level2Signed) {
+    return {
+      ok: true,
+      result: {
+        status: level1Performed ? "assigned" : "already_signed",
+        ...refreshedStatus,
+        signed: true,
+        editorUrl,
+        ...(filledDiagnoses ? { filledDiagnoses } : {}),
+        level1Performed,
+        level2Performed: false,
+        level2Attempted: false,
+        level2Error: null,
+      },
+    };
+  }
+
+  let lichSuKyId = refreshedStatus.lichSuKyId ?? formMeta.lichSuKyId ?? null;
+  if (lichSuKyId == null) {
+    const fallbackPhieuIn = await fetchPhieuInWithMucBFallback({
+      fetchImpl,
+      storage,
+      bearerToken,
+      patientId,
+      apiOrigin,
+      timeoutMs,
+      includeMucB: false,
+      includeMucA: false,
+      errorLabel: "Lỗi tải lại mã lịch sử ký Tờ bìa bệnh án (P478)",
+    });
+    if (!fallbackPhieuIn.ok && AUTH_ERROR_CODES.has(fallbackPhieuIn.error?.code)) {
+      return { ok: false, fatalAuth: true, error: fallbackPhieuIn.error };
+    }
+    if (fallbackPhieuIn.ok && fallbackPhieuIn.formMeta) {
+      const fallbackStatus = extractCoverSheetSignStatus({ formMeta: fallbackPhieuIn.formMeta });
+      lichSuKyId = fallbackStatus.lichSuKyId ?? fallbackPhieuIn.formMeta.lichSuKyId ?? null;
+    }
+  }
+
+  if (lichSuKyId == null) {
+    return partialLevel2Outcome(
+      {
+        ok: false,
+        code: "MISSING_LICH_SU_KY_ID",
+        message:
+          "Không lấy được mã lịch sử ký (lichSuKyId) của Tờ bìa bệnh án (P478) để gán ký Cấp 2.",
+      },
+      { status: refreshedStatus, assignedDirectorSigner: directorSigner }
+    );
+  }
+
+  const { payload: l2PutPayload } = buildCoverSheetPutPayload({
+    coverSheetData: l2GetRes.data,
     patientId,
     formMeta,
   });
-  const filledDiagnoses = { filledPreOp, filledPostOp, primaryDiagnosisId };
-
-  const putRes = await requestHisApi({
+  const l2PutRes = await requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
@@ -724,33 +1105,41 @@ async function runCoverSheetPhase({
       "Content-Type": "application/json",
       uri: editorUrl,
     },
-    body: JSON.stringify(putPayload),
+    body: JSON.stringify(l2PutPayload),
     timeoutMs,
-    errorLabel: "Lỗi cập nhật Tờ bìa bệnh án",
+    errorLabel: "Lỗi cập nhật Tờ bìa bệnh án (Cấp 2)",
   });
-  if (!putRes.ok) {
-    return { ok: false, error: putRes };
+  if (!l2PutRes.ok) {
+    if (AUTH_ERROR_CODES.has(l2PutRes.code)) {
+      return { ok: false, fatalAuth: true, error: l2PutRes };
+    }
+    return partialLevel2Outcome(l2PutRes, {
+      status: { ...refreshedStatus, lichSuKyId },
+      assignedDirectorSigner: directorSigner,
+    });
   }
-  if (!isPlainObject(putRes.data)) {
-    return {
-      ok: false,
-      error: {
+  if (!isPlainObject(l2PutRes.data)) {
+    return partialLevel2Outcome(
+      {
         ok: false,
         code: "API_ERROR",
-        message: "Dữ liệu Tờ bìa bệnh án trả về sau khi lưu không hợp lệ.",
+        message: "Dữ liệu Tờ bìa bệnh án (Cấp 2) trả về sau khi lưu không hợp lệ.",
       },
-    };
+      {
+        status: { ...refreshedStatus, lichSuKyId },
+        assignedDirectorSigner: directorSigner,
+      }
+    );
   }
 
-  const trinhKyPayload = buildTrinhKyPayload({
-    savedCoverSheetData: putRes.data,
+  const l2TrinhKyPayload = buildCoverSheetLevel2TrinhKyPayload({
+    savedCoverSheetData: l2PutRes.data,
     patientId,
     formMeta,
-    nguoiKyId: signer.nhanVienId,
-    uuidGenerator,
+    lichSuKyId,
+    nguoiKyId: directorSigner.id,
   });
-
-  const trinhKyRes = await requestHisApi({
+  const l2TrinhKyRes = await requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
@@ -761,28 +1150,45 @@ async function runCoverSheetPhase({
       "Content-Type": "application/json",
       uri: editorUrl,
     },
-    body: JSON.stringify(trinhKyPayload),
+    body: JSON.stringify(l2TrinhKyPayload),
     timeoutMs,
-    errorLabel: "Lỗi gán ký Tờ bìa bệnh án",
+    errorLabel: "Lỗi gán ký Cấp 2 Tờ bìa bệnh án (P478)",
+    defaultPermissionMessage: `Bác sĩ ${directorSigner.display || directorSigner.ma} chưa có quyền Ký Chuyển viện (KCV) cho Cấp 2 Tờ bìa bệnh án (P478).`,
   });
-  if (!trinhKyRes.ok) {
-    return { ok: false, error: trinhKyRes };
+  if (!l2TrinhKyRes.ok) {
+    if (AUTH_ERROR_CODES.has(l2TrinhKyRes.code)) {
+      return { ok: false, fatalAuth: true, error: l2TrinhKyRes };
+    }
+    return partialLevel2Outcome(l2TrinhKyRes, {
+      level2Attempted: true,
+      status: { ...refreshedStatus, lichSuKyId },
+      assignedDirectorSigner: directorSigner,
+    });
   }
 
-  const fallbackSignerName = signer.fullName || signer.userName || null;
+  const l2SignerName = directorSigner.ten || directorSigner.display || null;
   return {
     ok: true,
     result: {
       status: "assigned",
+      ...refreshedStatus,
       signed: true,
-      trangThai: 10,
-      lichSuKyId: null,
-      signerName: fallbackSignerName,
-      signerId: signer.nhanVienId,
-      fileTruocKy: null,
-      fileSauKy: null,
+      level1Signed: true,
+      level2Signed: true,
+      requiredLevels: refreshedStatus.requiredLevels,
+      signedLevelsCount: 2,
+      level2Skipped: false,
+      level2SignerName: l2SignerName,
+      level2SignerId: directorSigner.id,
+      lichSuKyId,
+      trangThai: refreshedStatus.trangThai ?? 10,
       editorUrl,
-      filledDiagnoses,
+      ...(filledDiagnoses ? { filledDiagnoses } : {}),
+      assignedDirectorSigner: directorSigner,
+      level1Performed,
+      level2Performed: true,
+      level2Attempted: true,
+      level2Error: null,
     },
   };
 }
@@ -935,6 +1341,9 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
   const {
     fetchImpl = globalThis.fetch,
     storage = chrome?.storage?.session,
+    settingsStorage = chrome?.storage?.local,
+    runtime = chrome?.runtime,
+    settings,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     nowMs,
     clockSkewMs,
@@ -972,7 +1381,7 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
 
   const mucAState = buildMucAState(patientId, mucAMeta, webOrigin);
 
-  // Phase A: P478 Cover Sheet
+  // Phase A: P478 Cover Sheet (Level 1 -> Level 2)
   const coverSheetPhase = await runCoverSheetPhase({
     patientId,
     formMeta,
@@ -980,7 +1389,11 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
     bearerToken,
     fetchImpl,
     storage,
+    settingsStorage,
+    runtime,
+    settings,
     timeoutMs,
+    nowMs,
     apiOrigin,
     webOrigin,
     uuidGenerator,
@@ -990,9 +1403,11 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
   }
 
   let coverSheetResult = coverSheetPhase.result;
+  let level2Error = coverSheetResult.level2Error ?? null;
   let mucBOutcome = createMissingMucBState(patientId, webOrigin);
+  let mucBError = null;
 
-  // Phase B: P116 Mục B (unless disabled or absent)
+  // Phase B: P116 Mục B (Level 1 only; ALWAYS runs unless auth failed, even on non-auth L2 errors)
   if (includeMucB && mucBMeta) {
     const mucBPhase = await runMucBPhase({
       patientId,
@@ -1006,23 +1421,29 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
       webOrigin,
     });
     if (!mucBPhase.ok) {
-      return buildPartialMucBFailure({
-        patientId,
-        signer,
-        coverSheetResult,
-        mucBError: mucBPhase.error,
-        mucBEditorUrl: mucBPhase.editorUrl,
-        mucA: mucAState,
-      });
+      if (AUTH_ERROR_CODES.has(mucBPhase.error?.code)) {
+        return mucBPhase.error;
+      }
+      mucBError = mucBPhase.error;
+      mucBOutcome = {
+        exists: true,
+        ok: false,
+        signed: false,
+        code: mucBError?.code || "API_ERROR",
+        message: mucBError?.message || "Lỗi xử lý Mục B (P116).",
+        editorUrl: mucBPhase.editorUrl,
+      };
+    } else {
+      mucBOutcome = mucBPhase.result;
     }
-    mucBOutcome = mucBPhase.result;
   }
 
-  const p478Assigned = coverSheetResult.status === "assigned";
+  const p478Assigned = Boolean(coverSheetResult.level1Performed || coverSheetResult.level2Performed);
+  const p478Level2Attempted = Boolean(coverSheetResult.level2Attempted);
   const mucBAssigned = mucBOutcome.status === "assigned";
   let verified = false;
 
-  if (p478Assigned || mucBAssigned) {
+  if (p478Assigned || p478Level2Attempted || mucBAssigned) {
     const postCheckData = await fetchPhieuInWithMucBFallback({
       fetchImpl,
       storage,
@@ -1036,21 +1457,81 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
     });
 
     if (postCheckData.ok) {
-      let p478PostVerified = !p478Assigned;
+      let p478PostVerified = !p478Assigned && !level2Error;
       let mucBPostVerified = !mucBAssigned;
 
-      if (p478Assigned && postCheckData.formMeta) {
+      if (postCheckData.formMeta) {
         const postStatus = extractCoverSheetSignStatus({ formMeta: postCheckData.formMeta });
-        p478PostVerified = Boolean(postStatus.signed);
-        coverSheetResult = {
-          ...coverSheetResult,
-          ...postStatus,
-          signed: true,
-          trangThai: postStatus.trangThai ?? 10,
-          signerName: postStatus.signerName || coverSheetResult.signerName,
-          signerId: postStatus.signerId ?? coverSheetResult.signerId,
-          editorUrl: buildCoverSheetEditorUrl(patientId, postCheckData.formMeta, webOrigin),
-        };
+        const reconciledL2Timeout = Boolean(
+          p478Level2Attempted && level2Error && postStatus.level2Signed
+        );
+
+        if (reconciledL2Timeout) {
+          level2Error = null;
+          p478PostVerified = Boolean(postStatus.signed);
+          coverSheetResult = {
+            ...coverSheetResult,
+            ...postStatus,
+            status: "assigned",
+            signed: postStatus.signed,
+            level1Signed: true,
+            level2Signed: true,
+            level2Performed: true,
+            level2Error: null,
+            trangThai: postStatus.trangThai ?? 10,
+            level1SignerName: postStatus.level1SignerName || coverSheetResult.level1SignerName,
+            level1SignerId: postStatus.level1SignerId ?? coverSheetResult.level1SignerId,
+            level2SignerName:
+              postStatus.level2SignerName ||
+              coverSheetResult.assignedDirectorSigner?.ten ||
+              coverSheetResult.level2SignerName,
+            level2SignerId:
+              postStatus.level2SignerId ??
+              coverSheetResult.assignedDirectorSigner?.id ??
+              coverSheetResult.level2SignerId,
+            signerName: postStatus.signerName || coverSheetResult.signerName,
+            signerId: postStatus.signerId ?? coverSheetResult.signerId,
+            editorUrl: buildCoverSheetEditorUrl(patientId, postCheckData.formMeta, webOrigin),
+          };
+        } else if (p478Assigned && !level2Error) {
+          p478PostVerified = Boolean(postStatus.signed);
+          const effectiveLevel2Signed = coverSheetResult.level2Skipped ? false : true;
+          coverSheetResult = {
+            ...coverSheetResult,
+            ...postStatus,
+            signed: true,
+            level1Signed: true,
+            level2Signed: effectiveLevel2Signed,
+            signedLevelsCount: coverSheetResult.level2Skipped ? 1 : 2,
+            trangThai: postStatus.trangThai ?? 10,
+            level1SignerName: postStatus.level1SignerName || coverSheetResult.level1SignerName,
+            level1SignerId: postStatus.level1SignerId ?? coverSheetResult.level1SignerId,
+            level2SignerName: effectiveLevel2Signed
+              ? postStatus.level2SignerName || coverSheetResult.level2SignerName
+              : null,
+            level2SignerId: effectiveLevel2Signed
+              ? postStatus.level2SignerId ?? coverSheetResult.level2SignerId
+              : null,
+            signerName: postStatus.signerName || coverSheetResult.signerName,
+            signerId: postStatus.signerId ?? coverSheetResult.signerId,
+            editorUrl: buildCoverSheetEditorUrl(patientId, postCheckData.formMeta, webOrigin),
+          };
+        } else if (level2Error) {
+          coverSheetResult = {
+            ...coverSheetResult,
+            ...postStatus,
+            signed: false,
+            level1Signed: true,
+            level2Signed: false,
+            signedLevelsCount: 1,
+            level1SignerName: postStatus.level1SignerName || coverSheetResult.level1SignerName,
+            level1SignerId: postStatus.level1SignerId ?? coverSheetResult.level1SignerId,
+            signerName: postStatus.signerName || coverSheetResult.signerName,
+            signerId: postStatus.signerId ?? coverSheetResult.signerId,
+            editorUrl: buildCoverSheetEditorUrl(patientId, postCheckData.formMeta, webOrigin),
+            level2Error,
+          };
+        }
       }
 
       if (mucBAssigned && postCheckData.mucBMeta) {
@@ -1072,7 +1553,21 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
     }
   }
 
+  if (level2Error || mucBError) {
+    return buildPartialCoverSheetFailure({
+      patientId,
+      signer,
+      coverSheetResult,
+      level2Error,
+      mucBOutcome,
+      mucBError,
+      mucA: mucAState,
+    });
+  }
+
   const allAlreadySigned =
+    !coverSheetResult.level1Performed &&
+    !coverSheetResult.level2Performed &&
     coverSheetResult.status === "already_signed" &&
     (!mucBOutcome.exists || mucBOutcome.status === "already_signed");
 
@@ -1087,14 +1582,7 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
     ...(topStatus === "assigned" ? { verified } : {}),
     data: {
       patientId,
-      signed: coverSheetResult.signed,
-      trangThai: coverSheetResult.trangThai,
-      lichSuKyId: coverSheetResult.lichSuKyId,
-      signerName: coverSheetResult.signerName,
-      signerId: coverSheetResult.signerId,
-      fileTruocKy: coverSheetResult.fileTruocKy,
-      fileSauKy: coverSheetResult.fileSauKy,
-      editorUrl: coverSheetResult.editorUrl,
+      ...coverSheetResult,
       currentSigner: signer,
       ...(coverSheetResult.filledDiagnoses
         ? { filledDiagnoses: coverSheetResult.filledDiagnoses }

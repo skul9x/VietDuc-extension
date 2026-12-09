@@ -1583,9 +1583,17 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
   });
 
   it("3. Enforces unsigned-XML block, closed/decoy modal guard, SPA mid-fill abort, and token/context recovery", async () => {
+    const validSyntheticJwt = `${toBase64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${toBase64Url(
+      JSON.stringify({
+        nhanVienId: 11152,
+        user_name: "BM090",
+        full_name: "Lê Văn Bình",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      })
+    )}.synthetic-discharge-sig`;
     const storages = createTrackedStoragePair(
       {},
-      { [STORAGE_KEYS.BEARER_TOKEN]: "expired-jwt-token" }
+      { [STORAGE_KEYS.BEARER_TOKEN]: validSyntheticJwt }
     );
     const sim = createHisDomSimulator(`${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/582732`);
 
@@ -1784,7 +1792,6 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
     assert.equal(controls.tinhTrangRaVien.querySelector(".ant-select-selection-item"), null);
 
     // 3D. Expired Bearer token (401) recovery in Popup (both staff directory and surgery fetch)
-    authStatusCode = 401;
     const { doc: popupDoc, win: popupWin } = createPopupDomFromHtml();
     const popupRuntime = createRuntimeBridge(messageHandler, { id: "ext-phase04-id" });
     await initPopupApp({
@@ -1801,7 +1808,8 @@ describe("Phase 04 E2E: Discharge Autofill Verification & Hardening", () => {
       storageOnChanged: storages.storageOnChanged,
     });
 
-    // Trigger staff lookup via Settings open to observe 401 eviction on expired Bearer token
+    // Trigger staff lookup via Settings open after token expiry (401) to observe eviction
+    authStatusCode = 401;
     popupDoc.getElementById("settings-toggle-btn").click();
     await flushMicrotasks();
 

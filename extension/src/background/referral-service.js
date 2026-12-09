@@ -1,5 +1,6 @@
 import {
   APPOINTMENT_FORM_CODE,
+  DIRECTOR_SIGN_PERMISSION_ID,
   DISCHARGE_CERT_FORM_CODE,
   DISCHARGE_FOUR_FORM_SPECS,
   DISCHARGE_MODES,
@@ -11,7 +12,6 @@ import {
   REFERRAL_FORM_CODE,
   REFERRAL_FOUR_FORM_SPECS,
   REFERRAL_SIGN_PERMISSION_ID,
-  STORAGE_KEYS,
   SURGERY_CERT_FORM_CODE,
 } from "../shared/constants.js";
 import { resolveHisOriginContext } from "../shared/url-parser.js";
@@ -19,6 +19,7 @@ import { isPlainObject } from "../shared/cover-sheet-domain.js";
 import { normalizeDischargeMode } from "../shared/discharge-domain.js";
 import { loadDischargeSettings, sanitizeDischargeSettings } from "../shared/discharge-settings.js";
 import {
+  buildDirectorLevel2TrinhKyPayload,
   buildReferralTrinhKyPayload,
   extractFourFormStatuses,
   extractPatientAddress,
@@ -26,8 +27,11 @@ import {
   resolveLoggedInSignerFromPermissionCatalog,
   resolveReferralSignerFromCatalog,
 } from "../shared/referral-domain.js";
-import { readValidatedSigner, requestHisApi } from "./cover-sheet-service.js";
-import { fetchWithTwoTierCache } from "./session-catalog-cache.js";
+import {
+  fetchPermissionCatalogWithCache,
+  readValidatedSigner,
+  requestHisApi,
+} from "./cover-sheet-service.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const defaultInFlightMap = new Map();
@@ -116,14 +120,6 @@ function buildChuyenVienListUrl(patientId, apiOrigin = HIS_API_ORIGIN) {
 
 function buildPhieuInUrl(patientId, apiOrigin = HIS_API_ORIGIN) {
   return `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/phieu-in/${encodeURIComponent(patientId)}?${FOUR_FORM_PHIEU_IN_QUERY}`;
-}
-
-function buildLoginPermissionCatalogUrl(apiOrigin = HIS_API_ORIGIN) {
-  return `${apiOrigin}/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=${encodeURIComponent(LOGIN_SIGN_PERMISSION_ID)}`;
-}
-
-function buildKcvCatalogUrl(apiOrigin = HIS_API_ORIGIN) {
-  return `${apiOrigin}/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=${encodeURIComponent(REFERRAL_SIGN_PERMISSION_ID)}`;
 }
 
 function buildPrintDischargeCertUrl(patientId, apiOrigin = HIS_API_ORIGIN) {
@@ -600,55 +596,6 @@ function buildFailureResponse({
       loggedInSigner,
     }),
   };
-}
-
-/**
- * Fetches read-only patient address (`diaChi`), existing `nb-chuyen-vien` slip metadata,
- * and aggregated 5-form signing status (`P036`, `P060`, `P1324`, `P054`, `P025`) with `modeSummaries`
- * without server writes.
- *
- * @param {string | number} nbDotDieuTriId
- * @param {{
- *   fetchImpl?: typeof fetch,
- *   storage?: chrome.storage.StorageArea,
- *   timeoutMs?: number,
- *   nowMs?: number,
- *   clockSkewMs?: number,
- *   apiOrigin?: string,
- *   webOrigin?: string,
- *   mode?: string
- * }} [deps]
- * @returns {Promise<object>}
- */
-function fetchPermissionCatalogWithCache({
-  permissionId,
-  errorLabel,
-  fetchImpl,
-  storage,
-  bearerToken,
-  apiOrigin,
-  timeoutMs,
-  nowMs,
-}) {
-  const cacheKey = `${STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX}${apiOrigin}::${permissionId}`;
-  return fetchWithTwoTierCache({
-    storage,
-    cacheKey,
-    apiOrigin,
-    bearerToken,
-    nowMs,
-    fetcher: (token) =>
-      requestHisApi({
-        fetchImpl,
-        storage,
-        bearerToken: token,
-        apiOrigin,
-        url: `${apiOrigin}/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=${encodeURIComponent(permissionId)}`,
-        method: "GET",
-        timeoutMs,
-        errorLabel,
-      }),
-  });
 }
 
 /**
@@ -1279,4 +1226,488 @@ export function signDischargeFourForms(nbDotDieuTriId, options = {}, deps = {}) 
  */
 export function createAndSignReferral(nbDotDieuTriId, options = {}, deps = {}) {
   return signReferralFourForms(nbDotDieuTriId, options, deps);
+}
+
+function formatDirectorItemTarget(item) {
+  return item?.formCode === SURGERY_CERT_FORM_CODE && item?.soPhieu
+    ? `${item.formCode} (${item.soPhieu})`
+    : item?.formCode || "";
+}
+
+function findMatchingDirectorItem(items, target) {
+  if (!Array.isArray(items) || !target) {
+    return null;
+  }
+  return (
+    items.find((candidate) => {
+      if (!candidate || candidate.formCode !== target.formCode) {
+        return false;
+      }
+      if (target.soPhieu && candidate.soPhieu) {
+        return String(candidate.soPhieu) === String(target.soPhieu);
+      }
+      if (target.lichSuKyId != null && candidate.lichSuKyId != null) {
+        return Number(candidate.lichSuKyId) === Number(target.lichSuKyId);
+      }
+      return true;
+    }) ?? null
+  );
+}
+
+function applyOptimisticDirectorTwoFormsFallback(directorTwoForms, completedItems, directorSigner) {
+  if (!isPlainObject(directorTwoForms) || !Array.isArray(completedItems) || completedItems.length === 0) {
+    return directorTwoForms;
+  }
+
+  const nextItems = Array.isArray(directorTwoForms.items)
+    ? directorTwoForms.items.map((item) => {
+        const matched = findMatchingDirectorItem(completedItems, item);
+        if (!matched) {
+          return item;
+        }
+        return {
+          ...item,
+          level2Assigned: true,
+          level2SignerName: directorSigner?.ten ?? item.level2SignerName ?? null,
+          level2SignerId: directorSigner?.id ?? item.level2SignerId ?? null,
+          blockedReason: null,
+        };
+      })
+    : [];
+
+  const nextForms = isPlainObject(directorTwoForms.forms)
+    ? Object.fromEntries(
+        Object.entries(directorTwoForms.forms).map(([code, formState]) => {
+          if (!isPlainObject(formState)) {
+            return [code, formState];
+          }
+          const formItems = nextItems.filter((item) => item.formCode === code);
+          const assignedCount = formItems.filter((item) => item.level2Assigned).length;
+          const readyCount = formItems.filter(
+            (item) => !item.level2Assigned && item.blockedReason === null
+          ).length;
+          const blockedCount = formItems.filter(
+            (item) => !item.level2Assigned && item.blockedReason !== null
+          ).length;
+          return [
+            code,
+            {
+              ...formState,
+              assignedCount,
+              readyCount,
+              blockedCount,
+              allAssigned: formItems.length > 0 && assignedCount === formItems.length,
+              items: formItems,
+            },
+          ];
+        })
+      )
+    : directorTwoForms.forms;
+
+  const existingCount = nextItems.length;
+  const assignedCount = nextItems.filter((item) => item.level2Assigned).length;
+  const readyCount = nextItems.filter(
+    (item) => !item.level2Assigned && item.blockedReason === null
+  ).length;
+  const blockedCount = nextItems.filter(
+    (item) => !item.level2Assigned && item.blockedReason !== null
+  ).length;
+
+  return {
+    ...directorTwoForms,
+    forms: nextForms,
+    items: nextItems,
+    existingCount,
+    assignedCount,
+    readyCount,
+    blockedCount,
+    allAssigned: existingCount > 0 && assignedCount === existingCount,
+  };
+}
+
+function buildDirectorSuccessMessage({
+  completedItems,
+  alreadyAssignedItems,
+  directorTwoForms,
+  verified,
+}) {
+  const completedText = completedItems.map(formatDirectorItemTarget).join(", ");
+  const missingP060 = !directorTwoForms?.forms?.[SURGERY_CERT_FORM_CODE]?.exists;
+  const skippedSuffix = missingP060 ? " (Bỏ qua P060: không có phiếu)" : "";
+
+  if (completedItems.length === 0 && alreadyAssignedItems.length > 0) {
+    return `Các phiếu P036, P060 hiện có đã được gán kí thủ trưởng trước đó.${skippedSuffix}`;
+  }
+
+  return verified
+    ? `Đã gán kí thủ trưởng thành công: ${completedText}.${skippedSuffix}`
+    : `Đã gửi yêu cầu gán kí thủ trưởng: ${completedText}.${skippedSuffix}`;
+}
+
+function buildDirectorFailureMessage({ completedItems, alreadyAssignedItems, failedItems }) {
+  const parts = [];
+  if (completedItems.length > 0) {
+    parts.push(`Đã gán kí thủ trưởng: ${completedItems.map(formatDirectorItemTarget).join(", ")}`);
+  } else if (alreadyAssignedItems.length > 0) {
+    parts.push(`Đã gán trước đó: ${alreadyAssignedItems.map(formatDirectorItemTarget).join(", ")}`);
+  }
+  const failedSummary = failedItems
+    .map((entry) => `${formatDirectorItemTarget(entry)}: ${entry.message}`)
+    .join("; ");
+  parts.push(`Chưa gán được: ${failedSummary}`);
+  return parts.join(". ");
+}
+
+async function executeSignDirectorTwoForms(patientId, payload = {}, deps = {}) {
+  const {
+    fetchImpl = globalThis.fetch,
+    storage = chrome?.storage?.session,
+    settingsStorage = chrome?.storage?.local,
+    runtime = chrome?.runtime,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    nowMs,
+    clockSkewMs,
+  } = deps;
+  const { apiOrigin, webOrigin } = resolveReferralOrigins(deps);
+  const safePayload = isPlainObject(payload) ? payload : {};
+
+  // Step 1: Validate auth & JWT signer
+  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
+  if (!auth.ok) {
+    return auth;
+  }
+  const { bearerToken } = auth;
+
+  // Step 2: Resolve hospitalDirectorCode & validate KCV (2202) catalog permission
+  const rawSettings = isPlainObject(safePayload.settings)
+    ? safePayload.settings
+    : isPlainObject(deps.settings)
+      ? deps.settings
+      : null;
+  const resolvedSettings = rawSettings
+    ? sanitizeDischargeSettings(rawSettings)
+    : await loadDischargeSettings({ storage: settingsStorage, runtime });
+
+  const kcvRes = await fetchPermissionCatalogWithCache({
+    permissionId: DIRECTOR_SIGN_PERMISSION_ID,
+    errorLabel: "Lỗi kiểm tra danh sách bác sĩ có quyền gán kí thủ trưởng (KCV)",
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    timeoutMs,
+    nowMs,
+  });
+  if (!kcvRes.ok) {
+    return kcvRes;
+  }
+
+  const directorLookup = resolveReferralSignerFromCatalog(kcvRes.data, resolvedSettings);
+  if (!directorLookup.ok) {
+    return {
+      ok: false,
+      code: directorLookup.code,
+      message: directorLookup.message,
+    };
+  }
+  const directorSigner = directorLookup.signer;
+
+  // Step 3: Fetch phieu-in (maManHinh=001&maViTri=00101) and inspect P036 + all P060 items
+  const phieuInRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: buildPhieuInUrl(patientId, apiOrigin),
+    method: "GET",
+    timeoutMs,
+    errorLabel: "Lỗi tải danh sách phiếu in P036, P060",
+  });
+  if (!phieuInRes.ok) {
+    return phieuInRes;
+  }
+
+  const fourStatus = extractFourFormStatuses({
+    phieuInPayload: phieuInRes.json,
+    mode: DISCHARGE_MODES.RA_VIEN,
+  });
+  let directorTwoForms = fourStatus.directorTwoForms;
+
+  if (directorTwoForms.existingCount === 0) {
+    return {
+      ok: false,
+      code: "NO_DIRECTOR_FORMS",
+      message: "Bệnh nhân chưa có Giấy ra viện (P036) hoặc Giấy chứng nhận phẫu thuật (P060).",
+    };
+  }
+
+  if (directorTwoForms.allAssigned) {
+    return {
+      ok: true,
+      status: "already_signed",
+      data: {
+        patientId,
+        directorTwoForms,
+        assignedDirectorSigner: directorSigner,
+      },
+      message: "Các phiếu P036, P060 hiện có đã được gán kí thủ trưởng trước đó.",
+    };
+  }
+
+  // Step 4: Per-item non-blocking Level-2 assignment across [...P036, ...P060]
+  const completedItems = [];
+  const alreadyAssignedItems = [];
+  const failedItems = [];
+  const patientDetailUrl = buildPatientDetailUrl(patientId, webOrigin);
+
+  for (const item of directorTwoForms.items) {
+    if (item.level2Assigned === true) {
+      alreadyAssignedItems.push({
+        formCode: item.formCode,
+        label: item.label,
+        soPhieu: item.soPhieu,
+        lichSuKyId: item.lichSuKyId,
+        level2SignerName: item.level2SignerName,
+        level2SignerId: item.level2SignerId,
+      });
+      continue;
+    }
+
+    const itemLabel = formatDirectorItemTarget(item);
+
+    // Gate 3B: block upfront unless Level 1 is digitally signed with a positive lichSuKyId
+    if (!item.level1DigitallySigned || item.lichSuKyId == null) {
+      const blockedCode =
+        item.blockedReason ||
+        (item.lichSuKyId == null ? "MISSING_LICH_SU_KY_ID" : "LEVEL1_NOT_DIGITALLY_SIGNED");
+      const blockedMessage =
+        item.lichSuKyId == null
+          ? `${itemLabel} chưa có lịch sử ký cấp 1 — cần gán và ký số cấp 1 trước khi gán kí thủ trưởng.`
+          : `${itemLabel} chưa ký số cấp 1 — cần ký số cấp 1 trước khi gán kí thủ trưởng.`;
+
+      failedItems.push({
+        formCode: item.formCode,
+        label: item.label,
+        soPhieu: item.soPhieu,
+        lichSuKyId: item.lichSuKyId,
+        code: blockedCode,
+        message: blockedMessage,
+        attempted: false,
+      });
+      continue;
+    }
+
+    const trinhKyPayload = buildDirectorLevel2TrinhKyPayload({
+      lichSuKyId: item.lichSuKyId,
+      nguoiKyId: directorSigner.id,
+    });
+
+    const trinhKyRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: buildTrinhKyUrl(apiOrigin),
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        uri: patientDetailUrl,
+      },
+      body: JSON.stringify(trinhKyPayload),
+      timeoutMs,
+      errorLabel: `Lỗi gán kí thủ trưởng ${itemLabel} (${item.label})`,
+      defaultPermissionMessage: `Bác sĩ ${directorSigner.display || directorSigner.ma} chưa có quyền Ký Chuyển viện (KCV).`,
+    });
+
+    if (!trinhKyRes.ok) {
+      if (AUTH_ERROR_CODES.has(trinhKyRes.code)) {
+        return trinhKyRes;
+      }
+      failedItems.push({
+        formCode: item.formCode,
+        label: item.label,
+        soPhieu: item.soPhieu,
+        lichSuKyId: item.lichSuKyId,
+        code: trinhKyRes.code || "API_ERROR",
+        ...(trinhKyRes.hisCode !== undefined ? { hisCode: trinhKyRes.hisCode } : {}),
+        message: trinhKyRes.message,
+        attempted: true,
+      });
+      continue;
+    }
+
+    completedItems.push({
+      formCode: item.formCode,
+      label: item.label,
+      soPhieu: item.soPhieu,
+      lichSuKyId: item.lichSuKyId,
+      nguoiKyId: directorSigner.id,
+      trinhKyId: trinhKyRes.data?.id ?? item.lichSuKyId,
+    });
+  }
+
+  // Step 5: Post-check phieu-in & timeout reconciliation
+  const hasDispatched =
+    completedItems.length > 0 || failedItems.some((entry) => entry.attempted === true);
+  let verified = !hasDispatched;
+
+  if (hasDispatched) {
+    try {
+      const postRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: buildPhieuInUrl(patientId, apiOrigin),
+        method: "GET",
+        timeoutMs,
+        errorLabel: "Lỗi kiểm tra lại trạng thái gán kí thủ trưởng",
+      });
+
+      if (postRes.ok) {
+        const postDirector = extractFourFormStatuses({
+          phieuInPayload: postRes.json,
+          mode: DISCHARGE_MODES.RA_VIEN,
+        }).directorTwoForms;
+
+        const remainingFailures = [];
+        for (const failedEntry of failedItems) {
+          if (failedEntry.attempted === true) {
+            const matchedPost = findMatchingDirectorItem(postDirector.items, failedEntry);
+            if (matchedPost?.level2Assigned) {
+              completedItems.push({
+                formCode: failedEntry.formCode,
+                label: failedEntry.label,
+                soPhieu: failedEntry.soPhieu,
+                lichSuKyId: failedEntry.lichSuKyId,
+                nguoiKyId: directorSigner.id,
+                trinhKyId: failedEntry.lichSuKyId,
+                reconciled: true,
+              });
+              continue;
+            }
+          }
+          remainingFailures.push(failedEntry);
+        }
+        failedItems.length = 0;
+        failedItems.push(...remainingFailures);
+
+        verified =
+          completedItems.length === 0 ||
+          completedItems.every((done) =>
+            Boolean(findMatchingDirectorItem(postDirector.items, done)?.level2Assigned)
+          );
+        directorTwoForms = postDirector;
+      } else {
+        verified = false;
+        directorTwoForms = applyOptimisticDirectorTwoFormsFallback(
+          directorTwoForms,
+          completedItems,
+          directorSigner
+        );
+      }
+    } catch {
+      verified = false;
+      directorTwoForms = applyOptimisticDirectorTwoFormsFallback(
+        directorTwoForms,
+        completedItems,
+        directorSigner
+      );
+    }
+  }
+
+  if (failedItems.length > 0) {
+    const primaryFailure = failedItems[0];
+    return {
+      ok: false,
+      partial: completedItems.length > 0 || alreadyAssignedItems.length > 0,
+      code: primaryFailure.code || "API_ERROR",
+      ...(primaryFailure.hisCode !== undefined ? { hisCode: primaryFailure.hisCode } : {}),
+      message: buildDirectorFailureMessage({
+        completedItems,
+        alreadyAssignedItems,
+        failedItems,
+      }),
+      data: {
+        patientId,
+        directorTwoForms,
+        completedItems,
+        alreadyAssignedItems,
+        failedItems,
+        assignedDirectorSigner: directorSigner,
+      },
+    };
+  }
+
+  return {
+    ok: true,
+    status: "assigned",
+    verified,
+    data: {
+      patientId,
+      directorTwoForms,
+      completedItems,
+      alreadyAssignedItems,
+      failedItems: [],
+      assignedDirectorSigner: directorSigner,
+    },
+    message: buildDirectorSuccessMessage({
+      completedItems,
+      alreadyAssignedItems,
+      directorTwoForms,
+      verified,
+    }),
+  };
+}
+
+/**
+ * Executes Level-2 Director signing (`Gán kí thủ trưởng` — `P036` + all `P060` items)
+ * using shared `hospitalDirectorCode` (`KCV / 2202`), strict `3B` Level-1 digital signature gating,
+ * per-item non-blocking continuation (`4C`), timeout reconciliation, and per-(origin, patient) lock deduplication.
+ *
+ * @param {string | number} nbDotDieuTriId
+ * @param {{ settings?: object }} [payload]
+ * @param {{
+ *   fetchImpl?: typeof fetch,
+ *   storage?: chrome.storage.StorageArea,
+ *   settingsStorage?: chrome.storage.StorageArea,
+ *   runtime?: typeof chrome.runtime,
+ *   timeoutMs?: number,
+ *   nowMs?: number,
+ *   clockSkewMs?: number,
+ *   apiOrigin?: string,
+ *   webOrigin?: string,
+ *   inFlightMap?: Map<string, Promise<object>>
+ * }} [deps]
+ * @returns {Promise<object>}
+ */
+export function signDirectorTwoForms(nbDotDieuTriId, payload = {}, deps = {}) {
+  const patientId = normalizePatientId(nbDotDieuTriId);
+  if (!patientId) {
+    return Promise.resolve(invalidPatientIdResult());
+  }
+
+  const { apiOrigin } = resolveReferralOrigins(deps);
+  const lockKey =
+    apiOrigin === HIS_API_ORIGIN
+      ? `director::${patientId}`
+      : `director::${apiOrigin}::${patientId}`;
+  const lockMap = deps.inFlightMap instanceof Map ? deps.inFlightMap : defaultInFlightMap;
+  if (lockMap.has(lockKey)) {
+    return lockMap.get(lockKey);
+  }
+
+  const executionPromise = (async () => {
+    await Promise.resolve();
+    try {
+      return await executeSignDirectorTwoForms(patientId, payload, deps);
+    } finally {
+      if (lockMap.get(lockKey) === executionPromise) {
+        lockMap.delete(lockKey);
+      }
+    }
+  })();
+
+  lockMap.set(lockKey, executionPromise);
+  return executionPromise;
 }

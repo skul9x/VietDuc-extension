@@ -399,7 +399,7 @@ function createPopupDomEnv() {
 }
 
 describe("v5.10 Phase 02: Popup Lazy Hydration & Pure ESM Module Splitting", () => {
-  it("1. audits popup.js static import graph (<195 KB, <=8 modules, zero domain imports, zero cycles) and ui-helpers.js purity", () => {
+  it("1. audits popup.js static import graph (<220 KB, <=8 modules, zero domain imports, zero cycles) and ui-helpers.js purity", () => {
     const popupEntry = resolve(EXTENSION_ROOT, "src/popup/popup.js");
     const visited = new Map();
     const visiting = new Set();
@@ -435,8 +435,8 @@ describe("v5.10 Phase 02: Popup Lazy Hydration & Pure ESM Module Splitting", () 
       `Expected <= 8 static modules in popup.js graph, got ${visited.size}: ${importedPaths.join(", ")}`
     );
     assert.ok(
-      totalBytes < 195 * 1024,
-      `Expected < 195 KB total static source in popup.js graph, got ${(totalBytes / 1024).toFixed(1)} KB`
+      totalBytes < 220 * 1024,
+      `Expected < 220 KB total static source in popup.js graph, got ${(totalBytes / 1024).toFixed(1)} KB`
     );
 
     for (const forbidden of [

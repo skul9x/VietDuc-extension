@@ -422,14 +422,23 @@ const SYNTHETIC_CLINICIAN_JWT = createSyntheticJwt({
   exp: VALID_EXP_SEC,
 });
 
+function withSingleLevelP478(phieuInPayload) {
+  const cloned = structuredClone(phieuInPayload);
+  const p478 = cloned?.data?.find((item) => item?.ma === COVER_SHEET_FORM_CODE);
+  if (p478?.dsSoPhieu?.[0]) {
+    p478.dsSoPhieu[0].soCapKy = 1;
+  }
+  return cloned;
+}
+
 describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manifest Audit", () => {
   it("1. Real-fixture Toolbar Popup E2E (582732 Flows/Gan-ki-to-bia-BA/): exact PUT & POST trinh-ky parity, empty 200 OK, and Editor URL", async () => {
-    const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
+    const preSignPhieuIn = withSingleLevelP478(extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH));
     const preSignCoverSheetGet = extractCurlResponseJson(PRE_SIGN_COVER_SHEET_GET_PATH);
     const expectedPutReq = extractCurlRequestJson(CAPTURED_PUT_PATH);
     const capturedPutResp = extractCurlResponseJson(CAPTURED_PUT_RESP_PATH);
     const expectedPostReq = extractCurlRequestJson(CAPTURED_POST_TRINH_KY_PATH);
-    const postSignPhieuIn = extractCurlResponseJson(POST_SIGN_PHIEU_IN_PATH);
+    const postSignPhieuIn = withSingleLevelP478(extractCurlResponseJson(POST_SIGN_PHIEU_IN_PATH));
 
     const storages = createTrackedStoragePair();
     const captured = await captureBearerFromHeaders(
@@ -591,11 +600,11 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
   });
 
   it("2. Real-fixture Toolbar Popup E2E & post-sign idempotency (Flows/Click to bia benh an/ P478 vs P035 disambiguation)", async () => {
-    const clickBiaPhieuIn = extractCurlResponseJson(CLICK_BIA_PHIEU_IN_PATH);
-    const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
+    const clickBiaPhieuIn = withSingleLevelP478(extractCurlResponseJson(CLICK_BIA_PHIEU_IN_PATH));
+    const preSignPhieuIn = withSingleLevelP478(extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH));
     const preSignCoverSheetGet = extractCurlResponseJson(PRE_SIGN_COVER_SHEET_GET_PATH);
     const capturedPutResp = extractCurlResponseJson(CAPTURED_PUT_RESP_PATH);
-    const postSignPhieuIn = extractCurlResponseJson(POST_SIGN_PHIEU_IN_PATH);
+    const postSignPhieuIn = withSingleLevelP478(extractCurlResponseJson(POST_SIGN_PHIEU_IN_PATH));
 
     const expectedEditorUrl =
       `${HIS_WEB_ORIGIN}/editor/bao-cao/EMR_BA001.1/582732` +
@@ -749,10 +758,10 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
   });
 
   it("3. Hardening scenarios: concurrent Popup signing lock, ICD preservation/missing safety, expired JWT eviction, and HIS QK003 denial", async () => {
-    const preSignPhieuIn = extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH);
+    const preSignPhieuIn = withSingleLevelP478(extractCurlResponseJson(PRE_SIGN_PHIEU_IN_PATH));
     const preSignCoverSheetGet = extractCurlResponseJson(PRE_SIGN_COVER_SHEET_GET_PATH);
     const capturedPutResp = extractCurlResponseJson(CAPTURED_PUT_RESP_PATH);
-    const postSignPhieuIn = extractCurlResponseJson(POST_SIGN_PHIEU_IN_PATH);
+    const postSignPhieuIn = withSingleLevelP478(extractCurlResponseJson(POST_SIGN_PHIEU_IN_PATH));
 
     // 3A. Concurrent Popup signing collision shares Service Worker lock -> exactly 1 PUT & 1 POST
     {

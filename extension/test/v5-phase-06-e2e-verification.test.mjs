@@ -1342,7 +1342,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     );
 
     const serverState = {
-      p478Signed: false,
+      p478Level: 0,
       mucBSigned: false,
       p036Signed: false,
       p060Signed: false,
@@ -1401,11 +1401,25 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
           return new Response(JSON.stringify(cloned), { status: 200 });
         }
         const cloned = structuredClone(phieuIn200Pre);
-        if (serverState.p478Signed) {
-          const p478 = cloned.data.find((x) => x.ma === "P478");
+        const p478 = cloned.data.find((x) => x.ma === "P478");
+        p478.dsSoPhieu[0].soCapKy = 2;
+        if (serverState.p478Level >= 1) {
           p478.dsSoPhieu[0].trangThai = 10;
+          p478.dsSoPhieu[0].chuKySo = serverState.p478Level;
           p478.dsSoPhieu[0].lichSuKyId = 3235452;
-          p478.dsSoPhieu[0].dsChuKy = [{ chuKySo: 1, viTri: 1, lichSuKyId: 3235452, nguoiKyId: 4586, tenNguoiKy: "Bùi Hải Nam" }];
+          p478.dsSoPhieu[0].dsChuKy = [
+            { chuKySo: 1, viTri: 1, id: 3235452, nguoiKyId: 4586, tenNguoiKy: "Bùi Hải Nam", trangThai: 10 },
+          ];
+          if (serverState.p478Level >= 2) {
+            p478.dsSoPhieu[0].dsChuKy.push({
+              chuKySo: 2,
+              viTri: 1,
+              id: 3235452,
+              nguoiKyId: 4584,
+              tenNguoiKy: "Vũ Văn Cường",
+              trangThai: 10,
+            });
+          }
         }
         return new Response(JSON.stringify(cloned), { status: 200 });
       }
@@ -1421,10 +1435,35 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       if (method === "GET" && parsed.pathname === "/api/his/v1/nb-benh-an-to-bia/587722") {
         const cloned = structuredClone(coverGet);
         cloned.data.id = 587722;
+        if (serverState.p478Level >= 1) {
+          cloned.data.lichSuKy = {
+            id: 3235452,
+            baoCaoId: 1002,
+            soCapKy: 2,
+            chuKySo: serverState.p478Level,
+            trangThai: 10,
+            dsChuKy: [
+              { chuKySo: 1, viTri: 1, id: 3235452, nguoiKyId: 4586, tenNguoiKy: "Bùi Hải Nam", trangThai: 10 },
+            ],
+          };
+        }
         return new Response(JSON.stringify(cloned), { status: 200 });
       }
       if (method === "PUT" && parsed.pathname === "/api/his/v1/nb-benh-an-to-bia/587722") {
-        return new Response(JSON.stringify({ code: 0, data: { ...body, id: 587722 } }), { status: 200 });
+        const putResp = { ...body, id: 587722 };
+        if (serverState.p478Level >= 1) {
+          putResp.lichSuKy = {
+            id: 3235452,
+            baoCaoId: 1002,
+            soCapKy: 2,
+            chuKySo: serverState.p478Level,
+            trangThai: 10,
+            dsChuKy: [
+              { chuKySo: 1, viTri: 1, id: 3235452, nguoiKyId: 4586, tenNguoiKy: "Bùi Hải Nam", trangThai: 10 },
+            ],
+          };
+        }
+        return new Response(JSON.stringify({ code: 0, data: putResp }), { status: 200 });
       }
       if (method === "GET" && parsed.pathname === "/api/his/v1/nb-benh-an-muc-b/587722") {
         return new Response(JSON.stringify(mucBRecord), { status: 200 });
@@ -1435,7 +1474,8 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       }
       if (method === "POST" && parsed.pathname === "/api/his/v1/nv-lich-su-ky/trinh-ky") {
         serverState.trinhKyPosts.push({ headers: options.headers ?? {}, body });
-        if (body.baoCaoId === 1002) serverState.p478Signed = true;
+        if (body.baoCaoId === 1002 && body.chuKySo === 2) serverState.p478Level = 2;
+        else if (body.baoCaoId === 1002) serverState.p478Level = 1;
         else if (body.baoCaoId === 493) serverState.mucBSigned = true;
         else if (body.baoCaoDaInId === 29871410) serverState.p036Signed = true;
         else if (body.baoCaoDaInId === 29871413) serverState.p060Signed = true;
@@ -1595,9 +1635,16 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
 
     assert.equal(serverState.mucBPutBodies.length, 1);
     assert.equal("id" in serverState.mucBPutBodies[0], false);
-    assert.equal(serverState.trinhKyPosts.length, 2);
+    assert.equal(serverState.trinhKyPosts.length, 3);
+    assert.equal(serverState.trinhKyPosts[0].body.baoCaoId, 1002);
+    assert.equal(serverState.trinhKyPosts[0].body.chuKySo, 1);
+    assert.equal(serverState.trinhKyPosts[0].body.nguoiKyId, 4586);
+    assert.equal(serverState.trinhKyPosts[1].body.baoCaoId, 1002);
+    assert.equal(serverState.trinhKyPosts[1].body.chuKySo, 2);
+    assert.equal(serverState.trinhKyPosts[1].body.id, 3235452);
+    assert.equal(serverState.trinhKyPosts[1].body.nguoiKyId, 4584);
 
-    const mucBPost = serverState.trinhKyPosts[1];
+    const mucBPost = serverState.trinhKyPosts[2];
     assert.equal(mucBPost.body.baoCaoId, 493);
     assert.equal(mucBPost.body.nguoiKyId, 4586);
     assert.ok(
@@ -1638,9 +1685,9 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     }
 
     assert.equal(serverState.referralPostBodies.length, 0);
-    assert.equal(serverState.trinhKyPosts.length, 6);
+    assert.equal(serverState.trinhKyPosts.length, 7);
     assert.deepEqual(
-      serverState.trinhKyPosts.slice(2).map((p) => p.body),
+      serverState.trinhKyPosts.slice(3).map((p) => p.body),
       [
         { baoCaoDaInId: 29871410, trinhKyVaiTroId: null, nguoiKyId: 4586 },
         { baoCaoDaInId: 29871413, trinhKyVaiTroId: null, nguoiKyId: 4586 },

@@ -1,0 +1,20 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 4584,
+      "ma": "VD01207",
+      "taiKhoan": "VD01207",
+      "ten": "BS_DIRECTOR",
+      "ten2": "DIRECTOR"
+    },
+    {
+      "id": 4564,
+      "ma": "BM055",
+      "taiKhoan": "BM055",
+      "ten": "BS_DIRECTOR_B",
+      "ten2": "DIRECTOR_B"
+    }
+  ],
+  "message": null
+}

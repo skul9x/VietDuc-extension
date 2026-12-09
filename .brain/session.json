@@ -1,25 +1,85 @@
 {
-  "updated_at": "2026-12-08T19:44:05+07:00",
+  "updated_at": "2026-12-09T11:15:00+07:00",
   "working_on": {
-    "feature": "v5.11 External HIS Domain Migration (https://his.vdug.org -> https://his.vduh.org)",
-    "phase": "phase-03-completed",
-    "task": "Completed v5.11 Phase 03 (Production esbuild Bundle, Dual-Origin E2E Replay & Static Audit). Installed devDependencies via npm --prefix extension ci and built extension/dist/ via npm --prefix extension run build (SW 185.51 KB, Popup 79.26 KB, validateDistBundle passed); published docs/CHECKLIST-v511-his-vduh-domain-verification.md; created and passed extension/test/v511-phase-03-dist-e2e-and-static-audit.test.mjs (4/4 pass, 0 fail, 0 skipped) covering isolated & dist bundle audits, dual-origin Service Worker replay (:2320/:2301 vs https://his.vduh.org), HTTPS vs HTTP clipboard parity, and static hygiene; marked phase-03 and plan.md completed.",
+    "feature": "v5.12 Two-Level Cover Sheet Signing (P478 L1 -> L2) & Director Two-Form Signing (P036, P060)",
+    "phase": "phase-04-completed",
+    "task": "Completed v5.12 Phase 04 (Anonymized ki-to-bia-594441 & gan-ki-thu-truong-594441 Fixtures, Legacy Reconciliation across 11 test suites, Dual-Origin QA Checklist, esbuild Bundle & E2E/Static Audit). Created 10 scrubbed JSON fixtures, reconciled 11 legacy test files, published docs/CHECKLIST-v512-p478-two-level-signing.md, installed esbuild & rebuilt extension/dist/ (validateDistBundle passed), created & verified 5/5 passing (0 failures, 0 skipped) in extension/test/v512-phase-04-e2e-dist-and-static-audit.test.mjs, and marked phase-04 & plan.md completed.",
     "status": "completed",
     "files": [
+      "extension/test/fixtures/ki-to-bia-594441/",
+      "extension/test/fixtures/gan-ki-thu-truong-594441/",
+      "docs/CHECKLIST-v512-p478-two-level-signing.md",
       "extension/dist/",
-      "docs/CHECKLIST-v511-his-vduh-domain-verification.md",
-      "extension/test/v511-phase-03-dist-e2e-and-static-audit.test.mjs",
-      "plans/261208-1930-v511-his-vduh-domain-migration/phase-03-dist-bundle-e2e-and-static-audit.md",
-      "plans/261208-1930-v511-his-vduh-domain-migration/plan.md"
+      "extension/test/v512-phase-04-e2e-dist-and-static-audit.test.mjs",
+      "plans/261209-0925-v512-p478-two-level-signing/phase-04-fixtures-reconciliation-e2e-bundle-and-qa.md",
+      "plans/261209-0925-v512-p478-two-level-signing/plan.md"
     ]
   },
   "pending_tasks": [
+    {
+      "priority": "low",
+      "task": "Manual Chrome live QA on http://10.212.1.100:2320 and https://his.vduh.org per docs/CHECKLIST-v512-p478-two-level-signing.md"
+    },
     {
       "priority": "low",
       "task": "Manual Chrome live QA on https://his.vduh.org and http://10.212.1.100:2320 per docs/CHECKLIST-v511-his-vduh-domain-verification.md"
     }
   ],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-09T11:15:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.12 Phase 04: created 6 scrubbed JSON fixtures in extension/test/fixtures/ki-to-bia-594441/ and 4 in extension/test/fixtures/gan-ki-thu-truong-594441/; reconciled 11 legacy test suites; published docs/CHECKLIST-v512-p478-two-level-signing.md; installed esbuild and rebuilt extension/dist/ via npm --prefix extension run build (validateDistBundle passed); created and verified 5/5 passing (0 failures, 0 skipped) in extension/test/v512-phase-04-e2e-dist-and-static-audit.test.mjs; marked phase-04 and plan.md completed.",
+      "files": [
+        "extension/test/fixtures/ki-to-bia-594441/",
+        "extension/test/fixtures/gan-ki-thu-truong-594441/",
+        "docs/CHECKLIST-v512-p478-two-level-signing.md",
+        "extension/dist/",
+        "extension/test/v512-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "plans/261209-0925-v512-p478-two-level-signing/phase-04-fixtures-reconciliation-e2e-bundle-and-qa.md",
+        "plans/261209-0925-v512-p478-two-level-signing/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-09T10:15:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.12 Phase 03: added #director-sign-group (#director-sign-info, #director-sign-btn, #director-sign-status) inside #referral-section in popup.html; added overflow-wrap: anywhere & line-height: 1.35 on .cover-sheet-signer plus .director-sign-group/.director-sign-info/.btn-director styles in popup.css; wired Option 4A P478 2-level badges, dual-level Người ký: live-synced with Thủ trưởng đơn vị*, settings forwarding & partial L2 recovery, 0-extra-RPC directorTwoForms hydration across both Ra viện & Chuyển tuyến modes, and SIGN_DIRECTOR_TWO_FORMS click handling with 3B/4C warning display and auth disconnect in popup.js; verified 5/5 passing in extension/test/v512-phase-03-popup-two-level-ui.test.mjs; marked phase-03 completed in plan.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/test/v512-phase-03-popup-two-level-ui.test.mjs",
+        "plans/261209-0925-v512-p478-two-level-signing/phase-03-popup-ui-and-two-level-display.md",
+        "plans/261209-0925-v512-p478-two-level-signing/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-09T10:04:36+07:00",
+      "type": "feature",
+      "description": "Completed v5.12 Phase 02: exported shared fetchPermissionCatalogWithCache() in cover-sheet-service.js (reused by referral-service.js, zero circular imports); implemented resumable 2-level P478 (L1 -> L2 via hospitalDirectorCode KCV 2202 -> Mục B P116) with soCapKy === 1 skip, non-blocking L2 partial continuation into Mục B, lichSuKyId phieu-in fallback, timeout reconciliation, and 2-level getCoverSheetStatus() fields; implemented signDirectorTwoForms() in referral-service.js with Decision 3B digital L1 gating, silent missing-P060 skip, per-item 4C non-blocking continuation, 401 short-circuit, and post-check timeout reconciliation; forwarded settings in ASSIGN_COVER_SHEET_SIGNER and routed MESSAGE_TYPES.SIGN_DIRECTOR_TWO_FORMS in his-api-service.js; verified 6/6 passing in extension/test/v512-phase-02-p478-two-level-background-service.test.mjs; marked phase-02 completed in plan.",
+      "files": [
+        "extension/src/background/cover-sheet-service.js",
+        "extension/src/background/referral-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/v512-phase-02-p478-two-level-background-service.test.mjs",
+        "plans/261209-0925-v512-p478-two-level-signing/phase-02-p478-two-level-background-orchestrator.md",
+        "plans/261209-0925-v512-p478-two-level-signing/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-09T09:56:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.12 Phase 01: added Level-2 P478 + DIRECTOR_SIGN_* constants and MESSAGE_TYPES.SIGN_DIRECTOR_TWO_FORMS in constants.js; added isSignatureEntryAssigned() placeholder guard, findSignatureByLevel(), resolveCoverSheetRequiredLevels(), selectCoverSheetForm() enrichment, 2-level extractCoverSheetSignStatus(), and flattenCoverSheetLevel2DuLieu()/buildCoverSheetLevel2TrinhKyPayload() in cover-sheet-domain.js; added Decision 3B isFormEntryLevel1DigitallySigned(), isFormEntryLevel2Assigned(), buildDirectorLevel2TrinhKyPayload(), extractDirectorTwoFormStatus(), and extractFourFormStatuses().directorTwoForms in referral-domain.js; updated Option 4A computeCoverSheetDisplay() and added computeDirectorTwoFormsDisplay() in ui-helpers.js; verified 5/5 passing in extension/test/v512-phase-01-p478-two-level-domain-and-viewmodel.test.mjs; marked phase-01 completed and plan.md in progress.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/cover-sheet-domain.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/test/v512-phase-01-p478-two-level-domain-and-viewmodel.test.mjs",
+        "plans/261209-0925-v512-p478-two-level-signing/phase-01-p478-two-level-domain-and-viewmodel.md",
+        "plans/261209-0925-v512-p478-two-level-signing/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-08T19:44:05+07:00",
       "type": "feature",
@@ -933,6 +993,16 @@
       "timestamp": "2026-12-08T19:37:00+07:00",
       "decision": "v5.11 Phase 01: Full replacement of https://his.vdug.org with https://his.vduh.org (same-origin API) and clean rename HIS_VDUG_ORIGIN -> HIS_VDUH_ORIGIN with no deprecated alias",
       "reason": "Keeps host_permissions least-privilege and surfaces legacy test imports cleanly for Phase 02 reconciliation while preserving LAN 10.212.1.100:2320/:2301 isolation."
+    },
+    {
+      "timestamp": "2026-12-09T10:04:36+07:00",
+      "decision": "v5.12 Phase 02: Host fetchPermissionCatalogWithCache() in cover-sheet-service.js (imported by referral-service.js), serialize signDirectorTwoForms under director::${apiOrigin}::${patientId} inside referralInFlightMap, continue into Mục B (P116) on non-auth P478 Level-2 errors, and reconcile ambiguous POST /trinh-ky timeouts via post-check phieu-in",
+      "reason": "Eliminates circular ESM imports while sharing 1 origin-isolated dsQuyenKyId=2202 2-tier cache across P478 L2, P054, and P036/P060 L2; avoids lock key collisions between 4-form and Director flows; and guarantees server-truth recovery across MV3 Service Worker restarts and network timeouts."
+    },
+    {
+      "timestamp": "2026-12-09T10:15:00+07:00",
+      "decision": "v5.12 Phase 03: Sync coverSheet and directorTwoForms UI immediately inside syncSettingsUI() and derive P478 L1/L2 incomplete lock status in applyCoverSheetPayload() without adding extra startup RPCs or hiding #director-sign-group in Ra viện/Chuyển tuyến",
+      "reason": "Keeps Người ký: and Thủ trưởng status accurate in real time when Thủ trưởng đơn vị* changes, prevents 1/2-signed P478 from locking the resume button, and hydrates Gán kí thủ trưởng with 0 extra RPCs."
     }
   ],
   "last_audit": {

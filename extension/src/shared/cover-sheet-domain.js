@@ -1,7 +1,10 @@
 import {
   COVER_SHEET_API_PATH,
+  COVER_SHEET_DEFAULT_SIGN_LEVELS,
   COVER_SHEET_EDITOR_QUERY_DEFAULTS,
   COVER_SHEET_FORM_CODE,
+  COVER_SHEET_LEVEL2_SIGN_LEVEL,
+  COVER_SHEET_LEVEL2_SIGN_POSITION,
   COVER_SHEET_REPORT_CODE,
   COVER_SHEET_REPORT_ID,
   COVER_SHEET_SIGN_LEVEL,
@@ -121,18 +124,91 @@ function isValidDiagnosisId(candidate) {
   return false;
 }
 
-function findLevel1Signature(dsChuKy) {
+function hasMinimumChuKySo(rawValue, minLevel) {
+  return (
+    rawValue !== null &&
+    rawValue !== undefined &&
+    rawValue !== "" &&
+    typeof rawValue !== "boolean" &&
+    Number.isFinite(Number(rawValue)) &&
+    Number(rawValue) >= minLevel
+  );
+}
+
+/**
+ * Checks whether a signature entry in `dsChuKy` actually has an assigned signer or signature
+ * (ignoring empty HIS placeholder entries such as `{ chuKySo: 2, nguoiKyId: null, tenNguoiKy: null, trangThai: 10 }`).
+ *
+ * @param {unknown} entry
+ * @returns {boolean}
+ */
+export function isSignatureEntryAssigned(entry) {
+  if (!isPlainObject(entry)) {
+    return false;
+  }
+
+  const hasSignerId =
+    (typeof entry.nguoiKyId === "number" &&
+      Number.isFinite(entry.nguoiKyId) &&
+      entry.nguoiKyId > 0) ||
+    (typeof entry.nguoiKyId === "string" && entry.nguoiKyId.trim() !== "");
+
+  const hasSignerName =
+    normalizeOptionalText(entry.tenNguoiKy) !== null ||
+    normalizeOptionalText(entry.nguoiKy) !== null;
+
+  const hasDigitallySignedStatus =
+    entry.trangThai !== null &&
+    entry.trangThai !== undefined &&
+    entry.trangThai !== "" &&
+    typeof entry.trangThai !== "boolean" &&
+    Number.isFinite(Number(entry.trangThai)) &&
+    Number(entry.trangThai) >= 50;
+
+  const hasSignedFile = normalizeOptionalText(entry.fileSauKy) !== null;
+
+  return hasSignerId || hasSignerName || hasDigitallySignedStatus || hasSignedFile;
+}
+
+/**
+ * Finds the first signature entry in `dsChuKy` matching `targetLevel`.
+ *
+ * @param {unknown} dsChuKy
+ * @param {number | string} targetLevel
+ * @returns {Record<string, unknown> | null}
+ */
+export function findSignatureByLevel(dsChuKy, targetLevel) {
   if (!Array.isArray(dsChuKy)) {
+    return null;
+  }
+  const level = parsePositiveInteger(targetLevel);
+  if (level === null) {
     return null;
   }
   return (
     dsChuKy.find(
       (entry) =>
         isPlainObject(entry) &&
-        (Number(entry.chuKySo) === COVER_SHEET_SIGN_LEVEL ||
-          Number(entry?.id?.chuKySo) === COVER_SHEET_SIGN_LEVEL)
+        (Number(entry.chuKySo) === level || Number(entry?.id?.chuKySo) === level)
     ) ?? null
   );
+}
+
+function findLevel1Signature(dsChuKy) {
+  return findSignatureByLevel(dsChuKy, COVER_SHEET_SIGN_LEVEL);
+}
+
+/**
+ * Resolves the required number of signing levels for `P478` (`1` if `soCapKy === 1`, else `2`).
+ *
+ * @param {{ formMeta?: object | null, coverSheetData?: object | null }} [input]
+ * @returns {number}
+ */
+export function resolveCoverSheetRequiredLevels({ formMeta = null, coverSheetData = null } = {}) {
+  const rawSoCapKy =
+    formMeta?.soCapKy ?? coverSheetData?.lichSuKy?.soCapKy ?? coverSheetData?.soCapKy ?? null;
+  const parsed = parsePositiveInteger(rawSoCapKy);
+  return parsed === 1 ? 1 : COVER_SHEET_DEFAULT_SIGN_LEVELS;
 }
 
 /**
@@ -149,6 +225,8 @@ function findLevel1Signature(dsChuKy) {
  *   khongIn: boolean,
  *   soPhieu: string | null,
  *   soCapKy: number | null,
+ *   chuKySo: number | null,
+ *   hasLevel2Config: boolean,
  *   trangThai: number | null,
  *   lichSuKyId: number | string | null,
  *   dsChuKy: Array<object>,
@@ -197,6 +275,10 @@ export function selectCoverSheetForm(phieuInPayload) {
           : false,
     soPhieu: firstForm?.soPhieu ?? null,
     soCapKy: firstForm?.soCapKy ?? null,
+    chuKySo: firstForm?.chuKySo ?? null,
+    hasLevel2Config: Boolean(
+      group.loaiKy2 != null || group.dieuKienKy2 != null || Number(firstForm?.soCapKy) >= 2
+    ),
     trangThai: firstForm?.trangThai ?? null,
     lichSuKyId: firstForm?.lichSuKyId ?? null,
     dsChuKy: Array.isArray(firstForm?.dsChuKy) ? cloneJsonSafe(firstForm.dsChuKy) : [],
@@ -205,12 +287,22 @@ export function selectCoverSheetForm(phieuInPayload) {
 }
 
 /**
- * Extracts 2-layer idempotent signing state from `phieu-in` form metadata and/or
+ * Extracts 2-layer idempotent 2-level signing state from `phieu-in` form metadata and/or
  * `GET /api/his/v1/nb-benh-an-to-bia/{id}` payload.
  *
  * @param {{ formMeta?: object | null, coverSheetData?: object | null }} [input]
  * @returns {{
  *   signed: boolean,
+ *   level1Signed: boolean,
+ *   level2Signed: boolean,
+ *   requiredLevels: number,
+ *   signedLevelsCount: number,
+ *   level2Skipped: boolean,
+ *   level1SignerName: string | null,
+ *   level1SignerId: number | string | null,
+ *   level2SignerName: string | null,
+ *   level2SignerId: number | string | null,
+ *   quyenKyTiepTheoId: number | null,
  *   trangThai: number | null,
  *   lichSuKyId: number | string | null,
  *   signerName: string | null,
@@ -220,16 +312,22 @@ export function selectCoverSheetForm(phieuInPayload) {
  * }}
  */
 export function extractCoverSheetSignStatus({ formMeta = null, coverSheetData = null } = {}) {
-  const formLevel1 = findLevel1Signature(formMeta?.dsChuKy);
   const dataLichSuKy = isPlainObject(coverSheetData?.lichSuKy) ? coverSheetData.lichSuKy : null;
-  const dataLevel1 = findLevel1Signature(dataLichSuKy?.dsChuKy);
-  const level1Entry = formLevel1 ?? dataLevel1;
+  const level1Entry =
+    findSignatureByLevel(formMeta?.dsChuKy, COVER_SHEET_SIGN_LEVEL) ??
+    findSignatureByLevel(dataLichSuKy?.dsChuKy, COVER_SHEET_SIGN_LEVEL);
+  const level2Raw =
+    findSignatureByLevel(formMeta?.dsChuKy, COVER_SHEET_LEVEL2_SIGN_LEVEL) ??
+    findSignatureByLevel(dataLichSuKy?.dsChuKy, COVER_SHEET_LEVEL2_SIGN_LEVEL);
+  const level2AssignedEntry = isSignatureEntryAssigned(level2Raw) ? level2Raw : null;
 
   const trangThaiRaw =
-    formMeta?.trangThai ?? level1Entry?.trangThai ?? (dataLichSuKy ? 10 : null);
+    formMeta?.trangThai ?? level1Entry?.trangThai ?? dataLichSuKy?.trangThai ?? (dataLichSuKy ? 10 : null);
   const hasSignedTrangThai =
     trangThaiRaw !== null &&
     trangThaiRaw !== undefined &&
+    trangThaiRaw !== "" &&
+    typeof trangThaiRaw !== "boolean" &&
     Number.isFinite(Number(trangThaiRaw)) &&
     Number(trangThaiRaw) >= 10;
 
@@ -237,35 +335,72 @@ export function extractCoverSheetSignStatus({ formMeta = null, coverSheetData = 
     formMeta?.lichSuKyId ??
     dataLichSuKy?.id ??
     (isPlainObject(level1Entry?.id) ? level1Entry.id.id : level1Entry?.id) ??
+    (isPlainObject(level2AssignedEntry?.id) ? level2AssignedEntry.id.id : level2AssignedEntry?.id) ??
     null;
 
-  const signed = Boolean(
-    hasSignedTrangThai ||
+  const level1Signed = Boolean(
+    level1Entry !== null ||
+      hasSignedTrangThai ||
       formMeta?.lichSuKyId != null ||
-      level1Entry !== null ||
-      coverSheetData?.lichSuKy != null
+      dataLichSuKy !== null
   );
 
-  const signerName = normalizeOptionalText(level1Entry?.tenNguoiKy);
-  const signerId =
+  const hasLevel2ChuKySo =
+    hasMinimumChuKySo(formMeta?.chuKySo, COVER_SHEET_LEVEL2_SIGN_LEVEL) ||
+    hasMinimumChuKySo(dataLichSuKy?.chuKySo, COVER_SHEET_LEVEL2_SIGN_LEVEL);
+  const level2Signed = Boolean(level2AssignedEntry !== null || hasLevel2ChuKySo);
+
+  const requiredLevels = resolveCoverSheetRequiredLevels({ formMeta, coverSheetData });
+  const level2Skipped = requiredLevels === 1;
+  const signed = Boolean(level1Signed && (requiredLevels < 2 || level2Signed));
+  const signedLevelsCount =
+    requiredLevels === 1
+      ? level1Signed
+        ? 1
+        : 0
+      : (level1Signed ? 1 : 0) + (level2Signed ? 1 : 0);
+
+  const level1SignerName =
+    normalizeOptionalText(level1Entry?.tenNguoiKy) ??
+    normalizeOptionalText(level1Entry?.nguoiKy);
+  const level1SignerId =
     level1Entry?.nguoiKyId ??
     (Array.isArray(dataLichSuKy?.dsNguoiTrinhKyId)
       ? dataLichSuKy.dsNguoiTrinhKyId[0] ?? null
       : null);
+  const level2SignerName =
+    normalizeOptionalText(level2AssignedEntry?.tenNguoiKy) ??
+    normalizeOptionalText(level2AssignedEntry?.nguoiKy);
+  const level2SignerId = level2AssignedEntry?.nguoiKyId ?? null;
+
   const fileTruocKy =
     normalizeOptionalText(level1Entry?.fileTruocKy) ??
+    normalizeOptionalText(level2AssignedEntry?.fileTruocKy) ??
     normalizeOptionalText(dataLichSuKy?.fileTruocKy) ??
     normalizeOptionalText(dataLichSuKy?.duongDan);
   const fileSauKy =
+    normalizeOptionalText(level2AssignedEntry?.fileSauKy) ??
     normalizeOptionalText(level1Entry?.fileSauKy) ??
     normalizeOptionalText(dataLichSuKy?.fileSauKy);
+  const quyenKyTiepTheoId =
+    formMeta?.quyenKyTiepTheoId ?? dataLichSuKy?.quyenKyTiepTheoId ?? null;
 
   return {
     signed,
+    level1Signed,
+    level2Signed,
+    requiredLevels,
+    signedLevelsCount,
+    level2Skipped,
+    level1SignerName,
+    level1SignerId,
+    level2SignerName,
+    level2SignerId,
+    quyenKyTiepTheoId,
     trangThai: trangThaiRaw ?? null,
     lichSuKyId,
-    signerName,
-    signerId,
+    signerName: level1SignerName,
+    signerId: level1SignerId,
     fileTruocKy,
     fileSauKy,
   };
@@ -547,6 +682,105 @@ export function buildTrinhKyPayload({
     duLieu,
     chuKySo: COVER_SHEET_SIGN_LEVEL,
     viTri: COVER_SHEET_SIGN_POSITION,
+    nguoiKyId: validatedSignerId,
+  };
+}
+
+/**
+ * Flattens 1-level plain-object properties (`${parentKey}_${childKey}`, including `lichSuKy_*`)
+ * into `duLieu` for `P478` Level-2 `POST /api/his/v1/nv-lich-su-ky/trinh-ky`, preserving
+ * `cdTuVong: null` when null/absent, ensuring `duLieu1: { thanhTien: null }`, omitting `uniqKey`,
+ * and filtering unsafe prototype-pollution keys.
+ *
+ * @param {Record<string, unknown>} savedCoverSheetData
+ * @returns {Record<string, unknown>}
+ */
+export function flattenCoverSheetLevel2DuLieu(savedCoverSheetData) {
+  if (!isPlainObject(savedCoverSheetData)) {
+    throw new Error("savedCoverSheetData must be a plain object.");
+  }
+
+  const duLieu = {};
+  for (const [key, value] of Object.entries(savedCoverSheetData)) {
+    if (UNSAFE_OBJECT_KEYS.has(key) || key === "uniqKey") {
+      continue;
+    }
+    duLieu[key] = cloneJsonSafe(value);
+  }
+
+  flattenOneLevelPlainObjects(savedCoverSheetData, duLieu);
+
+  if (isPlainObject(savedCoverSheetData.cdTuVong)) {
+    duLieu.cdTuVong = cloneJsonSafe(savedCoverSheetData.cdTuVong);
+  } else if (!Object.hasOwn(savedCoverSheetData, "cdTuVong") || savedCoverSheetData.cdTuVong == null) {
+    duLieu.cdTuVong = null;
+  }
+
+  duLieu.duLieu1 = isPlainObject(savedCoverSheetData.duLieu1)
+    ? cloneJsonSafe(savedCoverSheetData.duLieu1)
+    : { thanhTien: null };
+
+  return duLieu;
+}
+
+/**
+ * Builds the `POST /api/his/v1/nv-lich-su-ky/trinh-ky` request payload for `P478` Level-2 signing,
+ * matching live `ki-to-bia/` wire payloads (`chuKySo: 2`, `viTri: 1`, `id: lichSuKyId`, no `uniqKey`).
+ *
+ * @param {{
+ *   savedCoverSheetData: Record<string, unknown>,
+ *   patientId: string | number,
+ *   formMeta?: object | null,
+ *   lichSuKyId: number | string,
+ *   nguoiKyId: number | string
+ * }} input
+ * @returns {{
+ *   baoCaoId: number,
+ *   soPhieu: string,
+ *   nbDotDieuTriId: string,
+ *   khoaChiDinhId: null,
+ *   khoaThucHienId: null,
+ *   duLieu: Record<string, unknown>,
+ *   chuKySo: number,
+ *   id: number,
+ *   viTri: number,
+ *   nguoiKyId: number
+ * }}
+ */
+export function buildCoverSheetLevel2TrinhKyPayload({
+  savedCoverSheetData,
+  patientId,
+  formMeta = null,
+  lichSuKyId,
+  nguoiKyId,
+} = {}) {
+  const normalizedPatientId = normalizeRequiredIdString(patientId, "patientId");
+  const validatedLichSuKyId = parsePositiveInteger(lichSuKyId);
+  if (validatedLichSuKyId === null) {
+    throw new Error("Invalid lichSuKyId: expected a positive finite integer.");
+  }
+
+  const validatedSignerId = parsePositiveInteger(nguoiKyId);
+  if (validatedSignerId === null) {
+    throw new Error("Invalid nguoiKyId: expected a positive finite integer.");
+  }
+
+  const rawBaoCaoId = Number(formMeta?.baoCaoId ?? COVER_SHEET_REPORT_ID);
+  const baoCaoId = Number.isFinite(rawBaoCaoId) && rawBaoCaoId > 0 ? rawBaoCaoId : COVER_SHEET_REPORT_ID;
+  const soPhieu = normalizeOptionalText(formMeta?.soPhieu) ?? normalizedPatientId;
+
+  const duLieu = flattenCoverSheetLevel2DuLieu(savedCoverSheetData);
+
+  return {
+    baoCaoId,
+    soPhieu,
+    nbDotDieuTriId: normalizedPatientId,
+    khoaChiDinhId: null,
+    khoaThucHienId: null,
+    duLieu,
+    chuKySo: COVER_SHEET_LEVEL2_SIGN_LEVEL,
+    id: validatedLichSuKyId,
+    viTri: COVER_SHEET_LEVEL2_SIGN_POSITION,
     nguoiKyId: validatedSignerId,
   };
 }

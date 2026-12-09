@@ -713,30 +713,83 @@ export function setupAriaTabs({
   };
 }
 
+function formatDirectorDisplayLabel(directorCode, directorName) {
+  const code = normalizeOptionalText(directorCode);
+  const name = normalizeOptionalText(directorName);
+  if (code && name) {
+    return `${code} - ${name}`;
+  }
+  return name ?? code ?? null;
+}
+
+function toNonNegativeInt(value) {
+  const num = Number(value);
+  return Number.isFinite(num) && num > 0 ? Math.trunc(num) : 0;
+}
+
 /**
- * Computes badge/button UI descriptors for combined Cover Sheet (`P478`) + Mục B (`P116`).
+ * Computes Option 4A badge/button UI descriptors for combined 2-level Cover Sheet (`P478`) + Mục B (`P116`).
  *
  * @param {object} [state]
  */
 export function computeCoverSheetDisplay(state = {}) {
-  const checked = Boolean(state.checked);
-  const busy = Boolean(state.busy);
-  const partial = Boolean(state.partial);
-  const p478Signed = Boolean(state.coverSheet?.signed ?? state.signed);
-  const hasMucB = Boolean(state.mucB?.exists);
-  const mucBSigned = Boolean(state.mucB?.signed);
+  const source = isPlainObject(state) ? state : {};
+  const checked = Boolean(source.checked);
+  const busy = Boolean(source.busy);
+  const partial = Boolean(source.partial);
+  const hasMucB = Boolean(source.mucB?.exists);
+  const mucBSigned = Boolean(source.mucB?.signed);
 
-  const allSigned = partial
-    ? false
-    : state.allSigned !== undefined
-      ? Boolean(state.allSigned)
-      : hasMucB
-        ? p478Signed && mucBSigned
-        : p478Signed;
+  const coverSheet = isPlainObject(source.coverSheet) ? source.coverSheet : null;
+  const hasExplicitTwoLevel =
+    coverSheet?.requiredLevels !== undefined ||
+    coverSheet?.level1Signed !== undefined ||
+    coverSheet?.level2Signed !== undefined ||
+    coverSheet?.level2Skipped !== undefined ||
+    source.requiredLevels !== undefined ||
+    source.level1Signed !== undefined ||
+    source.level2Signed !== undefined;
+
+  const rawRequiredLevels = coverSheet?.requiredLevels ?? source.requiredLevels;
+  const isSingleLevel = rawRequiredLevels === 1 || coverSheet?.level2Skipped === true;
+  const requiredLevels = isSingleLevel ? 1 : hasExplicitTwoLevel ? 2 : 1;
+
+  const level1Signed = Boolean(
+    coverSheet?.level1Signed ?? source.level1Signed ?? (coverSheet?.signed ?? source.signed)
+  );
+  const level2Signed = Boolean(coverSheet?.level2Signed ?? source.level2Signed);
+
+  const explicitSigned =
+    typeof coverSheet?.signed === "boolean"
+      ? coverSheet.signed
+      : typeof source.signed === "boolean" && !hasExplicitTwoLevel
+        ? source.signed
+        : undefined;
+  const p478Signed =
+    explicitSigned !== undefined
+      ? explicitSigned
+      : hasExplicitTwoLevel
+        ? Boolean(level1Signed && (requiredLevels < 2 || level2Signed))
+        : false;
+  const p478NeedsLevel2 = Boolean(
+    hasExplicitTwoLevel && requiredLevels >= 2 && level1Signed && !level2Signed && !p478Signed
+  );
+
+  const allSigned =
+    partial || p478NeedsLevel2
+      ? false
+      : source.allSigned !== undefined
+        ? Boolean(source.allSigned)
+        : hasMucB
+          ? Boolean(p478Signed && mucBSigned)
+          : p478Signed;
 
   let badgeText = "Chưa kiểm tra";
   let badgeTone = "badge-muted";
-  if (partial || (checked && hasMucB && p478Signed !== mucBSigned)) {
+  if (p478NeedsLevel2) {
+    badgeText = hasMucB && !mucBSigned ? "Thiếu P478 cấp 2 & Mục B" : "Thiếu P478 cấp 2";
+    badgeTone = "badge-warn";
+  } else if (partial || (checked && hasMucB && p478Signed !== mucBSigned)) {
     badgeText = p478Signed && !mucBSigned ? "Thiếu Mục B (P116)" : "Thiếu P478";
     badgeTone = "badge-warn";
   } else if (allSigned) {
@@ -747,11 +800,19 @@ export function computeCoverSheetDisplay(state = {}) {
     badgeTone = "badge-warn";
   }
 
-  const p478Badge = p478Signed
-    ? { text: "P478: Đã ký", tone: "badge-ok" }
-    : checked
-      ? { text: "P478: Chưa ký", tone: "badge-warn" }
-      : { text: "P478: Chưa kiểm tra", tone: "badge-muted" };
+  let p478Badge;
+  if (p478Signed) {
+    p478Badge = {
+      text: hasExplicitTwoLevel && requiredLevels >= 2 ? "P478: Đã ký (2/2)" : "P478: Đã ký",
+      tone: "badge-ok",
+    };
+  } else if (p478NeedsLevel2) {
+    p478Badge = { text: "P478: 1/2 cấp", tone: "badge-warn" };
+  } else if (checked) {
+    p478Badge = { text: "P478: Chưa ký", tone: "badge-warn" };
+  } else {
+    p478Badge = { text: "P478: Chưa kiểm tra", tone: "badge-muted" };
+  }
 
   let mucBBadge;
   if (mucBSigned) {
@@ -770,6 +831,21 @@ export function computeCoverSheetDisplay(state = {}) {
       ? "Đã gán ký"
       : "Gán ký Tờ bìa BA + Mục B";
 
+  const level1Name =
+    normalizeOptionalText(coverSheet?.level1SignerName) ??
+    (level1Signed ? normalizeOptionalText(coverSheet?.signerName ?? source.signerName) : null) ??
+    normalizeOptionalText(source.currentSigner?.displayLabel) ??
+    normalizeOptionalText(source.currentSigner?.fullName) ??
+    normalizeOptionalText(source.currentSigner?.userName) ??
+    "Chưa xác định";
+  const directorPreview = formatDirectorDisplayLabel(source.directorCode, source.directorName);
+  const level2Name =
+    normalizeOptionalText(coverSheet?.level2SignerName) ?? directorPreview ?? "Chưa cấu hình";
+  const showTwoLevelSigner = !isSingleLevel && (hasExplicitTwoLevel || directorPreview !== null);
+  const signerSummaryText = showTwoLevelSigner
+    ? `Cấp 1: ${level1Name} · Cấp 2: ${level2Name}`
+    : level1Name;
+
   return {
     allSigned,
     badgeText,
@@ -777,6 +853,102 @@ export function computeCoverSheetDisplay(state = {}) {
     p478Badge,
     mucBBadge,
     buttonText,
+    level1Signed,
+    level2Signed,
+    requiredLevels,
+    signerSummaryText,
+  };
+}
+
+/**
+ * Computes pure display state for the `Gán kí thủ trưởng` (`P036`, `P060` Level 2) controls
+ * inside the Tab 1 `4 tờ` section.
+ *
+ * @param {{
+ *   checked?: boolean,
+ *   busy?: boolean,
+ *   directorTwoForms?: {
+ *     existingCount?: number,
+ *     assignedCount?: number,
+ *     readyCount?: number,
+ *     blockedCount?: number,
+ *     allAssigned?: boolean
+ *   } | null,
+ *   directorCode?: string | null,
+ *   directorName?: string | null
+ * }} [state]
+ * @returns {{
+ *   statusText: string,
+ *   statusTone: string,
+ *   buttonText: string,
+ *   allAssigned: boolean,
+ *   disabled: boolean,
+ *   existingCount: number,
+ *   assignedCount: number,
+ *   readyCount: number,
+ *   blockedCount: number
+ * }}
+ */
+export function computeDirectorTwoFormsDisplay(state = {}) {
+  const source = isPlainObject(state) ? state : {};
+  const isChecked = Boolean(source.checked);
+  const isBusy = Boolean(source.busy);
+  const directorTwoForms = isPlainObject(source.directorTwoForms)
+    ? source.directorTwoForms
+    : null;
+
+  const existingCount = toNonNegativeInt(directorTwoForms?.existingCount);
+  const assignedCount = toNonNegativeInt(directorTwoForms?.assignedCount);
+  const readyCount = toNonNegativeInt(directorTwoForms?.readyCount);
+  const blockedCount = toNonNegativeInt(directorTwoForms?.blockedCount);
+
+  const allAssigned = Boolean(
+    isChecked &&
+      (directorTwoForms?.allAssigned === true ||
+        (existingCount > 0 && assignedCount >= existingCount))
+  );
+
+  const buttonText = isBusy
+    ? "Đang gán kí thủ trưởng..."
+    : allAssigned
+      ? "Đã gán kí thủ trưởng"
+      : "Gán kí thủ trưởng";
+
+  let statusText;
+  let statusTone;
+  let disabled;
+
+  if (!isChecked) {
+    statusText = "Thủ trưởng (P036, P060): Chưa kiểm tra";
+    statusTone = "badge-muted";
+    disabled = true;
+  } else if (existingCount === 0) {
+    statusText = "Thủ trưởng (P036, P060): Chưa có phiếu";
+    statusTone = "badge-muted";
+    disabled = true;
+  } else if (allAssigned) {
+    statusText = `Thủ trưởng (P036, P060): Đã gán (${assignedCount}/${existingCount})`;
+    statusTone = "badge-ok";
+    disabled = true;
+  } else {
+    statusText =
+      blockedCount > 0
+        ? `Thủ trưởng (P036, P060): ${assignedCount}/${existingCount} đã gán (${blockedCount} chờ ký số C1)`
+        : `Thủ trưởng (P036, P060): ${assignedCount}/${existingCount} đã gán`;
+    statusTone = "badge-warn";
+    disabled = isBusy || (readyCount === 0 && blockedCount === 0);
+  }
+
+  return {
+    statusText,
+    statusTone,
+    buttonText,
+    allAssigned,
+    disabled,
+    existingCount,
+    assignedCount,
+    readyCount,
+    blockedCount,
   };
 }
 

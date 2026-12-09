@@ -1,0 +1,28 @@
+{
+  "p036": {
+    "code": 0,
+    "data": {
+      "active": true,
+      "baoCaoId": 128,
+      "daKyChanKyCap1": true,
+      "id": 3553301,
+      "nbDotDieuTriId": 594441,
+      "soPhieu": "594441",
+      "trangThai": 10
+    },
+    "message": null
+  },
+  "p060": {
+    "code": 0,
+    "data": {
+      "active": true,
+      "baoCaoId": 130,
+      "daKyChanKyCap1": true,
+      "id": 3553320,
+      "nbDotDieuTriId": 594441,
+      "soPhieu": "20678920",
+      "trangThai": 10
+    },
+    "message": null
+  }
+}

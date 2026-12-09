@@ -1,6 +1,8 @@
 import {
   ALL_FOUR_FORM_SPECS,
   DEFAULT_DISCHARGE_SETTINGS,
+  DIRECTOR_SIGN_FORM_SPECS,
+  DIRECTOR_SIGN_LEVEL,
   DISCHARGE_FOUR_FORM_SPECS,
   DISCHARGE_MODES,
   FOUR_FORM_SPECS_BY_MODE,
@@ -10,7 +12,12 @@ import {
   REFERRAL_REPORT_CODE,
   REFERRAL_REPORT_ID,
 } from "./constants.js";
-import { cloneJsonSafe, isPlainObject } from "./cover-sheet-domain.js";
+import {
+  cloneJsonSafe,
+  findSignatureByLevel,
+  isPlainObject,
+  isSignatureEntryAssigned,
+} from "./cover-sheet-domain.js";
 import {
   buildClinicalCourseText,
   formatDoctorDisplay,
@@ -778,6 +785,257 @@ export function isFormEntrySigned(entry) {
   );
 }
 
+function isDigitallySignedStatus(value) {
+  return (
+    value !== null &&
+    value !== undefined &&
+    value !== "" &&
+    typeof value !== "boolean" &&
+    Number.isFinite(Number(value)) &&
+    Number(value) >= 50
+  );
+}
+
+/**
+ * Evaluates Decision `3B` strict Level-1 digital signature gate for `Gán kí thủ trưởng` (`P036`, `P060`):
+ * requires a positive `lichSuKyId` AND a digitally signed Level-1 signature (`trangThai >= 50` or
+ * `fileSauKy` or `thoiGianKy`), rejecting unsigned (`0`) or assigned-only (`trangThai: 10`) entries.
+ *
+ * @param {unknown} entry
+ * @returns {boolean}
+ */
+export function isFormEntryLevel1DigitallySigned(entry) {
+  if (!isPlainObject(entry)) {
+    return false;
+  }
+
+  const dsChuKy = Array.isArray(entry.dsChuKy) ? entry.dsChuKy : [];
+  const level1Entry =
+    findSignatureByLevel(dsChuKy, 1) ??
+    (isPlainObject(dsChuKy[0]) && dsChuKy[0].chuKySo == null ? dsChuKy[0] : null);
+
+  const lichSuKyId =
+    parsePositiveInteger(entry.lichSuKyId) ??
+    parsePositiveInteger(isPlainObject(level1Entry?.id) ? level1Entry.id.id : level1Entry?.id);
+  if (lichSuKyId === null) {
+    return false;
+  }
+
+  if (level1Entry !== null) {
+    return Boolean(
+      isDigitallySignedStatus(level1Entry.trangThai) ||
+        normalizeOptionalText(level1Entry.fileSauKy) !== null ||
+        normalizeOptionalText(level1Entry.thoiGianKy) !== null ||
+        (level1Entry.trangThai == null && isDigitallySignedStatus(entry.trangThai))
+    );
+  }
+
+  return Boolean(dsChuKy.length === 0 && isDigitallySignedStatus(entry.trangThai));
+}
+
+/**
+ * Checks whether Level 2 (`chuKySo: 2`) has already been assigned for a `P036`/`P060` form entry,
+ * ignoring empty HIS placeholder entries (`nguoiKyId: null, trangThai: 10`).
+ *
+ * @param {unknown} entry
+ * @returns {boolean}
+ */
+export function isFormEntryLevel2Assigned(entry) {
+  if (!isPlainObject(entry)) {
+    return false;
+  }
+  const hasLevel2ChuKySo =
+    entry.chuKySo !== null &&
+    entry.chuKySo !== undefined &&
+    entry.chuKySo !== "" &&
+    typeof entry.chuKySo !== "boolean" &&
+    Number.isFinite(Number(entry.chuKySo)) &&
+    Number(entry.chuKySo) >= DIRECTOR_SIGN_LEVEL;
+  const level2Entry = findSignatureByLevel(entry.dsChuKy, DIRECTOR_SIGN_LEVEL);
+  return Boolean(hasLevel2ChuKySo || isSignatureEntryAssigned(level2Entry));
+}
+
+/**
+ * Builds the exact minimal `POST /api/his/v1/nv-lich-su-ky/trinh-ky` wire payload
+ * for Level-2 Director signing (`Gan-ki-thu-truong/`): `{ id, chuKySo: 2, nguoiKyId }`.
+ *
+ * @param {{ lichSuKyId: number | string, nguoiKyId: number | string }} [input]
+ * @returns {{ id: number, chuKySo: number, nguoiKyId: number }}
+ */
+export function buildDirectorLevel2TrinhKyPayload({ lichSuKyId, nguoiKyId } = {}) {
+  const validatedLichSuKyId = parsePositiveInteger(lichSuKyId);
+  if (validatedLichSuKyId === null) {
+    throw new Error("Invalid lichSuKyId: expected a positive finite integer.");
+  }
+
+  const validatedNguoiKyId = parsePositiveInteger(nguoiKyId);
+  if (validatedNguoiKyId === null) {
+    throw new Error("Invalid nguoiKyId: expected a positive finite integer.");
+  }
+
+  return {
+    id: validatedLichSuKyId,
+    chuKySo: DIRECTOR_SIGN_LEVEL,
+    nguoiKyId: validatedNguoiKyId,
+  };
+}
+
+function collectDirectorFormEntries(form, multiItem) {
+  if (!isPlainObject(form)) {
+    return [];
+  }
+  if (Array.isArray(form.entries)) {
+    const validEntries = form.entries.filter((entry) => isPlainObject(entry));
+    if (multiItem) {
+      return validEntries;
+    }
+    const newest = pickNewestEntry(validEntries);
+    return newest ? [newest] : [];
+  }
+  const signed = Array.isArray(form.signedItems) ? form.signedItems : [];
+  const unsigned = Array.isArray(form.unsignedItems) ? form.unsignedItems : [];
+  const combined = [...signed, ...unsigned].filter((entry) => isPlainObject(entry));
+  if (multiItem) {
+    return combined;
+  }
+  const newest = pickNewestEntry(combined);
+  return newest ? [newest] : [];
+}
+
+/**
+ * Extracts Level-2 Director signing status (`Gán kí thủ trưởng`) across `P036` and all `P060` items
+ * from the aggregated `forms` map produced by `extractFourFormStatuses()`.
+ *
+ * @param {Record<string, object | null | undefined> | null | undefined} forms
+ * @returns {{
+ *   forms: Record<string, {
+ *     formCode: string,
+ *     label: string,
+ *     exists: boolean,
+ *     totalCount: number,
+ *     assignedCount: number,
+ *     readyCount: number,
+ *     blockedCount: number,
+ *     allAssigned: boolean,
+ *     items: Array<object>
+ *   }>,
+ *   items: Array<{
+ *     formCode: string,
+ *     label: string,
+ *     soPhieu: string | null,
+ *     lichSuKyId: number | null,
+ *     level1DigitallySigned: boolean,
+ *     level2Assigned: boolean,
+ *     level2SignerName: string | null,
+ *     level2SignerId: number | string | null,
+ *     blockedReason: "MISSING_LICH_SU_KY_ID" | "LEVEL1_NOT_DIGITALLY_SIGNED" | null
+ *   }>,
+ *   existingCount: number,
+ *   assignedCount: number,
+ *   readyCount: number,
+ *   blockedCount: number,
+ *   allAssigned: boolean,
+ *   hasAnyForm: boolean
+ * }}
+ */
+export function extractDirectorTwoFormStatus(forms) {
+  const byForm = {};
+  const allItems = [];
+
+  for (const spec of DIRECTOR_SIGN_FORM_SPECS) {
+    const rawEntries = collectDirectorFormEntries(forms?.[spec.key], Boolean(spec.multiItem));
+    const formItems = rawEntries.map((entry) => {
+      const level1Entry = findSignatureByLevel(entry.dsChuKy, 1);
+      const level2Raw = findSignatureByLevel(entry.dsChuKy, DIRECTOR_SIGN_LEVEL);
+      const level2AssignedEntry = isSignatureEntryAssigned(level2Raw) ? level2Raw : null;
+
+      const lichSuKyId =
+        parsePositiveInteger(entry.lichSuKyId) ??
+        parsePositiveInteger(isPlainObject(level1Entry?.id) ? level1Entry.id.id : level1Entry?.id) ??
+        parsePositiveInteger(
+          isPlainObject(level2AssignedEntry?.id)
+            ? level2AssignedEntry.id.id
+            : level2AssignedEntry?.id
+        ) ??
+        null;
+
+      const level1DigitallySigned = isFormEntryLevel1DigitallySigned(entry);
+      const level2Assigned = isFormEntryLevel2Assigned(entry);
+      const level2SignerName =
+        normalizeOptionalText(level2AssignedEntry?.tenNguoiKy) ??
+        normalizeOptionalText(level2AssignedEntry?.nguoiKy);
+      const level2SignerId = level2AssignedEntry?.nguoiKyId ?? null;
+
+      let blockedReason = null;
+      if (!level2Assigned) {
+        if (lichSuKyId === null) {
+          blockedReason = "MISSING_LICH_SU_KY_ID";
+        } else if (!level1DigitallySigned) {
+          blockedReason = "LEVEL1_NOT_DIGITALLY_SIGNED";
+        }
+      }
+
+      return {
+        formCode: spec.formCode,
+        label: spec.label,
+        soPhieu: normalizeIdText(entry.soPhieu),
+        lichSuKyId,
+        level1DigitallySigned,
+        level2Assigned,
+        level2SignerName,
+        level2SignerId,
+        blockedReason,
+      };
+    });
+
+    let formAssignedCount = 0;
+    let formReadyCount = 0;
+    let formBlockedCount = 0;
+    for (const item of formItems) {
+      if (item.level2Assigned) {
+        formAssignedCount += 1;
+      } else if (item.blockedReason === null) {
+        formReadyCount += 1;
+      } else {
+        formBlockedCount += 1;
+      }
+      allItems.push(item);
+    }
+
+    byForm[spec.key] = {
+      formCode: spec.formCode,
+      label: spec.label,
+      exists: formItems.length > 0,
+      totalCount: formItems.length,
+      assignedCount: formAssignedCount,
+      readyCount: formReadyCount,
+      blockedCount: formBlockedCount,
+      allAssigned: formItems.length > 0 && formAssignedCount === formItems.length,
+      items: formItems,
+    };
+  }
+
+  const existingCount = allItems.length;
+  const assignedCount = allItems.filter((item) => item.level2Assigned).length;
+  const readyCount = allItems.filter(
+    (item) => !item.level2Assigned && item.blockedReason === null
+  ).length;
+  const blockedCount = allItems.filter(
+    (item) => !item.level2Assigned && item.blockedReason !== null
+  ).length;
+
+  return {
+    forms: byForm,
+    items: allItems,
+    existingCount,
+    assignedCount,
+    readyCount,
+    blockedCount,
+    allAssigned: existingCount > 0 && assignedCount === existingCount,
+    hasAnyForm: existingCount > 0,
+  };
+}
+
 /**
  * Returns the frozen 4-form spec list for the normalized discharge mode
  * (`DISCHARGE_FOUR_FORM_SPECS` for `"ra_vien"`, `REFERRAL_FOUR_FORM_SPECS` for `"chuyen_tuyen"`).
@@ -1015,6 +1273,7 @@ export function extractFourFormStatuses({
     summarizeModeFormCounts(forms, getFourFormSpecsForMode(activeMode));
 
   const p054Form = forms[REFERRAL_FORM_CODE];
+  const directorTwoForms = extractDirectorTwoFormStatus(forms);
 
   return {
     forms,
@@ -1022,6 +1281,7 @@ export function extractFourFormStatuses({
     existingFormsCount: activeSummary.existingFormsCount,
     allFourSigned: activeSummary.allFourSigned,
     modeSummaries,
+    directorTwoForms,
     hasExistingReferral: p054State.hasExistingReferral,
     chuyenVienId: p054State.chuyenVienId,
     soPhieu: p054State.soPhieu,

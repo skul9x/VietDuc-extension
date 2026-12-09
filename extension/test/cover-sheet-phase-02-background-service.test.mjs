@@ -73,7 +73,7 @@ function createTrackedStorage(initial = {}) {
   };
 }
 
-function createPhieuInResponse({ signed = false, withDsChuKyOnly = false, includeP478 = true } = {}) {
+function createPhieuInResponse({ signed = false, withDsChuKyOnly = false, includeP478 = true, soCapKy = 1 } = {}) {
   const data = [
     {
       id: 316,
@@ -103,6 +103,7 @@ function createPhieuInResponse({ signed = false, withDsChuKyOnly = false, includ
         maBaoCao: COVER_SHEET_REPORT_CODE,
         maPhieu: COVER_SHEET_FORM_CODE,
         soPhieu: "582732",
+        soCapKy,
         trangThai: 10,
         lichSuKyId: 3235452,
         dsChuKy: [
@@ -124,6 +125,7 @@ function createPhieuInResponse({ signed = false, withDsChuKyOnly = false, includ
         maBaoCao: COVER_SHEET_REPORT_CODE,
         maPhieu: COVER_SHEET_FORM_CODE,
         soPhieu: "582732",
+        soCapKy,
         trangThai: 0,
         dsChuKy: [
           {
@@ -142,6 +144,7 @@ function createPhieuInResponse({ signed = false, withDsChuKyOnly = false, includ
         maBaoCao: COVER_SHEET_REPORT_CODE,
         maPhieu: COVER_SHEET_FORM_CODE,
         soPhieu: "582732",
+        soCapKy,
         trangThai: 0,
       };
     }
