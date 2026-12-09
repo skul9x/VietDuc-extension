@@ -1,21 +1,27 @@
 {
-  "updated_at": "2026-12-09T11:15:00+07:00",
+  "updated_at": "2026-12-09T19:25:00+07:00",
   "working_on": {
-    "feature": "v5.12 Two-Level Cover Sheet Signing (P478 L1 -> L2) & Director Two-Form Signing (P036, P060)",
-    "phase": "phase-04-completed",
-    "task": "Completed v5.12 Phase 04 (Anonymized ki-to-bia-594441 & gan-ki-thu-truong-594441 Fixtures, Legacy Reconciliation across 11 test suites, Dual-Origin QA Checklist, esbuild Bundle & E2E/Static Audit). Created 10 scrubbed JSON fixtures, reconciled 11 legacy test files, published docs/CHECKLIST-v512-p478-two-level-signing.md, installed esbuild & rebuilt extension/dist/ (validateDistBundle passed), created & verified 5/5 passing (0 failures, 0 skipped) in extension/test/v512-phase-04-e2e-dist-and-static-audit.test.mjs, and marked phase-04 & plan.md completed.",
+    "feature": "v5.11/v5.12 Live his.vduh.org Split-Origin API Fix (https://api-his.vduh.org) & HIS-VDUH Capture Analysis",
+    "phase": "debug-fix-and-verified",
+    "task": "Diagnosed live https://his.vduh.org API origin (https://api-his.vduh.org), updated constants.js & manifest.json, rebuilt extension/dist/, reconciled 22 test files (352/352 tests across 79 suites passing), updated docs/CHECKLIST-v511-his-vduh-domain-verification.md, analyzed 105 captures in HIS-VDUH/, and identified stale Chrome unpacked path (Downloads vs Desktop/Code/.../extension/dist).",
     "status": "completed",
     "files": [
-      "extension/test/fixtures/ki-to-bia-594441/",
-      "extension/test/fixtures/gan-ki-thu-truong-594441/",
-      "docs/CHECKLIST-v512-p478-two-level-signing.md",
+      "extension/src/shared/constants.js",
+      "extension/manifest.json",
       "extension/dist/",
-      "extension/test/v512-phase-04-e2e-dist-and-static-audit.test.mjs",
-      "plans/261209-0925-v512-p478-two-level-signing/phase-04-fixtures-reconciliation-e2e-bundle-and-qa.md",
-      "plans/261209-0925-v512-p478-two-level-signing/plan.md"
+      "docs/CHECKLIST-v511-his-vduh-domain-verification.md",
+      "HIS-VDUH/"
     ]
   },
   "pending_tasks": [
+    {
+      "priority": "medium",
+      "task": "Add HIS-VDUH/ to .gitignore (contains live JWT & patient 604645 captures) and optionally add chrome.permissions.contains() missing-origin diagnostic in popup.js"
+    },
+    {
+      "priority": "high",
+      "task": "Remove stale Downloads unpacked extension (fmkdhondjjdchndhdamkndmgfdpdkgan) in chrome://extensions, Load unpacked extension/dist/ (pelhggoekjgeappmcjmgppnkpekojgel), verify Site access shows https://api-his.vduh.org/*, and F5 https://his.vduh.org"
+    },
     {
       "priority": "low",
       "task": "Manual Chrome live QA on http://10.212.1.100:2320 and https://his.vduh.org per docs/CHECKLIST-v512-p478-two-level-signing.md"
@@ -913,6 +919,17 @@
         "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/phase-03-muc-a-tab2-and-dynamic-mode-ui.md",
         "plans/261203-1546-v53-muc-a-tab-and-four-form-discharge/plan.md"
       ]
+    },
+    {
+      "timestamp": "2026-12-09T19:25:00+07:00",
+      "type": "bugfix",
+      "description": "Fixed https://his.vduh.org Bearer token capture & API routing by adding HIS_VDUH_API_ORIGIN = 'https://api-his.vduh.org' to extension/src/shared/constants.js and 'https://api-his.vduh.org/*' to host_permissions in extension/manifest.json; reconciled 22 test files + fixed pre-existing cover-sheet-phase-04 COVER_SHEET_FORM_CODE import & P478 message assertion; rebuilt extension/dist/ and verified 352/352 tests across 79 suites passing; analyzed HIS-VDUH/ (105 captures).",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/manifest.json",
+        "extension/dist/",
+        "docs/CHECKLIST-v511-his-vduh-domain-verification.md"
+      ]
     }
   ],
   "errors_encountered": [
@@ -927,6 +944,12 @@
       "solution": "Updated CONSULTATION_CREATE_ROUTE_REGEX and CONSULTATION_DETAIL_ROUTE_REGEX in constants.js and parseHisRoute() in url-parser.js to parse optional {nbDotDieuTriId}/{maHoSo} path prefix while preserving legacy 1-segment & query param behavior",
       "resolved": true,
       "file": "extension/src/shared/url-parser.js"
+    },
+    {
+      "error": "Extension failed to capture Bearer token or call APIs on https://his.vduh.org because v5.11 assumed same-origin API (https://his.vduh.org/api/*) whereas live portal calls https://api-his.vduh.org/api/his/v1/*",
+      "solution": "Added HIS_VDUH_API_ORIGIN = \"https://api-his.vduh.org\" to HIS_ORIGIN_PAIRS in extension/src/shared/constants.js, added \"https://api-his.vduh.org/*\" to host_permissions in extension/manifest.json, updated docs/CHECKLIST-v511-his-vduh-domain-verification.md, reconciled affected tests, and rebuilt extension/dist/.",
+      "resolved": true,
+      "file": "extension/src/shared/constants.js"
     }
   ],
   "decisions_made": [
@@ -1003,6 +1026,11 @@
       "timestamp": "2026-12-09T10:15:00+07:00",
       "decision": "v5.12 Phase 03: Sync coverSheet and directorTwoForms UI immediately inside syncSettingsUI() and derive P478 L1/L2 incomplete lock status in applyCoverSheetPayload() without adding extra startup RPCs or hiding #director-sign-group in Ra viện/Chuyển tuyến",
       "reason": "Keeps Người ký: and Thủ trưởng status accurate in real time when Thủ trưởng đơn vị* changes, prevents 1/2-signed P478 from locking the resume button, and hydrates Gán kí thủ trưởng with 0 extra RPCs."
+    },
+    {
+      "timestamp": "2026-12-09T19:25:00+07:00",
+      "decision": "Split vduh origin pair to webOrigin='https://his.vduh.org' and apiOrigin='https://api-his.vduh.org' and keep webRequest.onSendHeaders as the sole Bearer token capture mechanism.",
+      "reason": "Live browser inspection and HIS-VDUH/ captures confirmed all backend calls target https://api-his.vduh.org/api/his/v1/* with HTTP/2 lowercase authorization: Bearer headers, whereas localStorage._AUTH/_AUTH2 are AES-encrypted (U2Fsd...)."
     }
   ],
   "last_audit": {

@@ -13,6 +13,7 @@ import {
   COVER_SHEET_REPORT_ID,
   DISCHARGE_MODES,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -117,6 +118,7 @@ function assertDistBundleAudit(dirPath) {
     "http://10.212.1.100:2320/*",
     "http://10.212.1.100:2301/*",
     "https://his.vduh.org/*",
+    "https://api-his.vduh.org/*",
   ]);
   assert.deepEqual(manifest.content_scripts[0].matches, [
     "http://10.212.1.100:2320/*",
@@ -129,6 +131,7 @@ function assertDistBundleAudit(dirPath) {
 
   const swCode = fs.readFileSync(path.join(dirPath, "src/background/service-worker.js"), "utf8");
   assert.equal(swCode.includes("https://his.vduh.org"), true);
+  assert.equal(swCode.includes("https://api-his.vduh.org"), true);
   assert.equal(/\bimport\s*\(/.test(swCode), false);
   assert.equal(/\bfrom\s*["']\.\.?\//.test(swCode), false);
 
@@ -198,7 +201,7 @@ describe("v5.11 Phase 03: Production esbuild Bundle, Dual-Origin E2E Replay & St
       await captureBearerFromHeaders(
         [{ name: "Authorization", value: `Bearer ${vduhJwt}` }],
         storage,
-        { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/ping` }
+        { requestUrl: `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/ping` }
       ),
       true
     );
@@ -225,7 +228,7 @@ describe("v5.11 Phase 03: Production esbuild Bundle, Dual-Origin E2E Replay & St
       });
 
       await new Promise((resolve) => setTimeout(resolve, 2));
-      const isVduh = parsed.origin === HIS_VDUH_ORIGIN;
+      const isVduh = parsed.origin === HIS_VDUH_API_ORIGIN;
 
       if (parsed.pathname.startsWith("/api/his/v1/nb-dot-dieu-tri/phieu-in/")) {
         if (parsed.search.includes("maManHinh=001")) {
@@ -441,7 +444,7 @@ describe("v5.11 Phase 03: Production esbuild Bundle, Dual-Origin E2E Replay & St
 
     assert.equal(vduhAuth.ok, true);
     assert.equal(vduhAuth.hasToken, true);
-    assert.equal(vduhAuth.apiOrigin, HIS_VDUH_ORIGIN);
+    assert.equal(vduhAuth.apiOrigin, HIS_VDUH_API_ORIGIN);
     assert.equal(vduhAuth.webOrigin, HIS_VDUH_ORIGIN);
     assert.equal(vduhAuth.signer.nhanVienId, 2002);
 
@@ -478,7 +481,7 @@ describe("v5.11 Phase 03: Production esbuild Bundle, Dual-Origin E2E Replay & St
     assert.ok(vduhRequests.length >= 6);
     assert.ok(lanRequests.length >= 6);
     for (const req of vduhRequests) {
-      assert.equal(req.origin, HIS_VDUH_ORIGIN);
+      assert.equal(req.origin, HIS_VDUH_API_ORIGIN);
       assert.match(req.pathname, /^\/api\/his\/v1\//);
     }
     for (const req of lanRequests) {
@@ -486,8 +489,8 @@ describe("v5.11 Phase 03: Production esbuild Bundle, Dual-Origin E2E Replay & St
       assert.match(req.pathname, /^\/api\/his\/v1\//);
     }
 
-    await clearBearerToken(storage, HIS_VDUH_ORIGIN);
-    assert.equal(await readBearerToken(storage, HIS_VDUH_ORIGIN), null);
+    await clearBearerToken(storage, HIS_VDUH_API_ORIGIN);
+    assert.equal(await readBearerToken(storage, HIS_VDUH_API_ORIGIN), null);
     assert.equal(await readBearerToken(storage, HIS_API_ORIGIN), lanJwt);
 
     const postClearVduhAuth = await sendMsg({ type: MESSAGE_TYPES.GET_AUTH_STATUS }, vduhSender);
@@ -689,7 +692,12 @@ describe("v5.11 Phase 03: Production esbuild Bundle, Dual-Origin E2E Replay & St
     assert.deepEqual(resolveHisOriginContext(HIS_VDUH_ORIGIN), {
       id: "vduh",
       webOrigin: HIS_VDUH_ORIGIN,
-      apiOrigin: HIS_VDUH_ORIGIN,
+      apiOrigin: HIS_VDUH_API_ORIGIN,
+    });
+    assert.deepEqual(resolveHisOriginContext(HIS_VDUH_API_ORIGIN), {
+      id: "vduh",
+      webOrigin: HIS_VDUH_ORIGIN,
+      apiOrigin: HIS_VDUH_API_ORIGIN,
     });
     assert.equal(resolveHisOriginContext("https://his.vdug.org"), null);
 
@@ -697,7 +705,7 @@ describe("v5.11 Phase 03: Production esbuild Bundle, Dual-Origin E2E Replay & St
       `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/587722`
     );
     assert.equal(parsedVduh.webOrigin, HIS_VDUH_ORIGIN);
-    assert.equal(parsedVduh.apiOrigin, HIS_VDUH_ORIGIN);
+    assert.equal(parsedVduh.apiOrigin, HIS_VDUH_API_ORIGIN);
     assert.equal(parsedVduh.patientId, "587722");
 
     const parsedVdug = parseHisRoute(

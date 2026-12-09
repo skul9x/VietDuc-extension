@@ -6,6 +6,7 @@ import {
   DISCHARGE_MODES,
   FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   LOGIN_SIGN_PERMISSION_ID,
@@ -899,7 +900,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
   it("5. validates perm-3 failure, 5-form getReferralStatus + modeSummaries, message routing, in-flight lock, dual-origin & CHUYEN_TUYEN compatibility", async () => {
     const storage = createTrackedStorage({
       [STORAGE_KEYS.BEARER_TOKEN]: VALID_TOKEN,
-      [getBearerTokenStorageKey(HIS_VDUH_ORIGIN)]: VDUH_TOKEN,
+      [getBearerTokenStorageKey(HIS_VDUH_API_ORIGIN)]: VDUH_TOKEN,
     });
 
     // A: Missing dsQuyenKyId=3 stops before any render/trinh-ky
@@ -992,7 +993,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
       fetchImpl: async (url, options = {}) => {
         const method = options.method || "GET";
         vduhRequests.push({ method, url, headers: options.headers || {} });
-        assert.equal(new URL(url).origin, HIS_VDUH_ORIGIN);
+        assert.equal(new URL(url).origin, HIS_VDUH_API_ORIGIN);
         assert.equal(options.headers?.Authorization, `Bearer ${VDUH_TOKEN}`);
 
         if (url.includes("/noi-tru/")) return createJsonResponse({ code: 0, data: makeNoiTruRecord(566701) });
@@ -1071,7 +1072,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
 
     await new Promise((r) => setTimeout(r, 10));
     assert.equal(referralInFlightMap.size, 1);
-    assert.equal(referralInFlightMap.has(`${HIS_VDUH_ORIGIN}::566701`), true);
+    assert.equal(referralInFlightMap.has(`${HIS_VDUH_API_ORIGIN}::566701`), true);
 
     releasePermGate();
     const [r1, r2] = await Promise.all([p1, p2]);

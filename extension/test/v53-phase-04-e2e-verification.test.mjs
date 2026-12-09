@@ -10,6 +10,7 @@ import {
   DISCHARGE_MODES,
   FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   LOGIN_SIGN_PERMISSION_ID,
@@ -760,7 +761,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
     await captureBearerFromHeaders(
       [{ name: "Authorization", value: `Bearer ${VDUH_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
+      { requestUrl: `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
     );
 
     const server = {
@@ -775,7 +776,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
     const fetchImpl = async (url, options = {}) => {
       const method = options.method || "GET";
       const parsed = new URL(url);
-      assert.equal(parsed.origin, HIS_VDUH_ORIGIN);
+      assert.equal(parsed.origin, HIS_VDUH_API_ORIGIN);
       const body = options.body ? JSON.parse(options.body) : null;
       server.requests.push({ method, pathname: parsed.pathname, search: parsed.search, body, headers: options.headers ?? {} });
 
@@ -979,6 +980,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
       `${HIS_VDUH_ORIGIN}/*`,
+      `${HIS_VDUH_API_ORIGIN}/*`,
     ]);
 
     const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");

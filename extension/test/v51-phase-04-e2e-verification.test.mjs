@@ -9,6 +9,7 @@ import {
   DEFAULT_DISCHARGE_SETTINGS,
   FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -1458,11 +1459,11 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
       await captureBearerFromHeaders(
         [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
         storages.session,
-        { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
+        { requestUrl: `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
       );
 
       const simServer = createStatefulKi4ToSimulator({
-        expectedOrigin: HIS_VDUH_ORIGIN,
+        expectedOrigin: HIS_VDUH_API_ORIGIN,
         expectedJwt: VDUH_USER_JWT,
         p060MultiSurgery: false,
         p054Created: true,
@@ -1632,11 +1633,11 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
       await captureBearerFromHeaders(
         [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
         storages.session,
-        { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
+        { requestUrl: `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
       );
 
       const simServer = createStatefulKi4ToSimulator({
-        expectedOrigin: HIS_VDUH_ORIGIN,
+        expectedOrigin: HIS_VDUH_API_ORIGIN,
         expectedJwt: VDUH_USER_JWT,
         p054Created: true,
       });
@@ -1757,11 +1758,11 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
     await captureBearerFromHeaders(
       [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
+      { requestUrl: `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
     );
 
     const simServer = createStatefulKi4ToSimulator({
-      expectedOrigin: HIS_VDUH_ORIGIN,
+      expectedOrigin: HIS_VDUH_API_ORIGIN,
       expectedJwt: VDUH_USER_JWT,
     });
     const handler = createMessageHandler({
@@ -1887,6 +1888,7 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
       `${HIS_VDUH_ORIGIN}/*`,
+      `${HIS_VDUH_API_ORIGIN}/*`,
     ]);
     assert.equal(manifest.host_permissions.includes("<all_urls>"), false);
 

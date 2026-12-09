@@ -6,6 +6,7 @@
 export const HIS_WEB_ORIGIN = "http://10.212.1.100:2320";
 export const HIS_API_ORIGIN = "http://10.212.1.100:2301";
 export const HIS_VDUH_ORIGIN = "https://his.vduh.org";
+export const HIS_VDUH_API_ORIGIN = "https://api-his.vduh.org";
 
 export const HIS_ORIGIN_PAIRS = Object.freeze([
   Object.freeze({
@@ -16,7 +17,7 @@ export const HIS_ORIGIN_PAIRS = Object.freeze([
   Object.freeze({
     id: "vduh",
     webOrigin: HIS_VDUH_ORIGIN,
-    apiOrigin: HIS_VDUH_ORIGIN,
+    apiOrigin: HIS_VDUH_API_ORIGIN,
   }),
 ]);
 

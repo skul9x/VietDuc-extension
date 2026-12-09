@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -1244,6 +1245,7 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
       `${HIS_VDUH_ORIGIN}/*`,
+      `${HIS_VDUH_API_ORIGIN}/*`,
     ]);
 
     // Zero raw JWT headers across entire extension/ and zero capture PII across src + preop fixtures + v56 tests

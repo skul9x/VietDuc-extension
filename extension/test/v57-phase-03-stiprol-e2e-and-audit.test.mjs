@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -1096,7 +1097,7 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       const vduhReplay = createStiprolReplayFetch({ patientId: "594809", careSheetId: 1286926 });
       const sessionTracked = createTrackedStorage();
       const localTracked = createTrackedStorage();
-      await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUH_ORIGIN);
+      await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUH_API_ORIGIN);
 
       const bus = createCrossSurfaceBus({
         sessionStorage: sessionTracked.storage,
@@ -1146,7 +1147,7 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       assert.ok(pStatusBox.className.includes("status-warning"));
       assert.match(pStatusBox.textContent, /Đã kê thuốc thay thế \(Agatop hết kho → Stiprol\) & ký P088:/);
       assert.match(pStatusBox.textContent, /Agatop - 133ml hết tồn kho — đã thay thế bằng Stiprol - 6\.75g\/9g/);
-      assert.equal(vduhReplay.requests.every((r) => r.origin === HIS_VDUH_ORIGIN), true);
+      assert.equal(vduhReplay.requests.every((r) => r.origin === HIS_VDUH_API_ORIGIN), true);
       assert.equal(vduhPopup.win.getReloadCount(), 0);
       assert.equal(contentDom.win.getReloadCount(), 0);
       assert.equal(bus.getTabReloadCalls(), 0);
@@ -1331,6 +1332,7 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
       `${HIS_VDUH_ORIGIN}/*`,
+      `${HIS_VDUH_API_ORIGIN}/*`,
     ]);
 
     // Zero raw JWT headers across entire extension/

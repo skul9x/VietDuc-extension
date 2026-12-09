@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {
   FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   LOGIN_SIGN_PERMISSION_ID,
@@ -1178,7 +1179,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
   it("7. enforces 4/4 already_signed idempotency, his.vduh.org dual-origin routing, and createMessageHandler concurrency deduplication", async () => {
     const storage = createTrackedStorage({
       [STORAGE_KEYS.BEARER_TOKEN]: VALID_TOKEN,
-      [getBearerTokenStorageKey(HIS_VDUH_ORIGIN)]: VDUH_TOKEN,
+      [getBearerTokenStorageKey(HIS_VDUH_API_ORIGIN)]: VDUH_TOKEN,
     });
 
     // A: 4/4 already_signed -> zero permission/write/post-check calls
@@ -1239,7 +1240,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
         const method = options.method || "GET";
         vduhRequests.push({ method, url, headers: options.headers || {} });
 
-        assert.equal(new URL(url).origin, HIS_VDUH_ORIGIN);
+        assert.equal(new URL(url).origin, HIS_VDUH_API_ORIGIN);
         assert.equal(options.headers?.Authorization, `Bearer ${VDUH_TOKEN}`);
 
         if (url.includes("/noi-tru/")) return createJsonResponse({ code: 0, data: makeNoiTruRecord() });
@@ -1309,7 +1310,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
     // Wait a tick for the microtask inside signReferralFourForms to register lock
     await new Promise((r) => setTimeout(r, 10));
     assert.equal(referralInFlightMap.size, 1);
-    assert.equal(referralInFlightMap.has(`${HIS_VDUH_ORIGIN}::587722`), true);
+    assert.equal(referralInFlightMap.has(`${HIS_VDUH_API_ORIGIN}::587722`), true);
 
     releasePermGate();
     const [res1, res2] = await Promise.all([p1, p2]);
@@ -1333,7 +1334,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
       {},
       {
         storage,
-        apiOrigin: HIS_VDUH_ORIGIN,
+        apiOrigin: HIS_VDUH_API_ORIGIN,
         webOrigin: HIS_VDUH_ORIGIN,
         nowMs: VALID_NOW_MS,
         fetchImpl: async (url) => {

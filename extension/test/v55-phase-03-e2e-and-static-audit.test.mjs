@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -619,6 +620,7 @@ describe("v5.5 Phase 03: Anonymized P205 Fixtures, E2E Replay & Static Security/
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
       `${HIS_VDUH_ORIGIN}/*`,
+      `${HIS_VDUH_API_ORIGIN}/*`,
     ]);
 
     // Zero innerHTML usage introduced across v5.5 UI, content-main, shared, and background files

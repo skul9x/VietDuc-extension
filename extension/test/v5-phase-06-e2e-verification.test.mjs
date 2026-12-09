@@ -9,6 +9,7 @@ import {
   DEFAULT_DISCHARGE_SETTINGS,
   DISCHARGE_MODES,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -1222,7 +1223,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     await captureBearerFromHeaders(
       [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/200` }
+      { requestUrl: `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/200` }
     );
 
     const requestLog = [];
@@ -1234,7 +1235,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       if (parsed.origin === HIS_API_ORIGIN && auth !== `Bearer ${LAN_USER_JWT}`) {
         return new Response("Wrong LAN token", { status: 401 });
       }
-      if (parsed.origin === HIS_VDUH_ORIGIN && auth !== `Bearer ${VDUH_USER_JWT}`) {
+      if (parsed.origin === HIS_VDUH_API_ORIGIN && auth !== `Bearer ${VDUH_USER_JWT}`) {
         return new Response("Wrong VDUH token", { status: 401 });
       }
       if (parsed.pathname.includes("/phieu-in/")) {
@@ -1291,14 +1292,14 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       [`Bearer ${LAN_USER_JWT}`]
     );
     assert.deepEqual(
-      requestLog.filter((r) => r.origin === HIS_VDUH_ORIGIN).map((r) => r.auth),
+      requestLog.filter((r) => r.origin === HIS_VDUH_API_ORIGIN).map((r) => r.auth),
       [`Bearer ${VDUH_USER_JWT}`]
     );
 
     // Clearing LAN token leaves his.vduh.org session intact & functional
     await clearBearerToken(storages.session, HIS_API_ORIGIN);
     assert.equal(storages.sessionStore.has(getBearerTokenStorageKey(HIS_API_ORIGIN)), false);
-    assert.equal(storages.sessionStore.get(getBearerTokenStorageKey(HIS_VDUH_ORIGIN)), VDUH_USER_JWT);
+    assert.equal(storages.sessionStore.get(getBearerTokenStorageKey(HIS_VDUH_API_ORIGIN)), VDUH_USER_JWT);
 
     const lanAfterClear = await lanRuntime.sendMessage({ type: MESSAGE_TYPES.GET_AUTH_STATUS });
     const vduhAfterClear = await vduhRuntime.sendMessage({
@@ -1338,7 +1339,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     await captureBearerFromHeaders(
       [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
+      { requestUrl: `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722` }
     );
 
     const serverState = {
@@ -1357,7 +1358,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     const fetchImpl = async (url, options = {}) => {
       const method = options.method || "GET";
       const parsed = new URL(url);
-      assert.equal(parsed.origin, HIS_VDUH_ORIGIN, "All Tab 1 requests must route to his.vduh.org");
+      assert.equal(parsed.origin, HIS_VDUH_API_ORIGIN, "All Tab 1 requests must route to api-his.vduh.org");
       assert.equal(options.headers?.Authorization, `Bearer ${VDUH_USER_JWT}`);
 
       const body = options.body ? JSON.parse(options.body) : null;
@@ -1708,7 +1709,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     await captureBearerFromHeaders(
       [{ name: "Authorization", value: `Bearer ${VDUH_USER_JWT}` }],
       storages.session,
-      { requestUrl: `${HIS_VDUH_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan` }
+      { requestUrl: `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan` }
     );
 
     let p205Signed = false;
@@ -1980,6 +1981,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
       `${HIS_VDUH_ORIGIN}/*`,
+      `${HIS_VDUH_API_ORIGIN}/*`,
     ]);
     assert.equal(manifest.host_permissions.includes("<all_urls>"), false);
 

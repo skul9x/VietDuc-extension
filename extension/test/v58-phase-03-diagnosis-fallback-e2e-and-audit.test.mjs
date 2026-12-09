@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -1139,7 +1140,7 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
       });
       const sessionTracked = createTrackedStorage();
       const localTracked = createTrackedStorage();
-      await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUH_ORIGIN);
+      await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUH_API_ORIGIN);
 
       const vduhUrl = `${HIS_VDUH_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/598101`;
       const bus = createCrossSurfaceBus({
@@ -1183,7 +1184,7 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
       assert.ok(pStatusBox);
       assert.ok(pStatusBox.className.includes("status-warning"));
       assert.match(pStatusBox.textContent, /CĐ vào viện \(S12\.90\)/);
-      assert.equal(vduhReplay.requests.every((r) => r.origin === HIS_VDUH_ORIGIN), true);
+      assert.equal(vduhReplay.requests.every((r) => r.origin === HIS_VDUH_API_ORIGIN), true);
       assert.equal(vduhPopup.win.getReloadCount(), 0);
       assert.equal(contentDom.win.getReloadCount(), 0);
 
@@ -1610,6 +1611,7 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
       `${HIS_VDUH_ORIGIN}/*`,
+      `${HIS_VDUH_API_ORIGIN}/*`,
     ]);
     const pkg = JSON.parse(readFileSync(resolve(EXTENSION_ROOT, "package.json"), "utf8"));
     assert.equal(pkg.dependencies, undefined);

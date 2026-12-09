@@ -13,6 +13,7 @@ import {
   DISCHARGE_MODES,
   FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -336,7 +337,7 @@ describe("v5.12 Phase 04: Anonymized Fixtures, Dual-Origin E2E Replay, Dist Bund
 
     const origins = [
       { webOrigin: HIS_WEB_ORIGIN, apiOrigin: HIS_API_ORIGIN, jwtNhanVienId: 4576, jwtMa: "BS_L1", jwtTen: "BS_LEVEL1" },
-      { webOrigin: HIS_VDUH_ORIGIN, apiOrigin: HIS_VDUH_ORIGIN, jwtNhanVienId: 4576, jwtMa: "BS_L1", jwtTen: "BS_LEVEL1" },
+      { webOrigin: HIS_VDUH_ORIGIN, apiOrigin: HIS_VDUH_API_ORIGIN, jwtNhanVienId: 4576, jwtMa: "BS_L1", jwtTen: "BS_LEVEL1" },
     ];
 
     for (const originCfg of origins) {
@@ -653,7 +654,7 @@ describe("v5.12 Phase 04: Anonymized Fixtures, Dual-Origin E2E Replay, Dist Bund
 
     const origins = [
       { webOrigin: HIS_WEB_ORIGIN, apiOrigin: HIS_API_ORIGIN },
-      { webOrigin: HIS_VDUH_ORIGIN, apiOrigin: HIS_VDUH_ORIGIN },
+      { webOrigin: HIS_VDUH_ORIGIN, apiOrigin: HIS_VDUH_API_ORIGIN },
     ];
 
     for (const { webOrigin, apiOrigin } of origins) {
@@ -989,6 +990,7 @@ describe("v5.12 Phase 04: Anonymized Fixtures, Dual-Origin E2E Replay, Dist Bund
       "http://10.212.1.100:2320/*",
       "http://10.212.1.100:2301/*",
       "https://his.vduh.org/*",
+      "https://api-his.vduh.org/*",
     ]);
 
     const pkg = JSON.parse(fs.readFileSync(path.join(EXTENSION_ROOT, "package.json"), "utf8"));

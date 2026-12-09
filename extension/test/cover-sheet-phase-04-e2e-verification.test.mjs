@@ -7,7 +7,9 @@ import { fileURLToPath } from "node:url";
 
 import {
   COVER_SHEET_API_PATH,
+  COVER_SHEET_FORM_CODE,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -592,7 +594,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
     assert.equal(badge.className, "badge badge-ok");
     assert.equal(signerEl.textContent, "Người ký: Lê Văn Bình");
     assert.equal(signBtn.disabled, true);
-    assert.ok(statusEl.textContent.includes("Đã gán ký Tờ bìa bệnh án thành công."));
+    assert.ok(statusEl.textContent.includes("Đã gán ký Tờ bìa bệnh án (P478) thành công."));
 
     const expectedMucAEditorUrl = buildMucAEditorUrl("582732");
     openBtn.click();
@@ -1059,6 +1061,7 @@ describe("Cover Sheet Phase 04: Real-Fixture E2E Verification, Hardening & Manif
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
       `${HIS_VDUH_ORIGIN}/*`,
+      `${HIS_VDUH_API_ORIGIN}/*`,
     ]);
     assert.equal(manifest.host_permissions.includes("<all_urls>"), false);
 

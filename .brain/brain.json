@@ -385,6 +385,14 @@
       {
         "issue": "SIGN_DISCHARGE_FOUR_FORMS in ra_vien mode omitted chuyenVienLoaded, causing popup.js applyReferralState() to mark chuyenVienHydrated = true before Chuyển tuyến was ever fetched",
         "solution": "buildResultData() in referral-service.js now sets chuyenVienLoaded: mode === DISCHARGE_MODES.CHUYEN_TUYEN so post-sign ra_vien state preserves chuyenVienHydrated = false until first Chuyển tuyến toggle."
+      },
+      {
+        "issue": "https://his.vduh.org uses split external API origin https://api-his.vduh.org (not same-origin https://his.vduh.org/api/*)",
+        "solution": "Configured HIS_VDUH_API_ORIGIN = 'https://api-his.vduh.org' in extension/src/shared/constants.js (HIS_ORIGIN_PAIRS id:'vduh') and added 'https://api-his.vduh.org/*' to host_permissions in extension/manifest.json while keeping content_scripts and web_accessible_resources strictly on web origins."
+      },
+      {
+        "issue": "HIS SAKURA stores _AUTH and _AUTH2 in localStorage as CryptoJS AES ciphertext (U2Fsd...) rather than raw JWT",
+        "solution": "Do not parse localStorage._AUTH; rely on chrome.webRequest.onSendHeaders capturing HTTP/2 lowercase 'authorization: Bearer <JWT>' on https://api-his.vduh.org/api/* and ensure Chrome loads the rebuilt extension/dist/ (ID pelhggoekjgeappmcjmgppnkpekojgel) rather than stale Downloads copies."
       }
     ],
     "conventions": [
@@ -392,5 +400,5 @@
       "Least-privilege manifest permissions (activeTab, storage, webRequest, clipboardWrite) and scoped host_permissions."
     ]
   },
-  "updated_at": "2026-12-09T11:15:00+07:00"
+  "updated_at": "2026-12-09T19:25:00+07:00"
 }

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -904,7 +905,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     const lanToken = createFakeJwt({ nhanVienId: 11152 });
     const vduhToken = createFakeJwt({ nhanVienId: 22222 });
     await writeBearerToken(storage, lanToken, HIS_API_ORIGIN);
-    await writeBearerToken(storage, vduhToken, HIS_VDUH_ORIGIN);
+    await writeBearerToken(storage, vduhToken, HIS_VDUH_API_ORIGIN);
 
     const vduhEnv = createMockHisEnvironment({ patientId: "597340", stockMode: "full" });
     const broadcasts = [];
@@ -964,13 +965,13 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     assert.equal(careVduh.ok, true);
     assert.equal(careVduh.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
     assert.equal(
-      vduhEnv.calls.every((c) => c.url.startsWith(HIS_VDUH_ORIGIN)),
+      vduhEnv.calls.every((c) => c.url.startsWith(HIS_VDUH_API_ORIGIN)),
       true
     );
     assert.equal(tabSendCalls, 0);
     assert.equal(broadcasts.length, 1);
     assert.equal(broadcasts[0].type, MESSAGE_TYPES.PREOP_PIPELINE_UPDATED);
-    assert.equal(broadcasts[0].apiOrigin, HIS_VDUH_ORIGIN);
+    assert.equal(broadcasts[0].apiOrigin, HIS_VDUH_API_ORIGIN);
     assert.equal(JSON.stringify(broadcasts[0]).includes(vduhToken), false);
 
     // Per-patient in-flight mutex (OPERATION_IN_PROGRESS)
@@ -1028,14 +1029,14 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     });
     const unauthRes = await runPreopEnema(
       { nbDotDieuTriId: "597340" },
-      { storage, fetchImpl: unauthEnv.fetchImpl, apiOrigin: HIS_VDUH_ORIGIN, webOrigin: HIS_VDUH_ORIGIN }
+      { storage, fetchImpl: unauthEnv.fetchImpl, apiOrigin: HIS_VDUH_API_ORIGIN, webOrigin: HIS_VDUH_ORIGIN }
     );
     assert.equal(unauthRes.ok, false);
     assert.equal(unauthRes.code, "UNAUTHORIZED");
-    assert.equal(await readBearerToken(storage, HIS_VDUH_ORIGIN), null);
+    assert.equal(await readBearerToken(storage, HIS_VDUH_API_ORIGIN), null);
     assert.equal(await readBearerToken(storage, HIS_API_ORIGIN), lanToken);
     assert.equal(
-      storage._map.has(getBearerTokenStorageKey(HIS_VDUH_ORIGIN)),
+      storage._map.has(getBearerTokenStorageKey(HIS_VDUH_API_ORIGIN)),
       false
     );
 

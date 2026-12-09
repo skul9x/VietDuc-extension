@@ -11,6 +11,7 @@ import {
   COVER_SHEET_REPORT_CODE,
   COVER_SHEET_REPORT_ID,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -336,7 +337,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     assert.deepEqual(reg.filter.types, ["xmlhttprequest"]);
     assert.deepEqual(
       [...reg.filter.urls].sort(),
-      [`${HIS_API_ORIGIN}/api/*`, `${HIS_VDUH_ORIGIN}/api/*`].sort()
+      [`${HIS_API_ORIGIN}/api/*`, `${HIS_VDUH_API_ORIGIN}/api/*`].sort()
     );
     assert.deepEqual(reg.extraInfoSpec, ["requestHeaders", "extraHeaders"]);
 
@@ -384,7 +385,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     assert.equal(storageB.stats.setCalls, 1);
 
     // Multi-origin isolation + 401 eviction clears only failing origin's token cache
-    await writeBearerToken(storageA, jwtVduh, HIS_VDUH_ORIGIN);
+    await writeBearerToken(storageA, jwtVduh, HIS_VDUH_API_ORIGIN);
     const unauth = await fetchLatestSurgery("587722", {
       storage: storageA,
       apiOrigin: HIS_API_ORIGIN,
@@ -394,7 +395,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     assert.equal(unauth.code, "UNAUTHORIZED");
     assert.equal(storageA.stats.removeCalls, 1);
     assert.equal(await readBearerToken(storageA, HIS_API_ORIGIN), null);
-    assert.equal(await readBearerToken(storageA, HIS_VDUH_ORIGIN), jwtVduh);
+    assert.equal(await readBearerToken(storageA, HIS_VDUH_API_ORIGIN), jwtVduh);
 
     // Same JWT can be re-captured after 401 eviction (cache was invalidated)
     const reCaptured = await captureBearerFromHeaders(
@@ -444,8 +445,8 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
       [getTokenCapturedAtStorageKey(HIS_API_ORIGIN)]: 1000,
       [STORAGE_KEYS.BEARER_TOKEN]: lanJwt,
       [STORAGE_KEYS.TOKEN_CAPTURED_AT]: 1000,
-      [getBearerTokenStorageKey(HIS_VDUH_ORIGIN)]: vduhJwt,
-      [getTokenCapturedAtStorageKey(HIS_VDUH_ORIGIN)]: 2000,
+      [getBearerTokenStorageKey(HIS_VDUH_API_ORIGIN)]: vduhJwt,
+      [getTokenCapturedAtStorageKey(HIS_VDUH_API_ORIGIN)]: 2000,
     });
 
     const handler = createMessageHandler({
@@ -463,7 +464,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
       assert.equal(keepOpen, true);
     });
     assert.equal(authRes.ok, true);
-    assert.equal(authRes.apiOrigin, HIS_VDUH_ORIGIN);
+    assert.equal(authRes.apiOrigin, HIS_VDUH_API_ORIGIN);
     assert.equal(authRes.origins.length, 2);
     assert.equal(authStorage.stats.getCalls, 1);
 

@@ -9,6 +9,7 @@ import {
   CONFLICT_CHOICES,
   DEFAULT_DISCHARGE_SETTINGS,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -890,11 +891,11 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
       });
       const { storage: sessionStorage } = createTrackedStorage();
       const { storage: localStorage, storageOnChanged } = createTrackedStorage();
-      await writeBearerToken(sessionStorage, createFakeJwt(), HIS_VDUH_ORIGIN);
+      await writeBearerToken(sessionStorage, createFakeJwt(), HIS_VDUH_API_ORIGIN);
 
       await writePreopSessionState(
         {
-          apiOrigin: HIS_VDUH_ORIGIN,
+          apiOrigin: HIS_VDUH_API_ORIGIN,
           patientId: "598101",
           signerNhanVienId: 4586,
           state: {
@@ -953,7 +954,7 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
       vduhPopup.els["preop-cement-btn"].click();
       await flushMicrotasks();
 
-      assert.equal(server.requests.every((r) => r.origin === HIS_VDUH_ORIGIN), true);
+      assert.equal(server.requests.every((r) => r.origin === HIS_VDUH_API_ORIGIN), true);
       assert.equal(server.state.careSheetsCreatedCount, 0, "Must reuse existing CARE_CREATED toDieuTriId with 0 duplicate sheets");
       assert.equal(server.requests.some((r) => r.method === "DELETE"), false, "Must never delete pre-existing Agatop/Stiprol");
 
@@ -1301,6 +1302,7 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
       `${HIS_WEB_ORIGIN}/*`,
       `${HIS_API_ORIGIN}/*`,
       `${HIS_VDUH_ORIGIN}/*`,
+      `${HIS_VDUH_API_ORIGIN}/*`,
     ]);
 
     function globToRegex(glob) {

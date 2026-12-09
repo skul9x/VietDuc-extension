@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -665,7 +666,7 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
 
     await t.test("Mổ cổ + his.vduh.org origin + multi-drug future non-enema item", async () => {
       const storage = createMemoryStorage();
-      await writeBearerToken(storage, createFakeJwt({ nhanVienId: 4586 }), HIS_VDUH_ORIGIN);
+      await writeBearerToken(storage, createFakeJwt({ nhanVienId: 4586 }), HIS_VDUH_API_ORIGIN);
       const futureDrug = {
         dichVuId: 99123,
         ma: "26.99999.1",
@@ -711,13 +712,13 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
         res.data.orderedDrugs.map((d) => d.dichVuId),
         [46074, 99123]
       );
-      assert.equal(env.calls[0].url.startsWith(HIS_VDUH_ORIGIN), true);
+      assert.equal(env.calls[0].url.startsWith(HIS_VDUH_API_ORIGIN), true);
 
       // Verify broadcastPreopPipelineUpdate also swallows synchronous throws cleanly
       await assert.doesNotReject(() =>
         broadcastPreopPipelineUpdate(
           {
-            apiOrigin: HIS_VDUH_ORIGIN,
+            apiOrigin: HIS_VDUH_API_ORIGIN,
             webOrigin: HIS_VDUH_ORIGIN,
             patientId: "597315",
             signerNhanVienId: 4586,
@@ -1204,7 +1205,7 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
 
     await t.test("createMessageHandler routes RUN_PREOP_CEMENT cleanly and rejects unauthorized senders", async () => {
       const storage = createMemoryStorage();
-      await writeBearerToken(storage, createFakeJwt({ nhanVienId: 4586 }), HIS_VDUH_ORIGIN);
+      await writeBearerToken(storage, createFakeJwt({ nhanVienId: 4586 }), HIS_VDUH_API_ORIGIN);
       const env = createCementHisEnvironment({ patientId: "597314" });
       const handler = createMessageHandler({
         storage,

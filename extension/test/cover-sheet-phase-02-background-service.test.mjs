@@ -8,6 +8,7 @@ import {
   COVER_SHEET_REPORT_CODE,
   COVER_SHEET_REPORT_ID,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -745,7 +746,7 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
         {
           id: "vduh",
           webOrigin: HIS_VDUH_ORIGIN,
-          apiOrigin: HIS_VDUH_ORIGIN,
+          apiOrigin: HIS_VDUH_API_ORIGIN,
           hasToken: false,
           tokenCapturedAt: null,
           signer: null,
@@ -827,7 +828,7 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
         {
           id: "vduh",
           webOrigin: HIS_VDUH_ORIGIN,
-          apiOrigin: HIS_VDUH_ORIGIN,
+          apiOrigin: HIS_VDUH_API_ORIGIN,
           hasToken: false,
           tokenCapturedAt: null,
           signer: null,

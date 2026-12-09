@@ -12,6 +12,7 @@ import {
   EXTRACT_REPORT_CODE,
   EXTRACT_REPORT_ID,
   HIS_API_ORIGIN,
+  HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
@@ -557,7 +558,7 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
     // Full signing + concurrent deduplication on https://his.vduh.org
     {
       const storage = createTrackedStorage();
-      await writeBearerToken(storage, token, HIS_VDUH_ORIGIN);
+      await writeBearerToken(storage, token, HIS_VDUH_API_ORIGIN);
 
       let signed = false;
       let trinhKyCount = 0;
@@ -566,22 +567,22 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
       const fetchImpl = async (url, init = {}) => {
         calls.push({ url, method: init.method ?? "GET", headers: init.headers, body: init.body });
 
-        if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan?page=0&size=10&dsTrangThaiHoiChan=0%2C150&nbDotDieuTriId=587722`) {
+        if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan?page=0&size=10&dsTrangThaiHoiChan=0%2C150&nbDotDieuTriId=587722`) {
           return makeJsonResponse({
             code: 0,
             data: [{ id: 134593, thoiGianThucHien: "2026-12-02T18:42:17+07:00" }],
           });
         }
-        if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722?${EXTRACT_PHIEU_IN_QUERY}&chiDinhTuDichVuId=134593`) {
+        if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722?${EXTRACT_PHIEU_IN_QUERY}&chiDinhTuDichVuId=134593`) {
           return makeJsonResponse(buildPhieuInPayload({ consultationId: "134593", signed }));
         }
-        if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan/trich-bien-ban?id=134593&maBaoCao=trich_bien_ban`) {
+        if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan/trich-bien-ban?id=134593&maBaoCao=trich_bien_ban`) {
           return makeJsonResponse({
             code: 0,
             data: [{ id: 29863046, baoCaoId: 41, maBaoCao: "trich_bien_ban", soPhieu: "134593" }],
           });
         }
-        if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nv-lich-su-ky/trinh-ky` && init.method === "POST") {
+        if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/nv-lich-su-ky/trinh-ky` && init.method === "POST") {
           trinhKyCount += 1;
           signed = true;
           return makeEmptyResponse(200);
@@ -593,11 +594,11 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
       const [first, second] = await Promise.all([
         signConsultationExtract(
           { nbDotDieuTriId: "587722" },
-          { fetchImpl, storage, nowMs, apiOrigin: HIS_VDUH_ORIGIN, webOrigin: HIS_VDUH_ORIGIN, inFlightMap }
+          { fetchImpl, storage, nowMs, apiOrigin: HIS_VDUH_API_ORIGIN, webOrigin: HIS_VDUH_ORIGIN, inFlightMap }
         ),
         signConsultationExtract(
           { nbDotDieuTriId: "587722" },
-          { fetchImpl, storage, nowMs, apiOrigin: HIS_VDUH_ORIGIN, webOrigin: HIS_VDUH_ORIGIN, inFlightMap }
+          { fetchImpl, storage, nowMs, apiOrigin: HIS_VDUH_API_ORIGIN, webOrigin: HIS_VDUH_ORIGIN, inFlightMap }
         ),
       ]);
 
@@ -624,7 +625,7 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
       const retryCallsBefore = calls.length;
       const retryRes = await signConsultationExtract(
         { nbDotDieuTriId: "587722" },
-        { fetchImpl, storage, nowMs, apiOrigin: HIS_VDUH_ORIGIN, webOrigin: HIS_VDUH_ORIGIN, inFlightMap }
+        { fetchImpl, storage, nowMs, apiOrigin: HIS_VDUH_API_ORIGIN, webOrigin: HIS_VDUH_ORIGIN, inFlightMap }
       );
       assert.equal(retryRes.ok, true);
       assert.equal(retryRes.status, "already_signed");
@@ -638,7 +639,7 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
     // 403 QK003 permission error handling (HIS code: 403 business error)
     {
       const storage = createTrackedStorage();
-      await writeBearerToken(storage, token, HIS_VDUH_ORIGIN);
+      await writeBearerToken(storage, token, HIS_VDUH_API_ORIGIN);
 
       const fetchImpl = async (url, init = {}) => {
         if (url.includes("/nb-bien-ban-hoi-chan?")) {
@@ -661,7 +662,7 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
 
       const res = await signConsultationExtract(
         { nbDotDieuTriId: "587722", consultationId: "134593" },
-        { fetchImpl, storage, nowMs, apiOrigin: HIS_VDUH_ORIGIN, webOrigin: HIS_VDUH_ORIGIN }
+        { fetchImpl, storage, nowMs, apiOrigin: HIS_VDUH_API_ORIGIN, webOrigin: HIS_VDUH_ORIGIN }
       );
       assert.equal(res.ok, false);
       assert.equal(res.code, "SIGNING_PERMISSION_DENIED");
@@ -671,12 +672,12 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
     // NO_CONSULTATION_FOUND when patient has no consultations
     {
       const storage = createTrackedStorage();
-      await writeBearerToken(storage, token, HIS_VDUH_ORIGIN);
+      await writeBearerToken(storage, token, HIS_VDUH_API_ORIGIN);
       const fetchImpl = async () => makeJsonResponse({ code: 0, data: [] });
 
       const res = await signConsultationExtract(
         { nbDotDieuTriId: "587722" },
-        { fetchImpl, storage, nowMs, apiOrigin: HIS_VDUH_ORIGIN, webOrigin: HIS_VDUH_ORIGIN }
+        { fetchImpl, storage, nowMs, apiOrigin: HIS_VDUH_API_ORIGIN, webOrigin: HIS_VDUH_ORIGIN }
       );
       assert.equal(res.ok, false);
       assert.equal(res.code, "NO_CONSULTATION_FOUND");
@@ -693,21 +694,21 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
     });
 
     const storage = createTrackedStorage();
-    await writeBearerToken(storage, token, HIS_VDUH_ORIGIN);
+    await writeBearerToken(storage, token, HIS_VDUH_API_ORIGIN);
 
     const requestLog = [];
     let isSigned = false;
     const fetchImpl = async (url, init = {}) => {
       requestLog.push({ url, method: init.method ?? "GET" });
 
-      if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan/134593`) {
+      if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan/134593`) {
         return makeJsonResponse({ code: 0, data: { id: 134593, nbDotDieuTriId: 587722 } });
       }
-      if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/noi-tru/587722`) {
+      if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/noi-tru/587722`) {
         // Omit age/department to also verify lazy fallback to nb-dot-dieu-tri/587722
         return makeJsonResponse({ code: 0, data: { id: 587722, gioiTinh: 1 } });
       }
-      if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/587722`) {
+      if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/587722`) {
         return makeJsonResponse({
           code: 0,
           data: {
@@ -723,7 +724,7 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
           },
         });
       }
-      if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/dm-nhan-vien/tong-hop?active=true`) {
+      if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/dm-nhan-vien/tong-hop?active=true`) {
         return makeJsonResponse({
           code: 0,
           data: [
@@ -732,19 +733,19 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
           ],
         });
       }
-      if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan?page=0&size=10&dsTrangThaiHoiChan=0%2C150&nbDotDieuTriId=587722`) {
+      if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan?page=0&size=10&dsTrangThaiHoiChan=0%2C150&nbDotDieuTriId=587722`) {
         return makeJsonResponse({
           code: 0,
           data: [{ id: 134593, thoiGianThucHien: "2026-12-02T18:42:17+07:00" }],
         });
       }
-      if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722?${EXTRACT_PHIEU_IN_QUERY}&chiDinhTuDichVuId=134593`) {
+      if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-dot-dieu-tri/phieu-in/587722?${EXTRACT_PHIEU_IN_QUERY}&chiDinhTuDichVuId=134593`) {
         return makeJsonResponse(buildPhieuInPayload({ consultationId: "134593", signed: isSigned }));
       }
-      if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan/trich-bien-ban?id=134593&maBaoCao=trich_bien_ban`) {
+      if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/nb-bien-ban-hoi-chan/trich-bien-ban?id=134593&maBaoCao=trich_bien_ban`) {
         return makeJsonResponse({ code: 0, data: [{ id: 29863046 }] });
       }
-      if (url === `${HIS_VDUH_ORIGIN}/api/his/v1/nv-lich-su-ky/trinh-ky` && init.method === "POST") {
+      if (url === `${HIS_VDUH_API_ORIGIN}/api/his/v1/nv-lich-su-ky/trinh-ky` && init.method === "POST") {
         isSigned = true;
         return makeEmptyResponse(200);
       }
@@ -825,7 +826,7 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
     assert.equal(signRes.response.ok, true);
     assert.equal(signRes.response.status, "assigned");
     assert.equal(signRes.response.verified, true);
-    assert.ok(requestLog.every((entry) => entry.url.startsWith(HIS_VDUH_ORIGIN)));
+    assert.ok(requestLog.every((entry) => entry.url.startsWith(HIS_VDUH_API_ORIGIN)));
 
     // 5. Invalid consultation ID check via handler
     const invalidRes = await invokeHandler(
