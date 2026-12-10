@@ -4,9 +4,14 @@ import {
   DISCHARGE_MODES,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
+  MUC_A_DRAFT_DEBOUNCE_MS,
+  MUC_A_DRAFT_MAX_ENTRIES,
+  MUC_A_PHASES,
+  MUC_A_REASON_MAX_LENGTH,
   PREOP_CARE_DEFAULT_DATE_OFFSET,
   PREOP_MEAL_DEFAULT_DATE_OFFSET,
   PREOP_STAGES,
+  STORAGE_KEYS,
   TEMPLATE_CASES,
 } from "../shared/constants.js";
 import {
@@ -16,6 +21,7 @@ import {
   normalizeTemplateCase,
 } from "../shared/discharge-domain.js";
 import {
+  isExtensionContextValid,
   loadPopupLocalPreferences,
   observeDischargeSettings,
   saveFormLegendOpen,
@@ -32,13 +38,17 @@ import {
   computeMucADisplay,
   computePreopPanelDisplay,
   createDefaultPreopSessionState,
+  extractReasonFromNgoaiKhoa,
   formatOriginHostLabel,
   formatPreopActionOutcome,
   getFourFormLegendEntries,
+  getMucADraftFromMap,
   normalizeDateOffset,
   normalizeWidgetTab,
+  removeMucADraftFromMap,
   sanitizePreopSessionState,
   setupAriaTabs,
+  upsertMucADraftMap,
 } from "../shared/ui-helpers.js";
 import { parseHisRoute, resolveHisOriginContext } from "../shared/url-parser.js";
 
@@ -626,9 +636,19 @@ export async function initPopupApp({
 
   const mucABadgeEl = doc.getElementById("muc-a-badge");
   const mucACheckBtn = doc.getElementById("muc-a-check-btn");
-  const mucASubBadgeEl = doc.getElementById("muc-a-subbadge");
   const mucAInfoEl = doc.getElementById("muc-a-info");
+  const mucAFormBodyEl = doc.getElementById("muc-a-form-body");
+  const mucADraftStatusEl = doc.getElementById("muc-a-draft-status");
+  const mucAClearBtn = doc.getElementById("muc-a-clear-btn");
+  const mucANgoaiKhoaInput = doc.getElementById("muc-a-ngoai-khoa-input");
+  const mucAReasonGroupEl = doc.getElementById("muc-a-reason-group");
+  const mucAReasonModeEl = doc.getElementById("muc-a-reason-mode");
+  const mucAReasonResetBtn = doc.getElementById("muc-a-reason-reset-btn");
+  const mucAReasonCounterEl = doc.getElementById("muc-a-reason-counter");
+  const mucAReasonInput = doc.getElementById("muc-a-reason-input");
+  const mucARunBtn = doc.getElementById("muc-a-run-btn");
   const mucAOpenBtn = doc.getElementById("muc-a-open-btn");
+  const mucAActionStatusEl = doc.getElementById("muc-a-action-status");
 
   const preopStageBadgeEl = doc.getElementById("preop-stage-badge");
   const preopCareDateSelectEl = doc.getElementById("preop-care-date-select");
@@ -684,6 +704,17 @@ export async function initPopupApp({
   let mucAChecked = false;
   let mucAError = null;
   let mucACheckSeq = 0;
+  let mucABusy = false;
+  let mucAPhase = null;
+  let mucAActionSeq = 0;
+  let mucADraftNgoaiKhoa = "";
+  let mucADraftReasonOverride = null;
+  let mucADraftDirty = false;
+  let mucADraftSaved = false;
+  let mucADraftTimer = null;
+  let hydratedMucADraftPatientId = null;
+  let mucADraftHydratingPatientId = null;
+  let mucADraftWriteQueue = Promise.resolve();
   let currentSigner = null;
   let coverSheetEditorUrl = null;
   let coverSheetActionSeq = 0;
@@ -903,32 +934,92 @@ export async function initPopupApp({
     }
   }
 
+  function getResolvedMucAReason() {
+    if (mucADraftReasonOverride !== null) {
+      return mucADraftReasonOverride;
+    }
+    return extractReasonFromNgoaiKhoa(mucADraftNgoaiKhoa);
+  }
+
   function syncMucAUI() {
+    const resolvedReason = getResolvedMucAReason();
     const display = computeMucADisplay({
       checked: mucAChecked,
       loading: mucALoading,
+      busy: mucABusy,
+      phase: mucAPhase,
       error: mucAError,
       mucA: coverSheetMucAData,
+      ngoaiKhoaText: mucADraftNgoaiKhoa,
+      reasonText: resolvedReason,
+      reasonOverridden: mucADraftReasonOverride !== null,
+      hasDraft: mucADraftSaved || mucADraftDirty,
     });
 
     if (mucABadgeEl) {
       mucABadgeEl.textContent = display.badgeText;
       mucABadgeEl.className = `badge ${display.badgeTone}`;
     }
-    if (mucASubBadgeEl) {
-      mucASubBadgeEl.textContent = display.subBadge.text;
-      mucASubBadgeEl.className = `badge ${display.subBadge.tone}`;
-    }
     if (mucAInfoEl) {
       mucAInfoEl.textContent = display.infoText;
     }
     const hasContext = Boolean(activePatientId || activeConsultationId);
     if (mucACheckBtn) {
-      mucACheckBtn.disabled = !hasContext || mucALoading;
+      mucACheckBtn.disabled = !hasContext || mucALoading || mucABusy;
+    }
+    if (mucAFormBodyEl) {
+      mucAFormBodyEl.hidden = !display.showForm;
+    }
+    if (mucADraftStatusEl) {
+      mucADraftStatusEl.hidden = !display.showDraftIndicator;
+      mucADraftStatusEl.textContent = mucADraftDirty ? "Đang lưu nháp..." : "Đã lưu nháp";
+    }
+    if (mucAClearBtn) {
+      mucAClearBtn.hidden = !display.showClearButton;
+      mucAClearBtn.disabled = mucABusy;
+    }
+    if (mucANgoaiKhoaInput) {
+      mucANgoaiKhoaInput.disabled = mucABusy;
+    }
+    if (mucAReasonGroupEl) {
+      mucAReasonGroupEl.hidden = !display.reasonVisible;
+    }
+    if (mucAReasonModeEl) {
+      mucAReasonModeEl.textContent = display.reasonOverridden ? "(Đã sửa)" : "(Tự tách)";
+    }
+    if (mucAReasonResetBtn) {
+      mucAReasonResetBtn.hidden = !display.reasonOverridden;
+      mucAReasonResetBtn.disabled = mucABusy;
+    }
+    if (mucAReasonCounterEl) {
+      mucAReasonCounterEl.hidden = !display.showReasonCounter;
+      mucAReasonCounterEl.textContent = `${display.reasonCharCount}/${MUC_A_REASON_MAX_LENGTH}`;
+      mucAReasonCounterEl.className = display.reasonOverLimit
+        ? "muc-a-reason-counter is-over-limit"
+        : "muc-a-reason-counter";
+    }
+    if (mucAReasonInput) {
+      mucAReasonInput.disabled = mucABusy;
+      const reasonClasses = ["text-input", "muc-a-reason-input"];
+      if (display.reasonOverridden) {
+        reasonClasses.push("is-overridden");
+      }
+      if (display.reasonOverLimit) {
+        reasonClasses.push("is-over-limit");
+      }
+      mucAReasonInput.className = reasonClasses.join(" ");
+    }
+    if (mucARunBtn) {
+      mucARunBtn.hidden = !display.showForm;
+      mucARunBtn.disabled = !activePatientId || !display.canSubmit;
+      mucARunBtn.textContent = display.submitButtonText;
     }
     if (mucAOpenBtn) {
       mucAOpenBtn.disabled = !activePatientId;
       mucAOpenBtn.textContent = display.openButtonText;
+      mucAOpenBtn.className = display.openButtonCompact
+        ? "btn btn-secondary muc-a-open-btn is-compact"
+        : "btn btn-secondary muc-a-open-btn";
     }
   }
 
@@ -1463,6 +1554,160 @@ export async function initPopupApp({
     renderStatusBox(preopStatusEl, type, message, details);
   }
 
+  function renderMucAActionStatus(type, message) {
+    renderStatusBox(mucAActionStatusEl, type, message);
+  }
+
+  function enqueueMucADraftWrite(task) {
+    mucADraftWriteQueue = mucADraftWriteQueue.then(task, task).catch(() => {});
+    return mucADraftWriteQueue;
+  }
+
+  async function hydrateMucADraft(patientId) {
+    if (
+      !patientId ||
+      !mucANgoaiKhoaInput ||
+      !isExtensionContextValid(runtime) ||
+      !storage ||
+      typeof storage.get !== "function"
+    ) {
+      return null;
+    }
+    const key = String(patientId).trim();
+    if (!key || hydratedMucADraftPatientId === key || mucADraftHydratingPatientId === key) {
+      return null;
+    }
+    mucADraftHydratingPatientId = key;
+    try {
+      const stored = await storage.get([STORAGE_KEYS.MUC_A_DRAFTS]);
+      if (cleanedUp || String(activePatientId ?? "").trim() !== key) {
+        return null;
+      }
+      hydratedMucADraftPatientId = key;
+      if (mucADraftDirty || String(mucANgoaiKhoaInput.value ?? "") !== "") {
+        return null;
+      }
+      const draft = getMucADraftFromMap(stored?.[STORAGE_KEYS.MUC_A_DRAFTS], key);
+      if (draft) {
+        mucADraftNgoaiKhoa = draft.ngoaiKhoa;
+        mucADraftReasonOverride = draft.lyDoOverride;
+        mucADraftDirty = false;
+        mucADraftSaved = true;
+        mucANgoaiKhoaInput.value = mucADraftNgoaiKhoa;
+        if (mucAReasonInput) {
+          mucAReasonInput.value = getResolvedMucAReason();
+        }
+      } else {
+        mucADraftNgoaiKhoa = "";
+        mucADraftReasonOverride = null;
+        mucADraftDirty = false;
+        mucADraftSaved = false;
+        mucANgoaiKhoaInput.value = "";
+        if (mucAReasonInput) {
+          mucAReasonInput.value = "";
+        }
+      }
+      syncMucAUI();
+      return draft;
+    } catch {
+      return null;
+    } finally {
+      if (mucADraftHydratingPatientId === key) {
+        mucADraftHydratingPatientId = null;
+      }
+    }
+  }
+
+  function persistMucADraftSnapshot(patientId, ngoaiKhoa, reasonOverride) {
+    if (
+      !patientId ||
+      !isExtensionContextValid(runtime) ||
+      !storage ||
+      typeof storage.get !== "function" ||
+      typeof storage.set !== "function"
+    ) {
+      return Promise.resolve();
+    }
+    const key = String(patientId).trim();
+    if (!key) {
+      return Promise.resolve();
+    }
+    return enqueueMucADraftWrite(async () => {
+      const stored = await storage.get([STORAGE_KEYS.MUC_A_DRAFTS]);
+      const isBlank =
+        String(ngoaiKhoa ?? "").trim() === "" &&
+        (reasonOverride == null || String(reasonOverride).trim() === "");
+      const nextMap = isBlank
+        ? removeMucADraftFromMap(stored?.[STORAGE_KEYS.MUC_A_DRAFTS], key)
+        : upsertMucADraftMap(
+            stored?.[STORAGE_KEYS.MUC_A_DRAFTS],
+            key,
+            { ngoaiKhoa, lyDoOverride: reasonOverride },
+            Date.now(),
+            MUC_A_DRAFT_MAX_ENTRIES
+          );
+      await storage.set({ [STORAGE_KEYS.MUC_A_DRAFTS]: nextMap });
+      if (!cleanedUp && String(activePatientId ?? "").trim() === key && !mucADraftDirty) {
+        mucADraftSaved = !isBlank;
+        syncMucAUI();
+      }
+    });
+  }
+
+  function scheduleMucADraftSave() {
+    if (mucADraftTimer) {
+      clearTimeout(mucADraftTimer);
+      mucADraftTimer = null;
+    }
+    if (!activePatientId || !isExtensionContextValid(runtime) || !storage) {
+      return;
+    }
+    const targetPatientId = String(activePatientId);
+    mucADraftTimer = setTimeout(() => {
+      mucADraftTimer = null;
+      const snapshotNgoaiKhoa = mucADraftNgoaiKhoa;
+      const snapshotReasonOverride = mucADraftReasonOverride;
+      mucADraftDirty = false;
+      void persistMucADraftSnapshot(targetPatientId, snapshotNgoaiKhoa, snapshotReasonOverride);
+    }, MUC_A_DRAFT_DEBOUNCE_MS);
+  }
+
+  function flushMucADraftSave() {
+    if (mucADraftTimer) {
+      clearTimeout(mucADraftTimer);
+      mucADraftTimer = null;
+    }
+    if (!mucADraftDirty || !activePatientId) {
+      return Promise.resolve();
+    }
+    const targetPatientId = String(activePatientId);
+    const snapshotNgoaiKhoa = mucADraftNgoaiKhoa;
+    const snapshotReasonOverride = mucADraftReasonOverride;
+    mucADraftDirty = false;
+    return persistMucADraftSnapshot(targetPatientId, snapshotNgoaiKhoa, snapshotReasonOverride);
+  }
+
+  function clearMucADraftState({ persist = true } = {}) {
+    if (mucADraftTimer) {
+      clearTimeout(mucADraftTimer);
+      mucADraftTimer = null;
+    }
+    mucADraftNgoaiKhoa = "";
+    mucADraftReasonOverride = null;
+    mucADraftDirty = false;
+    mucADraftSaved = false;
+    if (mucANgoaiKhoaInput) {
+      mucANgoaiKhoaInput.value = "";
+    }
+    if (mucAReasonInput) {
+      mucAReasonInput.value = "";
+    }
+    syncMucAUI();
+    if (persist && activePatientId) {
+      void persistMucADraftSnapshot(activePatientId, "", null);
+    }
+  }
+
   function renderSettingsSaveFeedback(ok, message) {
     if (!settingsSaveStatusEl) {
       return;
@@ -1841,10 +2086,12 @@ export async function initPopupApp({
             autofillBtn.disabled = false;
           }
           syncCoverSheetUI();
+          syncMucAUI();
           syncPatientAddressUI();
           syncReferralUI();
           syncConsultationUI();
           syncPreopUI();
+          void hydrateMucADraft(activePatientId);
           return { ok: true, patientId: activePatientId };
         }
         if (resolvedRes?.code === "NO_TOKEN" || resolvedRes?.code === "UNAUTHORIZED") {
@@ -2185,11 +2432,198 @@ export async function initPopupApp({
     }
   });
 
+  async function runAutoFillAndSignMucA() {
+    if (!activePatientId || mucABusy || !runtime?.sendMessage) {
+      return;
+    }
+    const resolvedReason = getResolvedMucAReason();
+    const display = computeMucADisplay({
+      checked: mucAChecked,
+      loading: mucALoading,
+      busy: mucABusy,
+      phase: mucAPhase,
+      error: mucAError,
+      mucA: coverSheetMucAData,
+      ngoaiKhoaText: mucADraftNgoaiKhoa,
+      reasonText: resolvedReason,
+      reasonOverridden: mucADraftReasonOverride !== null,
+      hasDraft: mucADraftSaved || mucADraftDirty,
+    });
+    if (!display.canSubmit) {
+      return;
+    }
+
+    const reqSeq = ++mucAActionSeq;
+    const targetPatientId = String(activePatientId);
+    const ngoaiKhoa = mucADraftNgoaiKhoa;
+    const reasonOverride = mucADraftReasonOverride;
+
+    mucABusy = true;
+    mucAPhase = MUC_A_PHASES.SAVING;
+    renderMucAActionStatus("info", "Đang tự động điền và gán ký Mục A [HC] (P123)...");
+    syncMucAUI();
+
+    try {
+      const res = await sendRuntimeRpc(MESSAGE_TYPES.AUTO_FILL_AND_SIGN_MUC_A, {
+        nbDotDieuTriId: targetPatientId,
+        ngoaiKhoa,
+        reasonOverride,
+      });
+      if (reqSeq !== mucAActionSeq || cleanedUp) {
+        return;
+      }
+
+      if (res?.ok) {
+        if (res.data?.mucA) {
+          coverSheetMucAData = res.data.mucA;
+        }
+        mucAChecked = true;
+        mucAError = null;
+        clearMucADraftState({ persist: true });
+        const vitalsSuffix = res.data?.vitalsSummary ? ` (${res.data.vitalsSummary})` : "";
+        renderMucAActionStatus(
+          "success",
+          res.message || `✓ Đã lưu & gán ký P123${vitalsSuffix}`
+        );
+        return;
+      }
+
+      if (res?.partial) {
+        if (res.data?.mucA) {
+          coverSheetMucAData = res.data.mucA;
+        }
+        mucAChecked = true;
+        mucAError = null;
+        renderMucAActionStatus(
+          "warning",
+          res.message || "Đã lưu nội dung Mục A [HC], nhưng gán ký thất bại. Vui lòng thử lại."
+        );
+        return;
+      }
+
+      if (
+        res?.code === "NO_TOKEN" ||
+        res?.code === "UNAUTHORIZED" ||
+        res?.code === "INVALID_TOKEN"
+      ) {
+        markAuthDisconnected();
+        renderMucAActionStatus(
+          "error",
+          appendReconnectGuidance(
+            res?.message || "Phiên đăng nhập đã hết hạn. Vui lòng F5 tải lại trang HIS.",
+            res?.code
+          )
+        );
+        return;
+      }
+
+      if (res?.code === "ALREADY_SIGNED") {
+        coverSheetMucAData = res.data?.mucA ?? {
+          ...(coverSheetMucAData || {}),
+          exists: true,
+          signed: true,
+        };
+        mucAChecked = true;
+        mucAError = null;
+        renderMucAActionStatus(
+          "info",
+          res?.message || "Mục A [HC] (P123) đã được ký — không cho phép ghi đè."
+        );
+        return;
+      }
+
+      renderMucAActionStatus(
+        "error",
+        appendReconnectGuidance(
+          res?.message || "Không thể tự động điền và gán ký Mục A [HC].",
+          res?.code
+        )
+      );
+    } catch (error) {
+      if (reqSeq !== mucAActionSeq || cleanedUp) {
+        return;
+      }
+      const errMessage = /Extension context invalidated/i.test(error?.message || "")
+        ? "Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS."
+        : error?.message || "Không thể tự động điền và gán ký Mục A [HC].";
+      renderMucAActionStatus("error", errMessage);
+    } finally {
+      if (reqSeq === mucAActionSeq) {
+        mucABusy = false;
+        mucAPhase = null;
+        syncMucAUI();
+      }
+    }
+  }
+
   mucACheckBtn?.addEventListener("click", () => {
-    if ((!activePatientId && !activeConsultationId) || mucALoading) {
+    if ((!activePatientId && !activeConsultationId) || mucALoading || mucABusy) {
       return;
     }
     checkMucAStatus();
+  });
+
+  mucANgoaiKhoaInput?.addEventListener("input", () => {
+    const val = String(mucANgoaiKhoaInput.value ?? "");
+    mucADraftNgoaiKhoa = val;
+    if (val.trim() === "") {
+      mucADraftReasonOverride = null;
+      if (mucAReasonInput) {
+        mucAReasonInput.value = "";
+      }
+    } else if (mucADraftReasonOverride === null && mucAReasonInput) {
+      mucAReasonInput.value = extractReasonFromNgoaiKhoa(val);
+    }
+    mucADraftDirty = true;
+    scheduleMucADraftSave();
+    syncMucAUI();
+  });
+
+  const handleMucASubmitShortcut = (event) => {
+    if (event?.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault?.();
+      void runAutoFillAndSignMucA();
+    }
+  };
+
+  mucANgoaiKhoaInput?.addEventListener("keydown", handleMucASubmitShortcut);
+
+  mucAReasonInput?.addEventListener("input", () => {
+    mucADraftReasonOverride = String(mucAReasonInput.value ?? "");
+    mucADraftDirty = true;
+    scheduleMucADraftSave();
+    syncMucAUI();
+  });
+
+  const revertMucAReasonOverride = () => {
+    mucADraftReasonOverride = null;
+    if (mucAReasonInput) {
+      mucAReasonInput.value = extractReasonFromNgoaiKhoa(mucADraftNgoaiKhoa);
+    }
+    mucADraftDirty = true;
+    scheduleMucADraftSave();
+    syncMucAUI();
+  };
+
+  mucAReasonInput?.addEventListener("keydown", (event) => {
+    if (event?.key === "Escape") {
+      event.preventDefault?.();
+      revertMucAReasonOverride();
+      return;
+    }
+    handleMucASubmitShortcut(event);
+  });
+
+  mucAReasonResetBtn?.addEventListener("click", () => {
+    revertMucAReasonOverride();
+  });
+
+  mucAClearBtn?.addEventListener("click", () => {
+    clearMucADraftState({ persist: true });
+  });
+
+  mucARunBtn?.addEventListener("click", () => {
+    void runAutoFillAndSignMucA();
   });
 
   mucAOpenBtn?.addEventListener("click", () => {
@@ -2921,6 +3355,8 @@ export async function initPopupApp({
   let stopObservingSettings = () => {};
   let stopObservingLegend = () => {};
   let preopMessageListener = null;
+  let mucAProgressMessageListener = null;
+  let mucAVisibilityChangeListener = null;
 
   if (runtime?.onMessage && typeof runtime.onMessage.addListener === "function") {
     preopMessageListener = (message) => {
@@ -2947,7 +3383,38 @@ export async function initPopupApp({
     } catch {
       preopMessageListener = null;
     }
+
+    mucAProgressMessageListener = (message) => {
+      if (!message || message.type !== MESSAGE_TYPES.MUC_A_PROGRESS_UPDATED) {
+        return false;
+      }
+      const currentApiOrigin =
+        resolveHisOriginContext(activeWebOrigin || capturedWebOrigin)?.apiOrigin ?? null;
+      if (
+        activePatientId &&
+        currentApiOrigin &&
+        message.apiOrigin === currentApiOrigin &&
+        String(message.patientId ?? "") === String(activePatientId) &&
+        typeof message.phase === "string"
+      ) {
+        mucAPhase = message.phase === MUC_A_PHASES.DONE ? null : message.phase;
+        syncMucAUI();
+      }
+      return false;
+    };
+    try {
+      runtime.onMessage.addListener(mucAProgressMessageListener);
+    } catch {
+      mucAProgressMessageListener = null;
+    }
   }
+
+  mucAVisibilityChangeListener = () => {
+    if (doc?.visibilityState === "hidden") {
+      void flushMucADraftSave();
+    }
+  };
+  doc?.addEventListener?.("visibilitychange", mucAVisibilityChangeListener);
 
   function cleanupPopupResources() {
     if (cleanedUp) {
@@ -2955,6 +3422,7 @@ export async function initPopupApp({
     }
     cleanedUp = true;
     addressFetchSeq += 1;
+    void flushMucADraftSave();
     if (copyAddressTimer) {
       clearTimeout(copyAddressTimer);
       copyAddressTimer = null;
@@ -2963,8 +3431,16 @@ export async function initPopupApp({
       clearTimeout(saveTimer);
       saveTimer = null;
     }
+    if (mucADraftTimer) {
+      clearTimeout(mucADraftTimer);
+      mucADraftTimer = null;
+    }
     for (const picker of Object.values(staffPickers)) {
       picker.cleanup?.();
+    }
+    if (mucAVisibilityChangeListener) {
+      doc?.removeEventListener?.("visibilitychange", mucAVisibilityChangeListener);
+      mucAVisibilityChangeListener = null;
     }
     if (preopMessageListener && runtime?.onMessage?.removeListener) {
       try {
@@ -2973,6 +3449,14 @@ export async function initPopupApp({
         // Ignore cleanup errors on invalidated runtime.
       }
       preopMessageListener = null;
+    }
+    if (mucAProgressMessageListener && runtime?.onMessage?.removeListener) {
+      try {
+        runtime.onMessage.removeListener(mucAProgressMessageListener);
+      } catch {
+        // Ignore cleanup errors on invalidated runtime.
+      }
+      mucAProgressMessageListener = null;
     }
     stopObservingSettings();
     stopObservingLegend();
@@ -3113,6 +3597,9 @@ export async function initPopupApp({
 
   syncCoverSheetUI();
   syncMucAUI();
+  if (activePatientId && mucANgoaiKhoaInput) {
+    void hydrateMucADraft(activePatientId);
+  }
   syncPatientAddressUI();
   syncReferralUI();
   syncConsultationUI();

@@ -1061,19 +1061,20 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     assert.equal(pDocA.getElementById("cover-sheet-muca-badge"), null);
     assert.equal(pDocA.getElementById("cover-sheet-open-btn"), null);
     assert.equal(pDocA.getElementById("cover-sheet-badge").textContent, "Chưa gán ký");
-    assert.equal(pDocA.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
-    assert.equal(pDocA.getElementById("muc-a-open-btn").textContent, "Mở Mục A [HC]");
+    assert.equal(pDocA.getElementById("muc-a-subbadge"), null);
+    assert.equal(pDocA.getElementById("muc-a-badge").textContent, "Chưa ký");
+    assert.equal(pDocA.getElementById("muc-a-open-btn").textContent, "Mở ↗");
 
-    // Sign P478 + P116 while P123 stays unsigned -> Tab 1 stays "Đã gán ký", Tab 2 shows "Thiếu Mục A [HC]" + enabled "Mở Mục A [HC]"
+    // Sign P478 + P116 while P123 stays unsigned -> Tab 1 stays "Đã gán ký", Tab 2 shows "Chưa ký" + enabled "Mở ↗"
     pDocA.getElementById("cover-sheet-sign-btn").click();
     await flushMicrotasks(20);
     assert.equal(pDocA.getElementById("cover-sheet-badge").textContent, "Đã gán ký");
     assert.match(pDocA.getElementById("cover-sheet-badge").className, /badge-ok/);
     assert.equal(pDocA.getElementById("cover-sheet-sign-btn").textContent, "Đã gán ký");
     assert.equal(pDocA.getElementById("cover-sheet-sign-btn").disabled, true);
-    assert.equal(pDocA.getElementById("muc-a-badge").textContent, "Thiếu Mục A [HC]");
+    assert.equal(pDocA.getElementById("muc-a-badge").textContent, "Chưa ký");
     assert.match(pDocA.getElementById("muc-a-badge").className, /badge-warn/);
-    assert.equal(pDocA.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
+    assert.equal(pDocA.getElementById("muc-a-info").textContent, "P123 · Chưa gán ký");
     assert.equal(pDocA.getElementById("muc-a-open-btn").disabled, false);
 
     pDocA.getElementById("muc-a-open-btn").click();
@@ -1090,7 +1091,7 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     assert.match(pDocA.getElementById("cover-sheet-badge").className, /badge-ok/);
     assert.equal(pDocA.getElementById("muc-a-badge").textContent, "Đã ký");
     assert.match(pDocA.getElementById("muc-a-badge").className, /badge-ok/);
-    assert.equal(pDocA.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Đã ký");
+    assert.match(pDocA.getElementById("muc-a-info").textContent, /^P123 · Đã ký/);
 
     // Part B: External Origin (https://his.vduh.org) Popup with decoy-only phieu-in -> Tab 2 "Mục A [HC]: Không có" + enabled "Mở Mục A [HC]"
     server.p123Mode = "decoy_only";
@@ -1118,7 +1119,8 @@ describe("v5.2 Phase 04: Dual-Origin E2E Replay, Performance Counters, Mục A [
     assert.equal(popupSim.doc.getElementById("cover-sheet-sign-btn").disabled, true);
     popupSim.doc.getElementById("tab-consultation").click();
     await flushMicrotasks();
-    assert.equal(popupSim.doc.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Không có");
+    assert.equal(popupSim.doc.getElementById("muc-a-badge").textContent, "Không có");
+    assert.equal(popupSim.doc.getElementById("muc-a-open-btn").textContent, "Mở Mục A [HC]");
     assert.equal(popupSim.doc.getElementById("muc-a-open-btn").disabled, false);
 
     popupSim.doc.getElementById("muc-a-open-btn").click();

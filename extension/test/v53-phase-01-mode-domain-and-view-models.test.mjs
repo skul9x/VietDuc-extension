@@ -751,15 +751,16 @@ describe("v5.3 Phase 01: Mode-Driven Domain (P025), Mục A View-Model & Dual-Mo
     });
     assert.equal(unsignedState.exists, true);
     assert.equal(unsignedState.signed, false);
-    assert.equal(unsignedState.badgeText, "Thiếu Mục A [HC]");
+    assert.equal(unsignedState.badgeText, "Chưa ký");
     assert.equal(unsignedState.badgeTone, "badge-warn");
+    assert.equal(unsignedState.openButtonText, "Mở ↗");
     assert.deepEqual(unsignedState.subBadge, {
       text: "Mục A [HC]: Chưa ký",
       tone: "badge-warn",
     });
     assert.equal(
       unsignedState.infoText,
-      "Mục A [HC] (P123) chưa được ký — bấm Mở Mục A [HC] để xử lý"
+      "P123 · Chưa gán ký"
     );
 
     // 6. checked + exists + signed (with and without signerName)
@@ -775,7 +776,7 @@ describe("v5.3 Phase 01: Mode-Driven Domain (P025), Mục A View-Model & Dual-Mo
       text: "Mục A [HC]: Đã ký",
       tone: "badge-ok",
     });
-    assert.equal(signedWithName.infoText, "Mục A [HC] (P123) đã ký — Lê Văn Bình");
+    assert.equal(signedWithName.infoText, "P123 · Đã ký — Lê Văn Bình");
 
     const signedNoName = computeMucADisplay({
       checked: true,
@@ -783,6 +784,6 @@ describe("v5.3 Phase 01: Mode-Driven Domain (P025), Mục A View-Model & Dual-Mo
       signed: true,
     });
     assert.equal(signedNoName.badgeText, "Đã ký");
-    assert.equal(signedNoName.infoText, "Mục A [HC] (P123) đã ký");
+    assert.equal(signedNoName.infoText, "P123 · Đã ký");
   });
 });

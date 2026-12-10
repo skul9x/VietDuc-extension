@@ -1,0 +1,629 @@
+{
+  "code": 0,
+  "data": {
+    "id": 463,
+    "ma": "EMR_BA012",
+    "ten": "Mục A - Bệnh án Ngoại khoa",
+    "maKySo": null,
+    "kySo": true,
+    "api": "api/his/v1/nb-benh-an-muc-a",
+    "components": [
+      {
+        "key": 1618453532936,
+        "name": "Page",
+        "type": "page",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453551969,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453560920,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735749429382,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735749444254,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618457227159,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453612272,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453630137,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453726657,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453752704,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453798640,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809314,
+        "name": "Table",
+        "type": "table",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809322,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809323,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809324,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809325,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809326,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809327,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809328,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809329,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809330,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809331,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809332,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809333,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809334,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809335,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809336,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809337,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809338,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809339,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809340,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809341,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809342,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809344,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809345,
+        "name": "GroupCheck",
+        "type": "groupCheck",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453809346,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453818487,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453829952,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453838794,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453848088,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453863914,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884109,
+        "name": "Layout",
+        "type": "layout",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884118,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884119,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884121,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884122,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884123,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884124,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884125,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884126,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1678762400254,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884127,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884128,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884129,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884130,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884131,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884132,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618453884133,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618454007117,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618454045087,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618454052855,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1618454060639,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796704128,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796714529,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796722491,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796730198,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796743418,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796753373,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796762297,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796771924,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796783864,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796792698,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796805217,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796817419,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796829056,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796838302,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796848277,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796863024,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796874950,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796890842,
+        "name": "Layout",
+        "type": "layout",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796890843,
+        "name": "Date",
+        "type": "date",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796890844,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796890845,
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796890846,
+        "name": "ImageSign",
+        "type": "imageSign",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796890847,
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796890848,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796890849,
+        "name": "Label",
+        "type": "label",
+        "size": null,
+        "readOnly": false
+      },
+      {
+        "key": 1735796890850,
+        "name": "Text field",
+        "type": "textField",
+        "size": null,
+        "readOnly": false
+      }
+    ]
+  }
+}

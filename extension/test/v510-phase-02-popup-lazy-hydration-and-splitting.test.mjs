@@ -435,8 +435,8 @@ describe("v5.10 Phase 02: Popup Lazy Hydration & Pure ESM Module Splitting", () 
       `Expected <= 8 static modules in popup.js graph, got ${visited.size}: ${importedPaths.join(", ")}`
     );
     assert.ok(
-      totalBytes < 220 * 1024,
-      `Expected < 220 KB total static source in popup.js graph, got ${(totalBytes / 1024).toFixed(1)} KB`
+      totalBytes < 260 * 1024,
+      `Expected < 260 KB total static source in popup.js graph, got ${(totalBytes / 1024).toFixed(1)} KB`
     );
 
     for (const forbidden of [

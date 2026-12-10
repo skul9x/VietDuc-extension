@@ -16,6 +16,7 @@ import {
 import { decodeJwtSigner } from "../shared/jwt-decoder.js";
 import { isAllowedHisOrigin, resolveHisOriginContext } from "../shared/url-parser.js";
 import { assignCoverSheetSigner, getCoverSheetStatus } from "./cover-sheet-service.js";
+import { autoFillAndSignMucA } from "./muc-a-service.js";
 import {
   getConsultationContext,
   getConsultationExtractStatus,
@@ -805,6 +806,7 @@ export function createMessageHandler(deps = {}) {
   const referralInFlightMap = deps.referralInFlightMap ?? new Map();
   const consultationInFlightMap = deps.consultationInFlightMap ?? new Map();
   const preopInFlightMap = deps.preopInFlightMap ?? new Map();
+  const mucAInFlightMap = deps.mucAInFlightMap ?? new Map();
 
   return (message, sender, sendResponse) => {
     if (!message || typeof message.type !== "string") {
@@ -1157,6 +1159,26 @@ export function createMessageHandler(deps = {}) {
             apiOrigin,
             webOrigin,
             inFlightMap: preopInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.AUTO_FILL_AND_SIGN_MUC_A) {
+      return respondWithPromise(
+        autoFillAndSignMucA(
+          message.nbDotDieuTriId ?? message.patientId,
+          {
+            ngoaiKhoa: message.ngoaiKhoa,
+            reasonOverride: message.reasonOverride,
+          },
+          {
+            ...deps,
+            storage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: mucAInFlightMap,
           }
         ),
         sendResponse

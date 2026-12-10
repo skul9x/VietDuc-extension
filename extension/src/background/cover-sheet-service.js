@@ -431,7 +431,7 @@ function buildPhieuInUrl(patientId, apiOrigin = HIS_API_ORIGIN, query = PHIEU_IN
   return `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/phieu-in/${encodeURIComponent(patientId)}?${query}`;
 }
 
-async function fetchPhieuInWithMucBFallback({
+export async function fetchPhieuInWithMucBFallback({
   fetchImpl,
   storage,
   bearerToken,
@@ -494,7 +494,7 @@ async function fetchPhieuInWithMucBFallback({
   };
 }
 
-function buildMucAState(patientId, mucAMeta, webOrigin) {
+export function buildMucAState(patientId, mucAMeta, webOrigin, editorRecord = null) {
   if (!mucAMeta) {
     return {
       exists: false,
@@ -511,7 +511,7 @@ function buildMucAState(patientId, mucAMeta, webOrigin) {
     };
   }
 
-  const signStatus = extractMucASignStatus(mucAMeta);
+  const signStatus = extractMucASignStatus(mucAMeta, editorRecord);
   return {
     exists: true,
     status: signStatus.signed ? "signed" : "unsigned",

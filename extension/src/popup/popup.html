@@ -213,13 +213,43 @@
               </button>
             </div>
           </div>
-          <div class="muc-a-subbadges">
-            <span id="muc-a-subbadge" class="badge badge-muted">Mục A [HC]: Chưa kiểm tra</span>
-          </div>
           <div id="muc-a-info" class="muc-a-info">Chưa kiểm tra Mục A [HC] (P123)</div>
-          <button id="muc-a-open-btn" type="button" class="btn btn-secondary" disabled>
-            Mở Mục A [HC]
-          </button>
+          <div id="muc-a-form-body" class="muc-a-form-body" hidden>
+            <div class="muc-a-label-row">
+              <label for="muc-a-ngoai-khoa-input" class="muc-a-field-label">2. Bệnh ngoại khoa:</label>
+              <div class="muc-a-label-meta">
+                <span id="muc-a-draft-status" class="muc-a-micro-status" hidden>Đã lưu nháp</span>
+                <button id="muc-a-clear-btn" type="button" class="btn-link muc-a-inline-btn" hidden>
+                  Xóa
+                </button>
+              </div>
+            </div>
+            <textarea id="muc-a-ngoai-khoa-input" class="muc-a-textarea" rows="3"
+              placeholder="Nhập khám bệnh ngoại khoa (vd: Đau vùng cổ gáy, đau tăng khi vận động...)"></textarea>
+            <div id="muc-a-reason-group" class="muc-a-reason-group" hidden>
+              <div class="muc-a-label-row">
+                <label for="muc-a-reason-input" class="muc-a-field-label">I. Lý do vào viện:</label>
+                <div class="muc-a-label-meta">
+                  <span id="muc-a-reason-mode" class="muc-a-micro-status">(Tự tách)</span>
+                  <button id="muc-a-reason-reset-btn" type="button" class="btn-link muc-a-inline-btn" hidden>
+                    ↺ Tự tách
+                  </button>
+                  <span id="muc-a-reason-counter" class="muc-a-reason-counter" hidden>0/100</span>
+                </div>
+              </div>
+              <input id="muc-a-reason-input" type="text" class="text-input muc-a-reason-input" />
+            </div>
+            <div class="helper-label">Sẽ tự điền sinh hiệu &amp; mặc định rồi gán ký P123</div>
+          </div>
+          <div id="muc-a-actions" class="muc-a-actions">
+            <button id="muc-a-run-btn" type="button" class="btn btn-cover muc-a-run-btn" hidden disabled>
+              Làm mục A
+            </button>
+            <button id="muc-a-open-btn" type="button" class="btn btn-secondary muc-a-open-btn" disabled>
+              Mở Mục A [HC]
+            </button>
+          </div>
+          <div id="muc-a-action-status" class="status-slot" role="status" aria-live="polite" hidden></div>
         </section>
 
         <section id="consultation-extract-section" class="consultation-section">

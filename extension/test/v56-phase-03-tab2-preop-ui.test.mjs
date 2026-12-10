@@ -821,8 +821,8 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
     assert.equal(fixture.win.getReloadCount(), 0);
     assert.equal(fixture.win.getAssignCount(), 0);
 
-    // pagehide removes runtime.onMessage listener
-    assert.equal(hub.listeners.size, 1);
+    // pagehide removes runtime.onMessage listeners (PREOP_PIPELINE_UPDATED + MUC_A_PROGRESS_UPDATED)
+    assert.equal(hub.listeners.size, 2);
     fixture.win.dispatchEvent({ type: "pagehide" });
     assert.equal(hub.listeners.size, 0);
 

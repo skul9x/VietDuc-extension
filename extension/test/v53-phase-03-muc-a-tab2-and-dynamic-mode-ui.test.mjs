@@ -444,7 +444,6 @@ function buildPopupDomFromIds(doc) {
     ["muc-a-section", "section"],
     ["muc-a-badge", "span"],
     ["muc-a-check-btn", "button"],
-    ["muc-a-subbadge", "span"],
     ["muc-a-info", "div"],
     ["muc-a-open-btn", "button"],
     ["consult-autofill-btn", "button"],
@@ -762,9 +761,9 @@ describe("v5.3 Phase 03: Move Mục A [HC] to Tab 2 & Dynamic Mode-Driven UI", (
 
     await flushMicrotasks();
 
-    // Tab 1 Cover Sheet shows "Đã gán ký" even when Mục A is unsigned; Tab 2 Mục A shows cached "Thiếu Mục A [HC]"
+    // Tab 1 Cover Sheet shows "Đã gán ký" even when Mục A is unsigned; Tab 2 Mục A shows cached "Chưa ký"
     assert.equal(elsA["cover-sheet-badge"].textContent, "Đã gán ký");
-    assert.equal(elsA["muc-a-badge"].textContent, "Thiếu Mục A [HC]");
+    assert.equal(elsA["muc-a-badge"].textContent, "Chưa ký");
     assert.equal(elsA["referral-title"].textContent, "4 tờ Ra viện");
     assert.equal(elsA["referral-p025-badge"].hidden, false);
     assert.equal(elsA["referral-p025-badge"].textContent, "P025: 1/2 đã ký");
@@ -799,7 +798,7 @@ describe("v5.3 Phase 03: Move Mục A [HC] to Tab 2 & Dynamic Mode-Driven UI", (
       2
     );
     assert.equal(elsA["muc-a-badge"].textContent, "Đã ký");
-    assert.equal(elsA["muc-a-subbadge"].textContent, "Mục A [HC]: Đã ký");
+    assert.match(elsA["muc-a-info"].textContent, /^P123 · Đã ký/);
 
     // #muc-a-open-btn opens EMR_BA012
     elsA["muc-a-open-btn"].click();
@@ -911,7 +910,8 @@ describe("v5.3 Phase 03: Move Mục A [HC] to Tab 2 & Dynamic Mode-Driven UI", (
       rpcCallsB.filter((t) => t === MESSAGE_TYPES.GET_COVER_SHEET_STATUS).length,
       1
     );
-    assert.equal(elsB["muc-a-badge"].textContent, "Thiếu Mục A [HC]");
+    assert.equal(elsB["muc-a-badge"].textContent, "Chưa ký");
+    assert.equal(elsB["muc-a-open-btn"].textContent, "Mở ↗");
     assert.equal(elsB["muc-a-open-btn"].disabled, false);
 
     harnessB.win.dispatchWindowEvent("pagehide");

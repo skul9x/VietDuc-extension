@@ -1,16 +1,17 @@
 {
-  "updated_at": "2026-12-09T19:25:00+07:00",
+  "updated_at": "2026-12-10T13:17:25.911Z",
   "working_on": {
-    "feature": "v5.11/v5.12 Live his.vduh.org Split-Origin API Fix (https://api-his.vduh.org) & HIS-VDUH Capture Analysis",
-    "phase": "debug-fix-and-verified",
-    "task": "Diagnosed live https://his.vduh.org API origin (https://api-his.vduh.org), updated constants.js & manifest.json, rebuilt extension/dist/, reconciled 22 test files (352/352 tests across 79 suites passing), updated docs/CHECKLIST-v511-his-vduh-domain-verification.md, analyzed 105 captures in HIS-VDUH/, and identified stale Chrome unpacked path (Downloads vs Desktop/Code/.../extension/dist).",
+    "feature": "v5.13 Auto Fill & Sign Mục A [HC] (P123 / EMR_BA012)",
+    "phase": "phase-04-completed",
+    "task": "Completed Phase 04: created 5 scrubbed fixtures in extension/test/fixtures/muc-a-hc-603797/; reconciled legacy tests (v52-phase-03, v52-phase-04, v53-phase-01, v53-phase-03, v53-phase-04, v510-phase-02, v56-phase-03); published docs/CHECKLIST-v513-muc-a-auto-fill-and-sign.md; rebuilt extension/dist/ via npm --prefix extension run build (validateDistBundle passed); created and verified 5/5 passing in extension/test/v513-phase-04-e2e-dist-and-static-audit.test.mjs; marked phase-04 and plan.md completed.",
     "status": "completed",
     "files": [
-      "extension/src/shared/constants.js",
-      "extension/manifest.json",
+      "extension/test/fixtures/muc-a-hc-603797/",
+      "docs/CHECKLIST-v513-muc-a-auto-fill-and-sign.md",
       "extension/dist/",
-      "docs/CHECKLIST-v511-his-vduh-domain-verification.md",
-      "HIS-VDUH/"
+      "extension/test/v513-phase-04-e2e-dist-and-static-audit.test.mjs",
+      "plans/261210-1935-v513-muc-a-auto-fill-and-sign/phase-04-fixtures-reconciliation-e2e-bundle-and-qa.md",
+      "plans/261210-1935-v513-muc-a-auto-fill-and-sign/plan.md"
     ]
   },
   "pending_tasks": [
@@ -32,6 +33,45 @@
     }
   ],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-10T13:17:25.911Z",
+      "type": "feature",
+      "description": "Completed v5.13 Phase 04: created 5 scrubbed JSON replay fixtures in extension/test/fixtures/muc-a-hc-603797/; reconciled legacy test suites (v52-phase-03, v52-phase-04, v53-phase-01, v53-phase-03, v53-phase-04, v510-phase-02, v56-phase-03); published docs/CHECKLIST-v513-muc-a-auto-fill-and-sign.md; installed esbuild and rebuilt extension/dist/ (validateDistBundle passed); created and verified 5/5 passing (0 failures, 0 skipped) in extension/test/v513-phase-04-e2e-dist-and-static-audit.test.mjs; marked phase-04 and plan.md completed.",
+      "files": [
+        "extension/test/fixtures/muc-a-hc-603797/",
+        "docs/CHECKLIST-v513-muc-a-auto-fill-and-sign.md",
+        "extension/dist/",
+        "extension/test/v513-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "plans/261210-1935-v513-muc-a-auto-fill-and-sign/phase-04-fixtures-reconciliation-e2e-bundle-and-qa.md",
+        "plans/261210-1935-v513-muc-a-auto-fill-and-sign/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T20:02:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.13 Phase 02: exported fetchPhieuInWithMucBFallback and buildMucAState(..., editorRecord = null) in cover-sheet-service.js; implemented extension/src/background/muc-a-service.js with broadcastMucAProgress() and autoFillAndSignMucA() (positional readValidatedSigner, singleflight ${apiOrigin}::${patientId} lock, 2-layer ALREADY_SIGNED checks, MISSING_PATIENT_DEMOGRAPHICS/INVALID_INPUT fail-fast, GET -> PUT -> empty-body POST /trinh-ky with Mục A defaultPermissionMessage -> post-check GET phieu-in timeout reconciliation & partial failure handling, 401 per-origin token eviction short-circuit, and MUC_A_PROGRESS_UPDATED broadcasts); routed MESSAGE_TYPES.AUTO_FILL_AND_SIGN_MUC_A (nbDotDieuTriId ?? patientId) via mucAInFlightMap in his-api-service.js; created and verified 6/6 passing (0 failures, 0 skipped) in extension/test/v513-phase-02-muc-a-background-service.test.mjs; and marked phase-02 completed in plan.",
+      "files": [
+        "extension/src/background/cover-sheet-service.js",
+        "extension/src/background/muc-a-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/v513-phase-02-muc-a-background-service.test.mjs",
+        "plans/261210-1935-v513-muc-a-auto-fill-and-sign/phase-02-muc-a-background-orchestrator.md",
+        "plans/261210-1935-v513-muc-a-auto-fill-and-sign/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T19:54:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.13 Phase 01: added MUC_A_SIGN_LEVEL/POSITION, MUC_A_REASON_MAX_LENGTH/WARN_THRESHOLD, MUC_A_DRAFT_MAX_ENTRIES/DEBOUNCE_MS, frozen MUC_A_PHASES, MUC_A_VITAL_RANGES, MUC_A_DEFAULT_FIELDS (14 verbatim fields), STORAGE_KEYS.MUC_A_DRAFTS, and MESSAGE_TYPES.AUTO_FILL_AND_SIGN_MUC_A/MUC_A_PROGRESS_UPDATED in constants.js; added extractReasonFromNgoaiKhoa, formatMucAVitalsSummary, immutable LRU-50 draft map helpers (sanitizeMucADraftMap, getMucADraftFromMap, upsertMucADraftMap, removeMucADraftFromMap), and upgraded computeMucADisplay() in ui-helpers.js; created pure extension/src/shared/muc-a-domain.js (importing only constants.js & ui-helpers.js, === re-exports, NFC + Intl.Segmenter('vi') lowerFirstGraphemeVi, single-pass HTML escaping, local-calendar ngaySinh age, injectable-RNG vitals, exact 6-line tomtatBA.txt & quaTrinhBenhLy, buildMucAEditorGetUrl, buildMucAPutPayload, prototype-safe flattenMucADuLieu omitting uniqKey, buildMucATrinhKyPayload); created and verified 6/6 passing (0 failures, 0 skipped) in extension/test/v513-phase-01-muc-a-domain-and-viewmodel.test.mjs; marked phase-01 completed and plan.md in progress.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/muc-a-domain.js",
+        "extension/test/v513-phase-01-muc-a-domain-and-viewmodel.test.mjs",
+        "plans/261210-1935-v513-muc-a-auto-fill-and-sign/phase-01-muc-a-domain-and-viewmodel.md",
+        "plans/261210-1935-v513-muc-a-auto-fill-and-sign/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-09T11:15:00+07:00",
       "type": "feature",
@@ -1031,6 +1071,16 @@
       "timestamp": "2026-12-09T19:25:00+07:00",
       "decision": "Split vduh origin pair to webOrigin='https://his.vduh.org' and apiOrigin='https://api-his.vduh.org' and keep webRequest.onSendHeaders as the sole Bearer token capture mechanism.",
       "reason": "Live browser inspection and HIS-VDUH/ captures confirmed all backend calls target https://api-his.vduh.org/api/his/v1/* with HTTP/2 lowercase authorization: Bearer headers, whereas localStorage._AUTH/_AUTH2 are AES-encrypted (U2Fsd...)."
+    },
+    {
+      "timestamp": "2026-12-10T19:54:00+07:00",
+      "decision": "v5.13 Phase 01: Define extractReasonFromNgoaiKhoa, formatMucAVitalsSummary, and LRU-50 draft map helpers inside pure ui-helpers.js and re-export them with === identity from muc-a-domain.js, defining local isPlainObject/cloneJsonSafe/UNSAFE_OBJECT_KEYS in muc-a-domain.js instead of importing cover-sheet-domain.js.",
+      "reason": "Preserves v5.10's <= 8 static module Popup bundle-splitting invariant (zero heavy *-domain.js imports in popup.js) while avoiding cross-domain coupling and keeping strict === reference equality."
+    },
+    {
+      "timestamp": "2026-12-10T20:10:00+07:00",
+      "decision": "v5.13 Phase 03: Serialize chrome.storage.local Mục A draft writes through mucADraftWriteQueue, flush pending drafts in visibilitychange (hidden) and single-pagehide cleanupPopupResources(), and toggle all Mục A UI classes via el.className without importing muc-a-domain.js.",
+      "reason": "Prevents read-modify-write race conditions between debounced saves, unload flushes, and Xóa/submit clears; preserves v5.10 <= 8 static module Popup bundle-splitting, 1 storage.local.get non-patient startup, 1 pagehide listener, and minimal DOM mock compatibility."
     }
   ],
   "last_audit": {

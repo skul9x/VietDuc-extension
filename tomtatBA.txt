@@ -1,0 +1,6 @@
+Bệnh nhân {XXX1} {XXX2} tuổi, vào viện với lí do {XXX3}. Khám thấy:
+Bệnh nhân tỉnh, da niêm mạc hồng
+Không sốt
+{XXX4}
+Tim đều, T1, T2 rõ
+Phổi không ran, thông khí tốt

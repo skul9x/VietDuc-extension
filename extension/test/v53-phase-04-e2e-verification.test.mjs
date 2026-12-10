@@ -738,7 +738,8 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
     pDoc.getElementById("tab-consultation").click();
     await flushMicrotasks();
     assert.equal(pDoc.getElementById("muc-a-badge").textContent, "Đã ký");
-    assert.equal(pDoc.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Đã ký");
+    assert.equal(pDoc.getElementById("muc-a-subbadge"), null);
+    assert.match(pDoc.getElementById("muc-a-info").textContent, /^P123 · Đã ký/);
   });
 
   it("2. External Origin (https://his.vduh.org) Popup E2E: Thiếu P025 -> Tab 2 Mục A [HC] cache reuse & EMR_BA012 -> Multi-Rx P025 4/4 Lock", async () => {
@@ -934,9 +935,10 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
     const p205Idx = popupHtml.indexOf("Trích biên bản hội chẩn");
     assert.ok(mucAIdx > 0 && p205Idx > mucAIdx, "Mục A [HC] must sit above P205 in Tab 2");
 
-    assert.equal(pDoc.getElementById("muc-a-badge").textContent, "Thiếu Mục A [HC]");
+    assert.equal(pDoc.getElementById("muc-a-badge").textContent, "Chưa ký");
     assert.match(pDoc.getElementById("muc-a-badge").className, /badge-warn/);
-    assert.equal(pDoc.getElementById("muc-a-subbadge").textContent, "Mục A [HC]: Chưa ký");
+    assert.equal(pDoc.getElementById("muc-a-info").textContent, "P123 · Chưa gán ký");
+    assert.equal(pDoc.getElementById("muc-a-open-btn").textContent, "Mở ↗");
     assert.equal(pDoc.getElementById("muc-a-open-btn").disabled, false);
 
     pDoc.getElementById("muc-a-open-btn").click();

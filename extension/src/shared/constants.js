@@ -71,6 +71,47 @@ export const MUC_A_EXCLUDED_FORM_CODES = Object.freeze([
   "P704",
 ]);
 
+export const MUC_A_SIGN_LEVEL = 1;
+export const MUC_A_SIGN_POSITION = 1;
+export const MUC_A_REASON_MAX_LENGTH = 100;
+export const MUC_A_REASON_WARN_THRESHOLD = 80;
+export const MUC_A_DRAFT_MAX_ENTRIES = 50;
+export const MUC_A_DRAFT_DEBOUNCE_MS = 400;
+
+export const MUC_A_PHASES = Object.freeze({
+  IDLE: "IDLE",
+  CHECKING: "CHECKING",
+  SAVING: "SAVING",
+  SIGNING: "SIGNING",
+  VERIFYING: "VERIFYING",
+  DONE: "DONE",
+});
+
+export const MUC_A_VITAL_RANGES = Object.freeze({
+  mach: Object.freeze({ min: 70, max: 100 }),
+  nhietDo: Object.freeze({ min: 36.5, max: 37.0, step: 0.1 }),
+  huyetApTamThu: Object.freeze({ min: 105, max: 130 }),
+  huyetApTamTruong: Object.freeze({ min: 60, max: 70 }),
+  nhipTho: Object.freeze({ min: 18, max: 21 }),
+});
+
+export const MUC_A_DEFAULT_FIELDS = Object.freeze({
+  tienSuBanThan: "khỏe mạnh",
+  tienSuGiaDinh: "KHOẺ",
+  toanThan: "BN Tỉnh\nda niêm mạc bình thường",
+  tuanHoan: "Tim đều T1 T2 rõ",
+  hoHap: "Phổi thông khí được",
+  tieuHoa: "Bụng mềm không chướng",
+  thanTietNieu: "Hố thận hai bên không căng gồ",
+  coXuongKhop: "Chưa phát hiện bất thường",
+  taiMuiHong: "Chưa phát hiện bất thường",
+  rangHamMat: "Chưa phát hiện bất thường",
+  mat: "Chưa phát hiện bất thường",
+  noiTiet: "Chưa phát hiện bất thường",
+  tienLuong: "DÈ DẶT",
+  huongDieuTriMoTa: "CHUYÊN KHOA",
+});
+
 export const CONFLICT_CHOICES = Object.freeze({
   FILL_EMPTY_ONLY: "fill_empty_only",
   OVERWRITE_ALL: "overwrite_all",
@@ -269,6 +310,7 @@ export const STORAGE_KEYS = Object.freeze({
   PREOP_PIPELINE_PREFIX: "hisPreopPipeline::",
   DISCHARGE_SETTINGS: "dischargeSettings",
   FORM_LEGEND_OPEN: "formLegendOpen",
+  MUC_A_DRAFTS: "hisMucADrafts",
 });
 
 export const DEFAULT_DISCHARGE_SETTINGS = Object.freeze({
@@ -311,6 +353,8 @@ export const MESSAGE_TYPES = Object.freeze({
   RUN_PREOP_MEAL: "RUN_PREOP_MEAL",
   RUN_PREOP_CEMENT: "RUN_PREOP_CEMENT",
   PREOP_PIPELINE_UPDATED: "PREOP_PIPELINE_UPDATED",
+  AUTO_FILL_AND_SIGN_MUC_A: "AUTO_FILL_AND_SIGN_MUC_A",
+  MUC_A_PROGRESS_UPDATED: "MUC_A_PROGRESS_UPDATED",
 });
 
 export const PREOP_STAGES = Object.freeze({

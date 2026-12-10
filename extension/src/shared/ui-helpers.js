@@ -13,7 +13,11 @@ import {
   DISCHARGE_MODES,
   FOUR_FORM_SPECS_BY_MODE,
   HIS_WEB_ORIGIN,
+  MUC_A_DRAFT_MAX_ENTRIES,
   MUC_A_FORM_CODE,
+  MUC_A_PHASES,
+  MUC_A_REASON_MAX_LENGTH,
+  MUC_A_REASON_WARN_THRESHOLD,
   MUC_A_REPORT_CODE,
   MUC_A_REPORT_ID,
   PREOP_DATE_MAX_OFFSET,
@@ -953,7 +957,205 @@ export function computeDirectorTwoFormsDisplay(state = {}) {
 }
 
 /**
- * Computes decoupled UI descriptors for the Tab 2 `Mục A [HC]` (`P123`) status card.
+ * Extracts the leading reason clause before the first `,`, `;`, `.`, `\r`, or `\n` delimiter.
+ *
+ * @param {unknown} ngoaiKhoaText
+ * @returns {string}
+ */
+export function extractReasonFromNgoaiKhoa(ngoaiKhoaText) {
+  if (typeof ngoaiKhoaText !== "string") {
+    return "";
+  }
+  const trimmed = ngoaiKhoaText.trim();
+  if (!trimmed) {
+    return "";
+  }
+  const match = /[,;.\r\n]/.exec(trimmed);
+  return (match ? trimmed.slice(0, match.index) : trimmed).trim();
+}
+
+/**
+ * Formats generated physiological vitals into a compact inline summary string.
+ *
+ * @param {unknown} vitals
+ * @returns {string}
+ */
+export function formatMucAVitalsSummary(vitals) {
+  if (!isPlainObject(vitals)) {
+    return "";
+  }
+  return `M ${vitals.mach} · ${vitals.nhietDo}°C · HA ${vitals.huyetApTamThu}/${vitals.huyetApTamTruong} · NT ${vitals.nhipTho}`;
+}
+
+function normalizeDraftPatientKey(patientId) {
+  if (typeof patientId === "number") {
+    return Number.isSafeInteger(patientId) && patientId > 0 ? String(patientId) : null;
+  }
+  if (typeof patientId === "string") {
+    const trimmed = patientId.trim();
+    if (!trimmed || UNSAFE_OBJECT_KEYS.has(trimmed)) {
+      return null;
+    }
+    return trimmed;
+  }
+  return null;
+}
+
+function sanitizeMucADraftEntry(entry) {
+  if (!isPlainObject(entry)) {
+    return null;
+  }
+  const ngoaiKhoa = typeof entry.ngoaiKhoa === "string" ? entry.ngoaiKhoa : "";
+  const lyDoOverride =
+    typeof entry.lyDoOverride === "string" && entry.lyDoOverride.trim() !== ""
+      ? entry.lyDoOverride
+      : null;
+  if (ngoaiKhoa.trim() === "" && lyDoOverride === null) {
+    return null;
+  }
+  const updatedAt =
+    typeof entry.updatedAt === "number" &&
+    Number.isFinite(entry.updatedAt) &&
+    entry.updatedAt >= 0
+      ? entry.updatedAt
+      : 0;
+  return {
+    ngoaiKhoa,
+    lyDoOverride,
+    updatedAt,
+  };
+}
+
+/**
+ * Sanitizes a raw Mục A draft map read from storage, filtering unsafe keys and invalid entries.
+ *
+ * @param {unknown} rawMap
+ * @returns {Record<string, { ngoaiKhoa: string, lyDoOverride: string | null, updatedAt: number }>}
+ */
+export function sanitizeMucADraftMap(rawMap) {
+  if (!isPlainObject(rawMap)) {
+    return {};
+  }
+  const out = {};
+  for (const rawKey of Object.keys(rawMap)) {
+    if (UNSAFE_OBJECT_KEYS.has(rawKey)) {
+      continue;
+    }
+    const key = normalizeDraftPatientKey(rawKey);
+    if (!key) {
+      continue;
+    }
+    const sanitized = sanitizeMucADraftEntry(rawMap[rawKey]);
+    if (sanitized) {
+      out[key] = sanitized;
+    }
+  }
+  return out;
+}
+
+/**
+ * Retrieves a sanitized Mục A draft entry for `patientId` from a draft map, or `null`.
+ *
+ * @param {unknown} rawMap
+ * @param {string | number} patientId
+ * @returns {{ ngoaiKhoa: string, lyDoOverride: string | null, updatedAt: number } | null}
+ */
+export function getMucADraftFromMap(rawMap, patientId) {
+  const key = normalizeDraftPatientKey(patientId);
+  if (!key || !isPlainObject(rawMap) || !Object.hasOwn(rawMap, key)) {
+    return null;
+  }
+  return sanitizeMucADraftEntry(rawMap[key]);
+}
+
+/**
+ * Immutably upserts a Mục A draft for `patientId` (removing blank entries) and enforces LRU eviction.
+ *
+ * @param {unknown} rawMap
+ * @param {string | number} patientId
+ * @param {{ ngoaiKhoa?: unknown, lyDoOverride?: unknown }} [draft]
+ * @param {number} [nowMs]
+ * @param {number} [maxEntries]
+ * @returns {Record<string, { ngoaiKhoa: string, lyDoOverride: string | null, updatedAt: number }>}
+ */
+export function upsertMucADraftMap(
+  rawMap,
+  patientId,
+  draft = {},
+  nowMs = Date.now(),
+  maxEntries = MUC_A_DRAFT_MAX_ENTRIES
+) {
+  const next = sanitizeMucADraftMap(rawMap);
+  const key = normalizeDraftPatientKey(patientId);
+  if (!key) {
+    return next;
+  }
+
+  const resolvedNow =
+    typeof nowMs === "number" && Number.isFinite(nowMs) && nowMs >= 0 ? nowMs : Date.now();
+  const candidate = sanitizeMucADraftEntry({
+    ngoaiKhoa: draft?.ngoaiKhoa,
+    lyDoOverride: draft?.lyDoOverride,
+    updatedAt: resolvedNow,
+  });
+
+  if (!candidate) {
+    delete next[key];
+    return next;
+  }
+
+  next[key] = candidate;
+
+  const limit =
+    Number.isInteger(maxEntries) && maxEntries > 0 ? maxEntries : MUC_A_DRAFT_MAX_ENTRIES;
+  const keys = Object.keys(next);
+  if (keys.length > limit) {
+    keys.sort((a, b) => {
+      if (next[a].updatedAt !== next[b].updatedAt) {
+        return next[a].updatedAt - next[b].updatedAt;
+      }
+      if (a === key) {
+        return 1;
+      }
+      if (b === key) {
+        return -1;
+      }
+      return 0;
+    });
+    const removeCount = keys.length - limit;
+    for (let i = 0; i < removeCount; i += 1) {
+      delete next[keys[i]];
+    }
+  }
+
+  return next;
+}
+
+/**
+ * Immutably removes a Mục A draft for `patientId` from a draft map.
+ *
+ * @param {unknown} rawMap
+ * @param {string | number} patientId
+ * @returns {Record<string, { ngoaiKhoa: string, lyDoOverride: string | null, updatedAt: number }>}
+ */
+export function removeMucADraftFromMap(rawMap, patientId) {
+  const next = sanitizeMucADraftMap(rawMap);
+  const key = normalizeDraftPatientKey(patientId);
+  if (key) {
+    delete next[key];
+  }
+  return next;
+}
+
+const MUC_A_SUBMIT_TEXT_BY_PHASE = Object.freeze({
+  [MUC_A_PHASES.CHECKING]: "Đang kiểm tra...",
+  [MUC_A_PHASES.SAVING]: "Đang lưu...",
+  [MUC_A_PHASES.SIGNING]: "Đang gán ký...",
+  [MUC_A_PHASES.VERIFYING]: "Đang xác nhận...",
+});
+
+/**
+ * Computes UI descriptors for the Tab 2 `Mục A [HC]` (`P123`) card and compact auto-fill form.
  *
  * @param {object} [state]
  * @returns {{
@@ -963,7 +1165,19 @@ export function computeDirectorTwoFormsDisplay(state = {}) {
  *   badgeTone: string,
  *   subBadge: { text: string, tone: string },
  *   infoText: string,
- *   openButtonText: string
+ *   openButtonText: string,
+ *   openButtonCompact: boolean,
+ *   collapsed: boolean,
+ *   showForm: boolean,
+ *   submitButtonText: string,
+ *   reasonVisible: boolean,
+ *   reasonOverridden: boolean,
+ *   reasonCharCount: number,
+ *   showReasonCounter: boolean,
+ *   reasonOverLimit: boolean,
+ *   canSubmit: boolean,
+ *   showDraftIndicator: boolean,
+ *   showClearButton: boolean
  * }}
  */
 export function computeMucADisplay(state = {}) {
@@ -971,6 +1185,7 @@ export function computeMucADisplay(state = {}) {
   const mucA = source.mucA && typeof source.mucA === "object" ? source.mucA : source;
   const checked = Boolean(source.checked);
   const loading = Boolean(source.loading);
+  const busy = Boolean(source.busy);
   const rawError = source.error ?? mucA.error ?? null;
   const errorText =
     rawError == null
@@ -1010,18 +1225,34 @@ export function computeMucADisplay(state = {}) {
     subBadge = { text: "Mục A [HC]: Không có", tone: "badge-muted" };
     infoText = "Bệnh án không có Mục A Ngoại khoa (P123)";
   } else if (!signed) {
-    badgeText = "Thiếu Mục A [HC]";
+    badgeText = "Chưa ký";
     badgeTone = "badge-warn";
     subBadge = { text: "Mục A [HC]: Chưa ký", tone: "badge-warn" };
-    infoText = "Mục A [HC] (P123) chưa được ký — bấm Mở Mục A [HC] để xử lý";
+    infoText = "P123 · Chưa gán ký";
   } else {
     badgeText = "Đã ký";
     badgeTone = "badge-ok";
     subBadge = { text: "Mục A [HC]: Đã ký", tone: "badge-ok" };
-    infoText = signerName
-      ? `Mục A [HC] (P123) đã ký — ${signerName}`
-      : "Mục A [HC] (P123) đã ký";
+    infoText = signerName ? `P123 · Đã ký — ${signerName}` : "P123 · Đã ký";
   }
+
+  const trimmedNgoaiKhoa =
+    typeof source.ngoaiKhoaText === "string" ? source.ngoaiKhoaText.trim() : "";
+  const trimmedReason =
+    source.reasonText !== undefined && source.reasonText !== null
+      ? typeof source.reasonText === "string"
+        ? source.reasonText.trim()
+        : ""
+      : extractReasonFromNgoaiKhoa(trimmedNgoaiKhoa);
+
+  const openButtonCompact = Boolean(checked && exists && !signed);
+  const reasonOverridden = Boolean(source.reasonOverridden);
+  const reasonCharCount = trimmedReason.length;
+  const reasonOverLimit = reasonCharCount > MUC_A_REASON_MAX_LENGTH;
+  const submitButtonText =
+    typeof source.phase === "string" && Object.hasOwn(MUC_A_SUBMIT_TEXT_BY_PHASE, source.phase)
+      ? MUC_A_SUBMIT_TEXT_BY_PHASE[source.phase]
+      : "Làm mục A";
 
   return {
     exists,
@@ -1030,7 +1261,28 @@ export function computeMucADisplay(state = {}) {
     badgeTone,
     subBadge,
     infoText,
-    openButtonText: "Mở Mục A [HC]",
+    openButtonText: openButtonCompact ? "Mở ↗" : "Mở Mục A [HC]",
+    openButtonCompact,
+    collapsed: Boolean(signed),
+    showForm: Boolean(checked && exists && !signed),
+    submitButtonText,
+    reasonVisible: trimmedNgoaiKhoa.length > 0,
+    reasonOverridden,
+    reasonCharCount,
+    showReasonCounter: reasonCharCount > MUC_A_REASON_WARN_THRESHOLD,
+    reasonOverLimit,
+    canSubmit: Boolean(
+      checked &&
+        exists &&
+        !signed &&
+        !busy &&
+        !loading &&
+        trimmedNgoaiKhoa.length > 0 &&
+        reasonCharCount > 0 &&
+        !reasonOverLimit
+    ),
+    showDraftIndicator: Boolean(source.hasDraft),
+    showClearButton: trimmedNgoaiKhoa.length > 0 || reasonOverridden,
   };
 }
 

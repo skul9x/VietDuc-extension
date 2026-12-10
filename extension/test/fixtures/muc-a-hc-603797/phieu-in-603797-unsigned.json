@@ -1,0 +1,368 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 1424,
+      "active": true,
+      "ma": "P478",
+      "ten": "Tờ bìa bệnh án Ngoại khoa [HC]",
+      "stt": 2822,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1002,
+      "maBaoCao": "EMR_BA001.1",
+      "tenBaoCao": "Tờ bìa bệnh án (Ngoại khoa, Phụ khoa, Bỏng, RHM, TMH, Mắt)",
+      "dsLoaiBenhAnId": [
+        16,
+        21,
+        5,
+        22,
+        25,
+        12,
+        13,
+        14,
+        15
+      ],
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dieuKienKy1": [
+        20
+      ],
+      "dieuKienKy2": [
+        20
+      ],
+      "khongIn": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-to-bia",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1002,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA001.1",
+          "maPhieu": "P478",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "603797",
+          "tenBaoCao": "Tờ bìa bệnh án (Ngoại khoa, Phụ khoa, Bỏng, RHM, TMH, Mắt)",
+          "trangThai": 0,
+          "lichSuKyId": null,
+          "dsChuKy": [],
+          "dsDuongDan": []
+        }
+      ]
+    },
+    {
+      "id": 324,
+      "active": true,
+      "ma": "P117",
+      "ten": "Mục A - Bệnh án chung",
+      "stt": 2870,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 460,
+      "maBaoCao": "EMR_BA002.1",
+      "tenBaoCao": "Mục A - Bệnh án Nội khoa",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "dsTenChanKy1": [
+        "BÁC SĨ LÀM BỆNH ÁN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 460,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ LÀM BỆNH ÁN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA002.1",
+          "maPhieu": "P117",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "603797",
+          "tenBaoCao": "Mục A - Bệnh án Nội khoa",
+          "trangThai": 0,
+          "lichSuKyId": null,
+          "dsChuKy": [],
+          "dsDuongDan": []
+        }
+      ]
+    },
+    {
+      "id": 325,
+      "active": true,
+      "ma": "P123",
+      "ten": "Mục A - Bệnh án Ngoại khoa [HC]",
+      "stt": 2880,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 463,
+      "maBaoCao": "EMR_BA012",
+      "tenBaoCao": "Mục A - Bệnh án Ngoại khoa",
+      "dsLoaiBenhAnId": [
+        12
+      ],
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "khongIn": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 463,
+          "boSung": {
+            "nguoiTaoId": 9001,
+            "thoiGianTao": "2026-12-09T12:41:08+07:00"
+          },
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA012",
+          "maPhieu": "P123",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "603797",
+          "tenBaoCao": "Mục A - Bệnh án Ngoại khoa",
+          "trangThai": 0,
+          "lichSuKyId": null,
+          "dsChuKy": [],
+          "dsDuongDan": []
+        }
+      ]
+    },
+    {
+      "id": 367,
+      "active": true,
+      "ma": "P116",
+      "ten": "Mục B - Tổng kết Bệnh án [HC]",
+      "stt": 3310,
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 493,
+      "maBaoCao": "EMR_BA002.2",
+      "tenBaoCao": "Mục B - Tổng kết Bệnh án (Nội khoa, Nhi Khoa, Truyền nhiễm, Sơ sinh, Da liễu, DD-PHCN, HHTM)",
+      "dsLoaiBenhAnId": [
+        1,
+        2,
+        12
+      ],
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "loaiKy3": 0,
+      "dsTenChanKy1": [
+        "BÁC SĨ ĐIỀU TRỊ"
+      ],
+      "dsTenChanKy2": [
+        "NGƯỜI GIAO HỒ SƠ"
+      ],
+      "dsTenChanKy3": [
+        "NGƯỜI NHẬN HỒ SƠ"
+      ],
+      "dieuKienKy1": [
+        20
+      ],
+      "dieuKienKy2": [
+        20
+      ],
+      "dieuKienKy3": [
+        20
+      ],
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-b",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 493,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ ĐIỀU TRỊ"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA002.2",
+          "maPhieu": "P116",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 3,
+          "soPhieu": "603797",
+          "tenBaoCao": "Mục B - Tổng kết Bệnh án (Nội khoa, Nhi Khoa, Truyền nhiễm, Sơ sinh, Da liễu, DD-PHCN, HHTM)",
+          "trangThai": 0,
+          "lichSuKyId": null,
+          "dsChuKy": [],
+          "dsDuongDan": []
+        }
+      ]
+    },
+    {
+      "id": 1375,
+      "active": true,
+      "ma": "P661",
+      "ten": "Mục A- Bệnh án đáy mắt",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1202,
+      "maBaoCao": "EMR_BA369",
+      "tenBaoCao": "Mục A - Bệnh án đáy mắt",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1202,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA369",
+          "maPhieu": "P661",
+          "soPhieu": "603797",
+          "tenBaoCao": "Mục A - Bệnh án đáy mắt",
+          "trangThai": 0,
+          "lichSuKyId": null,
+          "dsChuKy": [],
+          "dsDuongDan": []
+        }
+      ]
+    },
+    {
+      "id": 1377,
+      "active": true,
+      "ma": "P647",
+      "ten": "Mục A - Bệnh án mắt bán phần trước",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1214,
+      "maBaoCao": "EMR_BA026",
+      "tenBaoCao": "Mục A - Bệnh án mắt bán phần trước",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1214,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA026",
+          "maPhieu": "P647",
+          "soPhieu": "603797",
+          "tenBaoCao": "Mục A - Bệnh án mắt bán phần trước",
+          "trangThai": 0,
+          "lichSuKyId": null,
+          "dsChuKy": [],
+          "dsDuongDan": []
+        }
+      ]
+    },
+    {
+      "id": 1390,
+      "active": true,
+      "ma": "P627",
+      "ten": "Mục A - Bệnh án mắt Glocom",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1201,
+      "maBaoCao": "EMR_BA027",
+      "tenBaoCao": "Mục A - Bệnh án Mắt (Glôcôm)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": false,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a-glocom",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1201,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA027",
+          "maPhieu": "P627",
+          "soPhieu": "603797",
+          "tenBaoCao": "Mục A - Bệnh án Mắt (Glôcôm)",
+          "trangThai": 0,
+          "lichSuKyId": null,
+          "dsChuKy": [],
+          "dsDuongDan": []
+        }
+      ]
+    },
+    {
+      "id": 1436,
+      "active": true,
+      "ma": "P704",
+      "ten": "Mục A. Bệnh án mắt Lác, sụp mi",
+      "viTriId": 2,
+      "maViTri": "00601",
+      "tenViTri": "In - Bác sĩ",
+      "manHinhId": 5,
+      "maManHinh": "006",
+      "tenManHinh": "Điều trị nội trú",
+      "baoCaoId": 1902,
+      "maBaoCao": "EMR_BA023",
+      "tenBaoCao": "Mục A. Bệnh án mắt Lác, sụp mi",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "dsTenChanKy1": [
+        "BÁC SĨ LÀM BỆNH ÁN"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-benh-an-muc-a",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1902,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ LÀM BỆNH ÁN"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA023",
+          "maPhieu": "P704",
+          "quyenKyTiepTheoId": 53,
+          "soCapKy": 1,
+          "soPhieu": "603797",
+          "tenBaoCao": "Mục A. Bệnh án mắt Lác, sụp mi",
+          "trangThai": 0,
+          "lichSuKyId": null,
+          "dsChuKy": [],
+          "dsDuongDan": []
+        }
+      ]
+    }
+  ]
+}
