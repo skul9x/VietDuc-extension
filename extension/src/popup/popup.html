@@ -260,6 +260,9 @@
               <button id="consult-extract-check-btn" type="button" class="btn-link" disabled>
                 Kiểm tra
               </button>
+              <button id="consult-extract-enqueue-btn" type="button" class="btn-link" hidden>
+                + Lưu DS
+              </button>
               <button id="consult-extract-sign-btn" type="button" class="btn-inline-sign"
                 aria-label="Gán ký Trích biên bản hội chẩn (P205)"
                 title="Gán ký Trích biên bản hội chẩn (P205)" disabled>
@@ -271,6 +274,22 @@
             Chưa kiểm tra Biên bản hội chẩn (P205)
           </div>
           <div id="consult-extract-status" class="status-slot" hidden aria-live="polite"></div>
+          <div id="p205-l2-queue-panel" class="p205-l2-queue-panel">
+            <div class="p205-l2-queue-header">
+              <span class="status-label">DS chờ ký Chủ tọa (P205 C2)</span>
+              <div class="header-badge-group">
+                <span id="p205-l2-queue-badge" class="badge badge-muted">0 BN</span>
+                <button id="p205-l2-queue-clear-btn" type="button" class="btn-link" hidden>
+                  Xóa DS
+                </button>
+              </div>
+            </div>
+            <div id="p205-l2-queue-list" class="p205-l2-queue-list" role="list"></div>
+            <button id="p205-l2-batch-btn" type="button" class="btn btn-cover p205-l2-batch-btn" disabled>
+              Gán ký Chủ tọa tất cả (0)
+            </button>
+            <div id="p205-l2-batch-status" class="status-slot" role="status" aria-live="polite" hidden></div>
+          </div>
         </section>
       </section>
     </div>

@@ -1,0 +1,27 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 4564,
+      "ma": "BM055",
+      "taiKhoan": "BM055",
+      "ten": "Đinh Ngọc Sơn",
+      "ten2": "Sơn"
+    },
+    {
+      "id": 4584,
+      "ma": "VD01207",
+      "taiKhoan": "VD01207",
+      "ten": "Vũ Văn Cường",
+      "ten2": "Cường"
+    },
+    {
+      "id": 4585,
+      "ma": "VD01244",
+      "taiKhoan": "VD01244",
+      "ten": "Đỗ Mạnh Hùng",
+      "ten2": "Hùng"
+    }
+  ],
+  "message": null
+}

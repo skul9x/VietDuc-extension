@@ -1,0 +1,337 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 501,
+      "active": true,
+      "ma": "P207",
+      "ten": "Giấy mời Hội chẩn",
+      "stt": 4670,
+      "viTriId": 35,
+      "maViTri": "02301",
+      "tenViTri": "In giấy tờ",
+      "manHinhId": 22,
+      "maManHinh": "023",
+      "tenManHinh": "Chi tiết biên bản hội chẩn",
+      "baoCaoId": 862,
+      "maBaoCao": "EMR_BA320",
+      "tenBaoCao": "Giấy mời hội chẩn",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dieuKienKy1": [
+        20
+      ],
+      "dieuKienKy2": [
+        20
+      ],
+      "apiBaoCao": "api/his/v1/nb-bien-ban-hoi-chan/giay-moi",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 862,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA320",
+          "maPhieu": "P207",
+          "quyenKyTiepTheoId": 156,
+          "soCapKy": 1,
+          "soPhieu": "138403",
+          "ten1": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+          "tenBaoCao": "Giấy mời hội chẩn",
+          "thoiGianThucHien": "2026-12-11T11:42:22+07:00",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 502,
+      "active": true,
+      "ma": "P208",
+      "ten": "Biên bản Hội chẩn",
+      "stt": 4680,
+      "viTriId": 35,
+      "maViTri": "02301",
+      "tenViTri": "In giấy tờ",
+      "manHinhId": 22,
+      "maManHinh": "023",
+      "tenManHinh": "Chi tiết biên bản hội chẩn",
+      "baoCaoId": 604,
+      "maBaoCao": "EMR_BA075",
+      "tenBaoCao": "Biên bản hội chẩn",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "loaiKy3": 0,
+      "dsTenChanKy3": [
+        "Chủ tọa"
+      ],
+      "dieuKienKy1": [
+        20
+      ],
+      "dieuKienKy2": [
+        20
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-bien-ban-hoi-chan/bien-ban",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 604,
+          "chuKySo": 1,
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA075",
+          "maPhieu": "P208",
+          "quyenKyTiepTheoId": 104,
+          "soCapKy": 2,
+          "soPhieu": "138403",
+          "ten1": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+          "tenBaoCao": "Biên bản hội chẩn",
+          "thoiGianThucHien": "2026-12-11T11:42:22+07:00",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 503,
+      "active": true,
+      "ma": "P205",
+      "ten": "Trích Biên bản Hội chẩn",
+      "stt": 4690,
+      "viTriId": 35,
+      "maViTri": "02301",
+      "tenViTri": "In giấy tờ",
+      "manHinhId": 22,
+      "maManHinh": "023",
+      "tenManHinh": "Chi tiết biên bản hội chẩn",
+      "baoCaoId": 41,
+      "maBaoCao": "trich_bien_ban",
+      "tenBaoCao": "Trích biên bản hội chẩn",
+      "ngonNgu": 10,
+      "loaiBieuMau": 10,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "dsTenChanKy1": [
+        "THƯ KÝ"
+      ],
+      "dsTenChanKy2": [
+        "CHỦ TỌA"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 41,
+          "chuKySo": 1,
+          "dsChuKy": [
+            {
+              "anhKy": null,
+              "chuKySo": 1,
+              "dsTenChanKy": [
+                "THƯ KÝ"
+              ],
+              "fileSauKy": "ky/2026-12-11/da-ky/fixture-p205-604362/trich_bien_ban.xml",
+              "fileTruocKy": "ky/2026-12-11/truoc-ky/fixture-p205-604362/trich_bien_ban.xml",
+              "id": 3624976,
+              "loaiKy": 0,
+              "nguoiKyId": 4576,
+              "quyenKyId": 3,
+              "soCanCuoc": null,
+              "tenChucVu": "Bác sĩ điều trị",
+              "tenNguoiKy": "BS Thư ký A",
+              "thoiGianKy": "2026-12-11T12:00:34+07:00",
+              "trangThai": 50,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": "B.S.A"
+            },
+            {
+              "anhKy": null,
+              "chuKySo": 2,
+              "dsTenChanKy": [
+                "CHỦ TỌA"
+              ],
+              "fileSauKy": null,
+              "fileTruocKy": "ky/2026-12-11/da-ky/fixture-p205-604362/trich_bien_ban.xml",
+              "id": 3624976,
+              "loaiKy": 0,
+              "nguoiKyId": null,
+              "quyenKyId": 2202,
+              "soCanCuoc": null,
+              "tenChucVu": null,
+              "tenNguoiKy": null,
+              "thoiGianKy": null,
+              "trangThai": 10,
+              "viTri": 1,
+              "vietTatHocHamHocVi": null,
+              "vietTatTenNguoiKy": null
+            }
+          ],
+          "dsDuongDan": [
+            "ky/2026-12-11/da-ky/fixture-p205-604362/trich_bien_ban.xml"
+          ],
+          "dsTenChanKyTiepTheo": [
+            "CHỦ TỌA"
+          ],
+          "lichSuKyId": 3624976,
+          "loaiBieuMau": 10,
+          "maBaoCao": "trich_bien_ban",
+          "maPhieu": "P205",
+          "quyenKyTiepTheoId": 2202,
+          "soCapKy": 2,
+          "soPhieu": "138403",
+          "ten1": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+          "tenBaoCao": "Trích biên bản hội chẩn",
+          "thoiGianThucHien": "2026-12-11T11:42:22+07:00",
+          "trangThai": 50
+        }
+      ]
+    },
+    {
+      "id": 903,
+      "active": true,
+      "ma": "P454",
+      "ten": "PT01 - Biên bản hội chẩn thông qua mổ",
+      "stt": 4691,
+      "viTriId": 35,
+      "maViTri": "02301",
+      "tenViTri": "In giấy tờ",
+      "manHinhId": 22,
+      "maManHinh": "023",
+      "tenManHinh": "Chi tiết biên bản hội chẩn",
+      "baoCaoId": 1003,
+      "maBaoCao": "EMR_BA305",
+      "tenBaoCao": "Biên bản Hội chẩn thông qua mổ",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "loaiKy2": 0,
+      "loaiKy3": 0,
+      "loaiKy4": 0,
+      "dsTenChanKy1": [
+        "Thư Ký"
+      ],
+      "dsTenChanKy2": [
+        "Chủ Tọa"
+      ],
+      "dsTenChanKy3": [
+        "Bác sĩ gây mê"
+      ],
+      "dsTenChanKy4": [
+        "LÃNH ĐẠO DUYỆT MỔ/ KHTH"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-bien-ban-hoi-chan/bien-ban",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1003,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "Thư Ký"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA305",
+          "maPhieu": "P454",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "604362",
+          "tenBaoCao": "Biên bản Hội chẩn thông qua mổ",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 1313,
+      "active": true,
+      "ma": "P1075",
+      "ten": "Phiếu khám chuyên khoa",
+      "viTriId": 35,
+      "maViTri": "02301",
+      "tenViTri": "In giấy tờ",
+      "manHinhId": 22,
+      "maManHinh": "023",
+      "tenManHinh": "Chi tiết biên bản hội chẩn",
+      "baoCaoId": 1887,
+      "maBaoCao": "EMR_BA540",
+      "tenBaoCao": "Form khám chuyên khoa (Mh Hội chẩn)",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 3,
+      "loaiKy2": 3,
+      "dsTenChanKy1": [
+        "BÁC SĨ KHOA"
+      ],
+      "dsTenChanKy2": [
+        "BÁC SĨ CHUYÊN KHOA"
+      ],
+      "khoGiay": 10,
+      "huongGiay": 10,
+      "apiBaoCao": "api/his/v1/nb-bien-ban-hoi-chan/bien-ban",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 1887,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "BÁC SĨ KHOA"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "EMR_BA540",
+          "maPhieu": "P1075",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 2,
+          "soPhieu": "604362",
+          "tenBaoCao": "Form khám chuyên khoa (Mh Hội chẩn)",
+          "trangThai": 0
+        }
+      ]
+    },
+    {
+      "id": 4352,
+      "active": true,
+      "ma": "dky_xe_moi_hoi_chan",
+      "ten": "Phiếu đăng ký xe ô tô mời hội chẩn",
+      "viTriId": 35,
+      "maViTri": "02301",
+      "tenViTri": "In giấy tờ",
+      "manHinhId": 22,
+      "maManHinh": "023",
+      "tenManHinh": "Chi tiết biên bản hội chẩn",
+      "baoCaoId": 4752,
+      "maBaoCao": "dky_xe_moi_hoi_chan",
+      "tenBaoCao": "Phiếu đăng ký xe ô tô mời hội chẩn",
+      "ngonNgu": 10,
+      "loaiBieuMau": 50,
+      "kySo": true,
+      "loaiKy1": 0,
+      "dsTenChanKy1": [
+        "Lãnh đạo khoa/BS"
+      ],
+      "apiBaoCao": "api/his/v1/nb-benh-an-chung1",
+      "dsSoPhieu": [
+        {
+          "baoCaoId": 4752,
+          "chuKySo": 1,
+          "dsTenChanKyTiepTheo": [
+            "Lãnh đạo khoa/BS"
+          ],
+          "loaiBieuMau": 50,
+          "maBaoCao": "dky_xe_moi_hoi_chan",
+          "maPhieu": "dky_xe_moi_hoi_chan",
+          "quyenKyTiepTheoId": 3,
+          "soCapKy": 1,
+          "soPhieu": "604362",
+          "tenBaoCao": "Phiếu đăng ký xe ô tô mời hội chẩn",
+          "trangThai": 0
+        }
+      ]
+    }
+  ],
+  "message": null
+}

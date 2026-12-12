@@ -18,9 +18,14 @@ import { isAllowedHisOrigin, resolveHisOriginContext } from "../shared/url-parse
 import { assignCoverSheetSigner, getCoverSheetStatus } from "./cover-sheet-service.js";
 import { autoFillAndSignMucA } from "./muc-a-service.js";
 import {
+  addP205L2QueueItem,
+  clearP205L2Queue,
   getConsultationContext,
   getConsultationExtractStatus,
+  getP205L2QueueState,
+  removeP205L2QueueItemFromStorage,
   resolveConsultationPatientId,
+  runP205L2BatchSign,
   signConsultationExtract,
 } from "./consultation-service.js";
 import {
@@ -802,9 +807,11 @@ function respondWithPromise(promise, sendResponse, fallbackMessage = "Unexpected
  */
 export function createMessageHandler(deps = {}) {
   const { storage = chrome?.storage?.session, runtimeId = chrome?.runtime?.id } = deps;
+  const localStorage = deps.localStorage ?? chrome?.storage?.local;
   const coverSheetInFlightMap = deps.coverSheetInFlightMap ?? deps.inFlightMap ?? new Map();
   const referralInFlightMap = deps.referralInFlightMap ?? new Map();
   const consultationInFlightMap = deps.consultationInFlightMap ?? new Map();
+  const p205BatchInFlightMap = deps.p205BatchInFlightMap ?? new Map();
   const preopInFlightMap = deps.preopInFlightMap ?? new Map();
   const mucAInFlightMap = deps.mucAInFlightMap ?? new Map();
 
@@ -984,6 +991,7 @@ export function createMessageHandler(deps = {}) {
             nbDotDieuTriId: message.nbDotDieuTriId,
             patientId: message.patientId,
             consultationId: message.consultationId,
+            ...(message.routeType !== undefined ? { routeType: message.routeType } : {}),
             settings: message.settings,
           },
           {
@@ -1023,13 +1031,119 @@ export function createMessageHandler(deps = {}) {
             nbDotDieuTriId: message.nbDotDieuTriId,
             patientId: message.patientId,
             consultationId: message.consultationId,
+            ...(message.maHoSo !== undefined ? { maHoSo: message.maHoSo } : {}),
+            ...(message.patientName !== undefined ? { patientName: message.patientName } : {}),
           },
           {
             ...deps,
             storage,
+            localStorage,
             apiOrigin,
             webOrigin,
             inFlightMap: consultationInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.GET_P205_L2_QUEUE_STATE) {
+      return respondWithPromise(
+        getP205L2QueueState(
+          { apiOrigin },
+          {
+            ...deps,
+            storage,
+            localStorage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: p205BatchInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.ADD_P205_L2_QUEUE_ITEM) {
+      const itemPayload =
+        message.item && typeof message.item === "object" && !Array.isArray(message.item)
+          ? message.item
+          : message;
+      return respondWithPromise(
+        addP205L2QueueItem(
+          {
+            nbDotDieuTriId: itemPayload.nbDotDieuTriId,
+            patientId: itemPayload.patientId,
+            consultationId: itemPayload.consultationId,
+            maHoSo: itemPayload.maHoSo,
+            patientName: itemPayload.patientName,
+            lichSuKyId: itemPayload.lichSuKyId,
+            chair: itemPayload.chair,
+            chairId: itemPayload.chairId,
+            chairCode: itemPayload.chairCode,
+            chairName: itemPayload.chairName,
+            status: itemPayload.status,
+            lastMessage: itemPayload.lastMessage,
+          },
+          {
+            ...deps,
+            storage,
+            localStorage,
+            apiOrigin,
+            webOrigin,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.REMOVE_P205_L2_QUEUE_ITEM) {
+      return respondWithPromise(
+        removeP205L2QueueItemFromStorage(
+          { consultationId: message.consultationId },
+          {
+            ...deps,
+            storage,
+            localStorage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: p205BatchInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.CLEAR_P205_L2_QUEUE) {
+      return respondWithPromise(
+        clearP205L2Queue(
+          { apiOrigin },
+          {
+            ...deps,
+            storage,
+            localStorage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: p205BatchInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.RUN_P205_L2_BATCH_SIGN) {
+      return respondWithPromise(
+        runP205L2BatchSign(
+          {
+            ...(message.settings !== undefined ? { settings: message.settings } : {}),
+          },
+          {
+            ...deps,
+            storage,
+            localStorage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: p205BatchInFlightMap,
           }
         ),
         sendResponse

@@ -12,6 +12,7 @@ import {
   DISCHARGE_FOUR_FORM_SPECS,
   DISCHARGE_MODES,
   FOUR_FORM_SPECS_BY_MODE,
+  HIS_API_ORIGIN,
   HIS_WEB_ORIGIN,
   MUC_A_DRAFT_MAX_ENTRIES,
   MUC_A_FORM_CODE,
@@ -20,15 +21,20 @@ import {
   MUC_A_REASON_WARN_THRESHOLD,
   MUC_A_REPORT_CODE,
   MUC_A_REPORT_ID,
+  P205_L2_ITEM_STATUSES,
+  P205_L2_QUEUE_MAX_ENTRIES,
+  P205_L2_QUEUE_TTL_MS,
   PREOP_DATE_MAX_OFFSET,
   PREOP_STAGES,
   PRESCRIPTION_FORM_CODE,
   REFERRAL_FORM_CODE,
+  STORAGE_KEYS,
   SURGERY_CERT_FORM_CODE,
   TEMPLATE_CASES,
 } from "./constants.js";
 
 const VALID_STAGE_SET = new Set(Object.values(PREOP_STAGES));
+const VALID_P205_L2_STATUS_SET = new Set(Object.values(P205_L2_ITEM_STATUSES));
 const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const STRICT_DATE_KEY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const INTEGER_STRING_REGEX = /^-?\d+$/;
@@ -1292,10 +1298,56 @@ export function computeMucADisplay(state = {}) {
  * @param {object} [state]
  */
 export function computeConsultationExtractDisplay(state = {}) {
-  const busy = Boolean(state.busy);
+  const source = isPlainObject(state) ? state : {};
+  const busy = Boolean(source.busy);
+  const loading = Boolean(source.loading);
   const compactBtnText = busy ? "Đang ký..." : "Gán ký";
 
-  if (state.loading) {
+  const activeConsult = isPlainObject(source.latestConsultation)
+    ? source.latestConsultation
+    : isPlainObject(source.targetConsultation)
+      ? source.targetConsultation
+      : null;
+  const targetOrLatestId = parsePositiveIdString(
+    source.latestConsultation?.id ?? source.targetConsultation?.id ?? source.consultationId
+  );
+  const level1DigitallySigned = Boolean(
+    activeConsult?.level1DigitallySigned ?? source.level1DigitallySigned
+  );
+  const level2Signed = Boolean(activeConsult?.level2Signed ?? source.level2Signed);
+  const rawChair = isPlainObject(activeConsult?.chair)
+    ? activeConsult.chair
+    : isPlainObject(source.chair)
+      ? source.chair
+      : null;
+  const chairDisplay = rawChair
+    ? formatDirectorDisplayLabel(rawChair.code ?? rawChair.ma, rawChair.name ?? rawChair.ten)
+    : normalizeOptionalText(source.chairDisplay);
+  const inQueue =
+    typeof source.inQueue === "boolean"
+      ? source.inQueue
+      : Boolean(
+          targetOrLatestId &&
+            Array.isArray(source.queue) &&
+            source.queue.some((item) => parsePositiveIdString(item?.consultationId) === targetOrLatestId)
+        );
+  const canEnqueueL2 = Boolean(
+    !busy &&
+      !loading &&
+      source.hasConsultations === true &&
+      source.hasUnsignedExtract === false &&
+      !level2Signed &&
+      targetOrLatestId
+  );
+  const l2Fields = {
+    level1DigitallySigned,
+    level2Signed,
+    canEnqueueL2,
+    inQueue,
+    chairDisplay,
+  };
+
+  if (loading) {
     return {
       showSignButton: true,
       canSign: false,
@@ -1305,10 +1357,11 @@ export function computeConsultationExtractDisplay(state = {}) {
       infoText: "Đang kiểm tra Biên bản hội chẩn...",
       buttonText: "Gán ký",
       buttonTitle: "Đang kiểm tra trạng thái Trích biên bản hội chẩn (P205)...",
+      ...l2Fields,
     };
   }
 
-  if (state.checked && state.hasConsultations === false) {
+  if (source.checked && source.hasConsultations === false) {
     return {
       showSignButton: true,
       canSign: false,
@@ -1318,11 +1371,12 @@ export function computeConsultationExtractDisplay(state = {}) {
       infoText: "Chưa có Biên bản hội chẩn",
       buttonText: "Gán ký",
       buttonTitle: "Bệnh nhân chưa có Biên bản hội chẩn để gán ký (P205)",
+      ...l2Fields,
     };
   }
 
-  if (state.hasConsultations === true && state.hasUnsignedExtract === true) {
-    const targetId = state.targetConsultation?.id;
+  if (source.hasConsultations === true && source.hasUnsignedExtract === true) {
+    const targetId = source.targetConsultation?.id;
     return {
       showSignButton: true,
       canSign: !busy,
@@ -1334,11 +1388,12 @@ export function computeConsultationExtractDisplay(state = {}) {
         : "Có Biên bản chưa gán ký Trích BBHC (P205)",
       buttonText: compactBtnText,
       buttonTitle: "Gán ký Trích biên bản hội chẩn (P205)",
+      ...l2Fields,
     };
   }
 
-  if (state.hasConsultations === true && state.hasUnsignedExtract === false) {
-    const signer = state.latestConsultation?.signerName || state.signerName || null;
+  if (source.hasConsultations === true && source.hasUnsignedExtract === false) {
+    const signer = source.latestConsultation?.signerName || source.signerName || null;
     return {
       showSignButton: true,
       canSign: false,
@@ -1350,10 +1405,11 @@ export function computeConsultationExtractDisplay(state = {}) {
         : "Đã gán ký Trích BBHC (P205)",
       buttonText: "Gán ký",
       buttonTitle: "Trích biên bản hội chẩn (P205) đã được gán ký",
+      ...l2Fields,
     };
   }
 
-  if (state.checked && state.error) {
+  if (source.checked && source.error) {
     return {
       showSignButton: true,
       canSign: !busy,
@@ -1363,6 +1419,7 @@ export function computeConsultationExtractDisplay(state = {}) {
       infoText: "Không thể kiểm tra trạng thái Biên bản hội chẩn (P205).",
       buttonText: compactBtnText,
       buttonTitle: "Thử gán ký trực tiếp Trích biên bản hội chẩn (P205)",
+      ...l2Fields,
     };
   }
 
@@ -1375,6 +1432,311 @@ export function computeConsultationExtractDisplay(state = {}) {
     infoText: "Chưa kiểm tra Biên bản hội chẩn (P205)",
     buttonText: compactBtnText,
     buttonTitle: "Gán ký trực tiếp Trích biên bản hội chẩn (P205) không cần kiểm tra trước",
+    ...l2Fields,
+  };
+}
+
+function normalizeApiOrigin(apiOrigin) {
+  if (typeof apiOrigin !== "string") {
+    return HIS_API_ORIGIN;
+  }
+  const trimmed = apiOrigin.trim().replace(/\/+$/, "");
+  return trimmed || HIS_API_ORIGIN;
+}
+
+function parsePositiveIdString(value) {
+  const parsed = parsePositiveInt(value);
+  return parsed !== null ? String(parsed) : null;
+}
+
+function resolveNowMs(nowMs) {
+  return typeof nowMs === "number" && Number.isFinite(nowMs) && nowMs >= 0 ? nowMs : Date.now();
+}
+
+function parseFiniteTimestamp(value, fallback = null) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
+function readOwn(obj, key) {
+  return Object.hasOwn(obj, key) ? obj[key] : undefined;
+}
+
+/**
+ * Returns the origin-scoped `chrome.storage.local` key for the P205 Level-2 queue.
+ *
+ * @param {string} [apiOrigin]
+ * @returns {string}
+ */
+export function getP205L2QueueStorageKey(apiOrigin) {
+  return `${STORAGE_KEYS.P205_L2_QUEUE_ORIGIN_PREFIX}${normalizeApiOrigin(apiOrigin)}`;
+}
+
+/**
+ * Returns the origin-scoped `chrome.storage.local` key for the P205 Level-2 batch snapshot.
+ *
+ * @param {string} [apiOrigin]
+ * @returns {string}
+ */
+export function getP205L2BatchStateStorageKey(apiOrigin) {
+  return `${STORAGE_KEYS.P205_L2_BATCH_ORIGIN_PREFIX}${normalizeApiOrigin(apiOrigin)}`;
+}
+
+/**
+ * Sanitizes a single P205 Level-2 queue item, returning `null` when invalid or expired.
+ *
+ * @param {unknown} rawItem
+ * @param {number} [nowMs]
+ */
+export function sanitizeP205L2QueueItem(rawItem, nowMs = Date.now()) {
+  if (!isPlainObject(rawItem)) {
+    return null;
+  }
+
+  const consultationId = parsePositiveIdString(readOwn(rawItem, "consultationId"));
+  const patientId = parsePositiveIdString(readOwn(rawItem, "patientId"));
+  if (!consultationId || !patientId) {
+    return null;
+  }
+
+  const now = resolveNowMs(nowMs);
+  const addedAt = parseFiniteTimestamp(readOwn(rawItem, "addedAt"), now);
+  const updatedAt = parseFiniteTimestamp(readOwn(rawItem, "updatedAt"), addedAt);
+  if (now - updatedAt > P205_L2_QUEUE_TTL_MS) {
+    return null;
+  }
+
+  const rawStatus = readOwn(rawItem, "status");
+  const status =
+    typeof rawStatus === "string" && VALID_P205_L2_STATUS_SET.has(rawStatus)
+      ? rawStatus
+      : P205_L2_ITEM_STATUSES.PENDING;
+
+  return {
+    consultationId,
+    patientId,
+    maHoSo: normalizeOptionalText(readOwn(rawItem, "maHoSo")),
+    patientName: normalizeOptionalText(readOwn(rawItem, "patientName")),
+    lichSuKyId: parsePositiveInt(readOwn(rawItem, "lichSuKyId")),
+    chairId: parsePositiveInt(readOwn(rawItem, "chairId")),
+    chairCode: normalizeOptionalText(readOwn(rawItem, "chairCode")),
+    chairName: normalizeOptionalText(readOwn(rawItem, "chairName")),
+    status,
+    lastMessage: normalizeOptionalText(readOwn(rawItem, "lastMessage")),
+    addedAt,
+    updatedAt,
+  };
+}
+
+/**
+ * Sanitizes, deduplicates, sorts newest-first, prunes TTL-expired entries, and caps the P205 Level-2 queue.
+ *
+ * @param {unknown} rawQueue
+ * @param {number} [nowMs]
+ */
+export function sanitizeP205L2Queue(rawQueue, nowMs = Date.now()) {
+  if (!Array.isArray(rawQueue)) {
+    return [];
+  }
+
+  const now = resolveNowMs(nowMs);
+  const byId = new Map();
+  for (const rawItem of rawQueue) {
+    const item = sanitizeP205L2QueueItem(rawItem, now);
+    if (!item) {
+      continue;
+    }
+    const existing = byId.get(item.consultationId);
+    if (!existing || item.updatedAt >= existing.updatedAt) {
+      byId.set(item.consultationId, item);
+    }
+  }
+
+  return Array.from(byId.values())
+    .sort((a, b) => {
+      if (b.updatedAt !== a.updatedAt) {
+        return b.updatedAt - a.updatedAt;
+      }
+      return Number(b.consultationId) - Number(a.consultationId);
+    })
+    .slice(0, P205_L2_QUEUE_MAX_ENTRIES);
+}
+
+/**
+ * Immutably upserts a P205 Level-2 queue item, merging optional metadata and resetting stale status unless overridden.
+ *
+ * @param {unknown} queue
+ * @param {unknown} rawItem
+ * @param {number} [nowMs]
+ */
+export function upsertP205L2Queue(queue, rawItem, nowMs = Date.now()) {
+  const now = resolveNowMs(nowMs);
+  const baseQueue = sanitizeP205L2Queue(queue, now);
+  if (!isPlainObject(rawItem)) {
+    return baseQueue;
+  }
+
+  const consultationId = parsePositiveIdString(readOwn(rawItem, "consultationId"));
+  if (!consultationId) {
+    return baseQueue;
+  }
+
+  const existing = baseQueue.find((entry) => entry.consultationId === consultationId) ?? null;
+  const patientId = parsePositiveIdString(readOwn(rawItem, "patientId")) ?? existing?.patientId ?? null;
+  if (!patientId) {
+    return baseQueue;
+  }
+
+  const rawStatus = readOwn(rawItem, "status");
+  const hasExplicitStatus = typeof rawStatus === "string" && VALID_P205_L2_STATUS_SET.has(rawStatus);
+  const rawLastMessage = readOwn(rawItem, "lastMessage");
+  const hasExplicitLastMessage =
+    Object.hasOwn(rawItem, "lastMessage") && rawLastMessage !== undefined;
+
+  const status = hasExplicitStatus ? rawStatus : P205_L2_ITEM_STATUSES.PENDING;
+  const lastMessage = hasExplicitStatus
+    ? hasExplicitLastMessage
+      ? normalizeOptionalText(rawLastMessage)
+      : (existing?.lastMessage ?? null)
+    : hasExplicitLastMessage
+      ? normalizeOptionalText(rawLastMessage)
+      : null;
+
+  const merged = {
+    consultationId,
+    patientId,
+    maHoSo: normalizeOptionalText(readOwn(rawItem, "maHoSo")) ?? existing?.maHoSo ?? null,
+    patientName: normalizeOptionalText(readOwn(rawItem, "patientName")) ?? existing?.patientName ?? null,
+    lichSuKyId: parsePositiveInt(readOwn(rawItem, "lichSuKyId")) ?? existing?.lichSuKyId ?? null,
+    chairId: parsePositiveInt(readOwn(rawItem, "chairId")) ?? existing?.chairId ?? null,
+    chairCode: normalizeOptionalText(readOwn(rawItem, "chairCode")) ?? existing?.chairCode ?? null,
+    chairName: normalizeOptionalText(readOwn(rawItem, "chairName")) ?? existing?.chairName ?? null,
+    status,
+    lastMessage,
+    addedAt: existing?.addedAt ?? parseFiniteTimestamp(readOwn(rawItem, "addedAt"), now),
+    updatedAt: now,
+  };
+
+  return sanitizeP205L2Queue(
+    [...baseQueue.filter((entry) => entry.consultationId !== consultationId), merged],
+    now
+  );
+}
+
+/**
+ * Immutably removes an entry matching `consultationId` from the P205 Level-2 queue.
+ *
+ * @param {unknown} queue
+ * @param {string | number} consultationId
+ * @param {number} [nowMs]
+ */
+export function removeP205L2QueueItem(queue, consultationId, nowMs = Date.now()) {
+  const now = resolveNowMs(nowMs);
+  const baseQueue = sanitizeP205L2Queue(queue, now);
+  const target = consultationId == null ? "" : String(consultationId).trim();
+  if (!target) {
+    return baseQueue;
+  }
+  const normalizedTarget = parsePositiveIdString(target) ?? target;
+  return sanitizeP205L2Queue(
+    baseQueue.filter(
+      (entry) => entry.consultationId !== target && entry.consultationId !== normalizedTarget
+    ),
+    now
+  );
+}
+
+/**
+ * Sanitizes a raw P205 Level-2 batch execution state object.
+ *
+ * @param {unknown} rawState
+ */
+export function sanitizeP205L2BatchState(rawState) {
+  const source = isPlainObject(rawState) ? rawState : {};
+  return {
+    running: Boolean(readOwn(source, "running")),
+    total: toNonNegativeInt(readOwn(source, "total")),
+    completed: toNonNegativeInt(readOwn(source, "completed")),
+    assignedCount: toNonNegativeInt(readOwn(source, "assignedCount")),
+    alreadySignedCount: toNonNegativeInt(readOwn(source, "alreadySignedCount")),
+    waitingL1Count: toNonNegativeInt(readOwn(source, "waitingL1Count")),
+    failedCount: toNonNegativeInt(readOwn(source, "failedCount")),
+    authStopped: Boolean(readOwn(source, "authStopped")),
+    currentPatientId: parsePositiveIdString(readOwn(source, "currentPatientId")),
+    currentConsultationId: parsePositiveIdString(readOwn(source, "currentConsultationId")),
+    currentPatientName: normalizeOptionalText(readOwn(source, "currentPatientName")),
+    lastMessage: normalizeOptionalText(readOwn(source, "lastMessage")),
+    startedAt: parseFiniteTimestamp(readOwn(source, "startedAt"), null),
+    finishedAt: parseFiniteTimestamp(readOwn(source, "finishedAt"), null),
+  };
+}
+
+/**
+ * Computes pure Popup UI descriptors for the P205 Level-2 queue panel & batch button.
+ *
+ * @param {{ queue?: Array<object>, batchState?: object | null, hasAuthToken?: boolean, loading?: boolean }} [input]
+ */
+export function computeP205L2QueueDisplay({
+  queue = [],
+  batchState = null,
+  hasAuthToken = false,
+  loading = false,
+} = {}) {
+  const count = Array.isArray(queue) ? queue.length : 0;
+  const batch = sanitizeP205L2BatchState(batchState);
+  const running = batch.running;
+  const progressTotal = batch.total || count;
+  const hasAuth = Boolean(hasAuthToken);
+  const isLoading = Boolean(loading);
+
+  let badgeText;
+  let badgeTone;
+  if (running) {
+    badgeText = `Đang chạy ${batch.completed}/${progressTotal}`;
+    badgeTone = "badge-warn";
+  } else if (count === 0) {
+    badgeText = "Chưa có BN";
+    badgeTone = "badge-muted";
+  } else {
+    badgeText = `Chờ gán C2: ${count}`;
+    badgeTone = "badge-warn";
+  }
+
+  const canRunBatch = Boolean(!running && !isLoading && hasAuth && count > 0);
+  const canClear = Boolean(!running && count > 0);
+  const buttonText = running
+    ? `Đang gán C2 (${batch.completed}/${progressTotal})...`
+    : `Gán ký Chủ tọa tất cả (${count})`;
+
+  let summaryText;
+  if (running) {
+    const currentLabel =
+      batch.currentPatientName || (batch.currentPatientId ? `BN #${batch.currentPatientId}` : null);
+    summaryText = currentLabel
+      ? `Đang xử lý ${currentLabel} (${batch.completed}/${progressTotal})...`
+      : `Đang gán ký Chủ tọa (${batch.completed}/${progressTotal})...`;
+  } else if (batch.lastMessage) {
+    summaryText = batch.lastMessage;
+  } else if (batch.authStopped) {
+    summaryText = "Đã dừng do hết phiên đăng nhập HIS — các ca còn lại vẫn được giữ trong DS.";
+  } else if (batch.finishedAt !== null && batch.total > 0) {
+    summaryText = `Đã gán C2: ${batch.assignedCount} · Đã ký sẵn: ${batch.alreadySignedCount} · Chờ ký số C1: ${batch.waitingL1Count} · Lỗi: ${batch.failedCount}`;
+  } else if (count === 0) {
+    summaryText = "Chưa có bệnh nhân chờ ký Chủ tọa";
+  } else if (!hasAuth) {
+    summaryText = "Chưa kết nối phiên đăng nhập HIS để gán ký Chủ tọa.";
+  } else {
+    summaryText = `Sẵn sàng gán ký Chủ tọa cho ${count} biên bản`;
+  }
+
+  return {
+    count,
+    running,
+    badgeText,
+    badgeTone,
+    canRunBatch,
+    canClear,
+    buttonText,
+    summaryText,
   };
 }
 

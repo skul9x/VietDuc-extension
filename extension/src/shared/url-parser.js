@@ -1,4 +1,5 @@
 import {
+  CLINIC_CONSULTATION_ROUTE_REGEX,
   CONSULTATION_CREATE_ROUTE_REGEX,
   CONSULTATION_DETAIL_ROUTE_REGEX,
   HIS_ORIGIN_PAIRS,
@@ -100,7 +101,7 @@ export function isAllowedHisOrigin(urlOrOrigin, { allowApiOrigins = false } = {}
  * @returns {{
  *   webOrigin: string | null,
  *   apiOrigin: string | null,
- *   routeType: "patient_detail" | "consultation_create" | "consultation_detail" | "other" | null,
+ *   routeType: "patient_detail" | "consultation_create" | "consultation_detail" | "clinic_consultation" | "other" | null,
  *   patientId: string | null,
  *   consultationId: string | null
  * }}
@@ -159,6 +160,22 @@ export function parseHisRoute(urlString) {
         routeType: "consultation_detail",
         patientId: pathPatientId ?? parsePositiveIntegerString(parsed.searchParams.get("nbDotDieuTriId")),
         consultationId,
+      };
+    }
+  }
+
+  const clinicMatch = pathname.match(CLINIC_CONSULTATION_ROUTE_REGEX);
+  if (clinicMatch) {
+    const phongId = parsePositiveIntegerString(clinicMatch[1]);
+    const dvKhamId = parsePositiveIntegerString(clinicMatch[2]);
+    const nbDotDieuTriId = parsePositiveIntegerString(clinicMatch[3]);
+    if (phongId && dvKhamId && nbDotDieuTriId) {
+      return {
+        webOrigin: originContext.webOrigin,
+        apiOrigin: originContext.apiOrigin,
+        routeType: "clinic_consultation",
+        patientId: nbDotDieuTriId,
+        consultationId: null,
       };
     }
   }

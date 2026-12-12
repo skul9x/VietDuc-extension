@@ -632,6 +632,7 @@ export function initContentApp({
         {
           nbDotDieuTriId: targetPatientId,
           ...(targetConsultationId ? { consultationId: targetConsultationId } : {}),
+          routeType: route.routeType,
           settings: savedSettings,
         },
         route.webOrigin

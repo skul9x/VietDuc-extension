@@ -1,0 +1,31 @@
+{
+  "code": 0,
+  "data": {
+    "id": 609248,
+    "maHoSo": "2612120030",
+    "maNb": "VD2612009999",
+    "tenNb": "NGUYỄN THỊ BỆNH NHÂN",
+    "gioiTinh": 2,
+    "tuoi": 76,
+    "ngaySinh": null,
+    "chiNamSinh": true,
+    "noiTru": false,
+    "khoaId": 187,
+    "khoa": {
+      "id": 187,
+      "ma": "PK01",
+      "ten": "Khoa Khám bệnh",
+      "vietTat": "KKB"
+    },
+    "nbDiaChi": {
+      "diaChi": "Số 10 Đường Mẫu, Quận Hoàn Kiếm, Thành phố Hà Nội"
+    },
+    "soDienThoai": null,
+    "soCanCuoc": null,
+    "maThe": null,
+    "nbTheBaoHiem": null,
+    "nbGiayToTuyThan": null,
+    "thoiGianVaoVien": "2026-12-12T06:00:00+07:00"
+  },
+  "message": null
+}

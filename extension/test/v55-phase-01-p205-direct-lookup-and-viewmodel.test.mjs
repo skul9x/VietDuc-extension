@@ -339,6 +339,22 @@ describe("v5.5 Phase 01: Direct P205 Consultation Lookup & Always-Visible Inline
           signedNow = true;
           return makeJsonResponse({ code: 0, data: { id: 3419858 } });
         }
+        if (url.includes("/api/his/v1/nb-dot-dieu-tri/597314")) {
+          return makeJsonResponse({
+            code: 0,
+            data: { id: 597314, tenNb: "BN TEST", maHoSo: "26120001" },
+          });
+        }
+        if (url.includes("/api/his/v1/nb-bien-ban-hoi-chan/135169")) {
+          return makeJsonResponse({
+            code: 0,
+            data: {
+              id: 135169,
+              chuTriId: 4564,
+              chuTri: { id: 4564, ma: "BM055", ten: "Đinh Ngọc Sơn" },
+            },
+          });
+        }
         throw new Error(`Unexpected URL: ${url}`);
       };
 
@@ -361,7 +377,17 @@ describe("v5.5 Phase 01: Direct P205 Consultation Lookup & Always-Visible Inline
       assert.equal(res1.data.baoCaoDaInId, 30016143);
       assert.equal(res1.data.consultationId, "135169");
       assert.equal(trinhKyCalls, 1);
-      assert.equal(calls.length, 4);
+      const coreSigningCalls = calls.filter(
+        (c) =>
+          c.url.includes("/phieu-in/") ||
+          c.url.includes("/nb-bien-ban-hoi-chan/trich-bien-ban") ||
+          c.url.endsWith("/nv-lich-su-ky/trinh-ky")
+      );
+      assert.equal(coreSigningCalls.length, 4);
+      assert.equal(
+        calls.some((c) => c.url.includes("/nb-bien-ban-hoi-chan?")),
+        false
+      );
       assert.equal(inFlightMap.size, 0);
     }
 
@@ -406,6 +432,11 @@ describe("v5.5 Phase 01: Direct P205 Consultation Lookup & Always-Visible Inline
       infoText: "Chưa kiểm tra Biên bản hội chẩn (P205)",
       buttonText: "Gán ký",
       buttonTitle: "Gán ký trực tiếp Trích biên bản hội chẩn (P205) không cần kiểm tra trước",
+      level1DigitallySigned: false,
+      level2Signed: false,
+      canEnqueueL2: false,
+      inQueue: false,
+      chairDisplay: null,
     });
 
     const uncheckedBusy = computeConsultationExtractDisplay({ busy: true });

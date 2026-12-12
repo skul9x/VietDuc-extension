@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "v5_13_completed"
+    "status": "v5_14_completed"
   },
   "tech_stack": {
     "extension": {
@@ -152,7 +152,10 @@
     "v4 Referral Flow: Support 'chuyen_tuyen' discharge mode in buildDischargePayload (updating loiDanBacSi, bold huongDieuTri, and tinhTrangRaVien='Chuyển tuyến/Chuyển cơ sở KBCB theo yêu cầu chuyên môn' while keeping follow-up fields and omitting Viện chuyển đến) and standalone P054 / EMR_BA072 / baoCaoId 7 referral creation + KCV (2202) trinh-ky payload assembly with all-or-nothing P114 chanDoan and vienChuyenDenId guards.",
     "v5.0 Consultation (Hội chẩn thông qua mổ) Live-Verified Order: Trigger Cấp hội chẩn ('Hội chẩn khoa') -> Tiên lượng ('Nặng' = 10) -> Loại hội chẩn ('Hội chẩn thông qua mổ'), wait for DOM swap, then inspect occupancy and fill Mời khoa hội chẩn * (patient department tenKhoaNb/khoaNbVietTat), Chủ trì *, Thư ký *, 13. Phẫu thuật viên chính *, 12. Loại PT * ('Theo yêu cầu'), and <textarea> surgical fields without ever clicking Lưu [F4].",
     "v5.1 4-Form Referral Signing (Ki-4-to): Sequential fail-fast signing P036 -> all unsigned P060 -> P1324 (JWT nhanVienId, dsQuyenKyId=3, Cap 1 trinhKyVaiTroId=null) -> P054 (hospitalDirectorCode, dsQuyenKyId=2202 checked right before P054). Never auto-create P054 via POST /nb-chuyen-vien; empty dsSoPhieu on P036/P060/P1324 skips silently as Không có; button locks only when 4/4 exist and are signed.",
-    "v5.3 Mode-Driven 4-Form Signing & Mục A [HC] Tab Placement: Move full Mục A [HC] (P123) card/badge/\"Mở Mục A [HC]\" above P205 in Tab 2 (Làm Hội chẩn); dynamically toggle Tab 1 4-form card & Speed Dial between \"4 tờ Ra viện\" (P036, P060, P1324, P025, JWT dsQuyenKyId=3, skip missing forms gracefully while showing yellow \"Thiếu P025\" warning, strict 4/4 lock) and \"4 tờ Chuyển tuyến\" (P036, P060, P1324, P054)."
+    "v5.3 Mode-Driven 4-Form Signing & Mục A [HC] Tab Placement: Move full Mục A [HC] (P123) card/badge/\"Mở Mục A [HC]\" above P205 in Tab 2 (Làm Hội chẩn); dynamically toggle Tab 1 4-form card & Speed Dial between \"4 tờ Ra viện\" (P036, P060, P1324, P025, JWT dsQuyenKyId=3, skip missing forms gracefully while showing yellow \"Thiếu P025\" warning, strict 4/4 lock) and \"4 tờ Chuyển tuyến\" (P036, P060, P1324, P054).",
+    "P205 Level-2 (CHỦ TỌA, quyenKyId=2202, chuKySo=2) batch signing requires Level-1 (THƯ KÝ) to be digitally signed (trangThai === 50 or non-empty fileSauKy); items at trangThai === 10 are retained in the persistent queue as waiting_l1_digital.",
+    "P205 Level-2 signer resolves from consultation record chuTriId / chuTri.{id,ma,ten} validated against cached dsQuyenKyId=2202 catalog, falling back to Settings consultationChairCode.",
+    "Outpatient clinic consultations (/kham-benh/{phongId}/{dvKhamId}/{nbDotDieuTriId}(/{maHoSo})?tab=*) skip noi-tru/{id}, fall back to nb-dot-dieu-tri/{id}, and always populate Mời khoa hội chẩn with TRUNG TÂM PHẪU THUẬT CỘT SỐNG (id: 180, ma: B015, vietTat: PTCS)."
   ],
   "features": [
     "Extension MV3 bootstrap & pure URL/HIS/XML parsers (Phase 01 - Completed)",
@@ -318,6 +321,55 @@
         "extension/dist/",
         "extension/test/v513-phase-04-e2e-dist-and-static-audit.test.mjs"
       ]
+    },
+    {
+      "name": "v5.14 Phase 01: Shared Clinic Routes, Pure P205 Level-2 Domain & Queue View-Models",
+      "status": "completed",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/url-parser.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/consultation-domain.js",
+        "extension/test/v514-phase-01-routes-p205-l2-domain-and-viewmodel.test.mjs"
+      ],
+      "summary": "Added clinic consultation route regex (/kham-benh/...), CLINIC_DEFAULT_CONSULTATION_DEPARTMENT (id 180, B015, PTCS), P205 L2 constants/storage prefixes/message types, parseHisRoute clinic_consultation branch, prototype-safe P205 L2 queue/batch helpers and view-models in ui-helpers.js (re-exported with === identity in consultation-domain.js), upgraded L1/L2 extractExtractMinutesSignStatus, extractConsultationChair, resolveP205Level2Signer, buildExtractLevel2TrinhKyPayload, and resolveConsultationDepartment."
+    },
+    {
+      "name": "v5.14 Phase 02: Background P205 Level-2 Batch Queue Service, Mutex, Crash Recovery & Clinic Context",
+      "status": "completed",
+      "files": [
+        "extension/src/background/consultation-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v514-phase-02-p205-l2-batch-and-clinic-service.test.mjs"
+      ],
+      "summary": "Added clinic_consultation /noi-tru/ skip & fallback, resolveConsultationDepartment(), auto-enqueue on Level-1 sign, Web Locks + Promise mutex enqueueP205QueueMutation(), SW crash recovery in getP205L2QueueState(), queue CRUD, sequential runP205L2BatchSign() with <= 1 localStorage.set/item and 401 short-circuit, and message routing in his-api-service.js."
+    },
+    {
+      "name": "v5.14 Phase 03: Popup P205 Level-2 Queue Panel, Batch Controls & Clinic Consultation UX",
+      "status": "completed",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs"
+      ],
+      "summary": "Added #consult-extract-enqueue-btn and #p205-l2-queue-panel in popup.html/css/js with clinic_consultation auto-tab/inpatient RPC skip, storage.onChanged live queue/batch progress sync cleaned up inside cleanupPopupResources(), minimal-DOM parity guard, NON_AUTH_RPC_TYPES auth guard, post-sign latestConsultation.id preservation, and <=8 modules / 259.0 KB (<260 KB) popup graph."
+    },
+    {
+      "name": "v5.14 Phase 04: Anonymized Fixtures, .gitignore Hygiene, Legacy Reconciliation, esbuild Bundle & QA",
+      "status": "completed",
+      "files": [
+        "extension/test/fixtures/p205-level2-604362/",
+        "extension/test/fixtures/clinic-consultation-609248/",
+        ".gitignore",
+        "extension/test/phase-04-e2e-integration.test.mjs",
+        "extension/test/v55-phase-01-p205-direct-lookup-and-viewmodel.test.mjs",
+        "docs/CHECKLIST-v514-p205-l2-batch-and-clinic-consultation.md",
+        "extension/dist/",
+        "extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs"
+      ],
+      "summary": "Created 6 scrubbed JSON replay fixtures (4 in p205-level2-604362/, 2 in clinic-consultation-609248/) with zero JWT/PII/trace/anhKy leakage; excluded gan-ki-to-HC-bm055/ and hoichanphongkham*/ in .gitignore; reconciled phase-04 and v55-phase-01 legacy tests; published dual-origin QA checklist with MV3 DevTools keep-alive trap guidance; built extension/dist/ via esbuild + validateDistBundle(); verified 4/4 in v514-phase-04-e2e-dist-and-static-audit.test.mjs."
     }
   ],
   "knowledge_items": {
@@ -389,7 +441,9 @@
       "v5.12 Phase 02 Resumable 2-Level P478, signDirectorTwoForms & Shared KCV Cache: Export fetchPermissionCatalogWithCache() from cover-sheet-service.js (reused by referral-service.js with zero circular imports or dynamic import()) so P478 L2, P054, and P036/P060 L2 share one origin-isolated 2-tier dsQuyenKyId=2202 cache; upgrade runCoverSheetPhase()/executeAssignCoverSheetSigner() in cover-sheet-service.js to L1 -> L2 -> Mục B with 1/2 resume (even across clinicians), soCapKy === 1 skip, fresh GET + phieu-in lichSuKyId fallback, non-auth L2 partial continuation into Mục B, L2 timeout reconciliation, and auth short-circuit; and implement signDirectorTwoForms() in referral-service.js (+ MESSAGE_TYPES.SIGN_DIRECTOR_TWO_FORMS & settings forwarding in his-api-service.js) with Decision 3B digital L1 gating, silent missing-P060 skip, per-item 4C non-blocking continuation, 401 short-circuit, and post-check timeout reconciliation.",
       "v5.12 Phase 03 Popup 2-Level P478 & 'Gán kí thủ trưởng' UI: Render Option 4A P478 badges ('P478: Chưa ký', 'P478: 1/2 cấp', 'P478: Đã ký (2/2)', 'P478: Đã ký') and dual-level 'Người ký:' summary live-synced with Thủ trưởng đơn vị* inside syncCoverSheetUI()/syncSettingsUI(), forwarding settings on ASSIGN_COVER_SHEET_SIGNER and keeping #cover-sheet-sign-btn enabled on partial L2 failure; mount #director-sign-group (#director-sign-info, #director-sign-btn, #director-sign-status) inside #referral-section visible in both Ra viện & Chuyển tuyến, hydrated with 0 extra RPCs from GET_REFERRAL_STATUS.directorTwoForms, locked on allAssigned, guarded by directorBusy + directorActionSeq, forwarding settings to SIGN_DIRECTOR_TWO_FORMS, and displaying warning/recovery details on partial/3B blocks with zero innerHTML and full minimal-stub null safety.",
       "v5.13 Phase 01 Mục A Domain, View-Model & Bundle Splitting: Export MUC_A_* constants, MUC_A_PHASES, MUC_A_VITAL_RANGES, MUC_A_DEFAULT_FIELDS (14 verbatim plain-text defaults including literal \\n in toanThan and 'KHOẺ'), STORAGE_KEYS.MUC_A_DRAFTS, and AUTO_FILL_AND_SIGN_MUC_A/MUC_A_PROGRESS_UPDATED in constants.js; host lightweight helpers (extractReasonFromNgoaiKhoa, formatMucAVitalsSummary, immutable LRU-50 *MucADraft* map helpers) and upgraded computeMucADisplay() in pure ui-helpers.js (importing only constants.js); and create pure muc-a-domain.js (importing only constants.js & ui-helpers.js, zero cover-sheet-domain.js import, === re-exports) implementing NFC + Intl.Segmenter('vi', { granularity: 'grapheme' }) lowerFirstGraphemeVi(), single-pass HTML escaping, local-calendar ngaySinh age calculation, injectable-RNG chiSoSong vitals, exact 6-line tomtatBA.txt ('lí do') & quaTrinhBenhLy rendering, prototype-pollution-safe cloneJsonSafe & flattenMucADuLieu (top-level + child-level UNSAFE_OBJECT_KEYS guard, omitting uniqKey & duLieu1_thanhTien, numeric baoCaoId), and buildMucAPutPayload/buildMucATrinhKyPayload.",
-      "v5.13 Phase 02 Background Mục A Orchestrator & Message Routing: Export fetchPhieuInWithMucBFallback and buildMucAState (with optional 4th editorRecord parameter passed to extractMucASignStatus) from cover-sheet-service.js without circular imports; implement broadcastMucAProgress and autoFillAndSignMucA in extension/src/background/muc-a-service.js with Step-0 positional readValidatedSigner(storage, { apiOrigin, ... }) & input validation outside DONE try/finally, singleflight ${apiOrigin}::${patientId} lock with identity-checked cleanup, 2-layer ALREADY_SIGNED guards (phieu-in & nb-benh-an-muc-a), MISSING_PATIENT_DEMOGRAPHICS/INVALID_INPUT fail-fast before PUT, PUT -> empty-body POST /trinh-ky with Mục A defaultPermissionMessage -> post-check GET phieu-in timeout reconciliation & partial failure handling, 401 per-origin token eviction short-circuit, and MUC_A_PROGRESS_UPDATED broadcasts; and route MESSAGE_TYPES.AUTO_FILL_AND_SIGN_MUC_A (nbDotDieuTriId ?? patientId) via mucAInFlightMap in his-api-service.js."
+      "v5.13 Phase 02 Background Mục A Orchestrator & Message Routing: Export fetchPhieuInWithMucBFallback and buildMucAState (with optional 4th editorRecord parameter passed to extractMucASignStatus) from cover-sheet-service.js without circular imports; implement broadcastMucAProgress and autoFillAndSignMucA in extension/src/background/muc-a-service.js with Step-0 positional readValidatedSigner(storage, { apiOrigin, ... }) & input validation outside DONE try/finally, singleflight ${apiOrigin}::${patientId} lock with identity-checked cleanup, 2-layer ALREADY_SIGNED guards (phieu-in & nb-benh-an-muc-a), MISSING_PATIENT_DEMOGRAPHICS/INVALID_INPUT fail-fast before PUT, PUT -> empty-body POST /trinh-ky with Mục A defaultPermissionMessage -> post-check GET phieu-in timeout reconciliation & partial failure handling, 401 per-origin token eviction short-circuit, and MUC_A_PROGRESS_UPDATED broadcasts; and route MESSAGE_TYPES.AUTO_FILL_AND_SIGN_MUC_A (nbDotDieuTriId ?? patientId) via mucAInFlightMap in his-api-service.js.",
+      "v5.14 Phase 03 Popup P205 Level-2 Queue Panel & Clinic UX: Guard P205 queue hydration and storage.onChanged listener on hasP205L2QueueUiElements() (leaving minimal-DOM tests at 0 extra RPCs and 2 listeners) and unregister inside the single cleanupPopupResources() pagehide handler; exclude local-only P205 queue RPCs (NON_AUTH_RPC_TYPES) from flipping hasAuthToken = true in sendRuntimeRpc; hide #preop-prep-section/.consultation-section[hidden] and #muc-a-section while guarding both startup hydration and ariaTabs.onSelect against inpatient RPCs via isClinicConsultationRoute()/isInpatientPatientContext(); share formatRuntimeError(), isAuthFailureCode(), handleNoConsultationFound(), and runP205QueueMutation() in popup.js to keep static graph at 8 modules and 259.0 KB (<260 KB) with zero innerHTML/classList.",
+      "v5.14 Phase 04 Fixtures, Bundle & Static Audit: Store scrubbed P205 L2 (p205-level2-604362/) and clinic consultation (clinic-consultation-609248/) replay fixtures without JWTs/traces/anhKy/PII, exclude live capture folders in .gitignore, build production extension/dist/ via esbuild + validateDistBundle() (SW 242.73 KB, Popup 104.15 KB), and document MV3 DevTools keep-alive trap + chrome://serviceworker-internals termination verification in docs/CHECKLIST-v514-p205-l2-batch-and-clinic-consultation.md."
     ],
     "gotchas": [
       "MV3 Service Workers lack DOMParser; XML <duLieuKy> extraction must use pure JS string/regex parsing.",
@@ -437,5 +491,5 @@
       "Least-privilege manifest permissions (activeTab, storage, webRequest, clipboardWrite) and scoped host_permissions."
     ]
   },
-  "updated_at": "2026-12-10T20:10:00+07:00"
+  "updated_at": "2026-12-12T21:40:00+07:00"
 }

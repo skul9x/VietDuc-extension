@@ -33,6 +33,8 @@ export const CONSULTATION_CREATE_ROUTE_REGEX =
   /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/bien-ban-hoi-chan\/them-moi(?:\/(\d+)(?:\/\d+)?)?$/;
 export const CONSULTATION_DETAIL_ROUTE_REGEX =
   /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/bien-ban-hoi-chan\/chi-tiet\/(?:(\d+)\/\d+\/)?(\d+)$/;
+export const CLINIC_CONSULTATION_ROUTE_REGEX =
+  /^\/kham-benh\/(\d+)\/(\d+)\/(\d+)(?:\/([^/]+))?$/;
 
 export const SURGERY_REPORT_CODE = "phieu_phau_thuat";
 export const SURGERY_FORM_CODE = "P114";
@@ -125,6 +127,13 @@ export const EXTRACT_PHIEU_IN_QUERY = "maManHinh=023&maViTri=02301";
 export const CONSULTATION_TYPE_SURGICAL_CODE = 30;
 export const CONSULTATION_LEVEL_DEPARTMENT_CODE = 10;
 export const CONSULTATION_PROGNOSIS_SEVERE_CODE = 10;
+
+export const CLINIC_DEFAULT_CONSULTATION_DEPARTMENT = Object.freeze({
+  id: 180,
+  code: "B015",
+  name: "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+  shortName: "PTCS",
+});
 
 export const COVER_SHEET_EDITOR_QUERY_DEFAULTS = Object.freeze({
   maManHinh: "006",
@@ -275,6 +284,20 @@ export const DIRECTOR_SIGN_FORM_SPECS = Object.freeze([
   SURGERY_CERT_FORM_SPEC,
 ]);
 
+export const EXTRACT_LEVEL2_SIGN_LEVEL = 2;
+export const EXTRACT_LEVEL2_PERMISSION_ID = REFERRAL_SIGN_PERMISSION_ID;
+export const EXTRACT_LEVEL1_DIGITAL_SIGNED_STATE = 50;
+export const P205_L2_QUEUE_MAX_ENTRIES = 100;
+export const P205_L2_QUEUE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+export const P205_L2_BATCH_STAGGER_MS = 200;
+
+export const P205_L2_ITEM_STATUSES = Object.freeze({
+  PENDING: "pending",
+  RUNNING: "running",
+  WAITING_L1_DIGITAL: "waiting_l1_digital",
+  ERROR: "error",
+});
+
 export const REFERRAL_DEFAULTS = Object.freeze({
   loai: 10,
   lyDoChuyenTuyen: 1,
@@ -308,6 +331,8 @@ export const STORAGE_KEYS = Object.freeze({
   PERMISSION_CATALOG_ORIGIN_PREFIX: "hisPermCatalog::",
   RECEPTION_COUNTER_ORIGIN_PREFIX: "hisReceptionCounter::",
   PREOP_PIPELINE_PREFIX: "hisPreopPipeline::",
+  P205_L2_QUEUE_ORIGIN_PREFIX: "hisP205L2Queue::",
+  P205_L2_BATCH_ORIGIN_PREFIX: "hisP205L2Batch::",
   DISCHARGE_SETTINGS: "dischargeSettings",
   FORM_LEGEND_OPEN: "formLegendOpen",
   MUC_A_DRAFTS: "hisMucADrafts",
@@ -346,6 +371,11 @@ export const MESSAGE_TYPES = Object.freeze({
   SIGN_CONSULTATION_EXTRACT: "SIGN_CONSULTATION_EXTRACT",
   RESOLVE_CONSULTATION_PATIENT: "RESOLVE_CONSULTATION_PATIENT",
   RUN_CONSULTATION_AUTOFILL_FROM_POPUP: "RUN_CONSULTATION_AUTOFILL_FROM_POPUP",
+  GET_P205_L2_QUEUE_STATE: "GET_P205_L2_QUEUE_STATE",
+  ADD_P205_L2_QUEUE_ITEM: "ADD_P205_L2_QUEUE_ITEM",
+  REMOVE_P205_L2_QUEUE_ITEM: "REMOVE_P205_L2_QUEUE_ITEM",
+  CLEAR_P205_L2_QUEUE: "CLEAR_P205_L2_QUEUE",
+  RUN_P205_L2_BATCH_SIGN: "RUN_P205_L2_BATCH_SIGN",
   GET_PREOP_PIPELINE_STATE: "GET_PREOP_PIPELINE_STATE",
   RUN_PREOP_CARE_LEVEL2: "RUN_PREOP_CARE_LEVEL2",
   RUN_PREOP_ENEMA: "RUN_PREOP_ENEMA",

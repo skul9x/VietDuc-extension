@@ -462,9 +462,16 @@ test("Phase 04: Headless content + Popup show F5 guidance on NO_TOKEN/UNAUTHORIZ
 });
 
 test("Phase 04: Toolbar popup reports auth status, active patient ID, and disables actions off-patient", async () => {
+  const b64u = (obj) => Buffer.from(JSON.stringify(obj), "utf8").toString("base64url");
+  const validPopupJwt = `${b64u({ alg: "HS256", typ: "JWT" })}.${b64u({
+    nhanVienId: 1234,
+    user_name: "VD1234",
+    full_name: "BS Test",
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  })}.sig`;
   const storage = createMemoryStorageArea();
   await storage.set({
-    [STORAGE_KEYS.BEARER_TOKEN]: "popup-token",
+    [STORAGE_KEYS.BEARER_TOKEN]: validPopupJwt,
     [STORAGE_KEYS.TOKEN_CAPTURED_AT]: 1732539600000,
   });
 

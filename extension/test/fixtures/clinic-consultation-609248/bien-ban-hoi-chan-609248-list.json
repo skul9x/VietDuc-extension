@@ -1,0 +1,42 @@
+{
+  "code": 0,
+  "data": [
+    {
+      "id": 138902,
+      "nbDotDieuTriId": 609248,
+      "maHoSo": "2612120030",
+      "tenNb": "NGUYỄN THỊ BỆNH NHÂN",
+      "loaiHoiChan": 30,
+      "capHoiChan": 10,
+      "trangThai": 0,
+      "thoiGianThucHien": "2026-12-12T19:24:54+07:00",
+      "chuTriId": 4564,
+      "chuTri": {
+        "id": 4564,
+        "ma": "BM055",
+        "taiKhoan": "BM055",
+        "ten": "Đinh Ngọc Sơn"
+      },
+      "thuKyId": 4576,
+      "thuKy": {
+        "id": 4576,
+        "ma": "VD9001",
+        "taiKhoan": "VD9001",
+        "ten": "BS Thư ký A"
+      },
+      "dsKhoaHoiChanId": [
+        180
+      ],
+      "tenKhoaHoiChan": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+      "dsKhoaHoiChan": [
+        {
+          "id": 180,
+          "ma": "B015",
+          "ten": "TRUNG TÂM PHẪU THUẬT CỘT SỐNG",
+          "vietTat": "PTCS"
+        }
+      ]
+    }
+  ],
+  "message": null
+}

@@ -1,38 +1,67 @@
 {
-  "updated_at": "2026-12-10T13:17:25.911Z",
+  "updated_at": "2026-12-12T21:40:00+07:00",
   "working_on": {
-    "feature": "v5.13 Auto Fill & Sign Mục A [HC] (P123 / EMR_BA012)",
-    "phase": "phase-04-completed",
-    "task": "Completed Phase 04: created 5 scrubbed fixtures in extension/test/fixtures/muc-a-hc-603797/; reconciled legacy tests (v52-phase-03, v52-phase-04, v53-phase-01, v53-phase-03, v53-phase-04, v510-phase-02, v56-phase-03); published docs/CHECKLIST-v513-muc-a-auto-fill-and-sign.md; rebuilt extension/dist/ via npm --prefix extension run build (validateDistBundle passed); created and verified 5/5 passing in extension/test/v513-phase-04-e2e-dist-and-static-audit.test.mjs; marked phase-04 and plan.md completed.",
+    "feature": "v5.14 P205 Level-2 Chair Batch Signing Queue & Outpatient Clinic Consultation Support",
+    "task": "All 4 phases completed (Phase 04: Anonymized Fixtures, .gitignore Hygiene, Legacy Reconciliation, esbuild Bundle & QA)",
     "status": "completed",
     "files": [
-      "extension/test/fixtures/muc-a-hc-603797/",
-      "docs/CHECKLIST-v513-muc-a-auto-fill-and-sign.md",
+      "extension/test/fixtures/p205-level2-604362/",
+      "extension/test/fixtures/clinic-consultation-609248/",
+      ".gitignore",
+      "extension/test/phase-04-e2e-integration.test.mjs",
+      "extension/test/v55-phase-01-p205-direct-lookup-and-viewmodel.test.mjs",
+      "docs/CHECKLIST-v514-p205-l2-batch-and-clinic-consultation.md",
       "extension/dist/",
-      "extension/test/v513-phase-04-e2e-dist-and-static-audit.test.mjs",
-      "plans/261210-1935-v513-muc-a-auto-fill-and-sign/phase-04-fixtures-reconciliation-e2e-bundle-and-qa.md",
-      "plans/261210-1935-v513-muc-a-auto-fill-and-sign/plan.md"
-    ]
+      "extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs"
+    ],
+    "blockers": [],
+    "notes": "v5.14 Phase 04 test passed 4/4 (0 failures, 0 skipped). esbuild built extension/dist/ cleanly (SW 242.73 KB, Popup 104.15 KB, validateDistBundle passed)."
   },
-  "pending_tasks": [
-    {
-      "priority": "medium",
-      "task": "Add HIS-VDUH/ to .gitignore (contains live JWT & patient 604645 captures) and optionally add chrome.permissions.contains() missing-origin diagnostic in popup.js"
-    },
-    {
-      "priority": "high",
-      "task": "Remove stale Downloads unpacked extension (fmkdhondjjdchndhdamkndmgfdpdkgan) in chrome://extensions, Load unpacked extension/dist/ (pelhggoekjgeappmcjmgppnkpekojgel), verify Site access shows https://api-his.vduh.org/*, and F5 https://his.vduh.org"
-    },
-    {
-      "priority": "low",
-      "task": "Manual Chrome live QA on http://10.212.1.100:2320 and https://his.vduh.org per docs/CHECKLIST-v512-p478-two-level-signing.md"
-    },
-    {
-      "priority": "low",
-      "task": "Manual Chrome live QA on https://his.vduh.org and http://10.212.1.100:2320 per docs/CHECKLIST-v511-his-vduh-domain-verification.md"
-    }
-  ],
+  "pending_tasks": [],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-12T21:40:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.14 Phase 04: created 6 scrubbed JSON replay fixtures (4 in extension/test/fixtures/p205-level2-604362/, 2 in extension/test/fixtures/clinic-consultation-609248/) with zero JWT/PII/trace/anhKy leakage; added gan-ki-to-HC-bm055/ and hoichanphongkham*/ to .gitignore; reconciled phase-04-e2e-integration.test.mjs (synthetic JWT replacing legacy opaque token) and v55-phase-01-p205-direct-lookup-and-viewmodel.test.mjs (auto-enqueue enrichment mocks & 5 additive display properties); installed esbuild and rebuilt extension/dist/ via npm --prefix extension run build (SW 242.73 KB, Popup 104.15 KB, validateDistBundle passed); created docs/CHECKLIST-v514-p205-l2-batch-and-clinic-consultation.md with dual-origin QA & MV3 DevTools keep-alive trap guidance; created and verified 4/4 passing (0 failures, 0 skipped) in extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs; marked phase-04 and plan.md completed.",
+      "files": [
+        "extension/test/fixtures/p205-level2-604362/",
+        "extension/test/fixtures/clinic-consultation-609248/",
+        ".gitignore",
+        "extension/test/phase-04-e2e-integration.test.mjs",
+        "extension/test/v55-phase-01-p205-direct-lookup-and-viewmodel.test.mjs",
+        "docs/CHECKLIST-v514-p205-l2-batch-and-clinic-consultation.md",
+        "extension/dist/",
+        "extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "plans/261212-1947-v514-p205-l2-batch-and-clinic-consultation/phase-04-fixtures-reconciliation-e2e-bundle-and-qa.md",
+        "plans/261212-1947-v514-p205-l2-batch-and-clinic-consultation/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-12T21:25:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.14 Phase 03: added #consult-extract-enqueue-btn and #p205-l2-queue-panel (#p205-l2-queue-badge, #p205-l2-queue-clear-btn, #p205-l2-queue-list, #p205-l2-batch-btn, #p205-l2-batch-status) in popup.html and compact styles + .consultation-section[hidden] in popup.css; wired clinic_consultation route UX (auto-tab consultation, hide/disable inpatient controls, skip inpatient RPCs across startup & tab switches), minimal-DOM-guarded queue hydration & chrome.storage.onChanged live sync cleaned up inside cleanupPopupResources(), NON_AUTH_RPC_TYPES auth guard, post-sign latestConsultation.id preservation, manual enqueue, row remove, clear-all, and batch sign execution in popup.js (8 static modules, 259.0 KB < 260 KB, zero innerHTML/classList); created and verified 6/6 passing (0 failures, 0 skipped) in extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs; marked phase-03 completed in plan files.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs",
+        "plans/261212-1947-v514-p205-l2-batch-and-clinic-consultation/phase-03-popup-p205-l2-queue-and-clinic-ui.md",
+        "plans/261212-1947-v514-p205-l2-batch-and-clinic-consultation/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-12T21:13:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.14 Phase 02: updated consultation-service.js with clinic_consultation /noi-tru/ skip, non-auth nb-dot-dieu-tri/{id} fallback, resolveConsultationDepartment(), enriched fetchRecordSummary(), auto-enqueue on Level-1 sign (quota/metadata error tolerant), Web Locks + Promise mutex enqueueP205QueueMutation(), SW crash recovery in getP205L2QueueState(), queue CRUD (addP205L2QueueItem, removeP205L2QueueItemFromStorage, clearP205L2Queue with BATCH_IN_PROGRESS guard), and sequential runP205L2BatchSign() (single dsQuyenKyId=2202 fetch, phieu-in pre-check, L1 trangThai=50 gate, chuTriId/Settings fallback, timeout reconciliation, <= 1 localStorage.set/item, 401 short-circuit); wired p205BatchInFlightMap, localStorage, routeType, and 5 P205 L2 message routes in his-api-service.js; forwarded routeType in content-main.js; created and verified 7/7 passing (0 failures, 0 skipped) in extension/test/v514-phase-02-p205-l2-batch-and-clinic-service.test.mjs; marked phase-02 completed and plan.md in progress.",
+      "files": [
+        "extension/src/background/consultation-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v514-phase-02-p205-l2-batch-and-clinic-service.test.mjs",
+        "plans/261212-1947-v514-p205-l2-batch-and-clinic-consultation/phase-02-p205-l2-batch-and-clinic-service.md",
+        "plans/261212-1947-v514-p205-l2-batch-and-clinic-consultation/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-10T13:17:25.911Z",
       "type": "feature",
@@ -970,6 +999,30 @@
         "extension/dist/",
         "docs/CHECKLIST-v511-his-vduh-domain-verification.md"
       ]
+    },
+    {
+      "timestamp": "2026-12-12T19:54:03+07:00",
+      "type": "plan",
+      "description": "Analyzed gan-ki-to-HC-bm055/ (P205 L2 chair signing) and hoichanphongkham/..hoichanphongkham4/ (outpatient /kham-benh/... consultation + POST/GET nb-bien-ban-hoi-chan chuTriId schema); created v5.14 4-phase implementation plan.",
+      "files": [
+        "plans/261212-1947-v514-p205-l2-batch-and-clinic-consultation/plan.md",
+        "plans/261212-1947-v514-p205-l2-batch-and-clinic-consultation/phase-01-shared-routes-p205-l2-domain-and-viewmodel.md",
+        "plans/261212-1947-v514-p205-l2-batch-and-clinic-consultation/phase-02-p205-l2-batch-and-clinic-service.md",
+        "plans/261212-1947-v514-p205-l2-batch-and-clinic-consultation/phase-03-popup-p205-l2-queue-and-clinic-ui.md",
+        "plans/261212-1947-v514-p205-l2-batch-and-clinic-consultation/phase-04-fixtures-reconciliation-e2e-bundle-and-qa.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-12T21:05:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.14 Phase 01: Shared clinic route parsing (/kham-benh/...), P205 L2 domain helpers (chair extraction, 2202 signer resolution, Level-2 trinh-ky payload, L1 digital/L2 status, Spine Center department override), and prototype-safe queue/batch helpers & view-models in ui-helpers.js with === re-exports from consultation-domain.js.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/url-parser.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/consultation-domain.js",
+        "extension/test/v514-phase-01-routes-p205-l2-domain-and-viewmodel.test.mjs"
+      ]
     }
   ],
   "errors_encountered": [
@@ -1081,6 +1134,16 @@
       "timestamp": "2026-12-10T20:10:00+07:00",
       "decision": "v5.13 Phase 03: Serialize chrome.storage.local Mục A draft writes through mucADraftWriteQueue, flush pending drafts in visibilitychange (hidden) and single-pagehide cleanupPopupResources(), and toggle all Mục A UI classes via el.className without importing muc-a-domain.js.",
       "reason": "Prevents read-modify-write race conditions between debounced saves, unload flushes, and Xóa/submit clears; preserves v5.10 <= 8 static module Popup bundle-splitting, 1 storage.local.get non-patient startup, 1 pagehide listener, and minimal DOM mock compatibility."
+    },
+    {
+      "timestamp": "2026-12-12T19:54:03+07:00",
+      "decision": "v5.14 Plan D1-D9: Origin-scoped chrome.storage.local P205 L2 queue with Promise mutex & SW crash recovery, strict L1 digital sign gate (trangThai===50), per-record chuTriId validated against cached dsQuyenKyId=2202 (Settings fallback), and /kham-benh/... clinic consultation route with forced TRUNG TÂM PHẪU THUẬT CỘT SỐNG (id: 180).",
+      "reason": "Live captures confirmed exact POST /trinh-ky {id, chuKySo: 2, nguoiKyId} and nb-bien-ban-hoi-chan chuTriId/dsKhoaHoiChanId=[180] contracts; persistent storage + storage.onChanged guarantees survival across MV3 SW termination, popup close, and Chrome crashes."
+    },
+    {
+      "timestamp": "2026-12-12T21:05:00+07:00",
+      "decision": "v5.14 Phase 01: Placed EXTRACT_LEVEL2_PERMISSION_ID after REFERRAL_SIGN_PERMISSION_ID to avoid ESM TDZ, re-exported 8 P205 L2 queue/batch helpers with strict === identity from ui-helpers.js -> consultation-domain.js, and treated HIS L2 placeholder dsChuKy entries (nguoiKyId: null, tenNguoiKy: null, fileSauKy: null, trangThai: 10) as level2Signed: false.",
+      "reason": "Prevents TDZ ReferenceError in constants.js, preserves v5.10 Popup static bundle-splitting boundaries (8 modules, <260 KB), and ensures pre-check accurately detects unassigned P205 Level-2 entries."
     }
   ],
   "last_audit": {
