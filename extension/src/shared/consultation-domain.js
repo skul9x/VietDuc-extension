@@ -923,14 +923,22 @@ export function sortConsultationsLatestFirst(listResponse) {
     (item) => isPlainObject(item) && parsePositiveInteger(item.id) !== null
   );
 
-  return [...valid].sort((a, b) => {
-    const timeDiff =
-      parseSortTimestampMs(b.thoiGianThucHien) - parseSortTimestampMs(a.thoiGianThucHien);
-    if (timeDiff !== 0) {
-      return timeDiff;
-    }
-    return Number(b.id) - Number(a.id);
-  });
+  return valid
+    .map((item) => ({
+      item,
+      timeMs: parseSortTimestampMs(item.thoiGianThucHien),
+      numericId: Number(item.id),
+    }))
+    .sort((a, b) => {
+      if (b.timeMs !== a.timeMs) {
+        return b.timeMs > a.timeMs ? 1 : -1;
+      }
+      if (b.numericId !== a.numericId) {
+        return b.numericId > a.numericId ? 1 : -1;
+      }
+      return 0;
+    })
+    .map((entry) => entry.item);
 }
 
 /**

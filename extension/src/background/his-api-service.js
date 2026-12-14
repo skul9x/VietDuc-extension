@@ -36,7 +36,7 @@ import {
   signReferralFourForms,
 } from "./referral-service.js";
 import {
-  evictOriginCatalogCaches,
+  collectOriginCatalogKeysForEviction,
   fetchWithTwoTierCache,
   getStorageScopedMap,
 } from "./session-catalog-cache.js";
@@ -50,6 +50,11 @@ import {
 } from "./preop-service.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+const CATALOG_CACHE_PREFIXES = Object.freeze([
+  STORAGE_KEYS.STAFF_CATALOG_ORIGIN_PREFIX,
+  STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX,
+  STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX,
+]);
 const storageMutexes = new WeakMap();
 const tokenCacheByStorage = new WeakMap();
 
@@ -243,11 +248,11 @@ export async function clearBearerToken(
     getStorageScopedMap(tokenCacheByStorage, storage)?.delete(resolvedOrigin);
 
     const defaultStaffKey = getStaffCatalogStorageKey(resolvedOrigin);
-    const evictedCatalogKeys = evictOriginCatalogCaches(storage, resolvedOrigin, [
-      STORAGE_KEYS.STAFF_CATALOG_ORIGIN_PREFIX,
-      STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX,
-      STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX,
-    ]);
+    const evictedCatalogKeys = await collectOriginCatalogKeysForEviction(
+      storage,
+      resolvedOrigin,
+      CATALOG_CACHE_PREFIXES
+    );
 
     const keysToRemoveSet = new Set([
       getBearerTokenStorageKey(resolvedOrigin),
@@ -320,11 +325,72 @@ function encodeRelativePath(rawPath) {
     .join("/");
 }
 
-async function fetchWithTimeout(fetchImpl, url, bearerToken, acceptHeader, timeoutMs) {
+function createAbortError() {
+  const err = new Error("The operation was aborted.");
+  err.name = "AbortError";
+  return err;
+}
+
+function readResponseBodyWithSignal(res, responseType, signal) {
+  const bodyPromise = Promise.resolve(responseType === "text" ? res.text() : res.json());
+  if (signal?.aborted) {
+    void bodyPromise.catch(() => {});
+    return Promise.reject(createAbortError());
+  }
+  if (!signal || typeof signal.addEventListener !== "function") {
+    return bodyPromise;
+  }
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const onAbort = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      void bodyPromise.catch(() => {});
+      reject(createAbortError());
+    };
+    const cleanup = () => {
+      if (typeof signal.removeEventListener === "function") {
+        signal.removeEventListener("abort", onAbort);
+      }
+    };
+
+    signal.addEventListener("abort", onAbort, { once: true });
+    bodyPromise.then(
+      (value) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        resolve(value);
+      },
+      (error) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        reject(error);
+      }
+    );
+  });
+}
+
+async function fetchWithTimeout(
+  fetchImpl,
+  url,
+  bearerToken,
+  acceptHeader,
+  timeoutMs,
+  responseType = "json"
+) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetchImpl(url, {
+    const res = await fetchImpl(url, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${bearerToken}`,
@@ -332,6 +398,11 @@ async function fetchWithTimeout(fetchImpl, url, bearerToken, acceptHeader, timeo
       },
       signal: controller.signal,
     });
+    if (res.status === 401 || res.status === 403 || !res.ok) {
+      return { res, body: null };
+    }
+    const body = await readResponseBodyWithSignal(res, responseType, controller.signal);
+    return { res, body };
   } finally {
     clearTimeout(timer);
   }
@@ -354,7 +425,7 @@ function noTokenResult() {
 }
 
 function mapFetchException(error) {
-  if (error?.name === "AbortError") {
+  if (error?.name === "AbortError" || error?.name === "TimeoutError") {
     return {
       ok: false,
       code: "TIMEOUT",
@@ -408,12 +479,13 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
 
   try {
     const phieuInUrl = `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/phieu-in/${encodeURIComponent(patientId)}?${PHIEU_IN_QUERY}`;
-    const phieuInRes = await fetchWithTimeout(
+    const { res: phieuInRes, body: phieuInJson } = await fetchWithTimeout(
       fetchImpl,
       phieuInUrl,
       bearerToken,
       "application/json, text/plain, */*",
-      timeoutMs
+      timeoutMs,
+      "json"
     );
 
     if (phieuInRes.status === 401 || phieuInRes.status === 403) {
@@ -429,7 +501,6 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
       };
     }
 
-    const phieuInJson = await phieuInRes.json();
     const report = selectLatestSurgeryReport(phieuInJson);
     if (!report) {
       return {
@@ -442,12 +513,13 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
     if (report.xmlPath) {
       const encodedXmlPath = encodeRelativePath(report.xmlPath);
       const xmlUrl = `${apiOrigin}/api/his/v1/files/${encodedXmlPath}`;
-      const xmlRes = await fetchWithTimeout(
+      const { res: xmlRes, body: xmlText } = await fetchWithTimeout(
         fetchImpl,
         xmlUrl,
         bearerToken,
         "application/xml, text/xml, text/plain, */*",
-        timeoutMs
+        timeoutMs,
+        "text"
       );
 
       if (xmlRes.status === 401 || xmlRes.status === 403) {
@@ -463,7 +535,6 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
         };
       }
 
-      const xmlText = await xmlRes.text();
       const parsed = parseSurgeryXmlPayload(xmlText);
       return {
         ok: true,
@@ -561,12 +632,13 @@ export async function fetchStaffDirectory(deps = {}) {
       try {
         const querySuffix = normalizedQuery !== "" ? `?${normalizedQuery}` : "";
         const staffUrl = `${apiOrigin}/api/his/v1/dm-nhan-vien/tong-hop${querySuffix}`;
-        const res = await fetchWithTimeout(
+        const { res, body: staffJson } = await fetchWithTimeout(
           fetchImpl,
           staffUrl,
           bearerToken,
           "application/json, text/plain, */*",
-          timeoutMs
+          timeoutMs,
+          "json"
         );
 
         if (res.status === 401 || res.status === 403) {
@@ -582,7 +654,6 @@ export async function fetchStaffDirectory(deps = {}) {
           };
         }
 
-        const staffJson = await res.json();
         if (!staffJson || !Array.isArray(staffJson.data)) {
           return {
             ok: false,

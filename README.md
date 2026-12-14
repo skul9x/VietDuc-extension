@@ -39,71 +39,70 @@ Extension hoạt động song song và cô lập hoàn toàn giữa **2 môi tr�
 
 ## 🛠️ Tech Stack chi tiết
 
-### 1. Nền tảng & Ngôn ngữ
+### 1. Nền tảng, Runtime & Ngôn ngữ
 | Thành phần | Chi tiết kỹ thuật |
 |---|---|
 | **Chuẩn Extension** | Chrome Extension **Manifest V3** (`manifest_version: 3`), target trình duyệt `chrome112+` |
 | **Ngôn ngữ** | **Vanilla JavaScript (ES Modules, `"type": "module"`)** — không sử dụng TypeScript, React, Vue hay jQuery |
 | **Runtime Dependencies** | **0 dependency bên ngoài** (`zero external runtime dependencies`) |
-| **Build & Test Runtime** | **Node.js `>= 20.0.0`** (`node:test`, `node:assert/strict`, `esbuild`) |
+| **Build & Test Runtime** | **Node.js `>= 20.0.0`** (`node:test`, `node:assert/strict`), **`esbuild ^0.25.12`** (devDependency duy nhất) |
 
 ### 2. Kiến trúc Extension & Chrome MV3 APIs
 - **Quyền tối giản (Least-Privilege `extension/manifest.json`):**
   - `permissions`: `activeTab`, `storage`, `webRequest`, `clipboardWrite`
-  - `host_permissions` khóa chặt đúng 4 origin HIS:
-    - `http://10.212.1.100:2320/*`
-    - `http://10.212.1.100:2301/*`
-    - `https://his.vduh.org/*`
-    - `https://api-his.vduh.org/*`
+  - `host_permissions` khóa chặt đúng 4 origin của 2 môi trường HIS:
+    - LAN: `http://10.212.1.100:2320/*` (Web) ↔ `http://10.212.1.100:2301/*` (API)
+    - External HTTPS: `https://his.vduh.org/*` (Web) ↔ `https://api-his.vduh.org/*` (API)
 - **Background Service Worker (`extension/src/background/service-worker.js`, `type: "module"`):**
-  - Đăng ký `chrome.webRequest.onBeforeSendHeaders` để thu thập Bearer JWT và ánh xạ `webOrigin` ↔ `apiOrigin`.
-  - Định tuyến thông điệp qua `his-api-service.js` tới các service chuyên trách (`cover-sheet-service.js`, `referral-service.js`, `consultation-service.js`, `preop-service.js`).
-  - Dùng `inFlightMap` riêng cho từng nhóm nghiệp vụ (`coverSheetInFlightMap`, `referralInFlightMap`, `consultationInFlightMap`, `preopInFlightMap`) để chống double-click và race condition theo từng `patientId`.
-  - Thiết kế hoàn toàn stateless giữa các lần ngủ đông của MV3 Service Worker (mọi pipeline dựa trên server truth và `chrome.storage`).
+  - **Passive Auth Capture:** Đăng ký `chrome.webRequest.onSendHeaders` để thu thập `Authorization: Bearer ...` JWT (tương thích cả HTTP/2 lowercase headers) và ánh xạ `webOrigin` ↔ `apiOrigin`.
+  - **Modular Service Gateway:** Định tuyến message qua `his-api-service.js` tới 5 service chuyên trách: `cover-sheet-service.js`, `referral-service.js`, `consultation-service.js`, `preop-service.js`, và `muc-a-service.js`.
+  - **Concurrency & Crash Recovery:** Dùng `inFlightMap` riêng theo `patientId` để chống double-click/race condition; kết hợp **Web Locks API (`navigator.locks`)** + Promise mutex (`enqueueP205QueueMutation`, `runWithPreopStorageLock`) để tuần tự hóa read-modify-write và khôi phục trạng thái nếu Service Worker bị ngủ đông/khởi động lại.
+  - **Resilient HTTP Client:** Giao tiếp backend qua `fetch` với `AbortController` timeout, tự động dọn cache và short-circuit khi gặp `401`.
 - **Content Scripts (`extension/src/content/content.js` → `content-main.js`):**
-  - `content.js` là thin IIFE bootstrap loader tải động ESM `content-main.js` qua `chrome.runtime.getURL()` và `web_accessible_resources`.
-  - DOM Automation Engine (`antd-dom-helpers.js`, `discharge-autofill-engine.js`, `discharge-modal-locator.js`, `consultation-autofill-engine.js`, `consultation-modal-locator.js`) xử lý đặc thù **Ant Design v4.24.14** + `styled-components`:
-    - Tìm đúng modal đang hiển thị khi nhiều `.ant-modal-wrap` cùng tồn tại trong DOM.
-    - Nhập liệu vào custom React `contenteditable="true"` divs, `<textarea>`, và AntD `AutoComplete`.
-    - Điều khiển virtualized dropdowns (`rc-virtual-list`) qua lọc input và chọn tuần tự `.ant-select-item-option`.
-  - **Shadow DOM (`mode: "open"`, `all: initial`)** trong `discharge-conflict-modal.js` để render modal cảnh báo xung đột dữ liệu mà không bị CSS của trang HIS ảnh hưởng.
-  - Clipboard helper (`clipboard.js`) có fallback `textarea` + `document.execCommand("copy")` cho môi trường HTTP LAN không có Secure Context.
+  - **Dynamic ESM Loader:** `content.js` là thin IIFE bootstrapper nạp động ESM `content-main.js` qua `chrome.runtime.getURL()` và `web_accessible_resources`.
+  - **Ant Design v4.24.14 + `styled-components` DOM Automation Engine** (`antd-dom-helpers.js`, `discharge-autofill-engine.js`, `discharge-modal-locator.js`, `consultation-autofill-engine.js`, `consultation-modal-locator.js`):
+    - Xác định đúng modal đang hiển thị khi nhiều `.ant-modal-wrap` cùng tồn tại trong DOM.
+    - Nhập liệu tương thích React vào custom `contenteditable="true"` divs, `<textarea>`, và AntD `AutoComplete`.
+    - Điều khiển virtualized dropdowns (`rc-virtual-list`) bằng lọc input và chọn tuần tự `.ant-select-item-option`.
+    - Theo dõi điều hướng SPA trên HIS để cập nhật ngữ cảnh trang (`inpatient`, `consultation`, `clinic_consultation`).
+  - **Shadow DOM (`mode: "open"`, `all: initial`):** `discharge-conflict-modal.js` dựng hộp thoại xác nhận xung đột dữ liệu hoàn toàn cô lập khỏi CSS của HIS.
+  - **Clipboard Fallback (`clipboard.js`):** Dùng `navigator.clipboard.writeText()` kèm fallback `textarea` + `document.execCommand("copy")` cho môi trường HTTP LAN không có Secure Context.
 - **Popup UI (`extension/src/popup/`):**
   - Giao diện kích thước cố định `392px × 580px`, viết thuần bằng **HTML5 + CSS3 Custom Properties** (`--his-*` design tokens).
-  - Render an toàn tuyệt đối bằng `textContent` (zero `innerHTML`), thông báo trạng thái qua `role="status" aria-live="polite"`, hỗ trợ lazy hydration theo tab để giảm số lượng RPC thừa khi vừa mở popup.
+  - **Security & Performance Constraints:** Zero `innerHTML` / `eval` (render qua `textContent` và `className`), thông báo truy cập qua `role="status" aria-live="polite"`, lazy hydration theo tab, đồng bộ tiến độ thời gian thực qua `chrome.storage.onChanged` (dọn listener ở `pagehide`), và giữ **<= 8 static ESM imports** trong `popup.js` (không import trực tiếp các `*-domain.js` nặng).
 
-### 3. Tầng Lưu trữ & Caching (`Storage & Caching`)
-| Storage Area | Mục đích sử dụng |
+### 3. Tầng Lưu trữ & Caching (`chrome.storage`)
+| Storage Area | Cơ chế & Mục đích sử dụng |
 |---|---|
-| **`chrome.storage.session`** | Lưu Bearer JWT cô lập theo `apiOrigin`, 2-tier TTL cache **15 phút** (`WeakMap` RAM + `chrome.storage.session` trong `session-catalog-cache.js` cho danh mục nhân viên & danh mục quyền ký `KCV / 2202`), trạng thái pipeline chuẩn bị mổ (`hisPreopPipeline::`), và reception counter. Tự xóa cache khi gặp `401`. |
-| **`chrome.storage.local`** | Lưu cài đặt người dùng (`dischargeSettings`) và trạng thái UI (`formLegendOpen`). |
+| **`chrome.storage.session`** | • Lưu Bearer JWT & capture timestamp cô lập theo `apiOrigin`.<br>• **2-tier TTL Cache 15 phút** (`session-catalog-cache.js`: Tier-1 `WeakMap` trên RAM + Tier-2 `chrome.storage.session` với lazy TTL eviction) cho danh mục nhân viên & quyền ký `KCV / 2202`.<br>• Trạng thái pipeline chuẩn bị mổ (`hisPreopPipeline::`) và reception counter. Tự động xóa cache khi gặp `401`. |
+| **`chrome.storage.local`** | • Lưu cài đặt chức danh (`dischargeSettings`) và trạng thái UI (`formLegendOpen`).<br>• Hàng đợi ký số P205 Level-2 (`p205L2Queue`) có `BATCH_IN_PROGRESS` guard.<br>• Bản nháp Mục A [HC] theo cơ chế **LRU-50**, ghi tuần tự qua `mucADraftWriteQueue` (debounce `400ms`, flush khi `visibilitychange` / `pagehide`). |
 
-### 4. Tầng Pure Domain & Parsing (`extension/src/shared/`)
-Toàn bộ logic nghiệp vụ được tách khỏi DOM và `chrome.*` APIs (100% pure ES Modules):
+### 4. Tầng Pure Domain & Parsing (`extension/src/shared/` — 12 Pure ES Modules)
+Toàn bộ logic nghiệp vụ tách biệt 100% khỏi DOM và `chrome.*` APIs để chạy độc lập trên cả trình duyệt và Node.js:
 - **Pure JS XML `<duLieuKy>` Parser (`his-parser.js`):** Tách JSON chữ ký bằng xử lý chuỗi/regex thuần vì MV3 Service Worker không có `DOMParser`.
 - **Pure JS JWT Decoder (`jwt-decoder.js`):** Giải mã base64url payload để lấy `nhanVienId`, kiểm tra `exp`, đối chiếu chữ ký người dùng hiện tại.
-- **Route & URL Parser (`url-parser.js`):** Trích xuất `nbDotDieuTriId` và `bienBanHoiChanId` từ các route nội trú/hội chẩn trên cả LAN và `his.vduh.org`.
-- **Domain Modules & View-Models:** `cover-sheet-domain.js`, `referral-domain.js`, `discharge-domain.js`, `consultation-domain.js`, `preop-domain.js`, `discharge-settings.js`, `ui-helpers.js` (kèm guard chống prototype pollution `UNSAFE_OBJECT_KEYS` khi clone/flatten payload).
+- **Route & URL Parser (`url-parser.js`):** Trích xuất `nbDotDieuTriId` và `bienBanHoiChanId` trên cả LAN và `his.vduh.org` (hỗ trợ nội trú, hội chẩn thường và hội chẩn phòng khám `clinic_consultation`).
+- **Domain Modules & View-Models:** `constants.js`, `cover-sheet-domain.js`, `referral-domain.js`, `discharge-domain.js`, `consultation-domain.js`, `preop-domain.js`, `muc-a-domain.js`, `discharge-settings.js`, `ui-helpers.js` (kèm guard `UNSAFE_OBJECT_KEYS` chống prototype pollution khi clone/flatten payload).
 
 ### 5. Build Pipeline & Bundler (`esbuild`)
-- **Công cụ build:** `esbuild ^0.25.12` (devDependency duy nhất trong `extension/package.json`) điều phối bởi `extension/scripts/build.mjs`.
-- **Chiến lược bundle song song (`target: ["chrome112"]`, `minify: true`, `treeShaking: true`, `sourcemap: false`):**
-  - `src/background/service-worker.js` → `esm`, `splitting: false` (single-file bundle, không sinh dynamic `import()`)
-  - `src/popup/popup.js` → `esm`, `splitting: false`
-  - `src/popup/popup.css` → minified CSS
-  - `src/content/content.js` → `iife`, `splitting: false`
-  - `src/content/content-main.js` → `esm`, `splitting: true`, `chunkNames: "[name]-[hash]"`
-- **Cổng kiểm duyệt hậu build (`validateDistBundle()`):** Tự động kiểm tra toàn bộ file khai báo trong `manifest.json`, độ phủ `web_accessible_resources` cho mọi content chunk, cấm dynamic `import()` / relative import trong Service Worker, và rà soát CSP nghiêm ngặt (cấm `eval()`, `new Function()`, inline `<script>`, inline `on*=` attributes).
+- **Công cụ build:** `esbuild ^0.25.12` điều phối bởi [`extension/scripts/build.mjs`](extension/scripts/build.mjs).
+- **Chiến lược bundle song song** (`platform: "browser"`, `target: ["chrome112"]`, `minify: true`, `treeShaking: true`, `sourcemap: false`, `legalComments: "none"`):
+  - `src/background/service-worker.js` → `esm`, `splitting: false` (single-file bundle, không sinh dynamic `import()`).
+  - `src/popup/popup.js` → `esm`, `splitting: false`.
+  - `src/popup/popup.css` → minified CSS.
+  - `src/content/content.js` → `iife`, `splitting: false`.
+  - `src/content/content-main.js` → `esm`, `splitting: true`, `chunkNames: "[name]-[hash]"`.
+- **Cổng kiểm duyệt hậu build (`validateDistBundle()`):** Tự động xác minh đủ file khai báo trong `manifest.json`, độ phủ `web_accessible_resources` cho mọi content chunk, cấm dynamic `import()` hoặc relative import trong Service Worker, và rà soát MV3 CSP nghiêm ngặt (cấm `eval()`, `new Function()`, inline `<script>`, inline `on*=` attributes).
 
 ### 6. Testing & Kiểm định chất lượng
 - **Test Runner:** **Node.js built-in test runner (`node:test` + `node:assert/strict`)** — không cần Jest, Vitest hay JSDOM.
-- **Test Harness (`extension/test/setup.mjs`):** Giả lập `chrome.storage.session`, `chrome.storage.local`, `chrome.storage.onChanged`, `chrome.runtime.onMessage`, `chrome.runtime.sendMessage` trong bộ nhớ.
-- **Độ phủ hiện tại (`v5.12`):** **64 file test** (`extension/test/*.test.mjs`, `352/352` assertions pass trên `79` suites) bao gồm:
-  - Unit tests cho toàn bộ pure domain & view-models (`src/shared/`).
-  - Integration tests với mock `fetch` & mock `chrome.*` cho Service Worker.
+- **Test Harness ([`extension/test/setup.mjs`](extension/test/setup.mjs)):** Giả lập `chrome.storage.session`, `chrome.storage.local`, `chrome.storage.onChanged`, `chrome.runtime.onMessage`, `chrome.runtime.sendMessage` in-memory.
+- **Độ phủ hiện tại (`72` file test `extension/test/*.test.mjs` & `17` bộ fixtures trong `extension/test/fixtures/`):**
+  - Unit tests cho toàn bộ pure domain, parsers & view-models (`src/shared/`).
+  - Integration tests với mock `fetch` & mock `chrome.*` cho Service Worker (bao gồm mutex, crash recovery, dual-origin isolation).
   - Mock DOM tests cho Popup UI và AntD Content Scripts.
-  - Replay tests với JSON fixtures đã ẩn danh (`extension/test/fixtures/`).
-  - Bundle integrity & static security audit (zero `innerHTML`/`eval`, zero circular ESM imports, zero PII/JWT trong fixtures).
+  - Replay tests với JSON fixtures đã ẩn danh (loại bỏ hoàn toàn PII, BHYT/CCCD, SĐT và JWT thực tế).
+  - Bundle integrity, bundle size budget & static security audit (zero `innerHTML`/`eval`, zero circular ESM imports).
 
 ---
 

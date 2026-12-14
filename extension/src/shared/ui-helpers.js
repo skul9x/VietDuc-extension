@@ -1680,9 +1680,13 @@ export function computeP205L2QueueDisplay({
   batchState = null,
   hasAuthToken = false,
   loading = false,
+  batchStateSanitized = false,
 } = {}) {
   const count = Array.isArray(queue) ? queue.length : 0;
-  const batch = sanitizeP205L2BatchState(batchState);
+  const batch =
+    batchStateSanitized && isPlainObject(batchState)
+      ? batchState
+      : sanitizeP205L2BatchState(batchState);
   const running = batch.running;
   const progressTotal = batch.total || count;
   const hasAuth = Boolean(hasAuthToken);

@@ -869,6 +869,7 @@ describe("v5.14 Phase 04: Fixtures, Dual-Origin E2E, SW Crash Recovery, Dist Bun
       storageOnChanged: localStore.storageOnChanged,
       searchDebounceMs: 0,
     });
+    listDom.doc.getElementById("tab-consultation").click();
     await flushMicrotasks();
 
     const batchBtn = listDom.doc.getElementById("p205-l2-batch-btn");

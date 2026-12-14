@@ -731,13 +731,14 @@ describe("v5.10 Phase 02: Popup Lazy Hydration & Pure ESM Module Splitting", () 
 
     await flushMicrotasks();
 
-    // Tab 2 RPCs started immediately; 0 GET_REFERRAL_STATUS; 0 GET_PATIENT_ADDRESS yet
+    // Tab 2 RPCs + non-blocking GET_PATIENT_ADDRESS started immediately; 0 GET_REFERRAL_STATUS
     assert.deepEqual(
       rpcCalls.map((c) => c.type),
       [
         MESSAGE_TYPES.GET_AUTH_STATUS,
         MESSAGE_TYPES.GET_CONSULTATION_STATUS,
         MESSAGE_TYPES.GET_COVER_SHEET_STATUS,
+        MESSAGE_TYPES.GET_PATIENT_ADDRESS,
         MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE,
       ]
     );
@@ -767,7 +768,7 @@ describe("v5.10 Phase 02: Popup Lazy Hydration & Pure ESM Module Splitting", () 
     assert.equal(initResolved, true);
     assert.equal(popupApi.getActiveTab(), "consultation");
 
-    // GET_PATIENT_ADDRESS fired non-blocking right after Tab 2 settled
+    // GET_PATIENT_ADDRESS was dispatched non-blocking alongside Tab 2 startup RPCs
     const addrCalls = rpcCalls.filter((c) => c.type === MESSAGE_TYPES.GET_PATIENT_ADDRESS);
     assert.equal(addrCalls.length, 1);
     assert.equal(addrCalls[0].nbDotDieuTriId, "587722");

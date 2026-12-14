@@ -39,6 +39,51 @@ export function isValidCatalogCacheEntry(entry) {
   );
 }
 
+function matchesOriginCatalogKey(key, apiOrigin, prefixes = []) {
+  if (typeof key !== "string" || !apiOrigin || !Array.isArray(prefixes) || prefixes.length === 0) {
+    return false;
+  }
+  return prefixes.some((prefix) => {
+    const base = `${prefix}${apiOrigin}`;
+    return key === base || key.startsWith(`${base}::`);
+  });
+}
+
+/**
+ * Enumerates keys in a `chrome.storage.StorageArea` using Chrome 130+ `storage.getKeys()`
+ * to avoid loading large payloads into memory, falling back to `Object.keys(await storage.get(null))`
+ * on Chrome 112–129.
+ *
+ * @param {chrome.storage.StorageArea | null | undefined} storage
+ * @returns {Promise<string[]>}
+ */
+export async function listStorageKeys(storage) {
+  if (!storage || typeof storage !== "object") {
+    return [];
+  }
+  if (typeof storage.getKeys === "function") {
+    try {
+      const keys = await storage.getKeys();
+      if (Array.isArray(keys)) {
+        return keys.filter((key) => typeof key === "string");
+      }
+    } catch {
+      // Fall through to get(null) if getKeys fails unexpectedly.
+    }
+  }
+  if (typeof storage.get === "function") {
+    try {
+      const all = await storage.get(null);
+      if (all && typeof all === "object") {
+        return Object.keys(all);
+      }
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 function trackOriginCacheKey(storage, apiOrigin, cacheKey) {
   if (!storage || typeof storage !== "object" || !apiOrigin || !cacheKey) {
     return;
@@ -154,7 +199,11 @@ export async function fetchWithTwoTierCache({
 
       tier1Map?.delete(cacheKey);
       if (storage && typeof storage.remove === "function") {
-        await storage.remove(cacheKey);
+        try {
+          await storage.remove(cacheKey);
+        } catch {
+          // Best-effort stale cache removal.
+        }
       }
     }
 
@@ -171,7 +220,11 @@ export async function fetchWithTwoTierCache({
       trackOriginCacheKey(storage, apiOrigin, cacheKey);
       tier1Map?.set(cacheKey, cacheEntry);
       if (storage && typeof storage.set === "function") {
-        await storage.set({ [cacheKey]: cacheEntry });
+        try {
+          await storage.set({ [cacheKey]: cacheEntry });
+        } catch {
+          // QUOTA_BYTES or storage write failure must not fail an otherwise valid fetch.
+        }
       }
     }
 
@@ -211,7 +264,7 @@ export function evictOriginCatalogCaches(storage, apiOrigin, prefixes = []) {
   const tier1Map = tier1ByStorage.get(storage);
   if (tier1Map) {
     for (const key of tier1Map.keys()) {
-      if (prefixes.some((prefix) => key.startsWith(`${prefix}${apiOrigin}`))) {
+      if (matchesOriginCatalogKey(key, apiOrigin, prefixes)) {
         tier1Map.delete(key);
       }
     }
@@ -222,13 +275,43 @@ export function evictOriginCatalogCaches(storage, apiOrigin, prefixes = []) {
   const trackedKeys = originMap?.get(apiOrigin);
   if (trackedKeys) {
     for (const key of trackedKeys) {
-      if (prefixes.length === 0 || prefixes.some((prefix) => key.startsWith(`${prefix}${apiOrigin}`))) {
+      if (prefixes.length === 0 || matchesOriginCatalogKey(key, apiOrigin, prefixes)) {
         keysToRemove.add(key);
         trackedKeys.delete(key);
       }
     }
     if (trackedKeys.size === 0) {
       originMap.delete(apiOrigin);
+    }
+  }
+
+  return [...keysToRemove];
+}
+
+/**
+ * Evicts Tier-1 RAM caches and discovers all persisted Tier-2 catalog keys belonging to `apiOrigin`
+ * across both RAM tracking and `storage.getKeys?.()` / `storage.get(null)` so 401 eviction remains
+ * complete even after an MV3 Service Worker cold restart.
+ *
+ * @param {chrome.storage.StorageArea} storage
+ * @param {string} apiOrigin
+ * @param {string[]} [prefixes]
+ * @returns {Promise<string[]>}
+ */
+export async function collectOriginCatalogKeysForEviction(storage, apiOrigin, prefixes = []) {
+  if (!storage || typeof storage !== "object" || !apiOrigin) {
+    return [];
+  }
+
+  const ramKeys = evictOriginCatalogCaches(storage, apiOrigin, prefixes);
+  const keysToRemove = new Set(ramKeys);
+
+  if (Array.isArray(prefixes) && prefixes.length > 0) {
+    const persistedKeys = await listStorageKeys(storage);
+    for (const key of persistedKeys) {
+      if (matchesOriginCatalogKey(key, apiOrigin, prefixes)) {
+        keysToRemove.add(key);
+      }
     }
   }
 

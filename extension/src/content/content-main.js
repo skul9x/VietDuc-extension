@@ -254,14 +254,22 @@ export function initContentApp({
     }
   }
 
-  const settingsReadyPromise = isRuntimeInvalidated(runtime)
-    ? Promise.resolve(savedSettings)
-    : loadDischargeSettings({ storage, runtime })
-        .then((loaded) => {
+  let settingsReadyPromise = Promise.resolve(savedSettings);
+  function refreshSettings() {
+    if (cleanedUp || isRuntimeInvalidated(runtime)) {
+      return Promise.resolve(savedSettings);
+    }
+    settingsReadyPromise = loadDischargeSettings({ storage, runtime })
+      .then((loaded) => {
+        if (!cleanedUp) {
           savedSettings = loaded;
-          return loaded;
-        })
-        .catch(() => savedSettings);
+        }
+        return savedSettings;
+      })
+      .catch(() => savedSettings);
+    return settingsReadyPromise;
+  }
+  refreshSettings();
 
   const stopObservingSettings = observeDischargeSettings(
     (nextSettings) => {
@@ -747,11 +755,32 @@ export function initContentApp({
     }
   }
 
+  function handlePageHide(event) {
+    if (cleanedUp) {
+      return;
+    }
+    operationSeq += 1;
+    abortInFlightOperations();
+    if (!event?.persisted) {
+      cleanup();
+    }
+  }
+
+  function handlePageShow(event) {
+    if (cleanedUp || !event?.persisted) {
+      return;
+    }
+    if (storage && typeof storage.get === "function") {
+      refreshSettings();
+    }
+  }
+
   function cleanup() {
     if (cleanedUp) {
       return;
     }
     cleanedUp = true;
+    operationSeq += 1;
     abortInFlightOperations();
     stopObservingSettings();
     if (messageListener && runtime?.onMessage?.removeListener) {
@@ -762,10 +791,12 @@ export function initContentApp({
       }
       messageListener = null;
     }
-    win?.removeEventListener?.("pagehide", cleanup);
+    win?.removeEventListener?.("pagehide", handlePageHide);
+    win?.removeEventListener?.("pageshow", handlePageShow);
   }
 
-  win?.addEventListener?.("pagehide", cleanup);
+  win?.addEventListener?.("pagehide", handlePageHide);
+  win?.addEventListener?.("pageshow", handlePageShow);
 
   return cleanup;
 }

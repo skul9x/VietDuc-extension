@@ -1,24 +1,90 @@
 {
-  "updated_at": "2026-12-12T21:40:00+07:00",
+  "updated_at": "2026-12-14T22:29:09+07:00",
   "working_on": {
-    "feature": "v5.14 P205 Level-2 Chair Batch Signing Queue & Outpatient Clinic Consultation Support",
-    "task": "All 4 phases completed (Phase 04: Anonymized Fixtures, .gitignore Hygiene, Legacy Reconciliation, esbuild Bundle & QA)",
+    "feature": "v5.15 Group 1 Reliability & Performance Hardening",
+    "task": "Completed all 4 phases including Phase 04 (Legacy Reconciliation, esbuild Bundle, Static Audit & Dual-Origin QA)",
     "status": "completed",
     "files": [
-      "extension/test/fixtures/p205-level2-604362/",
-      "extension/test/fixtures/clinic-consultation-609248/",
-      ".gitignore",
-      "extension/test/phase-04-e2e-integration.test.mjs",
-      "extension/test/v55-phase-01-p205-direct-lookup-and-viewmodel.test.mjs",
-      "docs/CHECKLIST-v514-p205-l2-batch-and-clinic-consultation.md",
-      "extension/dist/",
-      "extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs"
+      "extension/src/popup/popup.js",
+      "extension/test/v510-phase-02-popup-lazy-hydration-and-splitting.test.mjs",
+      "extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs",
+      "extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs",
+      "extension/test/v52-phase-02-spa-router-and-dom-hardening.test.mjs",
+      "extension/test/v56-phase-02-preop-background-service.test.mjs",
+      "docs/CHECKLIST-v515-group1-reliability-and-perf-fixes.md",
+      "extension/test/v515-phase-04-e2e-dist-and-static-audit.test.mjs",
+      "plans/261214-2118-v515-group1-reliability-and-perf-fixes/phase-04-reconciliation-bundle-and-qa.md",
+      "plans/261214-2118-v515-group1-reliability-and-perf-fixes/plan.md"
     ],
     "blockers": [],
-    "notes": "v5.14 Phase 04 test passed 4/4 (0 failures, 0 skipped). esbuild built extension/dist/ cleanly (SW 242.73 KB, Popup 104.15 KB, validateDistBundle passed)."
+    "notes": "npm --prefix extension run build succeeded (SW 247.25 KB, Popup 102.23 KB, Popup CSS 17.27 KB, content.js 0.18 KB, content-main.js 16.67 KB, validateDistBundle passed); npm --prefix extension test passed 418/418 across 90 suites; v515-phase-04-e2e-dist-and-static-audit.test.mjs passed 5/5 (0 failures, 0 skipped)."
   },
-  "pending_tasks": [],
+  "pending_tasks": [
+    {
+      "task": "Wave 1 Performance Quick Wins: Popup Tab 1 lazy-hydration/early-switch fix + P205 list delegation + AntD dropdown polling fast-paths + O(1) url/jwt/P205 signer fast-paths (PERF-003,005,006,009,010,011,012,028)",
+      "priority": "high",
+      "notes": "See docs/performance-audit/OPTIMIZATION_ROADMAP.md"
+    },
+    {
+      "task": "Wave 2 Network & Cache Hardening: Parallelize HIS RPCs + fix post-restart 401 eviction + per-key Pre-op locks & bounded hisPreopPipeline (PERF-001,007,008,013,025,026)",
+      "priority": "high",
+      "notes": "Saves 2-4 RTT waves per clinical workflow; verify GET /ton-tai-to-dieu-tri has no server side effects"
+    },
+    {
+      "task": "Wave 3 Content & Payload Efficiency: Bottom-up O(N) buildLabelIndex + bfcache pageshow + trim idle content-main/popup/consultation graphs + reduce multi-pass cloning (PERF-004,014-024)",
+      "priority": "medium",
+      "notes": "Cuts ~97.64 KB unused JS in consultation lazy load and 21.82 KB in popup.js"
+    },
+    {
+      "task": "Wave 4 SW Deduplication & P3 Polish: Extract domain-primitives.js, break 5 his-api-service.js circular imports, and P3 cleanups (PERF-002,027,029-034)",
+      "priority": "low",
+      "notes": "Preserve popup.js <= 8 modules and ui-helpers.js isolation invariants"
+    }
+  ],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-14T22:22:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.15 Phase 03 (PERF-003, PERF-020, PERF-021): eliminated win.getComputedStyle() in getVisibleVirtualOptions() via isFastElementHidden() + hardened isHiddenListboxAncestor(), memoized per-option metadata once per poll in matchSelectOption(), exported and short-circuited resolveOptionAcrossQueries() after idx===0 on readOnly/disabled/missing searchInput selects in antd-dom-helpers.js; added isConsultationContainerLive() Phase B modal liveness checks returning CONSULTATION_CLOSED, decoupled swapPollIntervalMs from dropdown pollIntervalMs, wrapped checkMounted()/timers in try/catch for leak-free MutationObserver disconnect, and re-anchored observers on detached swap containers in consultation-autofill-engine.js; made content-main.js pagehide/pageshow bfcache-resilient (aborting active operations on persisted pagehide without tearing down listeners, refreshing settings on persisted pageshow, and permanently cleaning up on non-persisted pagehide); and verified 6/6 passing (0 failures, 0 skipped) in extension/test/v515-phase-03-content-polling-liveness-and-bfcache.test.mjs.",
+      "files": [
+        "extension/src/content/antd-dom-helpers.js",
+        "extension/src/content/consultation-autofill-engine.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v515-phase-03-content-polling-liveness-and-bfcache.test.mjs",
+        "plans/261214-2118-v515-group1-reliability-and-perf-fixes/phase-03-content-polling-liveness-and-bfcache.md",
+        "plans/261214-2118-v515-group1-reliability-and-perf-fixes/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T22:12:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.15 Phase 02 (PERF-007, PERF-008, PERF-025): added PREOP_SESSION_TTL_MS (24h) and PREOP_SESSION_MAX_ENTRIES (100) in constants.js; added parsePreopSessionUpdatedAtMs(), isPreopSessionEntryExpired(), and selectPreopSessionKeysToPrune() in preop-domain.js; added listStorageKeys() (Chrome 130+ getKeys() with get(null) fallback), boundary-safe matchesOriginCatalogKey(), collectOriginCatalogKeysForEviction(), and non-fatal QUOTA_BYTES try/catch around Tier-2 storage.set/remove in session-catalog-cache.js; updated clearBearerToken() in his-api-service.js to evict all origin catalog keys across SW cold restarts and updated fetchWithTimeout() + readResponseBodyWithSignal() so AbortController timers cover res.json()/res.text() body reads; added projectPermissionCatalogRows() in cover-sheet-service.js and projectReceptionCounters() in preop-service.js; upgraded runWithPreopStorageLock() to per-(storage, key) Web Locks + self-cleaning Promise Map with 2-arg compatibility, added non-blocking readPreopSessionState() fast-path + lazy origin-scoped TTL/LRU pruning in preop-service.js; converted broadcastMucAProgress() and broadcastPreopPipelineUpdate() to fire-and-forget; and verified 8/8 passing (0 failures, 0 skipped) in extension/test/v515-phase-02-sw-cache-eviction-preop-locks-and-timeouts.test.mjs.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/background/session-catalog-cache.js",
+        "extension/src/background/his-api-service.js",
+        "extension/src/background/cover-sheet-service.js",
+        "extension/src/background/preop-service.js",
+        "extension/src/background/muc-a-service.js",
+        "extension/test/v515-phase-02-sw-cache-eviction-preop-locks-and-timeouts.test.mjs",
+        "plans/261214-2118-v515-group1-reliability-and-perf-fixes/phase-02-sw-cache-eviction-preop-locks-and-timeouts.md",
+        "plans/261214-2118-v515-group1-reliability-and-perf-fixes/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T22:02:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.15 Phase 01 (PERF-005, PERF-006, PERF-009, PERF-016 NaN tie-breaker bug, PERF-028): deferred P205 queue & Mục A draft hydration until Tab 2 activation via shared hydrateTab2Content(), set startupComplete=true before awaiting Tab 1 RPCs, launched GET_PATIENT_ADDRESS concurrently in Tab 2 startup wave, added in-memory mucADraftsCache + storage.onChanged sync for zero-await synchronous visibilitychange/pagehide draft flush, added cleanedUp abort after GET_AUTH_STATUS, replaced 100 P205 per-row click closures with #p205-l2-queue-list delegation + batchKey-only row-control updates + hidden-tab render deferral + batchStateSanitized option in computeP205L2QueueDisplay(), fixed (-Infinity)-(-Infinity)=NaN in sortConsultationsLatestFirst(), deduplicated popup.js helpers to keep 8 static modules at 265,599 bytes (<260 KB), and verified 6/6 passing (0 failures, 0 skipped) in extension/test/v515-phase-01-popup-hydration-drafts-p205-list-and-sort.test.mjs.",
+      "files": [
+        "extension/src/popup/popup.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/consultation-domain.js",
+        "extension/test/v515-phase-01-popup-hydration-drafts-p205-list-and-sort.test.mjs",
+        "plans/261214-2118-v515-group1-reliability-and-perf-fixes/phase-01-popup-hydration-drafts-p205-list-and-sort.md",
+        "plans/261214-2118-v515-group1-reliability-and-perf-fixes/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-12T21:40:00+07:00",
       "type": "feature",
@@ -1023,6 +1089,34 @@
         "extension/src/shared/consultation-domain.js",
         "extension/test/v514-phase-01-routes-p205-l2-domain-and-viewmodel.test.mjs"
       ]
+    },
+    {
+      "timestamp": "2026-12-14T19:57:27+07:00",
+      "type": "audit",
+      "description": "Completed full AUDIT_ONLY performance audit of extension v5.14: 35 findings (0 P0, 12 P1, 16 P2, 6 P3, 1 INFO), Node.js v22.14.0 benchmarks on real fixtures, and 4-wave optimization roadmap.",
+      "files": [
+        "docs/performance-audit/EXECUTIVE_SUMMARY.md",
+        "docs/performance-audit/DETAILED_FINDINGS.md",
+        "docs/performance-audit/METRICS_AND_BENCHMARKS.md",
+        "docs/performance-audit/OPTIMIZATION_ROADMAP.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-14T22:29:09+07:00",
+      "type": "release",
+      "description": "Completed v5.15 Phase 04 (Legacy Reconciliation, esbuild Bundle, Static Audit & Dual-Origin QA): installed esbuild via npm ci, kept GET_PATIENT_ADDRESS non-blocking in popup.js, reconciled 5 legacy test files, rebuilt extension/dist/ (validateDistBundle passed), verified 418/418 existing tests and 5/5 in v515-phase-04-e2e-dist-and-static-audit.test.mjs, published docs/CHECKLIST-v515-group1-reliability-and-perf-fixes.md, and marked Phase 04 + v5.15 plan completed.",
+      "files": [
+        "extension/src/popup/popup.js",
+        "extension/test/v510-phase-02-popup-lazy-hydration-and-splitting.test.mjs",
+        "extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs",
+        "extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "extension/test/v52-phase-02-spa-router-and-dom-hardening.test.mjs",
+        "extension/test/v56-phase-02-preop-background-service.test.mjs",
+        "docs/CHECKLIST-v515-group1-reliability-and-perf-fixes.md",
+        "extension/test/v515-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "plans/261214-2118-v515-group1-reliability-and-perf-fixes/phase-04-reconciliation-bundle-and-qa.md",
+        "plans/261214-2118-v515-group1-reliability-and-perf-fixes/plan.md"
+      ]
     }
   ],
   "errors_encountered": [
@@ -1144,26 +1238,33 @@
       "timestamp": "2026-12-12T21:05:00+07:00",
       "decision": "v5.14 Phase 01: Placed EXTRACT_LEVEL2_PERMISSION_ID after REFERRAL_SIGN_PERMISSION_ID to avoid ESM TDZ, re-exported 8 P205 L2 queue/batch helpers with strict === identity from ui-helpers.js -> consultation-domain.js, and treated HIS L2 placeholder dsChuKy entries (nguoiKyId: null, tenNguoiKy: null, fileSauKy: null, trangThai: 10) as level2Signed: false.",
       "reason": "Prevents TDZ ReferenceError in constants.js, preserves v5.10 Popup static bundle-splitting boundaries (8 modules, <260 KB), and ensures pre-check accurately detects unassigned P205 Level-2 entries."
+    },
+    {
+      "timestamp": "2026-12-14T22:02:00+07:00",
+      "decision": "v5.15 Phase 01: Extracted shared helpers in popup.js ($, makePickerConfig, getCoverSheetDisplayState, getDirectorDisplayState, getFourFormsDisplayState, getMucADisplayState, findPreopDateKey, normalizeAddressText, hydrateTab2Content, getPopupApi) alongside batchStateSanitized: true in ui-helpers.js.",
+      "reason": "Keeps popup.js static ESM closure at 8 modules and 265,599 bytes (< 260 KB budget) while eliminating repeated logic and redundant sanitizeP205L2BatchState passes."
     }
   ],
   "last_audit": {
-    "timestamp": "2026-12-07T19:17:24",
+    "timestamp": "2026-12-14T19:57:27+07:00",
     "commit": "no-git",
-    "scope": "PERFORMANCE",
+    "scope": "PERFORMANCE_COMPREHENSIVE",
     "tech_stack": [
       "JavaScript (ES Modules)",
       "Chrome Extension MV3",
-      "Node.js v22 Test Runner",
+      "Node.js v22.14.0",
+      "esbuild ^0.25.12",
       "HTML5/CSS3"
     ],
     "findings_summary": {
-      "critical": 0,
-      "high": 3,
-      "medium": 3,
-      "low": 1,
-      "suggestions": 1
+      "p0": 0,
+      "p1": 12,
+      "p2": 16,
+      "p3": 6,
+      "info": 1
     },
-    "report_path": "docs/reports/audit_20261207_1917.md",
-    "status": "REVIEW_REQUIRED"
+    "overall_score": 65,
+    "report_path": "docs/performance-audit/EXECUTIVE_SUMMARY.md",
+    "status": "COMPLETED_AUDIT_ONLY"
   }
 }

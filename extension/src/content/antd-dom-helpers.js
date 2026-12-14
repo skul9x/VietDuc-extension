@@ -114,7 +114,13 @@ export function isFastElementHidden(el) {
   if (!el) {
     return true;
   }
-  if (el.hidden === true || el.getAttribute?.("aria-hidden") === "true") {
+  const hiddenAttr = el.getAttribute?.("hidden");
+  if (
+    el.hidden === true ||
+    hiddenAttr === "" ||
+    hiddenAttr === "hidden" ||
+    el.getAttribute?.("aria-hidden") === "true"
+  ) {
     return true;
   }
   if (
@@ -530,10 +536,13 @@ export function isHiddenListboxAncestor(el, dropdownRoot) {
   let cur = el.parentElement ?? el.parentNode ?? null;
   while (cur && cur !== dropdownRoot) {
     if (
+      cur.hidden === true ||
       cur.style?.display === "none" ||
+      cur.style?.visibility === "hidden" ||
       cur.style?.height === "0px" ||
       cur.style?.height === "0" ||
-      cur.getAttribute?.("aria-hidden") === "true"
+      cur.getAttribute?.("aria-hidden") === "true" ||
+      hasClass(cur, "ant-select-dropdown-hidden")
     ) {
       return true;
     }
@@ -571,7 +580,7 @@ export function findActiveDropdown(doc, win, searchInput) {
   return visible[visible.length - 1];
 }
 
-export function getVisibleVirtualOptions(dropdown, win) {
+export function getVisibleVirtualOptions(dropdown, _win) {
   if (!dropdown) {
     return [];
   }
@@ -584,7 +593,7 @@ export function getVisibleVirtualOptions(dropdown, win) {
   return candidates.filter(
     (opt) =>
       !hasClass(opt, "ant-select-item-option-disabled") &&
-      isElementVisible(opt, win) &&
+      !isFastElementHidden(opt) &&
       !isHiddenListboxAncestor(opt, dropdown)
   );
 }
@@ -625,24 +634,56 @@ export function matchSelectOption(options, field) {
     return null;
   }
 
+  const entries = options.map((opt) => ({
+    opt,
+    label: null,
+    lower: null,
+    title: null,
+    folded: null,
+  }));
+  const readLabel = (entry) => {
+    if (entry.label === null) {
+      entry.label = getOptionLabel(entry.opt);
+    }
+    return entry.label;
+  };
+  const readLower = (entry) => {
+    if (entry.lower === null) {
+      entry.lower = readLabel(entry).toLowerCase();
+    }
+    return entry.lower;
+  };
+  const readTitle = (entry) => {
+    if (entry.title === null) {
+      entry.title = normalizeDomText(entry.opt.getAttribute?.("title") || "");
+    }
+    return entry.title;
+  };
+  const readFolded = (entry) => {
+    if (entry.folded === null) {
+      entry.folded = stripVietnameseDiacritics(readLabel(entry));
+    }
+    return entry.folded;
+  };
+
   // 1. Doctor / code-bound exact disambiguation (e.g. VD01207 vs VD01772).
   if (matchCode) {
     if (targetValue) {
-      const exactLabelMatch = options.find((opt) => getOptionLabel(opt) === targetValue);
+      const exactLabelMatch = entries.find((entry) => readLabel(entry) === targetValue);
       if (exactLabelMatch) {
-        return exactLabelMatch;
+        return exactLabelMatch.opt;
       }
     }
 
     const codePrefixRegex = new RegExp(`^${escapeRegExp(matchCode)}(?:\\s*-\\s*|\\s|$)`, "i");
-    const codeMatch = options.find((opt) => codePrefixRegex.test(getOptionLabel(opt)));
+    const codeMatch = entries.find((entry) => codePrefixRegex.test(readLabel(entry)));
     if (codeMatch) {
-      return codeMatch;
+      return codeMatch.opt;
     }
 
     // Do NOT fall back to partial name match when code-based options exist,
     // preventing "VD01207 - Vũ Văn Cường" from resolving to "VD01772 - Vũ Văn Cường (B)".
-    const anyCodedOption = options.some((opt) => /^[A-Z0-9]+\s*-/i.test(getOptionLabel(opt)));
+    const anyCodedOption = entries.some((entry) => /^[A-Z0-9]+\s*-/i.test(readLabel(entry)));
     if (anyCodedOption && !field.allowNameFallbackWhenCoded) {
       return null;
     }
@@ -651,30 +692,31 @@ export function matchSelectOption(options, field) {
   const candidates = buildTargetCandidateSet(field);
   for (const candidate of candidates) {
     // 2. Exact match on normalized option text or title attribute.
-    const exact = options.find((opt) => {
-      const label = getOptionLabel(opt);
-      const title = normalizeDomText(opt.getAttribute?.("title") || "");
-      return label === candidate || (title && title === candidate);
+    const exact = entries.find((entry) => {
+      const label = readLabel(entry);
+      if (label === candidate) {
+        return true;
+      }
+      const title = readTitle(entry);
+      return Boolean(title && title === candidate);
     });
     if (exact) {
-      return exact;
+      return exact.opt;
     }
 
     // 3. Case-insensitive exact match.
     const targetLower = candidate.toLowerCase();
-    const ciExact = options.find((opt) => getOptionLabel(opt).toLowerCase() === targetLower);
+    const ciExact = entries.find((entry) => readLower(entry) === targetLower);
     if (ciExact) {
-      return ciExact;
+      return ciExact.opt;
     }
 
     // 4. Accent-insensitive exact match (unless strict case/diacritic exactMatch requested).
     if (!field.exactMatch) {
       const targetFolded = stripVietnameseDiacritics(candidate);
-      const foldedExact = options.find(
-        (opt) => stripVietnameseDiacritics(getOptionLabel(opt)) === targetFolded
-      );
+      const foldedExact = entries.find((entry) => readFolded(entry) === targetFolded);
       if (foldedExact) {
-        return foldedExact;
+        return foldedExact.opt;
       }
     }
   }
@@ -690,11 +732,9 @@ export function matchSelectOption(options, field) {
       .filter(Boolean);
 
     for (const term of fallbackTerms) {
-      const exactTermMatch = options.find(
-        (opt) => stripVietnameseDiacritics(getOptionLabel(opt)) === term
-      );
+      const exactTermMatch = entries.find((entry) => readFolded(entry) === term);
       if (exactTermMatch) {
-        return exactTermMatch;
+        return exactTermMatch.opt;
       }
     }
   }
@@ -708,10 +748,10 @@ export function matchSelectOption(options, field) {
       }
       const fallbackLower = fallback.toLowerCase();
       const matchedFallback =
-        options.find((opt) => getOptionLabel(opt) === fallback) ??
-        options.find((opt) => getOptionLabel(opt).toLowerCase() === fallbackLower);
+        entries.find((entry) => readLabel(entry) === fallback) ??
+        entries.find((entry) => readLower(entry) === fallbackLower);
       if (matchedFallback) {
-        return matchedFallback;
+        return matchedFallback.opt;
       }
     }
   }
@@ -860,7 +900,7 @@ function getEffectiveSearchQueries(field) {
   return single ? [single] : [""];
 }
 
-async function resolveOptionAcrossQueries(selectEl, field, opened, deps) {
+export async function resolveOptionAcrossQueries(selectEl, field, opened, deps = {}) {
   const {
     doc = globalThis.document,
     win = globalThis.window,
@@ -873,9 +913,15 @@ async function resolveOptionAcrossQueries(selectEl, field, opened, deps) {
   const queries = getEffectiveSearchQueries(field);
   const perQueryTimeout =
     queries.length > 1 ? Math.max(pollIntervalMs * 2, Math.floor(timeoutMs / queries.length)) : timeoutMs;
+  const isSearchable = Boolean(
+    opened?.searchInput && !opened.searchInput.readOnly && !opened.searchInput.disabled
+  );
 
   for (let idx = 0; idx < queries.length; idx += 1) {
-    if (idx > 0 && opened.searchInput && !opened.searchInput.readOnly && !opened.searchInput.disabled) {
+    if (idx > 0) {
+      if (!isSearchable) {
+        break;
+      }
       setNativeControlValue(opened.searchInput, queries[idx], win, "HTMLInputElement");
       await sleep(pollIntervalMs);
     }
@@ -891,6 +937,10 @@ async function resolveOptionAcrossQueries(selectEl, field, opened, deps) {
 
     if (matchedRes.aborted || matchedRes.ok) {
       return matchedRes;
+    }
+
+    if (!isSearchable) {
+      break;
     }
   }
 

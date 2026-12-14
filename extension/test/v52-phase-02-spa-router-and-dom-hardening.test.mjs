@@ -1029,7 +1029,7 @@ describe("v5.2 Phase 02: Single-Pass DOM Engine Hardening & Conflict Modal", () 
         win,
         Observer: SpyMutationObserver,
         timeoutMs: 2000,
-        pollIntervalMs: 300,
+        swapPollIntervalMs: 300,
         signal: ac.signal,
       });
       assert.equal(intervalDelays[1], 300);
@@ -1066,7 +1066,7 @@ describe("v5.2 Phase 02: Single-Pass DOM Engine Hardening & Conflict Modal", () 
           return replacementForm;
         },
         timeoutMs: 1000,
-        pollIntervalMs: 40,
+        swapPollIntervalMs: 40,
       });
 
       antForm2.remove();

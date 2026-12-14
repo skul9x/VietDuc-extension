@@ -471,6 +471,8 @@ export const TREATMENT_SHEET_PHIEU_IN_QUERY =
 export const PREOP_DATE_MAX_OFFSET = 5;
 export const PREOP_CARE_DEFAULT_DATE_OFFSET = 0;
 export const PREOP_MEAL_DEFAULT_DATE_OFFSET = 1;
+export const PREOP_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+export const PREOP_SESSION_MAX_ENTRIES = 100;
 
 export const PREOP_DIAGNOSIS_SOURCES = Object.freeze({
   LATEST_SHEET: "latest_sheet",

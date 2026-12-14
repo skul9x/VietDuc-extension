@@ -51,6 +51,7 @@ import {
   normalizeDateOffset,
   normalizeWidgetTab,
   removeMucADraftFromMap,
+  sanitizeMucADraftMap,
   sanitizeP205L2BatchState,
   sanitizeP205L2Queue,
   sanitizePreopSessionState,
@@ -607,113 +608,114 @@ export async function initPopupApp({
   maxUnfilteredOptions = DEFAULT_MAX_UNFILTERED_OPTIONS,
   nowDate = new Date(),
 } = {}) {
-  const originChipEl = doc.getElementById("origin-chip");
-  const authErrorBannerEl = doc.getElementById("auth-error-banner");
-  const authErrorTextEl = doc.getElementById("auth-error-text");
+  const $ = (id) => doc.getElementById(id);
+  const originChipEl = $("origin-chip");
+  const authErrorBannerEl = $("auth-error-banner");
+  const authErrorTextEl = $("auth-error-text");
 
-  const mainViewEl = doc.getElementById("main-view");
-  const settingsToggleBtn = doc.getElementById("settings-toggle-btn");
-  const settingsSection = doc.getElementById("settings-section");
-  const settingsBackBtn = doc.getElementById("settings-back-btn");
+  const mainViewEl = $("main-view");
+  const settingsToggleBtn = $("settings-toggle-btn");
+  const settingsSection = $("settings-section");
+  const settingsBackBtn = $("settings-back-btn");
 
   const tabListEl = doc.querySelector?.('[role="tablist"]') ?? null;
-  const tabDischargeBtn = doc.getElementById("tab-discharge");
-  const tabConsultationBtn = doc.getElementById("tab-consultation");
-  const panelDischargeEl = doc.getElementById("panel-discharge");
-  const panelConsultationEl = doc.getElementById("panel-consultation");
+  const tabDischargeBtn = $("tab-discharge");
+  const tabConsultationBtn = $("tab-consultation");
+  const panelDischargeEl = $("panel-discharge");
+  const panelConsultationEl = $("panel-consultation");
 
-  const caseLungBtn = doc.getElementById("case-lung-btn");
-  const caseCoBtn = doc.getElementById("case-co-btn");
-  const modeRaVienBtn = doc.getElementById("mode-ravien-btn");
-  const modeChuyenTuyenBtn = doc.getElementById("mode-chuyentuyen-btn");
-  const autofillBtn = doc.getElementById("autofill-btn");
-  const autofillStatusEl = doc.getElementById("autofill-status");
+  const caseLungBtn = $("case-lung-btn");
+  const caseCoBtn = $("case-co-btn");
+  const modeRaVienBtn = $("mode-ravien-btn");
+  const modeChuyenTuyenBtn = $("mode-chuyentuyen-btn");
+  const autofillBtn = $("autofill-btn");
+  const autofillStatusEl = $("autofill-status");
 
-  const patientAddressValueEl = doc.getElementById("patient-address-value");
-  const copyAddressBtn = doc.getElementById("copy-address-btn");
+  const patientAddressValueEl = $("patient-address-value");
+  const copyAddressBtn = $("copy-address-btn");
 
-  const coverSheetBadgeEl = doc.getElementById("cover-sheet-badge");
-  const coverSheetP478BadgeEl = doc.getElementById("cover-sheet-p478-badge");
-  const coverSheetMucBBadgeEl = doc.getElementById("cover-sheet-mucb-badge");
-  const coverSheetSignerEl = doc.getElementById("cover-sheet-signer");
-  const coverSheetSignBtn = doc.getElementById("cover-sheet-sign-btn");
-  const coverSheetStatusEl = doc.getElementById("cover-sheet-status");
+  const coverSheetBadgeEl = $("cover-sheet-badge");
+  const coverSheetP478BadgeEl = $("cover-sheet-p478-badge");
+  const coverSheetMucBBadgeEl = $("cover-sheet-mucb-badge");
+  const coverSheetSignerEl = $("cover-sheet-signer");
+  const coverSheetSignBtn = $("cover-sheet-sign-btn");
+  const coverSheetStatusEl = $("cover-sheet-status");
 
-  const referralSectionEl = doc.getElementById("referral-section");
-  const referralTitleEl = doc.getElementById("referral-title");
-  const referralBadgeEl = doc.getElementById("referral-badge");
-  const referralP036BadgeEl = doc.getElementById("referral-p036-badge");
-  const referralP060BadgeEl = doc.getElementById("referral-p060-badge");
-  const referralP1324BadgeEl = doc.getElementById("referral-p1324-badge");
-  const referralP025BadgeEl = doc.getElementById("referral-p025-badge");
-  const referralP054BadgeEl = doc.getElementById("referral-p054-badge");
-  const referralInfoEl = doc.getElementById("referral-info");
-  const dischargeSignBtn = doc.getElementById("discharge-sign-btn");
-  const referralSignBtn = doc.getElementById("referral-sign-btn");
-  const directorSignGroupEl = doc.getElementById("director-sign-group");
-  const directorSignInfoEl = doc.getElementById("director-sign-info");
-  const directorSignBtn = doc.getElementById("director-sign-btn");
-  const directorSignStatusEl = doc.getElementById("director-sign-status");
-  const referralStatusEl = doc.getElementById("referral-status");
-  const formLegendEl = doc.getElementById("form-legend");
-  const formLegendListEl = doc.getElementById("form-legend-list");
+  const referralSectionEl = $("referral-section");
+  const referralTitleEl = $("referral-title");
+  const referralBadgeEl = $("referral-badge");
+  const referralP036BadgeEl = $("referral-p036-badge");
+  const referralP060BadgeEl = $("referral-p060-badge");
+  const referralP1324BadgeEl = $("referral-p1324-badge");
+  const referralP025BadgeEl = $("referral-p025-badge");
+  const referralP054BadgeEl = $("referral-p054-badge");
+  const referralInfoEl = $("referral-info");
+  const dischargeSignBtn = $("discharge-sign-btn");
+  const referralSignBtn = $("referral-sign-btn");
+  const directorSignGroupEl = $("director-sign-group");
+  const directorSignInfoEl = $("director-sign-info");
+  const directorSignBtn = $("director-sign-btn");
+  const directorSignStatusEl = $("director-sign-status");
+  const referralStatusEl = $("referral-status");
+  const formLegendEl = $("form-legend");
+  const formLegendListEl = $("form-legend-list");
 
-  const mucASectionEl = doc.getElementById("muc-a-section");
-  const mucABadgeEl = doc.getElementById("muc-a-badge");
-  const mucACheckBtn = doc.getElementById("muc-a-check-btn");
-  const mucAInfoEl = doc.getElementById("muc-a-info");
-  const mucAFormBodyEl = doc.getElementById("muc-a-form-body");
-  const mucADraftStatusEl = doc.getElementById("muc-a-draft-status");
-  const mucAClearBtn = doc.getElementById("muc-a-clear-btn");
-  const mucANgoaiKhoaInput = doc.getElementById("muc-a-ngoai-khoa-input");
-  const mucAReasonGroupEl = doc.getElementById("muc-a-reason-group");
-  const mucAReasonModeEl = doc.getElementById("muc-a-reason-mode");
-  const mucAReasonResetBtn = doc.getElementById("muc-a-reason-reset-btn");
-  const mucAReasonCounterEl = doc.getElementById("muc-a-reason-counter");
-  const mucAReasonInput = doc.getElementById("muc-a-reason-input");
-  const mucARunBtn = doc.getElementById("muc-a-run-btn");
-  const mucAOpenBtn = doc.getElementById("muc-a-open-btn");
-  const mucAActionStatusEl = doc.getElementById("muc-a-action-status");
+  const mucASectionEl = $("muc-a-section");
+  const mucABadgeEl = $("muc-a-badge");
+  const mucACheckBtn = $("muc-a-check-btn");
+  const mucAInfoEl = $("muc-a-info");
+  const mucAFormBodyEl = $("muc-a-form-body");
+  const mucADraftStatusEl = $("muc-a-draft-status");
+  const mucAClearBtn = $("muc-a-clear-btn");
+  const mucANgoaiKhoaInput = $("muc-a-ngoai-khoa-input");
+  const mucAReasonGroupEl = $("muc-a-reason-group");
+  const mucAReasonModeEl = $("muc-a-reason-mode");
+  const mucAReasonResetBtn = $("muc-a-reason-reset-btn");
+  const mucAReasonCounterEl = $("muc-a-reason-counter");
+  const mucAReasonInput = $("muc-a-reason-input");
+  const mucARunBtn = $("muc-a-run-btn");
+  const mucAOpenBtn = $("muc-a-open-btn");
+  const mucAActionStatusEl = $("muc-a-action-status");
 
-  const preopPrepSectionEl = doc.getElementById("preop-prep-section");
-  const preopStageBadgeEl = doc.getElementById("preop-stage-badge");
-  const preopCareDateSelectEl = doc.getElementById("preop-care-date-select");
-  const preopCaseLungBtn = doc.getElementById("preop-case-lung-btn");
-  const preopCaseCoBtn = doc.getElementById("preop-case-co-btn");
-  const preopCareBtn = doc.getElementById("preop-care-btn");
-  const preopEnemaBtn = doc.getElementById("preop-enema-btn");
-  const preopMedicineBtn = doc.getElementById("preop-medicine-btn");
-  const preopCementBtn = doc.getElementById("preop-cement-btn");
-  const preopMealDateSelectEl = doc.getElementById("preop-meal-date-select");
-  const preopMealBtn = doc.getElementById("preop-meal-btn");
-  const preopStatusEl = doc.getElementById("preop-status");
+  const preopPrepSectionEl = $("preop-prep-section");
+  const preopStageBadgeEl = $("preop-stage-badge");
+  const preopCareDateSelectEl = $("preop-care-date-select");
+  const preopCaseLungBtn = $("preop-case-lung-btn");
+  const preopCaseCoBtn = $("preop-case-co-btn");
+  const preopCareBtn = $("preop-care-btn");
+  const preopEnemaBtn = $("preop-enema-btn");
+  const preopMedicineBtn = $("preop-medicine-btn");
+  const preopCementBtn = $("preop-cement-btn");
+  const preopMealDateSelectEl = $("preop-meal-date-select");
+  const preopMealBtn = $("preop-meal-btn");
+  const preopStatusEl = $("preop-status");
 
-  const consultAutofillBtn = doc.getElementById("consult-autofill-btn");
-  const consultAutofillStatusEl = doc.getElementById("consult-autofill-status");
-  const consultExtractBadgeEl = doc.getElementById("consult-extract-badge");
-  const consultExtractCheckBtn = doc.getElementById("consult-extract-check-btn");
-  const consultExtractEnqueueBtn = doc.getElementById("consult-extract-enqueue-btn");
-  const consultExtractInfoEl = doc.getElementById("consult-extract-info");
-  const consultExtractSignBtn = doc.getElementById("consult-extract-sign-btn");
-  const consultExtractStatusEl = doc.getElementById("consult-extract-status");
-  const p205L2QueuePanelEl = doc.getElementById("p205-l2-queue-panel");
-  const p205L2QueueBadgeEl = doc.getElementById("p205-l2-queue-badge");
-  const p205L2QueueClearBtn = doc.getElementById("p205-l2-queue-clear-btn");
-  const p205L2QueueListEl = doc.getElementById("p205-l2-queue-list");
-  const p205L2BatchBtn = doc.getElementById("p205-l2-batch-btn");
-  const p205L2BatchStatusEl = doc.getElementById("p205-l2-batch-status");
+  const consultAutofillBtn = $("consult-autofill-btn");
+  const consultAutofillStatusEl = $("consult-autofill-status");
+  const consultExtractBadgeEl = $("consult-extract-badge");
+  const consultExtractCheckBtn = $("consult-extract-check-btn");
+  const consultExtractEnqueueBtn = $("consult-extract-enqueue-btn");
+  const consultExtractInfoEl = $("consult-extract-info");
+  const consultExtractSignBtn = $("consult-extract-sign-btn");
+  const consultExtractStatusEl = $("consult-extract-status");
+  const p205L2QueuePanelEl = $("p205-l2-queue-panel");
+  const p205L2QueueBadgeEl = $("p205-l2-queue-badge");
+  const p205L2QueueClearBtn = $("p205-l2-queue-clear-btn");
+  const p205L2QueueListEl = $("p205-l2-queue-list");
+  const p205L2BatchBtn = $("p205-l2-batch-btn");
+  const p205L2BatchStatusEl = $("p205-l2-batch-status");
 
-  const settingCaseLungBtn = doc.getElementById("setting-case-lung");
-  const settingCaseCoBtn = doc.getElementById("setting-case-co");
-  const settingModeRaVienBtn = doc.getElementById("setting-mode-ravien");
-  const settingModeChuyenTuyenBtn = doc.getElementById("setting-mode-chuyentuyen");
-  const reloadStaffBtn = doc.getElementById("reload-staff-btn");
-  const staffStatusEl = doc.getElementById("staff-status");
-  const copyDeptHeadBtn = doc.getElementById("copy-dept-head-btn");
-  const clearSecretaryBtn = doc.getElementById("clear-secretary-btn");
-  const settingsSaveBtn = doc.getElementById("settings-save-btn");
-  const settingsResetBtn = doc.getElementById("settings-reset-btn");
-  const settingsSaveStatusEl = doc.getElementById("settings-save-status");
+  const settingCaseLungBtn = $("setting-case-lung");
+  const settingCaseCoBtn = $("setting-case-co");
+  const settingModeRaVienBtn = $("setting-mode-ravien");
+  const settingModeChuyenTuyenBtn = $("setting-mode-chuyentuyen");
+  const reloadStaffBtn = $("reload-staff-btn");
+  const staffStatusEl = $("staff-status");
+  const copyDeptHeadBtn = $("copy-dept-head-btn");
+  const clearSecretaryBtn = $("clear-secretary-btn");
+  const settingsSaveBtn = $("settings-save-btn");
+  const settingsResetBtn = $("settings-reset-btn");
+  const settingsSaveStatusEl = $("settings-save-status");
 
   let activePatientId = null;
   let activeConsultationId = null;
@@ -748,6 +750,9 @@ export async function initPopupApp({
   let hydratedMucADraftPatientId = null;
   let mucADraftHydratingPatientId = null;
   let mucADraftWriteQueue = Promise.resolve();
+  let mucADraftsCache = {};
+  let mucADraftsCacheLoaded = false;
+  let mucADraftWriteSeq = 0;
   let currentSigner = null;
   let coverSheetEditorUrl = null;
   let coverSheetActionSeq = 0;
@@ -819,6 +824,11 @@ export async function initPopupApp({
   let p205BatchBusy = false;
   let p205QueueLoading = false;
   let p205QueueActionSeq = 0;
+  let p205QueueLazyLoaded = false;
+  let p205QueueListDirty = true;
+  let p205QueueHeaderDirty = false;
+  let p205BatchStatusDirty = false;
+  let p205QueueListClickListener = null;
 
   const isClinicConsultationRoute = () => activeRouteType === "clinic_consultation";
   const isInpatientPatientContext = () =>
@@ -826,6 +836,7 @@ export async function initPopupApp({
   const hasP205L2QueueUiElements = () => Boolean(p205L2QueuePanelEl || p205L2BatchBtn);
   const getActiveApiOrigin = () =>
     resolveHisOriginContext(activeWebOrigin || capturedWebOrigin)?.apiOrigin || HIS_API_ORIGIN;
+  const isConsultationTabActive = () => ariaTabs.getActiveTab() === "consultation";
 
   function hasPreopUiElements() {
     return Boolean(
@@ -868,30 +879,8 @@ export async function initPopupApp({
       if (userInitiated) {
         userPinnedTab = true;
       }
-      if (
-        startupComplete &&
-        tabName === "consultation" &&
-        hasAuthToken &&
-        (activePatientId || activeConsultationId)
-      ) {
-        if (!isClinicConsultationRoute() && !preopLazyLoaded && hasPreopUiElements()) {
-          hydratePreopState();
-        }
-        if (
-          !consultationLazyLoaded &&
-          (consultExtractSignBtn || consultExtractBadgeEl)
-        ) {
-          consultationLazyLoaded = true;
-          checkConsultationStatus();
-        }
-        if (
-          !isClinicConsultationRoute() &&
-          !coverSheetChecked &&
-          !mucAChecked &&
-          (mucABadgeEl || mucAOpenBtn)
-        ) {
-          checkMucAStatus();
-        }
+      if (startupComplete && tabName === "consultation") {
+        hydrateTab2Content({ includeAddress: false });
       }
       if (
         startupComplete &&
@@ -942,8 +931,8 @@ export async function initPopupApp({
     originChipEl.hidden = !label;
   }
 
-  function syncCoverSheetUI() {
-    const display = computeCoverSheetDisplay({
+  function getCoverSheetDisplayState(overrides = {}) {
+    return computeCoverSheetDisplay({
       checked: coverSheetChecked,
       busy: isCoverSheetBusy,
       signed: coverSheetSigned,
@@ -955,7 +944,12 @@ export async function initPopupApp({
       directorName: savedSettings.hospitalDirectorName,
       coverSheet: coverSheetData,
       mucB: coverSheetMucBData,
+      ...overrides,
     });
+  }
+
+  function syncCoverSheetUI() {
+    const display = getCoverSheetDisplayState();
 
     if (coverSheetBadgeEl) {
       coverSheetBadgeEl.textContent = display.badgeText;
@@ -988,9 +982,8 @@ export async function initPopupApp({
     return extractReasonFromNgoaiKhoa(mucADraftNgoaiKhoa);
   }
 
-  function syncMucAUI() {
-    const resolvedReason = getResolvedMucAReason();
-    const display = computeMucADisplay({
+  function getMucADisplayState() {
+    return computeMucADisplay({
       checked: mucAChecked,
       loading: mucALoading,
       busy: mucABusy,
@@ -998,10 +991,14 @@ export async function initPopupApp({
       error: mucAError,
       mucA: coverSheetMucAData,
       ngoaiKhoaText: mucADraftNgoaiKhoa,
-      reasonText: resolvedReason,
+      reasonText: getResolvedMucAReason(),
       reasonOverridden: mucADraftReasonOverride !== null,
       hasDraft: mucADraftSaved || mucADraftDirty,
     });
+  }
+
+  function syncMucAUI() {
+    const display = getMucADisplayState();
 
     if (mucASectionEl) {
       mucASectionEl.hidden = isClinicConsultationRoute();
@@ -1169,14 +1166,30 @@ export async function initPopupApp({
     }
   }
 
-  function syncDirectorUI() {
-    const directorDisplay = computeDirectorTwoFormsDisplay({
+  function normalizeAddressText(raw) {
+    return typeof raw === "string" ? raw.replace(/[\s\u00a0]+/g, " ").trim() : "";
+  }
+
+  function getDirectorDisplayState() {
+    return computeDirectorTwoFormsDisplay({
       checked: referralState.checked,
       busy: directorBusy,
       directorTwoForms: referralState.directorTwoForms,
       directorCode: savedSettings.hospitalDirectorCode,
       directorName: savedSettings.hospitalDirectorName,
     });
+  }
+
+  function getFourFormsDisplayState(overrides = {}) {
+    return computeFourFormsDisplay({
+      ...referralState,
+      dischargeMode: activeDischargeMode,
+      ...overrides,
+    });
+  }
+
+  function syncDirectorUI() {
+    const directorDisplay = getDirectorDisplayState();
 
     if (directorSignGroupEl) {
       directorSignGroupEl.hidden = false;
@@ -1203,10 +1216,7 @@ export async function initPopupApp({
   function syncReferralUI() {
     const mode = normalizeDischargeMode(activeDischargeMode);
     const isRaVien = mode === DISCHARGE_MODES.RA_VIEN;
-    const display = computeFourFormsDisplay({
-      ...referralState,
-      dischargeMode: mode,
-    });
+    const display = getFourFormsDisplayState({ dischargeMode: mode });
 
     if (referralSectionEl) {
       referralSectionEl.className = isRaVien
@@ -1334,9 +1344,10 @@ export async function initPopupApp({
     if (!payload || typeof payload !== "object") {
       return;
     }
-    if (typeof payload.patientAddress === "string" && payload.patientAddress.trim() !== "") {
+    const addrText = normalizeAddressText(payload.patientAddress);
+    if (addrText) {
       addressFetchSeq += 1;
-      patientAddress = payload.patientAddress.replace(/[\s\u00a0]+/g, " ").trim();
+      patientAddress = addrText;
       syncPatientAddressUI();
     }
 
@@ -1356,8 +1367,7 @@ export async function initPopupApp({
 
     const nextChecked = Boolean(checked);
     const nextFailedForm = failedForm !== undefined ? failedForm : referralState.failedForm;
-    const nextDisplay = computeFourFormsDisplay({
-      dischargeMode: activeDischargeMode,
+    const nextDisplay = getFourFormsDisplayState({
       checked: nextChecked,
       forms: mergedForms,
       failedForm: nextFailedForm,
@@ -1471,13 +1481,36 @@ export async function initPopupApp({
     return { text: "Chờ", cls: "p205-l2-status-tag badge-muted" };
   }
 
+  function syncP205L2QueueRowControls(disabled) {
+    const btns = p205L2QueueListEl?.querySelectorAll?.(".p205-l2-remove-btn");
+    if (!btns) {
+      return;
+    }
+    const nextDisabled = Boolean(disabled);
+    for (const btn of btns) {
+      btn.disabled = nextDisabled;
+    }
+  }
+
+  function commitP205ListContent(node) {
+    const prevScrollTop = p205L2QueueListEl.scrollTop;
+    if (typeof p205L2QueueListEl.replaceChildren === "function") {
+      p205L2QueueListEl.replaceChildren(node);
+    } else {
+      clearElement(p205L2QueueListEl);
+      p205L2QueueListEl.appendChild(node);
+    }
+    if (typeof prevScrollTop === "number") {
+      p205L2QueueListEl.scrollTop = prevScrollTop;
+    }
+  }
+
   function renderP205L2QueueList(isRunning) {
     if (!p205L2QueueListEl) {
       return;
     }
-    clearElement(p205L2QueueListEl);
     if (!Array.isArray(p205L2Queue) || p205L2Queue.length === 0) {
-      p205L2QueueListEl.appendChild(
+      commitP205ListContent(
         createEl(
           doc,
           "div",
@@ -1490,6 +1523,9 @@ export async function initPopupApp({
 
     const fragment =
       typeof doc.createDocumentFragment === "function" ? doc.createDocumentFragment() : null;
+    if (!fragment) {
+      clearElement(p205L2QueueListEl);
+    }
     const parent = fragment ?? p205L2QueueListEl;
 
     for (const item of p205L2Queue) {
@@ -1525,28 +1561,34 @@ export async function initPopupApp({
       removeBtn.disabled = Boolean(isRunning || p205QueueLoading);
       removeBtn.setAttribute?.("aria-label", `Xóa ${displayName} khỏi DS chờ ký Chủ tọa`);
       removeBtn.setAttribute?.("data-consultation-id", item.consultationId);
-      removeBtn.addEventListener?.("click", () => {
-        void removeP205L2QueueEntry(item.consultationId);
-      });
       row.appendChild(removeBtn);
       parent.appendChild(row);
     }
 
     if (fragment) {
-      p205L2QueueListEl.appendChild(fragment);
+      commitP205ListContent(fragment);
     }
   }
 
-  function syncP205L2QueueUI() {
+  function syncP205L2QueueUI({ renderList = true } = {}) {
     if (!hasP205L2QueueUiElements()) {
-      return;
+      return null;
     }
+    if (renderList) {
+      p205QueueListDirty = true;
+    }
+    if (!isConsultationTabActive()) {
+      p205QueueHeaderDirty = true;
+      return null;
+    }
+    p205QueueHeaderDirty = false;
     const isBusy = p205BatchBusy || p205QueueLoading;
     const display = computeP205L2QueueDisplay({
       queue: p205L2Queue,
       batchState: p205L2BatchState,
       hasAuthToken,
       loading: isBusy,
+      batchStateSanitized: true,
     });
     if (p205L2QueueBadgeEl) {
       p205L2QueueBadgeEl.textContent = display.badgeText;
@@ -1560,23 +1602,31 @@ export async function initPopupApp({
       p205L2BatchBtn.disabled = !display.canRunBatch;
       p205L2BatchBtn.textContent = display.buttonText;
     }
-    renderP205L2QueueList(display.running || p205BatchBusy);
+    const isLocked = Boolean(display.running || isBusy);
+    if (p205QueueListDirty) {
+      p205QueueListDirty = false;
+      renderP205L2QueueList(isLocked);
+    } else {
+      syncP205L2QueueRowControls(isLocked);
+    }
+    return display;
+  }
+
+  function findPreopDateKey(offset) {
+    return preopDateOptions.find((opt) => opt.offset === offset)?.dateKey;
   }
 
   function syncPreopUI() {
     if (preopPrepSectionEl) {
       preopPrepSectionEl.hidden = isClinicConsultationRoute();
     }
-    const selectedMealOption = preopDateOptions.find(
-      (opt) => opt.offset === preopMealDateOffset
-    );
     const display = computePreopPanelDisplay({
       hasPatient: isInpatientPatientContext(),
       stage: preopPipelineState.stage,
       busy: preopBusy,
       busyAction: preopBusyAction,
       mealOrderedDates: preopPipelineState.mealOrderedDates,
-      selectedMealDateKey: selectedMealOption?.dateKey ?? null,
+      selectedMealDateKey: findPreopDateKey(preopMealDateOffset) ?? null,
     });
 
     if (preopStageBadgeEl) {
@@ -1663,7 +1713,7 @@ export async function initPopupApp({
     syncPatientAddressUI();
     syncConsultationUI();
     syncConsultationExtractUI();
-    syncP205L2QueueUI();
+    syncP205L2QueueUI({ renderList: false });
     syncPreopUI();
   }
 
@@ -1775,6 +1825,9 @@ export async function initPopupApp({
     mucADraftHydratingPatientId = key;
     try {
       const stored = await storage.get([STORAGE_KEYS.MUC_A_DRAFTS]);
+      const loadedMap = sanitizeMucADraftMap(stored?.[STORAGE_KEYS.MUC_A_DRAFTS]);
+      mucADraftsCache = loadedMap;
+      mucADraftsCacheLoaded = true;
       if (cleanedUp || String(activePatientId ?? "").trim() !== key) {
         return null;
       }
@@ -1782,7 +1835,7 @@ export async function initPopupApp({
       if (mucADraftDirty || String(mucANgoaiKhoaInput.value ?? "") !== "") {
         return null;
       }
-      const draft = getMucADraftFromMap(stored?.[STORAGE_KEYS.MUC_A_DRAFTS], key);
+      const draft = getMucADraftFromMap(loadedMap, key);
       if (draft) {
         mucADraftNgoaiKhoa = draft.ngoaiKhoa;
         mucADraftReasonOverride = draft.lyDoOverride;
@@ -1792,7 +1845,9 @@ export async function initPopupApp({
         if (mucAReasonInput) {
           mucAReasonInput.value = getResolvedMucAReason();
         }
+        syncMucAUI();
       } else {
+        const hadDraft = mucADraftNgoaiKhoa !== "" || mucADraftReasonOverride !== null || mucADraftSaved;
         mucADraftNgoaiKhoa = "";
         mucADraftReasonOverride = null;
         mucADraftDirty = false;
@@ -1801,8 +1856,10 @@ export async function initPopupApp({
         if (mucAReasonInput) {
           mucAReasonInput.value = "";
         }
+        if (hadDraft) {
+          syncMucAUI();
+        }
       }
-      syncMucAUI();
       return draft;
     } catch {
       return null;
@@ -1813,12 +1870,30 @@ export async function initPopupApp({
     }
   }
 
-  function persistMucADraftSnapshot(patientId, ngoaiKhoa, reasonOverride) {
+  function computeNextMucADraftsMap(baseMap, key, ngoaiKhoa, reasonOverride, isBlank) {
+    return isBlank
+      ? removeMucADraftFromMap(baseMap, key)
+      : upsertMucADraftMap(
+          baseMap,
+          key,
+          { ngoaiKhoa, lyDoOverride: reasonOverride },
+          Date.now(),
+          MUC_A_DRAFT_MAX_ENTRIES
+        );
+  }
+
+  function applyMucADraftSavedState(key, isBlank) {
+    if (!cleanedUp && String(activePatientId ?? "").trim() === key && !mucADraftDirty) {
+      mucADraftSaved = !isBlank;
+      syncMucAUI();
+    }
+  }
+
+  function persistMucADraftSnapshot(patientId, ngoaiKhoa, reasonOverride, { sync = false } = {}) {
     if (
       !patientId ||
       !isExtensionContextValid(runtime) ||
       !storage ||
-      typeof storage.get !== "function" ||
       typeof storage.set !== "function"
     ) {
       return Promise.resolve();
@@ -1827,25 +1902,44 @@ export async function initPopupApp({
     if (!key) {
       return Promise.resolve();
     }
-    return enqueueMucADraftWrite(async () => {
-      const stored = await storage.get([STORAGE_KEYS.MUC_A_DRAFTS]);
-      const isBlank =
-        String(ngoaiKhoa ?? "").trim() === "" &&
-        (reasonOverride == null || String(reasonOverride).trim() === "");
-      const nextMap = isBlank
-        ? removeMucADraftFromMap(stored?.[STORAGE_KEYS.MUC_A_DRAFTS], key)
-        : upsertMucADraftMap(
-            stored?.[STORAGE_KEYS.MUC_A_DRAFTS],
-            key,
-            { ngoaiKhoa, lyDoOverride: reasonOverride },
-            Date.now(),
-            MUC_A_DRAFT_MAX_ENTRIES
-          );
-      await storage.set({ [STORAGE_KEYS.MUC_A_DRAFTS]: nextMap });
-      if (!cleanedUp && String(activePatientId ?? "").trim() === key && !mucADraftDirty) {
-        mucADraftSaved = !isBlank;
-        syncMucAUI();
+    const isBlank =
+      String(ngoaiKhoa ?? "").trim() === "" &&
+      (reasonOverride == null || String(reasonOverride).trim() === "");
+    const writeSeq = ++mucADraftWriteSeq;
+    const commitNextMap = () => {
+      const nextMap = computeNextMucADraftsMap(
+        mucADraftsCache,
+        key,
+        ngoaiKhoa,
+        reasonOverride,
+        isBlank
+      );
+      mucADraftsCache = nextMap;
+      mucADraftsCacheLoaded = true;
+      return nextMap;
+    };
+
+    if (sync) {
+      try {
+        return Promise.resolve(storage.set({ [STORAGE_KEYS.MUC_A_DRAFTS]: commitNextMap() }))
+          .then(() => applyMucADraftSavedState(key, isBlank))
+          .catch(() => {});
+      } catch {
+        return Promise.resolve();
       }
+    }
+
+    return enqueueMucADraftWrite(async () => {
+      if (!mucADraftsCacheLoaded && typeof storage.get === "function") {
+        const stored = await storage.get([STORAGE_KEYS.MUC_A_DRAFTS]);
+        mucADraftsCache = sanitizeMucADraftMap(stored?.[STORAGE_KEYS.MUC_A_DRAFTS]);
+        mucADraftsCacheLoaded = true;
+      }
+      if (writeSeq !== mucADraftWriteSeq) {
+        return;
+      }
+      await storage.set({ [STORAGE_KEYS.MUC_A_DRAFTS]: commitNextMap() });
+      applyMucADraftSavedState(key, isBlank);
     });
   }
 
@@ -1879,7 +1973,12 @@ export async function initPopupApp({
     const snapshotNgoaiKhoa = mucADraftNgoaiKhoa;
     const snapshotReasonOverride = mucADraftReasonOverride;
     mucADraftDirty = false;
-    return persistMucADraftSnapshot(targetPatientId, snapshotNgoaiKhoa, snapshotReasonOverride);
+    return persistMucADraftSnapshot(
+      targetPatientId,
+      snapshotNgoaiKhoa,
+      snapshotReasonOverride,
+      { sync: true }
+    );
   }
 
   function clearMucADraftState({ persist = true } = {}) {
@@ -1917,68 +2016,32 @@ export async function initPopupApp({
     settingsSaveStatusEl.textContent = String(message);
   }
 
+  const makePickerConfig = (key, codeKey, nameKey, slug, emptyLabel = "") => ({
+    key,
+    codeKey,
+    nameKey,
+    defaultCode: DEFAULT_DISCHARGE_SETTINGS[codeKey],
+    defaultName: DEFAULT_DISCHARGE_SETTINGS[nameKey],
+    ...(emptyLabel ? { emptyLabel } : {}),
+    currentEl: $(`setting-${slug}-current`),
+    searchInput: $(`${slug}-search-input`),
+    selectEl: $(`${slug}-select`),
+    codeInput: $(`${slug}-code-input`),
+    nameInput: $(`${slug}-name-input`),
+  });
+
   const pickerConfigs = [
-    {
-      key: "departmentHead",
-      codeKey: "departmentHeadCode",
-      nameKey: "departmentHeadName",
-      defaultCode: DEFAULT_DISCHARGE_SETTINGS.departmentHeadCode,
-      defaultName: DEFAULT_DISCHARGE_SETTINGS.departmentHeadName,
-      currentEl: doc.getElementById("setting-dept-head-current"),
-      searchInput: doc.getElementById("dept-head-search-input"),
-      selectEl: doc.getElementById("dept-head-select"),
-      codeInput: doc.getElementById("dept-head-code-input"),
-      nameInput: doc.getElementById("dept-head-name-input"),
-    },
-    {
-      key: "hospitalDirector",
-      codeKey: "hospitalDirectorCode",
-      nameKey: "hospitalDirectorName",
-      defaultCode: DEFAULT_DISCHARGE_SETTINGS.hospitalDirectorCode,
-      defaultName: DEFAULT_DISCHARGE_SETTINGS.hospitalDirectorName,
-      currentEl: doc.getElementById("setting-director-current"),
-      searchInput: doc.getElementById("director-search-input"),
-      selectEl: doc.getElementById("director-select"),
-      codeInput: doc.getElementById("director-code-input"),
-      nameInput: doc.getElementById("director-name-input"),
-    },
-    {
-      key: "chair",
-      codeKey: "consultationChairCode",
-      nameKey: "consultationChairName",
-      defaultCode: DEFAULT_DISCHARGE_SETTINGS.consultationChairCode,
-      defaultName: DEFAULT_DISCHARGE_SETTINGS.consultationChairName,
-      currentEl: doc.getElementById("setting-chair-current"),
-      searchInput: doc.getElementById("chair-search-input"),
-      selectEl: doc.getElementById("chair-select"),
-      codeInput: doc.getElementById("chair-code-input"),
-      nameInput: doc.getElementById("chair-name-input"),
-    },
-    {
-      key: "surgeon",
-      codeKey: "consultationSurgeonCode",
-      nameKey: "consultationSurgeonName",
-      defaultCode: DEFAULT_DISCHARGE_SETTINGS.consultationSurgeonCode,
-      defaultName: DEFAULT_DISCHARGE_SETTINGS.consultationSurgeonName,
-      currentEl: doc.getElementById("setting-surgeon-current"),
-      searchInput: doc.getElementById("surgeon-search-input"),
-      selectEl: doc.getElementById("surgeon-select"),
-      codeInput: doc.getElementById("surgeon-code-input"),
-      nameInput: doc.getElementById("surgeon-name-input"),
-    },
-    {
-      key: "secretary",
-      codeKey: "consultationSecretaryCode",
-      nameKey: "consultationSecretaryName",
-      defaultCode: DEFAULT_DISCHARGE_SETTINGS.consultationSecretaryCode,
-      defaultName: DEFAULT_DISCHARGE_SETTINGS.consultationSecretaryName,
-      emptyLabel: "Theo tài khoản đăng nhập",
-      currentEl: doc.getElementById("setting-secretary-current"),
-      searchInput: doc.getElementById("secretary-search-input"),
-      selectEl: doc.getElementById("secretary-select"),
-      codeInput: doc.getElementById("secretary-code-input"),
-      nameInput: doc.getElementById("secretary-name-input"),
-    },
+    makePickerConfig("departmentHead", "departmentHeadCode", "departmentHeadName", "dept-head"),
+    makePickerConfig("hospitalDirector", "hospitalDirectorCode", "hospitalDirectorName", "director"),
+    makePickerConfig("chair", "consultationChairCode", "consultationChairName", "chair"),
+    makePickerConfig("surgeon", "consultationSurgeonCode", "consultationSurgeonName", "surgeon"),
+    makePickerConfig(
+      "secretary",
+      "consultationSecretaryCode",
+      "consultationSecretaryName",
+      "secretary",
+      "Theo tài khoản đăng nhập"
+    ),
   ];
 
   const staffPickers = {};
@@ -2269,7 +2332,9 @@ export async function initPopupApp({
           syncReferralUI();
           syncConsultationUI();
           syncPreopUI();
-          void hydrateMucADraft(activePatientId);
+          if (isConsultationTabActive()) {
+            void hydrateMucADraft(activePatientId);
+          }
           return { ok: true, patientId: activePatientId };
         }
         if (isAuthFailureCode(resolvedRes?.code)) {
@@ -2621,20 +2686,7 @@ export async function initPopupApp({
     if (!isInpatientPatientContext() || mucABusy || !runtime?.sendMessage) {
       return;
     }
-    const resolvedReason = getResolvedMucAReason();
-    const display = computeMucADisplay({
-      checked: mucAChecked,
-      loading: mucALoading,
-      busy: mucABusy,
-      phase: mucAPhase,
-      error: mucAError,
-      mucA: coverSheetMucAData,
-      ngoaiKhoaText: mucADraftNgoaiKhoa,
-      reasonText: resolvedReason,
-      reasonOverridden: mucADraftReasonOverride !== null,
-      hasDraft: mucADraftSaved || mucADraftDirty,
-    });
-    if (!display.canSubmit) {
+    if (!getMucADisplayState().canSubmit) {
       return;
     }
 
@@ -2823,18 +2875,7 @@ export async function initPopupApp({
   });
 
   coverSheetSignBtn?.addEventListener("click", async () => {
-    const currentDisplay = computeCoverSheetDisplay({
-      checked: coverSheetChecked,
-      busy: isCoverSheetBusy,
-      signed: coverSheetSigned,
-      allSigned: coverSheetAllSigned,
-      partial: coverSheetPartial,
-      currentSigner,
-      directorCode: savedSettings.hospitalDirectorCode,
-      directorName: savedSettings.hospitalDirectorName,
-      coverSheet: coverSheetData,
-      mucB: coverSheetMucBData,
-    });
+    const currentDisplay = getCoverSheetDisplayState();
     if (
       !isInpatientPatientContext() ||
       isCoverSheetBusy ||
@@ -2926,10 +2967,7 @@ export async function initPopupApp({
   async function triggerFourFormSign(targetMode) {
     const mode = normalizeDischargeMode(targetMode);
     const isRaVien = mode === DISCHARGE_MODES.RA_VIEN;
-    const currentDisplay = computeFourFormsDisplay({
-      ...referralState,
-      dischargeMode: mode,
-    });
+    const currentDisplay = getFourFormsDisplayState({ dischargeMode: mode });
     if (
       !isInpatientPatientContext() ||
       referralState.busy ||
@@ -2998,8 +3036,9 @@ export async function initPopupApp({
         syncReferralUI();
       }
 
-      if (typeof response?.patientAddress === "string" && response.patientAddress.trim() !== "") {
-        patientAddress = response.patientAddress.replace(/[\s\u00a0]+/g, " ").trim();
+      const respAddr = normalizeAddressText(response?.patientAddress);
+      if (respAddr) {
+        patientAddress = respAddr;
         syncPatientAddressUI();
       }
       if (response?.code === "NO_CONSULTATION_FOUND") {
@@ -3046,13 +3085,7 @@ export async function initPopupApp({
   });
 
   directorSignBtn?.addEventListener("click", async () => {
-    const currentDisplay = computeDirectorTwoFormsDisplay({
-      checked: referralState.checked,
-      busy: directorBusy,
-      directorTwoForms: referralState.directorTwoForms,
-      directorCode: savedSettings.hospitalDirectorCode,
-      directorName: savedSettings.hospitalDirectorName,
-    });
+    const currentDisplay = getDirectorDisplayState();
     if (
       !isInpatientPatientContext() ||
       directorBusy ||
@@ -3313,28 +3346,31 @@ export async function initPopupApp({
     }
   });
 
-  function renderP205BatchSnapshotStatus({ recovered = false } = {}) {
-    const display = computeP205L2QueueDisplay({
-      queue: p205L2Queue,
-      batchState: p205L2BatchState,
-      hasAuthToken,
-      loading: p205BatchBusy || p205QueueLoading,
-    });
+  function renderP205BatchSnapshotStatus({ recovered = false, display = null } = {}) {
+    const resolvedDisplay =
+      display ??
+      computeP205L2QueueDisplay({
+        queue: p205L2Queue,
+        batchState: p205L2BatchState,
+        hasAuthToken,
+        loading: p205BatchBusy || p205QueueLoading,
+        batchStateSanitized: true,
+      });
     if (p205L2BatchState.running) {
-      renderP205L2BatchStatus("info", display.summaryText);
+      renderP205L2BatchStatus("info", resolvedDisplay.summaryText);
     } else if (recovered) {
       renderP205L2BatchStatus(
         "warning",
         "Phiên chạy hàng loạt trước bị gián đoạn — các ca còn lại đã sẵn sàng chạy tiếp."
       );
     } else if (p205L2BatchState.authStopped) {
-      renderP205L2BatchStatus("error", display.summaryText);
+      renderP205L2BatchStatus("error", resolvedDisplay.summaryText);
     } else if (p205L2BatchState.finishedAt !== null && p205L2BatchState.total > 0) {
       const tone =
         p205L2BatchState.failedCount > 0 || p205L2BatchState.waitingL1Count > 0
           ? "warning"
           : "success";
-      renderP205L2BatchStatus(tone, display.summaryText);
+      renderP205L2BatchStatus(tone, resolvedDisplay.summaryText);
     }
   }
 
@@ -3351,9 +3387,19 @@ export async function initPopupApp({
       if (res?.ok && res.data) {
         p205L2Queue = sanitizeP205L2Queue(res.data.queue);
         p205L2BatchState = sanitizeP205L2BatchState(res.data.batchState);
-        syncP205L2QueueUI();
+        const display = syncP205L2QueueUI({ renderList: true });
         syncConsultationExtractUI();
-        renderP205BatchSnapshotStatus({ recovered: Boolean(res.data.recovered) });
+        if (!isConsultationTabActive()) {
+          p205BatchStatusDirty = Boolean(
+            res.data.recovered ||
+              p205L2BatchState.running ||
+              p205L2BatchState.authStopped ||
+              (p205L2BatchState.finishedAt !== null && p205L2BatchState.total > 0)
+          );
+        } else {
+          p205BatchStatusDirty = false;
+          renderP205BatchSnapshotStatus({ recovered: Boolean(res.data.recovered), display });
+        }
       }
       return res;
     } catch {
@@ -3366,8 +3412,9 @@ export async function initPopupApp({
       return null;
     }
     const reqSeq = ++p205QueueActionSeq;
+    let queueUpdated = false;
     p205QueueLoading = true;
-    syncP205L2QueueUI();
+    syncP205L2QueueUI({ renderList: false });
     syncConsultationExtractUI();
     try {
       const res = await sendRuntimeRpc(messageType, payload);
@@ -3376,6 +3423,7 @@ export async function initPopupApp({
       }
       if (res?.ok) {
         onOk(res);
+        queueUpdated = true;
       } else {
         renderP205L2BatchStatus("error", res?.message || fallbackErr);
       }
@@ -3388,7 +3436,7 @@ export async function initPopupApp({
     } finally {
       if (reqSeq === p205QueueActionSeq) {
         p205QueueLoading = false;
-        syncP205L2QueueUI();
+        syncP205L2QueueUI({ renderList: queueUpdated });
         syncConsultationExtractUI();
       }
     }
@@ -3463,13 +3511,15 @@ export async function initPopupApp({
       batchState: p205L2BatchState,
       hasAuthToken,
       loading: p205BatchBusy || p205QueueLoading,
+      batchStateSanitized: true,
     });
     if (!display.canRunBatch || !runtime?.sendMessage) {
       return;
     }
     const reqSeq = ++p205QueueActionSeq;
+    let queueUpdated = false;
     p205BatchBusy = true;
-    syncP205L2QueueUI();
+    syncP205L2QueueUI({ renderList: false });
     renderP205L2BatchStatus("info", "Đang gán ký Chủ tọa hàng loạt...");
     try {
       const res = await sendRuntimeRpc(MESSAGE_TYPES.RUN_P205_L2_BATCH_SIGN, {
@@ -3480,6 +3530,7 @@ export async function initPopupApp({
       }
       if (Array.isArray(res?.data?.queue)) {
         p205L2Queue = sanitizeP205L2Queue(res.data.queue);
+        queueUpdated = true;
       }
       if (res?.data?.batchState) {
         p205L2BatchState = sanitizeP205L2BatchState(res.data.batchState);
@@ -3500,6 +3551,7 @@ export async function initPopupApp({
           queue: p205L2Queue,
           batchState: p205L2BatchState,
           hasAuthToken,
+          batchStateSanitized: true,
         });
         const tone =
           res.data?.failedCount > 0 || res.data?.waitingL1Count > 0
@@ -3521,7 +3573,7 @@ export async function initPopupApp({
     } finally {
       if (reqSeq === p205QueueActionSeq) {
         p205BatchBusy = false;
-        syncP205L2QueueUI();
+        syncP205L2QueueUI({ renderList: queueUpdated });
         syncConsultationExtractUI();
       }
     }
@@ -3587,10 +3639,9 @@ export async function initPopupApp({
     if (preopCareBtn.disabled) {
       return;
     }
-    const selectedOpt = preopDateOptions.find((opt) => opt.offset === preopCareDateOffset);
     runPreopAction("care", MESSAGE_TYPES.RUN_PREOP_CARE_LEVEL2, "Đang tạo Chăm sóc cấp 2...", {
       dateOffset: preopCareDateOffset,
-      dateKey: selectedOpt?.dateKey,
+      dateKey: findPreopDateKey(preopCareDateOffset),
       templateCase: activePreopTemplateCase,
     });
   });
@@ -3621,15 +3672,15 @@ export async function initPopupApp({
       ? normalizeDateOffset(preopCareDateSelectEl.value, preopCareDateOffset)
       : preopCareDateOffset;
     preopCareDateOffset = effectiveOffset;
-    const selectedOpt = preopDateOptions.find((opt) => opt.offset === effectiveOffset);
+    const dateKey = findPreopDateKey(effectiveOffset);
     runPreopAction(
       "cement",
       MESSAGE_TYPES.RUN_PREOP_CEMENT,
       "Đang thực hiện CBM Bơm xi măng (Chăm sóc cấp 2 + Thuốc 21605 + Ký P088)...",
       {
         dateOffset: effectiveOffset,
-        dateKey: selectedOpt?.dateKey,
-        selectedDateKey: selectedOpt?.dateKey,
+        dateKey,
+        selectedDateKey: dateKey,
         templateCase: activePreopTemplateCase,
       }
     );
@@ -3639,10 +3690,9 @@ export async function initPopupApp({
     if (preopMealBtn.disabled) {
       return;
     }
-    const selectedOpt = preopDateOptions.find((opt) => opt.offset === preopMealDateOffset);
     runPreopAction("meal", MESSAGE_TYPES.RUN_PREOP_MEAL, "Đang đặt Suất ăn & ký P088...", {
       dateOffset: preopMealDateOffset,
-      dateKey: selectedOpt?.dateKey,
+      dateKey: findPreopDateKey(preopMealDateOffset),
     });
   });
 
@@ -3792,6 +3842,34 @@ export async function initPopupApp({
   };
   doc?.addEventListener?.("visibilitychange", mucAVisibilityChangeListener);
 
+  if (p205L2QueueListEl) {
+    p205QueueListClickListener = (event) => {
+      const rawTarget = event?.target;
+      let btn =
+        typeof rawTarget?.closest === "function"
+          ? rawTarget.closest(".p205-l2-remove-btn")
+          : null;
+      if (!btn && rawTarget) {
+        let node = rawTarget;
+        while (node && node !== p205L2QueueListEl) {
+          if (String(node.className ?? "").split(/\s+/).includes("p205-l2-remove-btn")) {
+            btn = node;
+            break;
+          }
+          node = node.parentNode ?? null;
+        }
+      }
+      if (!btn || btn.disabled) {
+        return;
+      }
+      const consultationId = btn.getAttribute?.("data-consultation-id");
+      if (consultationId) {
+        void removeP205L2QueueEntry(consultationId);
+      }
+    };
+    p205L2QueueListEl.addEventListener?.("click", p205QueueListClickListener);
+  }
+
   function cleanupPopupResources() {
     if (cleanedUp) {
       return;
@@ -3813,6 +3891,10 @@ export async function initPopupApp({
     }
     for (const picker of Object.values(staffPickers)) {
       picker.cleanup?.();
+    }
+    if (p205QueueListClickListener && p205L2QueueListEl) {
+      p205L2QueueListEl.removeEventListener?.("click", p205QueueListClickListener);
+      p205QueueListClickListener = null;
     }
     if (mucAVisibilityChangeListener) {
       doc?.removeEventListener?.("visibilitychange", mucAVisibilityChangeListener);
@@ -3839,6 +3921,13 @@ export async function initPopupApp({
     stopObservingP205Queue();
   }
 
+  const getPopupApi = () => ({
+    getActiveTab: () => ariaTabs.getActiveTab(),
+    setActiveTab: (tabName, options) => ariaTabs.activate(normalizeWidgetTab(tabName), options),
+    getStaffPickers: () => staffPickers,
+    setDefaultPreopTemplateCase,
+  });
+
   win?.addEventListener?.("pagehide", cleanupPopupResources);
 
   // Parallel startup: load batched local preferences & inspect active tab concurrently.
@@ -3849,11 +3938,7 @@ export async function initPopupApp({
   const loadedSettings = localPrefs?.settings ?? { ...DEFAULT_DISCHARGE_SETTINGS };
   const initialFormLegendOpen = Boolean(localPrefs?.formLegendOpen);
   if (cleanedUp) {
-    return {
-      getActiveTab: () => ariaTabs.getActiveTab(),
-      setActiveTab: (tabName, options) => ariaTabs.activate(normalizeWidgetTab(tabName), options),
-      getStaffPickers: () => staffPickers,
-    };
+    return getPopupApi();
   }
   syncSettingsUI(loadedSettings);
 
@@ -3878,36 +3963,60 @@ export async function initPopupApp({
     { storageOnChanged, runtime }
   );
 
-  if (hasP205L2QueueUiElements() && typeof storageOnChanged?.addListener === "function") {
-    const onP205QueueStorageChanged = (changes, areaName) => {
+  if (
+    (hasP205L2QueueUiElements() || mucANgoaiKhoaInput) &&
+    typeof storageOnChanged?.addListener === "function"
+  ) {
+    const onLocalStorageChanged = (changes, areaName) => {
       if (cleanedUp || (areaName !== undefined && areaName !== "local")) {
         return;
       }
       if (!changes || typeof changes !== "object") {
         return;
       }
+      if (Object.hasOwn(changes, STORAGE_KEYS.MUC_A_DRAFTS)) {
+        mucADraftsCache = sanitizeMucADraftMap(changes[STORAGE_KEYS.MUC_A_DRAFTS]?.newValue);
+        mucADraftsCacheLoaded = true;
+      }
+      if (!hasP205L2QueueUiElements()) {
+        return;
+      }
       const apiOrigin = getActiveApiOrigin();
       const queueKey = getP205L2QueueStorageKey(apiOrigin);
       const batchKey = getP205L2BatchStateStorageKey(apiOrigin);
-      let touched = false;
-      if (Object.hasOwn(changes, queueKey)) {
+      const queueChanged = Object.hasOwn(changes, queueKey);
+      const batchChanged = Object.hasOwn(changes, batchKey);
+      if (queueChanged) {
         p205L2Queue = sanitizeP205L2Queue(changes[queueKey]?.newValue);
-        touched = true;
       }
-      if (Object.hasOwn(changes, batchKey)) {
+      if (batchChanged) {
         p205L2BatchState = sanitizeP205L2BatchState(changes[batchKey]?.newValue);
-        touched = true;
-        renderP205BatchSnapshotStatus();
       }
-      if (touched) {
-        syncP205L2QueueUI();
-        syncConsultationExtractUI();
+      if (queueChanged || batchChanged) {
+        if (!isConsultationTabActive()) {
+          if (queueChanged) {
+            p205QueueListDirty = true;
+          }
+          p205QueueHeaderDirty = true;
+          if (batchChanged) {
+            p205BatchStatusDirty = true;
+          }
+          return;
+        }
+        const display = syncP205L2QueueUI({ renderList: queueChanged });
+        if (batchChanged) {
+          p205BatchStatusDirty = false;
+          renderP205BatchSnapshotStatus({ display });
+        }
+        if (queueChanged) {
+          syncConsultationExtractUI();
+        }
       }
     };
-    storageOnChanged.addListener(onP205QueueStorageChanged);
+    storageOnChanged.addListener(onLocalStorageChanged);
     stopObservingP205Queue = () => {
       try {
-        storageOnChanged.removeListener?.(onP205QueueStorageChanged);
+        storageOnChanged.removeListener?.(onLocalStorageChanged);
       } catch {
         // Ignore cleanup errors on invalidated runtime.
       }
@@ -3957,6 +4066,9 @@ export async function initPopupApp({
   try {
     if (runtime?.sendMessage) {
       const auth = await sendRuntimeRpc(MESSAGE_TYPES.GET_AUTH_STATUS);
+      if (cleanedUp) {
+        return getPopupApi();
+      }
       if (auth?.webOrigin) {
         capturedWebOrigin = auth.webOrigin;
       }
@@ -3975,6 +4087,9 @@ export async function initPopupApp({
     currentSigner = null;
     setAuthErrorBanner("Không thể kiểm tra trạng thái");
   }
+  if (cleanedUp) {
+    return getPopupApi();
+  }
   syncCoverSheetUI();
 
   if (staffStatusEl && !hasAuthToken) {
@@ -3992,12 +4107,7 @@ export async function initPopupApp({
     await ensureActivePatientId();
   }
   if (cleanedUp) {
-    return {
-      getActiveTab: () => ariaTabs.getActiveTab(),
-      setActiveTab: (tabName, options) => ariaTabs.activate(normalizeWidgetTab(tabName), options),
-      getStaffPickers: () => staffPickers,
-      setDefaultPreopTemplateCase,
-    };
+    return getPopupApi();
   }
 
   if (autofillBtn) {
@@ -4006,9 +4116,6 @@ export async function initPopupApp({
 
   syncCoverSheetUI();
   syncMucAUI();
-  if (isInpatientPatientContext() && mucANgoaiKhoaInput) {
-    void hydrateMucADraft(activePatientId);
-  }
   syncPatientAddressUI();
   syncReferralUI();
   syncConsultationUI();
@@ -4034,15 +4141,10 @@ export async function initPopupApp({
       if (reqSeq === coverSheetActionSeq) {
         if (statusRes?.ok && statusRes.data) {
           applyCoverSheetPayload(statusRes.data, { checked: true, partial: false });
-          const display = computeCoverSheetDisplay({
+          const display = getCoverSheetDisplayState({
             checked: true,
             signed: coverSheetSigned,
             allSigned: coverSheetAllSigned,
-            currentSigner,
-            directorCode: savedSettings.hospitalDirectorCode,
-            directorName: savedSettings.hospitalDirectorName,
-            coverSheet: coverSheetData,
-            mucB: coverSheetMucBData,
           });
           if (display.allSigned) {
             const label = coverSheetMucBData?.exists
@@ -4118,10 +4220,7 @@ export async function initPopupApp({
         if (refStatusRes?.ok && refStatusRes.data) {
           applyReferralPayload(refStatusRes.data, { checked: true, failedForm: null });
           const mode = normalizeDischargeMode(activeDischargeMode);
-          const display = computeFourFormsDisplay({
-            ...referralState,
-            dischargeMode: mode,
-          });
+          const display = getFourFormsDisplayState({ dischargeMode: mode });
           if (mode === DISCHARGE_MODES.RA_VIEN) {
             if (display.allFourSigned) {
               renderReferralStatus("success", "Đã gán ký đủ 4 tờ ra viện.");
@@ -4186,13 +4285,9 @@ export async function initPopupApp({
       if (reqSeq !== addressFetchSeq || cleanedUp) {
         return null;
       }
-      if (
-        !patientAddress &&
-        res?.ok &&
-        typeof res.data?.patientAddress === "string" &&
-        res.data.patientAddress.trim() !== ""
-      ) {
-        patientAddress = res.data.patientAddress.replace(/[\s\u00a0]+/g, " ").trim();
+      const resolvedAddr = normalizeAddressText(res?.data?.patientAddress);
+      if (!patientAddress && res?.ok && resolvedAddr) {
+        patientAddress = resolvedAddr;
         syncPatientAddressUI();
       } else if (isAuthFailureCode(res?.code)) {
         markAuthDisconnected();
@@ -4203,55 +4298,61 @@ export async function initPopupApp({
     }
   }
 
-  // Bidirectional active-tab-only hydration: avoid Tab 1 waterfall on Consultation routes.
-  const startupQueueTask =
-    hasP205L2QueueUiElements() && runtime?.sendMessage ? hydrateP205L2QueueState() : null;
-  if (ariaTabs.getActiveTab() === "consultation") {
-    startupComplete = true;
-    const tab2Tasks = [];
-    if (startupQueueTask) {
-      tab2Tasks.push(startupQueueTask);
+  function hydrateTab2Content({ includeAddress = false } = {}) {
+    if (p205QueueHeaderDirty || p205QueueListDirty) {
+      const display = syncP205L2QueueUI({ renderList: p205QueueListDirty });
+      if (p205BatchStatusDirty) {
+        p205BatchStatusDirty = false;
+        renderP205BatchSnapshotStatus({ display });
+      }
+      syncConsultationExtractUI();
+    }
+    const tasks = [];
+    if (!p205QueueLazyLoaded && hasP205L2QueueUiElements() && runtime?.sendMessage) {
+      p205QueueLazyLoaded = true;
+      tasks.push(hydrateP205L2QueueState());
+    }
+    if (isInpatientPatientContext() && mucANgoaiKhoaInput) {
+      tasks.push(hydrateMucADraft(activePatientId));
     }
     if ((activePatientId || activeConsultationId) && hasAuthToken && runtime?.sendMessage) {
       if (!isClinicConsultationRoute() && !preopLazyLoaded && hasPreopUiElements()) {
-        tab2Tasks.push(hydratePreopState());
+        tasks.push(hydratePreopState());
       }
       if (!consultationLazyLoaded && (consultExtractSignBtn || consultExtractBadgeEl)) {
         consultationLazyLoaded = true;
-        tab2Tasks.push(checkConsultationStatus());
+        tasks.push(checkConsultationStatus());
       }
       if (
         !isClinicConsultationRoute() &&
         !coverSheetChecked &&
         !mucAChecked &&
+        !mucALoading &&
         (mucABadgeEl || mucAOpenBtn)
       ) {
-        tab2Tasks.push(checkMucAStatus());
+        tasks.push(checkMucAStatus());
+      }
+      if (includeAddress && !isClinicConsultationRoute()) {
+        void hydrateBackgroundPatientAddress();
       }
     }
+    return tasks;
+  }
+
+  // Bidirectional active-tab-only hydration: avoid Tab 1 waterfall on Consultation routes.
+  if (isConsultationTabActive()) {
+    startupComplete = true;
+    const tab2Tasks = hydrateTab2Content({ includeAddress: true });
     if (tab2Tasks.length > 0) {
       await Promise.allSettled(tab2Tasks);
     }
-    if (!isClinicConsultationRoute()) {
-      void hydrateBackgroundPatientAddress();
-    }
   } else {
     dischargeLazyLoaded = true;
-    const tab1Tasks = [
-      startupQueueTask,
-      hydrateCoverSheetStatus(),
-      hydrateReferralStatus(),
-    ].filter(Boolean);
-    await Promise.allSettled(tab1Tasks);
     startupComplete = true;
+    await Promise.allSettled([hydrateCoverSheetStatus(), hydrateReferralStatus()]);
   }
 
-  return {
-    getActiveTab: () => ariaTabs.getActiveTab(),
-    setActiveTab: (tabName, options) => ariaTabs.activate(normalizeWidgetTab(tabName), options),
-    getStaffPickers: () => staffPickers,
-    setDefaultPreopTemplateCase,
-  };
+  return getPopupApi();
 }
 
 if (typeof document !== "undefined" && typeof window !== "undefined") {

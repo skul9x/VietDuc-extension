@@ -24,6 +24,8 @@ import {
   PREOP_MEAL_SERVICE_CODE,
   PREOP_MEAL_TYPE_ID,
   PREOP_PHARMACY_CODE,
+  PREOP_SESSION_MAX_ENTRIES,
+  PREOP_SESSION_TTL_MS,
   PREOP_STAGES,
   PREOP_TREATMENT_SHEET_TYPE,
   STORAGE_KEYS,
@@ -2920,4 +2922,128 @@ export function buildP088TrinhKyPayload({
     viTri: 1,
     nguoiKyId: signerNhanVienId,
   };
+}
+
+/**
+ * Parses a persisted Pre-op session entry's `updatedAt` field into epoch milliseconds.
+ *
+ * @param {unknown} entry
+ * @returns {number | null}
+ */
+export function parsePreopSessionUpdatedAtMs(entry) {
+  if (!isPlainObject(entry)) {
+    return null;
+  }
+  if (typeof entry.updatedAt === "number" && Number.isFinite(entry.updatedAt) && entry.updatedAt >= 0) {
+    return entry.updatedAt;
+  }
+  if (typeof entry.updatedAt === "string" && entry.updatedAt.trim() !== "") {
+    const parsed = Date.parse(entry.updatedAt.trim());
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  }
+  return null;
+}
+
+/**
+ * Returns `true` only when a Pre-op session entry carries a valid `updatedAt` older than `ttlMs`.
+ * Entries missing `updatedAt` are treated as non-expired on read for backward compatibility.
+ *
+ * @param {unknown} entry
+ * @param {number} [nowMs]
+ * @param {number} [ttlMs]
+ * @returns {boolean}
+ */
+export function isPreopSessionEntryExpired(
+  entry,
+  nowMs = Date.now(),
+  ttlMs = PREOP_SESSION_TTL_MS
+) {
+  if (
+    typeof nowMs !== "number" ||
+    !Number.isFinite(nowMs) ||
+    typeof ttlMs !== "number" ||
+    !Number.isFinite(ttlMs) ||
+    ttlMs <= 0
+  ) {
+    return false;
+  }
+  const updatedAtMs = parsePreopSessionUpdatedAtMs(entry);
+  return Boolean(updatedAtMs !== null && nowMs - updatedAtMs > ttlMs);
+}
+
+/**
+ * Selects expired and oldest-excess `hisPreopPipeline::*` keys to prune for `apiOrigin`
+ * (or all origins when `apiOrigin` is omitted), never evicting `currentKey`.
+ *
+ * @param {unknown} entriesByKey
+ * @param {{
+ *   apiOrigin?: string | null,
+ *   currentKey?: string | null,
+ *   nowMs?: number,
+ *   ttlMs?: number,
+ *   maxEntries?: number
+ * }} [options]
+ * @returns {string[]}
+ */
+export function selectPreopSessionKeysToPrune(
+  entriesByKey,
+  {
+    apiOrigin = null,
+    currentKey = null,
+    nowMs = Date.now(),
+    ttlMs = PREOP_SESSION_TTL_MS,
+    maxEntries = PREOP_SESSION_MAX_ENTRIES,
+  } = {}
+) {
+  if (!isPlainObject(entriesByKey)) {
+    return [];
+  }
+
+  const normalizedOrigin =
+    typeof apiOrigin === "string" && apiOrigin.trim()
+      ? apiOrigin.trim().replace(/\/+$/, "")
+      : null;
+  const targetPrefix = normalizedOrigin
+    ? `${STORAGE_KEYS.PREOP_PIPELINE_PREFIX}${normalizedOrigin}::`
+    : STORAGE_KEYS.PREOP_PIPELINE_PREFIX;
+
+  const expiredKeys = [];
+  const survivors = [];
+
+  for (const key of Object.keys(entriesByKey)) {
+    if (!key.startsWith(targetPrefix) || key === currentKey) {
+      continue;
+    }
+    const entry = entriesByKey[key];
+    if (isPreopSessionEntryExpired(entry, nowMs, ttlMs)) {
+      expiredKeys.push(key);
+      continue;
+    }
+    survivors.push({
+      key,
+      updatedAtMs: parsePreopSessionUpdatedAtMs(entry) ?? Number.NEGATIVE_INFINITY,
+    });
+  }
+
+  const cap =
+    typeof maxEntries === "number" && Number.isFinite(maxEntries) && maxEntries >= 1
+      ? Math.floor(maxEntries)
+      : PREOP_SESSION_MAX_ENTRIES;
+  const maxOthers = currentKey && currentKey.startsWith(targetPrefix) ? Math.max(0, cap - 1) : cap;
+
+  const excessKeys = [];
+  if (survivors.length > maxOthers) {
+    survivors.sort((a, b) => {
+      if (a.updatedAtMs !== b.updatedAtMs) {
+        return a.updatedAtMs < b.updatedAtMs ? -1 : 1;
+      }
+      return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+    });
+    const excessCount = survivors.length - maxOthers;
+    for (let i = 0; i < excessCount; i += 1) {
+      excessKeys.push(survivors[i].key);
+    }
+  }
+
+  return [...expiredKeys, ...excessKeys];
 }

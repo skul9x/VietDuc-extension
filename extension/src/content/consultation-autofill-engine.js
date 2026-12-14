@@ -364,9 +364,16 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
     Observer = win?.MutationObserver ?? globalThis.MutationObserver,
     containerGetter,
     timeoutMs = DEFAULT_SWAP_TIMEOUT_MS,
-    pollIntervalMs = DEFAULT_SWAP_POLL_INTERVAL_MS,
+    swapPollIntervalMs,
     signal,
   } = deps;
+
+  const effectiveSwapPollMs =
+    swapPollIntervalMs !== undefined &&
+    Number.isFinite(Number(swapPollIntervalMs)) &&
+    Number(swapPollIntervalMs) > 0
+      ? Math.max(5, Math.floor(Number(swapPollIntervalMs)))
+      : DEFAULT_SWAP_POLL_INTERVAL_MS;
 
   const initialContainer =
     container ??
@@ -374,17 +381,18 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
     findConsultationContainer({ doc, win })?.container ??
     null;
 
-  const initiallyAttached = Boolean(
+  const initialParent = initialContainer?.parentElement ?? initialContainer?.parentNode ?? null;
+  let trackedHadParent = Boolean(
     initialContainer && initialContainer.isConnected !== false && initialContainer.parentNode
   );
-  const isContainerDetached = (el) => {
-    if (!el) {
+  const isContainerDetached = (el, hadParent = trackedHadParent) => {
+    if (!el || el.isConnected === false) {
       return true;
     }
-    if (el.isConnected === false) {
-      return true;
+    if (el === doc?.body || el === doc?.documentElement) {
+      return el.isConnected === false;
     }
-    if (initiallyAttached && !el.parentNode) {
+    if (hadParent && !el.parentNode) {
       return true;
     }
     return false;
@@ -392,15 +400,21 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
 
   let trackedContainer = initialContainer;
   const resolveActiveContainer = () => {
-    if (!isContainerDetached(trackedContainer)) {
+    if (!isContainerDetached(trackedContainer, trackedHadParent)) {
       return trackedContainer;
     }
     const dynamic = typeof containerGetter === "function" ? containerGetter() : null;
     const reanchored = dynamic ?? findConsultationContainer({ doc, win })?.container ?? null;
-    if (reanchored) {
+    if (
+      reanchored &&
+      reanchored.isConnected !== false &&
+      (reanchored !== trackedContainer || !isContainerDetached(reanchored, trackedHadParent))
+    ) {
       trackedContainer = reanchored;
+      trackedHadParent = Boolean(reanchored.parentNode);
+      return trackedContainer;
     }
-    return trackedContainer;
+    return null;
   };
 
   if (hasSurgicalSwapMounted(initialContainer)) {
@@ -432,6 +446,8 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
   return new Promise((resolve) => {
     let settled = false;
     let observer = null;
+    let observedTarget = null;
+    let observedHadParent = false;
     let pollTimer = null;
     let timeoutTimer = null;
     let pendingRafId = null;
@@ -454,8 +470,7 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
       pendingRafKind = null;
     };
 
-    const cleanup = () => {
-      cancelCoalescedCheck();
+    const disconnectObserver = () => {
       if (observer) {
         try {
           observer.disconnect();
@@ -464,6 +479,13 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
         }
         observer = null;
       }
+      observedTarget = null;
+      observedHadParent = false;
+    };
+
+    const cleanup = () => {
+      cancelCoalescedCheck();
+      disconnectObserver();
       if (pollTimer !== null) {
         clearInterval(pollTimer);
         pollTimer = null;
@@ -486,22 +508,72 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
       resolve(result);
     };
 
+    const attachObserver = (nextTarget) => {
+      if (settled || typeof Observer !== "function" || !nextTarget) {
+        return;
+      }
+      if (observer && observedTarget === nextTarget) {
+        return;
+      }
+      disconnectObserver();
+      try {
+        const nextObserver = new Observer(scheduleCoalescedCheck);
+        nextObserver.observe(nextTarget, {
+          childList: true,
+          subtree: true,
+        });
+        observer = nextObserver;
+        observedTarget = nextTarget;
+        observedHadParent = Boolean(nextTarget.parentNode);
+      } catch {
+        observer = null;
+        observedTarget = null;
+        observedHadParent = false;
+      }
+    };
+
     const checkMounted = () => {
       if (settled) {
         return;
       }
-      if (signal?.aborted) {
+      try {
+        if (signal?.aborted) {
+          finish({
+            ok: false,
+            swapped: false,
+            aborted: true,
+            container: resolveActiveContainer() ?? trackedContainer,
+          });
+          return;
+        }
+        const active = resolveActiveContainer();
+        if (active && hasSurgicalSwapMounted(active)) {
+          finish({ ok: true, swapped: true, container: active });
+          return;
+        }
+
+        const observedDetached =
+          !observedTarget || isContainerDetached(observedTarget, observedHadParent);
+        if (observedDetached || (active && active !== observedTarget)) {
+          const nextObserveTarget =
+            (active && !isContainerDetached(active, trackedHadParent) ? active : null) ??
+            (initialParent && !isContainerDetached(initialParent, Boolean(initialParent.parentNode))
+              ? initialParent
+              : null) ??
+            doc?.body ??
+            doc?.documentElement ??
+            null;
+          if (nextObserveTarget && nextObserveTarget !== observedTarget) {
+            attachObserver(nextObserveTarget);
+          }
+        }
+      } catch (error) {
         finish({
           ok: false,
           swapped: false,
-          aborted: true,
-          container: resolveActiveContainer(),
+          error,
+          container: trackedContainer,
         });
-        return;
-      }
-      const active = resolveActiveContainer();
-      if (hasSurgicalSwapMounted(active)) {
-        finish({ ok: true, swapped: true, container: active });
       }
     };
 
@@ -527,12 +599,22 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
     };
 
     const onAbort = () => {
-      finish({
-        ok: false,
-        swapped: false,
-        aborted: true,
-        container: resolveActiveContainer(),
-      });
+      try {
+        finish({
+          ok: false,
+          swapped: false,
+          aborted: true,
+          container: resolveActiveContainer() ?? trackedContainer,
+        });
+      } catch (error) {
+        finish({
+          ok: false,
+          swapped: false,
+          aborted: true,
+          error,
+          container: trackedContainer,
+        });
+      }
     };
 
     if (signal && typeof signal.addEventListener === "function") {
@@ -540,29 +622,28 @@ export function waitForConsultationSurgicalSwap(container, deps = {}) {
     }
 
     const observeTarget = initialContainer ?? doc?.body ?? doc?.documentElement;
-    if (typeof Observer === "function" && observeTarget) {
-      try {
-        observer = new Observer(scheduleCoalescedCheck);
-        observer.observe(observeTarget, {
-          childList: true,
-          subtree: true,
-        });
-      } catch {
-        observer = null;
-      }
-    }
+    attachObserver(observeTarget);
 
-    pollTimer = setInterval(checkMounted, Math.max(5, pollIntervalMs));
+    pollTimer = setInterval(checkMounted, effectiveSwapPollMs);
     timeoutTimer = setTimeout(() => {
-      const active = resolveActiveContainer();
-      if (hasSurgicalSwapMounted(active)) {
-        finish({ ok: true, swapped: true, container: active });
-      } else {
+      try {
+        const active = resolveActiveContainer();
+        if (active && hasSurgicalSwapMounted(active)) {
+          finish({ ok: true, swapped: true, container: active });
+        } else {
+          finish({
+            ok: false,
+            swapped: false,
+            timedOut: true,
+            container: active ?? trackedContainer,
+          });
+        }
+      } catch (error) {
         finish({
           ok: false,
           swapped: false,
-          timedOut: true,
-          container: active,
+          error,
+          container: trackedContainer,
         });
       }
     }, Math.max(10, timeoutMs));
@@ -701,6 +782,46 @@ function buildAbortedResponse({ filledCount, skippedCount, warnings, results }) 
   };
 }
 
+function buildConsultationClosedResponse({ filledCount, skippedCount, warnings, results }) {
+  return {
+    ok: false,
+    code: "CONSULTATION_CLOSED",
+    message: "Màn hình Biên bản hội chẩn đã bị đóng trong quá trình điền.",
+    filledCount,
+    skippedCount,
+    warningCount: warnings.length,
+    warnings,
+    results,
+  };
+}
+
+function isConsultationContainerLive(container, doc, hadParent = false) {
+  if (!container || container.isConnected === false) {
+    return false;
+  }
+  const stopAt = doc?.body ?? doc?.documentElement ?? null;
+  const isDocRoot = container === doc?.body || container === doc?.documentElement;
+  if (!isDocRoot && hadParent && !container.parentNode) {
+    return false;
+  }
+  let cur = container;
+  let reachedStopAt = false;
+  while (cur) {
+    if (isFastElementHidden(cur)) {
+      return false;
+    }
+    if (cur === stopAt) {
+      reachedStopAt = true;
+      break;
+    }
+    cur = cur.parentElement ?? cur.parentNode ?? null;
+  }
+  if (!isDocRoot && hadParent && stopAt && !reachedStopAt) {
+    return false;
+  }
+  return true;
+}
+
 /**
  * Executes the two-phase HIS Consultation (`Hội chẩn thông qua mổ`) DOM autofill workflow:
  * 1. Phase A: `Cấp hội chẩn` ("Hội chẩn khoa") -> `Tiên lượng` ("Nặng") -> `Loại hội chẩn` ("Hội chẩn thông qua mổ")
@@ -782,6 +903,7 @@ export async function autofillConsultationForm(options = {}) {
   }
 
   let activeContainer = initialFound.container;
+  let activeContainerHadParent = Boolean(activeContainer?.parentNode);
   const payload = resolveEffectivePayload(options, doc, win);
 
   const selectDeps = { doc, win, sleep, timeoutMs, pollIntervalMs, signal };
@@ -791,12 +913,20 @@ export async function autofillConsultationForm(options = {}) {
   let skippedCount = 0;
 
   const refreshContainer = ({ force = false } = {}) => {
-    if (!force && activeContainer && activeContainer.isConnected !== false) {
+    const isDetached =
+      !activeContainer ||
+      activeContainer.isConnected === false ||
+      (activeContainer !== doc?.body &&
+        activeContainer !== doc?.documentElement &&
+        activeContainerHadParent &&
+        !activeContainer.parentNode);
+    if (!force && !isDetached) {
       return activeContainer;
     }
     const latest = findConsultationContainer({ doc, win });
     if (latest?.container) {
       activeContainer = latest.container;
+      activeContainerHadParent = Boolean(activeContainer.parentNode);
     }
     return activeContainer;
   };
@@ -879,15 +1009,14 @@ export async function autofillConsultationForm(options = {}) {
     }
 
     if (trigger.triggersFormSwap && triggerResult.status === "filled") {
-      const explicitSwapPollMs =
-        options.swapPollIntervalMs ?? options.pollIntervalMs ?? options.deps?.pollIntervalMs;
+      const explicitSwapPollMs = options.swapPollIntervalMs ?? options.deps?.swapPollIntervalMs;
       const swapRes = await waitForConsultationSurgicalSwap(activeContainer, {
         doc,
         win,
         Observer,
         containerGetter: () => refreshContainer({ force: true }),
         timeoutMs: swapTimeoutMs,
-        ...(explicitSwapPollMs !== undefined ? { pollIntervalMs: explicitSwapPollMs } : {}),
+        ...(explicitSwapPollMs !== undefined ? { swapPollIntervalMs: explicitSwapPollMs } : {}),
         signal,
       });
 
@@ -896,6 +1025,7 @@ export async function autofillConsultationForm(options = {}) {
       }
       if (swapRes.container) {
         activeContainer = swapRes.container;
+        activeContainerHadParent = Boolean(activeContainer.parentNode);
       }
       if (!swapRes.ok) {
         const swapWarning = {
@@ -937,10 +1067,17 @@ export async function autofillConsultationForm(options = {}) {
     effectiveMode = normalizeConflictMode(choice);
   }
 
+  if (!isConsultationContainerLive(activeContainer, doc, activeContainerHadParent)) {
+    return buildConsultationClosedResponse({ filledCount, skippedCount, warnings, results });
+  }
+
   // Phase B: Header selects + 2-column surgical body controls.
   for (const field of payload.bodyFields) {
     if (signal?.aborted) {
       return buildAbortedResponse({ filledCount, skippedCount, warnings, results });
+    }
+    if (!isConsultationContainerLive(activeContainer, doc, activeContainerHadParent)) {
+      return buildConsultationClosedResponse({ filledCount, skippedCount, warnings, results });
     }
 
     const fieldLabel = field.label ?? field.labelAliases?.[0] ?? field.key;

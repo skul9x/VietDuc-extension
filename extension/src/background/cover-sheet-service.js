@@ -396,6 +396,31 @@ export async function requestHisApi({
  * }} params
  * @returns {Promise<object>}
  */
+function projectPermissionCatalogRows(rawData) {
+  const rows = Array.isArray(rawData)
+    ? rawData
+    : Array.isArray(rawData?.data)
+      ? rawData.data
+      : null;
+  if (!rows) {
+    return rawData;
+  }
+  return rows.map((item) => {
+    if (!isPlainObject(item)) {
+      return item;
+    }
+    const projected = {
+      id: item.id ?? null,
+      ma: typeof item.ma === "string" ? item.ma : "",
+      ten: typeof item.ten === "string" ? item.ten : "",
+    };
+    if (typeof item.taiKhoan === "string" && item.taiKhoan.trim() !== "") {
+      projected.taiKhoan = item.taiKhoan;
+    }
+    return projected;
+  });
+}
+
 export function fetchPermissionCatalogWithCache({
   permissionId,
   errorLabel,
@@ -413,8 +438,8 @@ export function fetchPermissionCatalogWithCache({
     apiOrigin,
     bearerToken,
     nowMs,
-    fetcher: (token) =>
-      requestHisApi({
+    fetcher: async (token) => {
+      const res = await requestHisApi({
         fetchImpl,
         storage,
         bearerToken: token,
@@ -423,7 +448,15 @@ export function fetchPermissionCatalogWithCache({
         method: "GET",
         timeoutMs,
         errorLabel,
-      }),
+      });
+      if (!res.ok) {
+        return res;
+      }
+      return {
+        ...res,
+        data: projectPermissionCatalogRows(res.data),
+      };
+    },
   });
 }
 

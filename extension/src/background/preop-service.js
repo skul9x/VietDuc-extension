@@ -16,6 +16,8 @@ import {
   PREOP_MISSING_DIAGNOSIS_MESSAGE,
   PREOP_ORDER_SET_ID,
   PREOP_SERVICE_ACTIVE_REFUND_STATES,
+  PREOP_SESSION_MAX_ENTRIES,
+  PREOP_SESSION_TTL_MS,
   PREOP_STAGES,
   STORAGE_KEYS,
   TEMPLATE_CASES,
@@ -54,6 +56,7 @@ import {
   hasExistingMealOrder,
   hasTreatmentSheetDiagnosis,
   isDeptHeadAgreed,
+  isPreopSessionEntryExpired,
   isTreatmentSheetDiagnosisEmpty,
   mergeP088PatchedSheet,
   partitionOrderSet21605Items,
@@ -68,17 +71,19 @@ import {
   selectPreferredPaymentType,
   resolvePreferredPaymentTypeId,
   selectPreopMealServiceItem,
+  selectPreopSessionKeysToPrune,
   selectReplacementDrugStockItem,
   selectWardExecutionRoom,
   validatePreopStageTransition,
 } from "../shared/preop-domain.js";
 import { resolveHisOriginContext } from "../shared/url-parser.js";
 import { readValidatedSigner, requestHisApi } from "./cover-sheet-service.js";
-import { fetchWithTwoTierCache } from "./session-catalog-cache.js";
+import { fetchWithTwoTierCache, listStorageKeys } from "./session-catalog-cache.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+const DEFAULT_PREOP_LOCK_KEY = "__default__";
 const defaultInFlightMap = new Map();
-const preopStorageMutexes = new WeakMap();
+const preopStorageLocksByStorage = new WeakMap();
 const AUTH_ERROR_CODES = new Set(["UNAUTHORIZED", "NO_TOKEN", "INVALID_TOKEN"]);
 const P088_PERMISSION_MESSAGE =
   "Tài khoản hiện tại không có quyền ký (QK003) Tờ điều trị (P088).";
@@ -264,6 +269,23 @@ function extractArrayData(res) {
   return [];
 }
 
+function projectReceptionCounters(rawData) {
+  const rows = Array.isArray(rawData)
+    ? rawData
+    : Array.isArray(rawData?.data)
+      ? rawData.data
+      : null;
+  if (!rows) {
+    return rawData;
+  }
+  return rows
+    .filter((item) => isPlainObject(item) && item.id != null)
+    .map((item) => ({
+      id: item.id,
+      active: item.active !== false,
+    }));
+}
+
 function buildP088EditorUri(patientId, toDieuTriId, webOrigin = HIS_WEB_ORIGIN) {
   const pid = encodeURIComponent(patientId);
   const sheetId = encodeURIComponent(toDieuTriId);
@@ -293,60 +315,202 @@ function buildTreatmentSheetCreateUri(patientId, webOrigin = HIS_WEB_ORIGIN) {
 }
 
 /**
- * Serializes `chrome.storage.session` read-modify-write operations per storage area
- * using a WeakMap promise chain so concurrent MV3 events never drop updates.
+ * Serializes `chrome.storage.session` read-modify-write operations per `(storage, key)`
+ * using Web Locks (`navigator.locks.request`) when available alongside a self-cleaning
+ * per-key Promise fallback that deletes settled tail entries once idle.
+ * Preserves the legacy 2-argument `runWithPreopStorageLock(storage, fn)` signature.
  *
  * @template T
  * @param {chrome.storage.StorageArea | null | undefined} storage
- * @param {() => Promise<T> | T} fn
+ * @param {string | (() => Promise<T> | T)} keyOrFn
+ * @param {(() => Promise<T> | T) | { locks?: LockManager | null }} [maybeFn]
+ * @param {{ locks?: LockManager | null }} [maybeOptions]
  * @returns {Promise<T>}
  */
-export function runWithPreopStorageLock(storage, fn) {
+export function runWithPreopStorageLock(storage, keyOrFn, maybeFn, maybeOptions = {}) {
+  let lockKey = DEFAULT_PREOP_LOCK_KEY;
+  let fn = maybeFn;
+  let options = maybeOptions;
+
+  if (typeof keyOrFn === "function") {
+    fn = keyOrFn;
+    options = isPlainObject(maybeFn) ? maybeFn : {};
+  } else if (typeof keyOrFn === "string" && keyOrFn.trim() !== "") {
+    lockKey = keyOrFn.trim();
+  }
+
+  if (typeof fn !== "function") {
+    return Promise.resolve(undefined);
+  }
+
   if (!storage || typeof storage !== "object") {
     return Promise.resolve().then(() => fn());
   }
-  const previous = preopStorageMutexes.get(storage) ?? Promise.resolve();
-  const current = previous.catch(() => {}).then(() => fn());
-  preopStorageMutexes.set(storage, current);
-  return current;
+
+  let keyMap = preopStorageLocksByStorage.get(storage);
+  if (!keyMap) {
+    keyMap = new Map();
+    preopStorageLocksByStorage.set(storage, keyMap);
+  }
+
+  const previous = keyMap.get(lockKey) ?? Promise.resolve();
+  const webLocks = options?.locks !== undefined ? options.locks : globalThis.navigator?.locks;
+
+  const execution = previous
+    .catch(() => {})
+    .then(async () => {
+      if (typeof webLocks?.request === "function") {
+        try {
+          return await webLocks.request(
+            `his-preop-storage::${lockKey}`,
+            { mode: "exclusive" },
+            async () => fn()
+          );
+        } catch (error) {
+          if (error?.name === "SecurityError" || error?.name === "NotSupportedError") {
+            return await fn();
+          }
+          throw error;
+        }
+      }
+      return await fn();
+    });
+
+  const tail = execution.then(
+    () => undefined,
+    () => undefined
+  );
+  keyMap.set(lockKey, tail);
+  tail.finally(() => {
+    if (keyMap.get(lockKey) === tail) {
+      keyMap.delete(lockKey);
+    }
+  });
+
+  return execution;
+}
+
+async function prunePreopSessionStates({
+  storage,
+  apiOrigin,
+  currentKey,
+  nowMs,
+  ttlMs = PREOP_SESSION_TTL_MS,
+  maxEntries = PREOP_SESSION_MAX_ENTRIES,
+}) {
+  if (!storage || typeof storage.remove !== "function") {
+    return;
+  }
+
+  const normalizedOrigin = String(apiOrigin ?? "").trim().replace(/\/+$/, "");
+  const originPrefix = normalizedOrigin
+    ? `${STORAGE_KEYS.PREOP_PIPELINE_PREFIX}${normalizedOrigin}::`
+    : STORAGE_KEYS.PREOP_PIPELINE_PREFIX;
+
+  try {
+    let entries = null;
+    if (typeof storage.getKeys === "function") {
+      const allKeys = await listStorageKeys(storage);
+      const originKeys = allKeys.filter((key) => key.startsWith(originPrefix));
+      if (originKeys.length <= 1) {
+        return;
+      }
+      entries = typeof storage.get === "function" ? await storage.get(originKeys) : {};
+    } else if (typeof storage.get === "function") {
+      entries = await storage.get(null);
+    } else {
+      return;
+    }
+
+    const candidates = selectPreopSessionKeysToPrune(entries, {
+      apiOrigin: normalizedOrigin || null,
+      currentKey,
+      nowMs,
+      ttlMs,
+      maxEntries,
+    });
+    if (candidates.length === 0) {
+      return;
+    }
+
+    const activeLocks = preopStorageLocksByStorage.get(storage);
+    const keysToRemove = activeLocks
+      ? candidates.filter((key) => !activeLocks.has(key))
+      : candidates;
+
+    if (keysToRemove.length > 0) {
+      await storage.remove(keysToRemove);
+    }
+  } catch {
+    // Best-effort lazy pruning must never fail a clinical pipeline state write.
+  }
 }
 
 /**
  * Reads and sanitizes the patient's pre-op pipeline state from `chrome.storage.session`.
+ * Avoids acquiring a write lock when no write is pending for that `(storage, key)`
+ * and expires stale entries older than `ttlMs`.
  *
- * @param {{ apiOrigin: string, patientId: string | number, signerNhanVienId: string | number }} scope
+ * @param {{
+ *   apiOrigin: string,
+ *   patientId: string | number,
+ *   signerNhanVienId: string | number,
+ *   nowMs?: number,
+ *   ttlMs?: number
+ * }} scope
  * @param {chrome.storage.StorageArea} [storage]
  * @returns {Promise<ReturnType<typeof createDefaultPreopSessionState>>}
  */
 export async function readPreopSessionState(
-  { apiOrigin, patientId, signerNhanVienId },
+  { apiOrigin, patientId, signerNhanVienId, nowMs, ttlMs = PREOP_SESSION_TTL_MS },
   storage = chrome?.storage?.session
 ) {
   if (!storage || typeof storage.get !== "function") {
     return createDefaultPreopSessionState();
   }
   const key = buildPreopSessionKey(apiOrigin, patientId, signerNhanVienId);
-  return runWithPreopStorageLock(storage, async () => {
-    const stored = await storage.get(key);
-    return sanitizePreopSessionState(stored?.[key]);
-  });
+  const pendingWrite = preopStorageLocksByStorage.get(storage)?.get(key);
+  if (pendingWrite) {
+    await pendingWrite;
+  }
+  const stored = await storage.get(key);
+  const raw = stored?.[key];
+  const effectiveNowMs =
+    typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now();
+  if (isPreopSessionEntryExpired(raw, effectiveNowMs, ttlMs)) {
+    return createDefaultPreopSessionState();
+  }
+  return sanitizePreopSessionState(raw);
 }
 
 /**
- * Persists a sanitized pre-op pipeline state to `chrome.storage.session` under `runWithPreopStorageLock`.
+ * Persists a sanitized pre-op pipeline state to `chrome.storage.session` under per-key
+ * `runWithPreopStorageLock` and lazily prunes expired/excess entries for the same origin.
  *
  * @param {{
  *   apiOrigin: string,
  *   patientId: string | number,
  *   signerNhanVienId: string | number,
  *   state: unknown,
- *   nowMs?: number
+ *   nowMs?: number,
+ *   ttlMs?: number,
+ *   maxEntries?: number,
+ *   locks?: LockManager | null
  * }} params
  * @param {chrome.storage.StorageArea} [storage]
  * @returns {Promise<ReturnType<typeof createDefaultPreopSessionState>>}
  */
 export function writePreopSessionState(
-  { apiOrigin, patientId, signerNhanVienId, state, nowMs },
+  {
+    apiOrigin,
+    patientId,
+    signerNhanVienId,
+    state,
+    nowMs,
+    ttlMs = PREOP_SESSION_TTL_MS,
+    maxEntries = PREOP_SESSION_MAX_ENTRIES,
+    locks,
+  },
   storage = chrome?.storage?.session
 ) {
   const key = buildPreopSessionKey(apiOrigin, patientId, signerNhanVienId);
@@ -357,16 +521,37 @@ export function writePreopSessionState(
     updatedAt: timestamp,
   });
 
-  return runWithPreopStorageLock(storage, async () => {
-    if (storage && typeof storage.set === "function") {
-      await storage.set({ [key]: nextState });
-    }
-    return nextState;
-  });
+  return runWithPreopStorageLock(
+    storage,
+    key,
+    async () => {
+      if (storage && typeof storage.set === "function") {
+        await storage.set({ [key]: nextState });
+      }
+      await prunePreopSessionStates({
+        storage,
+        apiOrigin,
+        currentKey: key,
+        nowMs: timestamp,
+        ttlMs,
+        maxEntries,
+      });
+      return nextState;
+    },
+    { locks }
+  );
 }
 
 async function updatePreopSessionState(
-  { apiOrigin, patientId, signerNhanVienId, nowMs },
+  {
+    apiOrigin,
+    patientId,
+    signerNhanVienId,
+    nowMs,
+    ttlMs = PREOP_SESSION_TTL_MS,
+    maxEntries = PREOP_SESSION_MAX_ENTRIES,
+    locks,
+  },
   updater,
   storage = chrome?.storage?.session
 ) {
@@ -374,22 +559,38 @@ async function updatePreopSessionState(
   const timestamp =
     typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now();
 
-  return runWithPreopStorageLock(storage, async () => {
-    let current = createDefaultPreopSessionState();
-    if (storage && typeof storage.get === "function") {
-      const stored = await storage.get(key);
-      current = sanitizePreopSessionState(stored?.[key]);
-    }
-    const updatedDraft = await updater(current);
-    const nextState = sanitizePreopSessionState({
-      ...(isPlainObject(updatedDraft) ? updatedDraft : current),
-      updatedAt: timestamp,
-    });
-    if (storage && typeof storage.set === "function") {
-      await storage.set({ [key]: nextState });
-    }
-    return nextState;
-  });
+  return runWithPreopStorageLock(
+    storage,
+    key,
+    async () => {
+      let current = createDefaultPreopSessionState();
+      if (storage && typeof storage.get === "function") {
+        const stored = await storage.get(key);
+        const raw = stored?.[key];
+        current = isPreopSessionEntryExpired(raw, timestamp, ttlMs)
+          ? createDefaultPreopSessionState()
+          : sanitizePreopSessionState(raw);
+      }
+      const updatedDraft = await updater(current);
+      const nextState = sanitizePreopSessionState({
+        ...(isPlainObject(updatedDraft) ? updatedDraft : current),
+        updatedAt: timestamp,
+      });
+      if (storage && typeof storage.set === "function") {
+        await storage.set({ [key]: nextState });
+      }
+      await prunePreopSessionStates({
+        storage,
+        apiOrigin,
+        currentKey: key,
+        nowMs: timestamp,
+        ttlMs,
+        maxEntries,
+      });
+      return nextState;
+    },
+    { locks }
+  );
 }
 
 /**
@@ -423,7 +624,7 @@ export async function broadcastPreopPipelineUpdate(
 
   if (typeof runtimeApi?.sendMessage === "function") {
     try {
-      await Promise.resolve(runtimeApi.sendMessage(message)).catch(() => undefined);
+      void Promise.resolve(runtimeApi.sendMessage(message)).catch(() => undefined);
     } catch {
       // No open popup/listener is expected in normal background runs.
     }
@@ -1343,6 +1544,7 @@ export async function getPreopPipelineState(rawInput, deps = {}) {
       apiOrigin: ctx.apiOrigin,
       patientId: ctx.patientId,
       signerNhanVienId: ctx.signer.nhanVienId,
+      nowMs: resolveNowMs(deps.nowMs, deps.nowDate),
     },
     storage
   );
@@ -1443,7 +1645,7 @@ async function createAndCheckpointCareLevel2Sheet({
     storage
   );
 
-  await broadcastPreopPipelineUpdate(
+  void broadcastPreopPipelineUpdate(
     {
       apiOrigin,
       webOrigin,
@@ -1484,8 +1686,10 @@ export async function runPreopCareLevel2(rawInput, deps = {}) {
 
   return runWithPatientPreopLock(rawInput, { ...deps, storage }, async (ctx) => {
     const { input, patientId, apiOrigin, webOrigin, bearerToken, signer } = ctx;
+    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
+    const nowMs = resolveNowMs(deps.nowMs, nowDate);
     const state = await readPreopSessionState(
-      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId },
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
       storage
     );
 
@@ -1499,7 +1703,6 @@ export async function runPreopCareLevel2(rawInput, deps = {}) {
       };
     }
 
-    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
     const careRes = await createAndCheckpointCareLevel2Sheet({
       input,
       patientId,
@@ -1508,7 +1711,7 @@ export async function runPreopCareLevel2(rawInput, deps = {}) {
       bearerToken,
       signer,
       nowDate,
-      nowMs: resolveNowMs(deps.nowMs, nowDate),
+      nowMs,
       storage,
       fetchImpl,
       timeoutMs,
@@ -1555,8 +1758,10 @@ export async function runPreopEnema(rawInput, deps = {}) {
 
   return runWithPatientPreopLock(rawInput, { ...deps, storage }, async (ctx) => {
     const { patientId, apiOrigin, webOrigin, bearerToken, signer } = ctx;
+    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
+    const nowMs = resolveNowMs(deps.nowMs, nowDate);
     const state = await readPreopSessionState(
-      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId },
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
       storage
     );
 
@@ -1572,8 +1777,6 @@ export async function runPreopEnema(rawInput, deps = {}) {
 
     const toDieuTriId = state.toDieuTriId;
     const sheetUri = buildTreatmentSheetTabUri(patientId, toDieuTriId, 0, webOrigin);
-    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
-    const nowMs = resolveNowMs(deps.nowMs, nowDate);
 
     const existingUrl =
       `${apiOrigin}/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tong-hop` +
@@ -1631,7 +1834,7 @@ export async function runPreopEnema(rawInput, deps = {}) {
         }),
         storage
       );
-      await broadcastPreopPipelineUpdate(
+      void broadcastPreopPipelineUpdate(
         {
           apiOrigin,
           webOrigin,
@@ -1700,8 +1903,8 @@ export async function runPreopEnema(rawInput, deps = {}) {
         apiOrigin,
         bearerToken,
         nowMs,
-        fetcher: (token) =>
-          requestHisApi({
+        fetcher: async (token) => {
+          const res = await requestHisApi({
             fetchImpl,
             storage,
             bearerToken: token,
@@ -1711,7 +1914,15 @@ export async function runPreopEnema(rawInput, deps = {}) {
             headers: { uri: sheetUri },
             timeoutMs,
             errorLabel: "Lỗi tải quầy tiếp đón theo tài khoản",
-          }),
+          });
+          if (!res.ok) {
+            return res;
+          }
+          return {
+            ...res,
+            data: projectReceptionCounters(res.data),
+          };
+        },
       }),
     ]);
 
@@ -1841,7 +2052,7 @@ export async function runPreopEnema(rawInput, deps = {}) {
       storage
     );
 
-    await broadcastPreopPipelineUpdate(
+    void broadcastPreopPipelineUpdate(
       {
         apiOrigin,
         webOrigin,
@@ -2390,8 +2601,10 @@ export async function runPreopMedicine(rawInput, deps = {}) {
 
   return runWithPatientPreopLock(rawInput, { ...deps, storage }, async (ctx) => {
     const { patientId, apiOrigin, webOrigin, bearerToken, signer } = ctx;
+    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
+    const nowMs = resolveNowMs(deps.nowMs, nowDate);
     const state = await readPreopSessionState(
-      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId },
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
       storage
     );
 
@@ -2407,8 +2620,6 @@ export async function runPreopMedicine(rawInput, deps = {}) {
 
     const toDieuTriId = state.toDieuTriId;
     const medUri = buildTreatmentSheetTabUri(patientId, toDieuTriId, 2, webOrigin);
-    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
-    const nowMs = resolveNowMs(deps.nowMs, nowDate);
     const thoiGianYLenh =
       state.thoiGianYLenh ||
       composePreopLiveTimestamp(PREOP_CARE_DEFAULT_DATE_OFFSET, nowDate);
@@ -2547,7 +2758,7 @@ export async function runPreopMedicine(rawInput, deps = {}) {
       storage
     );
 
-    await broadcastPreopPipelineUpdate(
+    void broadcastPreopPipelineUpdate(
       {
         apiOrigin,
         webOrigin,
@@ -2642,8 +2853,10 @@ export async function runPreopCement(rawInput, deps = {}) {
 
   return runWithPatientPreopLock(rawInput, { ...deps, storage }, async (ctx) => {
     const { input, patientId, apiOrigin, webOrigin, bearerToken, signer } = ctx;
+    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
+    const nowMs = resolveNowMs(deps.nowMs, nowDate);
     let state = await readPreopSessionState(
-      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId },
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
       storage
     );
 
@@ -2656,9 +2869,6 @@ export async function runPreopCement(rawInput, deps = {}) {
         pipelineState: state,
       };
     }
-
-    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
-    const nowMs = resolveNowMs(deps.nowMs, nowDate);
 
     let toDieuTriId = state.toDieuTriId;
     let thoiGianYLenh = state.thoiGianYLenh;
@@ -2823,7 +3033,7 @@ export async function runPreopCement(rawInput, deps = {}) {
       storage
     );
 
-    await broadcastPreopPipelineUpdate(
+    void broadcastPreopPipelineUpdate(
       {
         apiOrigin,
         webOrigin,
@@ -2894,13 +3104,12 @@ export async function runPreopMeal(rawInput, deps = {}) {
 
   return runWithPatientPreopLock(rawInput, { ...deps, storage }, async (ctx) => {
     const { input, patientId, apiOrigin, webOrigin, bearerToken, signer } = ctx;
-    let state = await readPreopSessionState(
-      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId },
-      storage
-    );
-
     const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
     const nowMs = resolveNowMs(deps.nowMs, nowDate);
+    let state = await readPreopSessionState(
+      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
+      storage
+    );
     const mealTimes = composePreopMealTimestamps(
       input.dateOffset ?? input.dateKey ?? PREOP_MEAL_DEFAULT_DATE_OFFSET,
       nowDate
@@ -2996,7 +3205,7 @@ export async function runPreopMeal(rawInput, deps = {}) {
         }),
         storage
       );
-      await broadcastPreopPipelineUpdate(
+      void broadcastPreopPipelineUpdate(
         {
           apiOrigin,
           webOrigin,
@@ -3218,7 +3427,7 @@ export async function runPreopMeal(rawInput, deps = {}) {
       storage
     );
 
-    await broadcastPreopPipelineUpdate(
+    void broadcastPreopPipelineUpdate(
       {
         apiOrigin,
         webOrigin,

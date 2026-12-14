@@ -96,7 +96,7 @@ export async function broadcastMucAProgress(payload, deps = {}) {
 
   if (typeof runtimeApi?.sendMessage === "function") {
     try {
-      await Promise.resolve(runtimeApi.sendMessage(message)).catch(() => undefined);
+      void Promise.resolve(runtimeApi.sendMessage(message)).catch(() => undefined);
     } catch {
       // Disconnected popup is expected when closed mid-operation.
     }
@@ -128,7 +128,7 @@ async function executeAutoFillAndSignMucA({
 
   try {
     // Step 2: Pre-check GET phieu-in/{id} (with 201 fallback)
-    await broadcastMucAProgress(
+    void broadcastMucAProgress(
       { apiOrigin, webOrigin, patientId, phase: MUC_A_PHASES.CHECKING },
       deps
     );
@@ -168,7 +168,7 @@ async function executeAutoFillAndSignMucA({
     }
 
     // Step 3: Fetch current Mục A record & validate demographics / reason length
-    await broadcastMucAProgress(
+    void broadcastMucAProgress(
       { apiOrigin, webOrigin, patientId, phase: MUC_A_PHASES.SAVING },
       deps
     );
@@ -260,7 +260,7 @@ async function executeAutoFillAndSignMucA({
     }
 
     // Step 5: Assign Level-1 signer via POST /api/his/v1/nv-lich-su-ky/trinh-ky
-    await broadcastMucAProgress(
+    void broadcastMucAProgress(
       { apiOrigin, webOrigin, patientId, phase: MUC_A_PHASES.SIGNING },
       deps
     );
@@ -292,7 +292,7 @@ async function executeAutoFillAndSignMucA({
     }
 
     // Step 6: Post-check verification & timeout reconciliation via GET phieu-in/{id}
-    await broadcastMucAProgress(
+    void broadcastMucAProgress(
       { apiOrigin, webOrigin, patientId, phase: MUC_A_PHASES.VERIFYING },
       deps
     );
@@ -387,7 +387,7 @@ async function executeAutoFillAndSignMucA({
         : `Đã lưu & gửi yêu cầu gán ký Mục A [HC] (P123) (${vitalsSummary}).`,
     };
   } finally {
-    await broadcastMucAProgress(
+    void broadcastMucAProgress(
       { apiOrigin, webOrigin, patientId, phase: MUC_A_PHASES.DONE },
       deps
     );

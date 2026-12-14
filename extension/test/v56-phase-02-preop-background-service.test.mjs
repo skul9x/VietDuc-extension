@@ -752,7 +752,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
       oosEnv.calls.some((c) => c.pathname === "/api/his/v1/nv-lich-su-ky/trinh-ky"),
       false
     );
-    const oosState = await getPreopPipelineState({ nbDotDieuTriId: "597330" }, { storage });
+    const oosState = await getPreopPipelineState({ nbDotDieuTriId: "597330" }, { storage, nowDate });
     assert.equal(oosState.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
 
     // 3c. HTTP 200 per-item batch error (code !== 0 in data[])
@@ -929,13 +929,14 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
       },
     };
 
+    const vduhNowDate = new Date(2026, 11, 3, 22, 30, 0);
     const handler = createMessageHandler({
       storage,
       fetchImpl: vduhEnv.fetchImpl,
       runtimeId: "ext-test-id",
       tabs: tabsMock,
       runtime: runtimeMock,
-      nowDate: new Date(2026, 11, 3, 22, 30, 0),
+      nowDate: vduhNowDate,
     });
 
     const invokeMsg = (msg) =>
@@ -1029,7 +1030,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     });
     const unauthRes = await runPreopEnema(
       { nbDotDieuTriId: "597340" },
-      { storage, fetchImpl: unauthEnv.fetchImpl, apiOrigin: HIS_VDUH_API_ORIGIN, webOrigin: HIS_VDUH_ORIGIN }
+      { storage, fetchImpl: unauthEnv.fetchImpl, apiOrigin: HIS_VDUH_API_ORIGIN, webOrigin: HIS_VDUH_ORIGIN, nowDate: vduhNowDate }
     );
     assert.equal(unauthRes.ok, false);
     assert.equal(unauthRes.code, "UNAUTHORIZED");

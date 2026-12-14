@@ -208,6 +208,7 @@ function createPopupDomEnv({ omitIds = [] } = {}) {
     let selected = false;
     let open = false;
     let type = "";
+    let parentNode = null;
 
     const el = {
       tagName: String(tagName).toUpperCase(),
@@ -215,6 +216,12 @@ function createPopupDomEnv({ omitIds = [] } = {}) {
       style: {},
       title: "",
       id,
+      get parentNode() {
+        return parentNode;
+      },
+      set parentNode(p) {
+        parentNode = p;
+      },
       get type() {
         return type;
       },
@@ -280,14 +287,21 @@ function createPopupDomEnv({ omitIds = [] } = {}) {
       },
       set textContent(v) {
         text = v == null ? "" : String(v);
+        for (const child of children) {
+          child.parentNode = null;
+        }
         children.length = 0;
       },
       appendChild(child) {
         if (child?.isFragment) {
           for (const sub of child.children) {
+            sub.parentNode = el;
             children.push(sub);
           }
           return child;
+        }
+        if (child) {
+          child.parentNode = el;
         }
         children.push(child);
         return child;
@@ -296,14 +310,41 @@ function createPopupDomEnv({ omitIds = [] } = {}) {
         const idx = children.indexOf(child);
         if (idx >= 0) {
           children.splice(idx, 1);
+          child.parentNode = null;
         }
         return child;
+      },
+      replaceChildren(...nodes) {
+        for (const child of children) {
+          child.parentNode = null;
+        }
+        children.length = 0;
+        text = "";
+        for (const node of nodes) {
+          el.appendChild(node);
+        }
       },
       setAttribute(name, val) {
         attributes.set(name, String(val));
       },
       getAttribute(name) {
         return attributes.has(name) ? attributes.get(name) : null;
+      },
+      closest(selector) {
+        let cur = el;
+        while (cur) {
+          if (
+            selector.startsWith(".") &&
+            String(cur.className).split(/\s+/).includes(selector.slice(1))
+          ) {
+            return cur;
+          }
+          if (selector === "[data-consultation-id]" && cur.getAttribute?.("data-consultation-id")) {
+            return cur;
+          }
+          cur = cur.parentNode ?? null;
+        }
+        return null;
       },
       addEventListener(evtType, fn) {
         if (!listeners.has(evtType)) {
@@ -314,13 +355,22 @@ function createPopupDomEnv({ omitIds = [] } = {}) {
       removeEventListener(evtType, fn) {
         listeners.get(evtType)?.delete(fn);
       },
+      _getListeners(evtType) {
+        return listeners.get(evtType);
+      },
       dispatchEvent(event) {
-        const evt = typeof event === "string" ? { type: event } : event;
+        const evt = typeof event === "string" ? { type: event } : { ...event };
         evt.target ??= el;
         evt.preventDefault ??= () => {};
         evt.stopPropagation ??= () => {};
-        for (const fn of listeners.get(evt.type) ?? []) {
-          fn(evt);
+        let cur = el;
+        while (cur) {
+          evt.currentTarget = cur;
+          const set = cur === el ? listeners.get(evt.type) : cur._getListeners?.(evt.type);
+          for (const fn of [...(set ?? [])]) {
+            fn(evt);
+          }
+          cur = cur.parentNode ?? null;
         }
       },
       click() {
@@ -676,9 +726,18 @@ describe("v5.14 Phase 03: Popup P205 Level-2 Queue Panel, Batch Controls & Clini
       searchDebounceMs: 0,
     });
 
+    // Tab 1 startup on list page keeps Tab 2 P205 queue lazy (PERF-005); hydrates on Tab 2 switch
+    assert.equal(
+      rpcCalls.some((c) => c.type === MESSAGE_TYPES.GET_P205_L2_QUEUE_STATE),
+      false,
+      "Queue must stay lazy during Tab 1 startup"
+    );
+    elements.get("tab-consultation").click();
+    await flushMicrotasks();
+
     assert.ok(
       rpcCalls.some((c) => c.type === MESSAGE_TYPES.GET_P205_L2_QUEUE_STATE),
-      "Queue must hydrate on non-patient HIS list page"
+      "Queue must hydrate when Tab 2 activates on non-patient HIS list page"
     );
     assert.equal(elements.get("p205-l2-queue-badge").textContent, "Chờ gán C2: 2");
     assert.equal(elements.get("p205-l2-queue-clear-btn").hidden, false);
@@ -709,7 +768,7 @@ describe("v5.14 Phase 03: Popup P205 Level-2 Queue Panel, Batch Controls & Clini
     assert.equal(elements.get("p205-l2-batch-btn").textContent, "Gán ký Chủ tọa tất cả (1)");
     win.dispatchEvent({ type: "pagehide" });
 
-    // Minimal-DOM parity check: omitting queue panel/batch button yields 0 queue RPCs and 2 storageOnChanged listeners
+    // Minimal-DOM parity check: omitting queue panel/batch button & Mục A draft input yields 0 queue RPCs and 2 storageOnChanged listeners
     const minRpcCalls = [];
     const minTracked = createTrackedStorage({
       [STORAGE_KEYS.DISCHARGE_SETTINGS]: { ...DEFAULT_DISCHARGE_SETTINGS },
@@ -723,6 +782,7 @@ describe("v5.14 Phase 03: Popup P205 Level-2 Queue Panel, Batch Controls & Clini
         "p205-l2-queue-list",
         "p205-l2-batch-btn",
         "p205-l2-batch-status",
+        "muc-a-ngoai-khoa-input",
       ],
     });
     await initPopupApp({
@@ -748,6 +808,8 @@ describe("v5.14 Phase 03: Popup P205 Level-2 Queue Panel, Batch Controls & Clini
       storageOnChanged: minTracked.storageOnChanged,
       searchDebounceMs: 0,
     });
+    minEnv.elements.get("tab-consultation").click();
+    await flushMicrotasks();
     assert.equal(
       minRpcCalls.some((c) => c.type === MESSAGE_TYPES.GET_P205_L2_QUEUE_STATE),
       false
@@ -826,6 +888,8 @@ describe("v5.14 Phase 03: Popup P205 Level-2 Queue Panel, Batch Controls & Clini
       storageOnChanged: tracked.storageOnChanged,
       searchDebounceMs: 0,
     });
+    elements.get("tab-consultation").click();
+    await flushMicrotasks();
 
     assert.equal(elements.get("p205-l2-batch-btn").disabled, true);
     assert.equal(elements.get("auth-error-banner").hidden, false);
@@ -1123,6 +1187,8 @@ describe("v5.14 Phase 03: Popup P205 Level-2 Queue Panel, Batch Controls & Clini
       storageOnChanged: tracked.storageOnChanged,
       searchDebounceMs: 0,
     });
+    elements.get("tab-consultation").click();
+    await flushMicrotasks();
 
     // Error tag renders
     assert.ok(elements.get("p205-l2-queue-list").textContent.includes("Lỗi: Không có quyền ký"));
