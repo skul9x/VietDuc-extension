@@ -8,6 +8,7 @@ import {
   dispatchSafe,
   hasClass,
   isElementVisible,
+  isFastElementHidden,
   normalizeDomText,
   queryAllSafe,
   setNativeControlValue,
@@ -36,7 +37,7 @@ export const AUTOFILL_MODES = Object.freeze({
  * @param {Window} [win]
  * @returns {boolean}
  */
-export function isModalStillOpen(activeModal, win = globalThis.window) {
+export function isModalStillOpen(activeModal, _win = globalThis.window) {
   const modalWrap = activeModal?.modalWrap ?? activeModal?.modalContent;
   if (!modalWrap) {
     return false;
@@ -44,7 +45,10 @@ export function isModalStillOpen(activeModal, win = globalThis.window) {
   if (modalWrap.isConnected === false || !modalWrap.parentNode) {
     return false;
   }
-  return isElementVisible(modalWrap, win);
+  if (isFastElementHidden(modalWrap) || hasClass(modalWrap, "ant-modal-wrap-hidden")) {
+    return false;
+  }
+  return true;
 }
 
 function writeTextareaField(control, field, deps) {
@@ -413,6 +417,7 @@ export async function autofillDischargeModal(options = {}) {
   let filledCount = 0;
   let skippedCount = 0;
   let expandedOtherInfo = false;
+  let expandedSectionNow = false;
 
   for (const field of payload.fields) {
     if (signal?.aborted) {
@@ -443,8 +448,11 @@ export async function autofillDischargeModal(options = {}) {
     }
 
     if (field.section && !expandedOtherInfo) {
-      await ensureSectionExpanded(activeModal.modalContent, field.section, deps);
+      const expandRes = await ensureSectionExpanded(activeModal.modalContent, field.section, deps);
       expandedOtherInfo = true;
+      if (expandRes?.expanded && !expandRes?.alreadyExpanded) {
+        expandedSectionNow = true;
+      }
       if (signal?.aborted) {
         return {
           ok: false,
@@ -459,9 +467,13 @@ export async function autofillDischargeModal(options = {}) {
       }
     }
 
+    const hasInspectedField = Boolean(
+      inspection?.fieldStates && Object.hasOwn(inspection.fieldStates, field.key)
+    );
+    const canFallbackLocate = !hasInspectedField || (Boolean(field.section) && expandedSectionNow);
     const control =
       inspection.controlsByKey?.[field.key] ??
-      locateFieldControl(activeModal.modalContent, field);
+      (canFallbackLocate ? locateFieldControl(activeModal.modalContent, field) : null);
 
     if (!control) {
       const missingResult = {

@@ -1,9 +1,9 @@
-import { CONSULTATION_FIELD_SPECS } from "../shared/consultation-domain.js";
+import { CONSULTATION_FIELD_SPECS } from "../shared/consultation-autofill-domain.js";
 import {
   DEFAULT_MAX_LABEL_TEXT_LENGTH,
   EXTENSION_ROOT_IDS,
   buildLabelIndex,
-  getElementChildren,
+  collectBoundedElementTexts,
   getMultiTagItems,
   hasClass,
   isElementVisible,
@@ -12,7 +12,6 @@ import {
   pickFollowingControl,
   queryAllSafe,
   readSingleSelectText,
-  shouldPruneLabelSubtree,
 } from "./antd-dom-helpers.js";
 
 const MODAL_CONSULTATION_MARKERS = [
@@ -77,13 +76,15 @@ function collectNormalizedLabels(root, { excludeModals = false } = {}) {
     excludeModals,
     normalizer: normalizeConsultationLabel,
     includeFolded: false,
+    includeMaps: false,
     collectTexts: true,
   }).texts;
 }
 
 /**
- * Lightweight early-return tree scan that returns `true` as soon as any visible
- * non-pruned label element inside `container` matches one of `markerLabels`.
+ * Bottom-up bounded $O(N)$ tree scan that returns `true` immediately as soon as any
+ * visible non-pruned label element inside `container` matches one of `markerLabels`,
+ * avoiding top-down ancestor `.textContent` serialization.
  *
  * @param {Element | null | undefined} container
  * @param {Iterable<string>} markerLabels
@@ -116,44 +117,54 @@ export function hasAnyConsultationMarker(container, markerLabels, options = {}) 
     return false;
   }
 
-  const visit = (parent) => {
-    const children = getElementChildren(parent);
-    for (let i = 0; i < children.length; i += 1) {
-      const el = children[i];
-      if (shouldPruneLabelSubtree(el, { skipHidden: true })) {
-        continue;
-      }
-      const rawText = el.textContent;
-      if (
-        typeof rawText === "string" &&
-        rawText.length > 0 &&
-        rawText.length <= effectiveMaxLabelLength
-      ) {
-        const normalized = normalizer(rawText);
-        if (normalized && markerSet.has(normalized)) {
-          return true;
-        }
-      }
-      if (visit(el)) {
-        return true;
-      }
-    }
-    return false;
-  };
+  const { matched } = collectBoundedElementTexts(container, {
+    maxLength: effectiveMaxLabelLength,
+    skipHidden: true,
+    excludeModals: false,
+    onNodeText: (rawText) => {
+      const normalized = normalizer(rawText);
+      return Boolean(normalized && markerSet.has(normalized));
+    },
+  });
 
-  return visit(container);
+  return matched;
 }
 
-function countMatchedMarkers(normalizedTexts, markers) {
-  if (!Array.isArray(normalizedTexts) || normalizedTexts.length === 0) {
+/**
+ * Counts how many distinct `markers` appear in `normalizedTexts`, short-circuiting
+ * immediately once `matched.size >= threshold`.
+ *
+ * @param {Iterable<string> | null | undefined} normalizedTexts
+ * @param {Iterable<string>} markers
+ * @param {number} [threshold]
+ * @returns {number}
+ */
+export function countMatchedMarkers(normalizedTexts, markers, threshold = Infinity) {
+  if (!normalizedTexts || !markers) {
     return 0;
   }
+  const effectiveThreshold =
+    threshold === Infinity
+      ? Infinity
+      : Number.isFinite(Number(threshold)) && Number(threshold) > 0
+        ? Math.floor(Number(threshold))
+        : Infinity;
+  const markerList = Array.isArray(markers) ? markers : Array.from(markers);
+  if (markerList.length === 0) {
+    return 0;
+  }
+
   const matched = new Set();
-  for (const marker of markers) {
-    for (const text of normalizedTexts) {
-      if (text === marker || text.includes(marker)) {
+  for (const text of normalizedTexts) {
+    if (typeof text !== "string" || text.length === 0) {
+      continue;
+    }
+    for (const marker of markerList) {
+      if (!matched.has(marker) && (text === marker || text.includes(marker))) {
         matched.add(marker);
-        break;
+        if (matched.size >= effectiveThreshold) {
+          return matched.size;
+        }
       }
     }
   }
@@ -219,7 +230,7 @@ export function findConsultationContainer(docOrOptions = globalThis.document) {
     }
     modalTexts.push(...collectNormalizedLabels(modalContent));
 
-    if (countMatchedMarkers(modalTexts, MODAL_CONSULTATION_MARKERS) >= 2) {
+    if (countMatchedMarkers(modalTexts, MODAL_CONSULTATION_MARKERS, 2) >= 2) {
       return { container: modalContent, mode: "modal" };
     }
   }
@@ -235,7 +246,7 @@ export function findConsultationContainer(docOrOptions = globalThis.document) {
       continue;
     }
     const modalTexts = collectNormalizedLabels(modalContent);
-    if (countMatchedMarkers(modalTexts, MODAL_CONSULTATION_MARKERS) >= 2) {
+    if (countMatchedMarkers(modalTexts, MODAL_CONSULTATION_MARKERS, 2) >= 2) {
       return { container: modalContent, mode: "modal" };
     }
   }
@@ -267,7 +278,7 @@ export function findConsultationContainer(docOrOptions = globalThis.document) {
         continue;
       }
       const texts = collectNormalizedLabels(candidate, { excludeModals: true });
-      const score = countMatchedMarkers(texts, PAGE_CONSULTATION_MARKERS);
+      const score = countMatchedMarkers(texts, PAGE_CONSULTATION_MARKERS, 3);
       if (score >= 3) {
         return { container: candidate, mode: "page" };
       }

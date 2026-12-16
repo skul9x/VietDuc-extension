@@ -1754,7 +1754,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
       assert.equal(mutationCount, 0);
       if (guardCase === "not_created") {
         assert.equal(res.code, "REFERRAL_NOT_CREATED");
-        assert.equal(res.data.patientAddress, noiTruCapture.data.diaChi);
+        assert.equal(res.data.patientAddress, null);
       } else {
         assert.equal(res.code, "SIGNER_MISSING_KCV_PERMISSION");
       }
@@ -1935,7 +1935,8 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
 
     assert.equal(backgroundGraph.has("src/shared/referral-domain.js"), true);
     assert.equal(backgroundGraph.has("src/background/referral-service.js"), true);
-    assert.equal(popupGraph.has("src/shared/discharge-domain.js"), true);
+    assert.equal(popupGraph.has("src/shared/discharge-domain.js"), false);
+    assert.equal(popupGraph.has("src/shared/ui-helpers.js"), true);
 
     const warEntry = manifest.web_accessible_resources?.[0];
     assert.ok(warEntry);

@@ -141,6 +141,7 @@ async function executeAutoFillAndSignMucA({
       timeoutMs,
       includeMucB: false,
       includeMucA: true,
+      preferQuery: "201",
       errorLabel: "Lỗi kiểm tra Mục A [HC]",
     });
     if (!phieuInRes.ok) {
@@ -264,12 +265,13 @@ async function executeAutoFillAndSignMucA({
       { apiOrigin, webOrigin, patientId, phase: MUC_A_PHASES.SIGNING },
       deps
     );
-    const duLieu = flattenMucADuLieu(putRes.data);
+    const duLieu = flattenMucADuLieu(putRes.data, { cloneInput: false });
     const trinhKyPayload = buildMucATrinhKyPayload({
       duLieu,
       patientId,
       formMeta: mucAMeta,
       nguoiKyId: signer.nhanVienId,
+      cloneInput: false,
     });
     const trinhKyRes = await requestHisApi({
       fetchImpl,
@@ -305,6 +307,7 @@ async function executeAutoFillAndSignMucA({
       timeoutMs,
       includeMucB: false,
       includeMucA: true,
+      preferQuery: "201",
       errorLabel: "Lỗi xác nhận trạng thái ký Mục A [HC]",
     });
 

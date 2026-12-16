@@ -57,13 +57,14 @@ const CATALOG_CACHE_PREFIXES = Object.freeze([
 ]);
 const storageMutexes = new WeakMap();
 const tokenCacheByStorage = new WeakMap();
+const clearTokenInFlightByStorage = new WeakMap();
 
 function runWithStorageLock(storage, task) {
   if (!storage || typeof storage !== "object") {
     return task();
   }
   const previous = storageMutexes.get(storage) ?? Promise.resolve();
-  const current = previous.catch(() => {}).then(() => task());
+  const current = previous.catch(() => { }).then(() => task());
   storageMutexes.set(storage, current);
   return current;
 }
@@ -244,7 +245,13 @@ export async function clearBearerToken(
     return;
   }
 
-  await runWithStorageLock(storage, async () => {
+  const originMap = getStorageScopedMap(clearTokenInFlightByStorage, storage);
+  const existing = originMap?.get(resolvedOrigin);
+  if (existing) {
+    return existing;
+  }
+
+  const executionPromise = runWithStorageLock(storage, async () => {
     getStorageScopedMap(tokenCacheByStorage, storage)?.delete(resolvedOrigin);
 
     const defaultStaffKey = getStaffCatalogStorageKey(resolvedOrigin);
@@ -265,7 +272,14 @@ export async function clearBearerToken(
       keysToRemoveSet.add(STORAGE_KEYS.TOKEN_CAPTURED_AT);
     }
     await storage.remove([...keysToRemoveSet]);
+  }).finally(() => {
+    if (originMap?.get(resolvedOrigin) === executionPromise) {
+      originMap.delete(resolvedOrigin);
+    }
   });
+
+  originMap?.set(resolvedOrigin, executionPromise);
+  return executionPromise;
 }
 
 /**
@@ -334,7 +348,7 @@ function createAbortError() {
 function readResponseBodyWithSignal(res, responseType, signal) {
   const bodyPromise = Promise.resolve(responseType === "text" ? res.text() : res.json());
   if (signal?.aborted) {
-    void bodyPromise.catch(() => {});
+    void bodyPromise.catch(() => { });
     return Promise.reject(createAbortError());
   }
   if (!signal || typeof signal.addEventListener !== "function") {
@@ -348,7 +362,7 @@ function readResponseBodyWithSignal(res, responseType, signal) {
         return;
       }
       settled = true;
-      void bodyPromise.catch(() => {});
+      void bodyPromise.catch(() => { });
       reject(createAbortError());
     };
     const cleanup = () => {
@@ -413,6 +427,17 @@ function unauthorizedResult() {
     ok: false,
     code: "UNAUTHORIZED",
     message: "Phiên đăng nhập đã hết hạn. Vui lòng F5 tải lại trang HIS để lấy phiên đăng nhập mới.",
+  };
+}
+
+function forbiddenResult(
+  message = "Tài khoản không có quyền truy cập chức năng này (HTTP 403)."
+) {
+  return {
+    ok: false,
+    code: "FORBIDDEN",
+    status: 403,
+    message,
   };
 }
 
@@ -488,9 +513,13 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
       "json"
     );
 
-    if (phieuInRes.status === 401 || phieuInRes.status === 403) {
+    if (phieuInRes.status === 401) {
       await clearBearerToken(storage, apiOrigin);
       return unauthorizedResult();
+    }
+
+    if (phieuInRes.status === 403) {
+      return forbiddenResult("Tài khoản không có quyền tải danh sách phiếu in (HTTP 403).");
     }
 
     if (!phieuInRes.ok) {
@@ -522,9 +551,13 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
         "text"
       );
 
-      if (xmlRes.status === 401 || xmlRes.status === 403) {
+      if (xmlRes.status === 401) {
         await clearBearerToken(storage, apiOrigin);
         return unauthorizedResult();
+      }
+
+      if (xmlRes.status === 403) {
+        return forbiddenResult("Tài khoản không có quyền tải file XML phẫu thuật (HTTP 403).");
       }
 
       if (!xmlRes.ok) {
@@ -595,39 +628,53 @@ export async function fetchStaffDirectory(deps = {}) {
   const normalizedQuery = typeof query === "string" ? query.trim() : "";
   const cacheQuery = typeof query === "string" ? normalizedQuery : STAFF_DIRECTORY_QUERY;
   const cacheKey = getStaffCatalogStorageKey(apiOrigin, cacheQuery);
+  const providedToken =
+    typeof deps.bearerToken === "string" && deps.bearerToken.trim() !== ""
+      ? deps.bearerToken.trim()
+      : null;
 
   return fetchWithTwoTierCache({
     storage,
     cacheKey,
     apiOrigin,
+    ...(providedToken ? { bearerToken: providedToken } : {}),
     forceRefresh,
     nowMs,
     validateData: (data) => Array.isArray(data),
-    tokenReader: async ({ storage: targetStorage, cacheKey: key, apiOrigin: origin, forceRefresh: skipTier2 }) => {
-      if (!skipTier2 && targetStorage && typeof targetStorage.get === "function") {
-        const scopedTokenKey = getBearerTokenStorageKey(origin);
-        const keysToRead =
-          origin === HIS_API_ORIGIN
-            ? [key, scopedTokenKey, STORAGE_KEYS.BEARER_TOKEN]
-            : [key, scopedTokenKey];
-        const stored = await targetStorage.get(keysToRead);
-        const bearerToken = extractBearerFromStoredMap(stored, origin);
-        const tokenCache = getStorageScopedMap(tokenCacheByStorage, targetStorage);
-        if (bearerToken) {
-          tokenCache?.set(origin, bearerToken);
-        } else {
-          tokenCache?.delete(origin);
-        }
-        return {
-          bearerToken,
-          tier2Entry: stored?.[key] ?? null,
-        };
-      }
-      return {
-        bearerToken: await readBearerToken(targetStorage, origin),
-        tier2Entry: null,
-      };
-    },
+    ...(providedToken
+      ? {}
+      : {
+        tokenReader: async ({
+          storage: targetStorage,
+          cacheKey: key,
+          apiOrigin: origin,
+          forceRefresh: skipTier2,
+        }) => {
+          if (!skipTier2 && targetStorage && typeof targetStorage.get === "function") {
+            const scopedTokenKey = getBearerTokenStorageKey(origin);
+            const keysToRead =
+              origin === HIS_API_ORIGIN
+                ? [key, scopedTokenKey, STORAGE_KEYS.BEARER_TOKEN]
+                : [key, scopedTokenKey];
+            const stored = await targetStorage.get(keysToRead);
+            const bearerToken = extractBearerFromStoredMap(stored, origin);
+            const tokenCache = getStorageScopedMap(tokenCacheByStorage, targetStorage);
+            if (bearerToken) {
+              tokenCache?.set(origin, bearerToken);
+            } else {
+              tokenCache?.delete(origin);
+            }
+            return {
+              bearerToken,
+              tier2Entry: stored?.[key] ?? null,
+            };
+          }
+          return {
+            bearerToken: await readBearerToken(targetStorage, origin),
+            tier2Entry: null,
+          };
+        },
+      }),
     fetcher: async (bearerToken) => {
       try {
         const querySuffix = normalizedQuery !== "" ? `?${normalizedQuery}` : "";
@@ -641,9 +688,13 @@ export async function fetchStaffDirectory(deps = {}) {
           "json"
         );
 
-        if (res.status === 401 || res.status === 403) {
+        if (res.status === 401) {
           await clearBearerToken(storage, apiOrigin);
           return unauthorizedResult();
+        }
+
+        if (res.status === 403) {
+          return forbiddenResult("Tài khoản không có quyền tải danh sách nhân viên (HTTP 403).");
         }
 
         if (!res.ok) {
@@ -1087,8 +1138,10 @@ export function createMessageHandler(deps = {}) {
           {
             ...deps,
             storage,
+            localStorage,
             apiOrigin,
             webOrigin,
+            batchInFlightMap: p205BatchInFlightMap,
           }
         ),
         sendResponse

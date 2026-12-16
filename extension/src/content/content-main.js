@@ -3,20 +3,18 @@ import {
   DEFAULT_DISCHARGE_SETTINGS,
   MESSAGE_TYPES,
 } from "../shared/constants.js";
-import {
-  buildDischargePayload,
-  normalizeDischargeMode,
-  normalizeTemplateCase,
-} from "../shared/discharge-domain.js";
-import {
-  isExtensionContextValid,
-  loadDischargeSettings,
-  observeDischargeSettings,
-} from "../shared/discharge-settings.js";
 import { parseHisRoute, resolveHisOriginContext } from "../shared/url-parser.js";
 
 const CONTEXT_INVALIDATED_MESSAGE =
   "Extension vừa được cập nhật. Vui lòng F5 tải lại trang HIS để tiếp tục.";
+
+function isExtensionContextValid(runtime = globalThis.chrome?.runtime) {
+  try {
+    return Boolean(runtime && typeof runtime.id === "string" && runtime.id.length > 0);
+  } catch {
+    return false;
+  }
+}
 
 function isRuntimeInvalidated(runtime) {
   if (!runtime) {
@@ -121,17 +119,18 @@ export function initContentApp({
   win = globalThis.window,
   runtime = globalThis.chrome?.runtime,
   storage = globalThis.chrome?.storage?.local,
-  storageOnChanged = globalThis.chrome?.storage?.onChanged,
+  storageOnChanged: _storageOnChanged = globalThis.chrome?.storage?.onChanged,
   loadDischargeModules = null,
   loadConsultationModules = null,
   autofillDeps = {},
 } = {}) {
   let operationSeq = 0;
-  let savedSettings = { ...DEFAULT_DISCHARGE_SETTINGS };
   let activeAbortController = null;
   let activeConflictModal = null;
   let dischargeModulesPromise = null;
   let consultationModulesPromise = null;
+  let dischargeDomainModulePromise = null;
+  let settingsModulePromise = null;
   let cleanedUp = false;
 
   function getCurrentRouteContext() {
@@ -199,6 +198,47 @@ export function initContentApp({
     return consultationModulesPromise;
   }
 
+  function getLazyDischargeDomainModule() {
+    if (!dischargeDomainModulePromise) {
+      dischargeDomainModulePromise = import("../shared/discharge-domain.js").catch((error) => {
+        dischargeDomainModulePromise = null;
+        throw error;
+      });
+    }
+    return dischargeDomainModulePromise;
+  }
+
+  function getLazySettingsModule() {
+    if (!settingsModulePromise) {
+      settingsModulePromise = import("../shared/discharge-settings.js").catch((error) => {
+        settingsModulePromise = null;
+        throw error;
+      });
+    }
+    return settingsModulePromise;
+  }
+
+  async function resolveTriggerSettings(message) {
+    const hasExplicitSettings =
+      message?.settings &&
+      typeof message.settings === "object" &&
+      !Array.isArray(message.settings);
+    if (hasExplicitSettings) {
+      try {
+        const settingsMod = await getLazySettingsModule();
+        return settingsMod.sanitizeDischargeSettings(message.settings);
+      } catch {
+        return { ...DEFAULT_DISCHARGE_SETTINGS, ...message.settings };
+      }
+    }
+    try {
+      const settingsMod = await getLazySettingsModule();
+      return await settingsMod.loadDischargeSettings({ storage, runtime });
+    } catch {
+      return { ...DEFAULT_DISCHARGE_SETTINGS };
+    }
+  }
+
   function abortInFlightOperations() {
     if (activeAbortController) {
       activeAbortController.abort();
@@ -254,33 +294,10 @@ export function initContentApp({
     }
   }
 
-  let settingsReadyPromise = Promise.resolve(savedSettings);
-  function refreshSettings() {
-    if (cleanedUp || isRuntimeInvalidated(runtime)) {
-      return Promise.resolve(savedSettings);
-    }
-    settingsReadyPromise = loadDischargeSettings({ storage, runtime })
-      .then((loaded) => {
-        if (!cleanedUp) {
-          savedSettings = loaded;
-        }
-        return savedSettings;
-      })
-      .catch(() => savedSettings);
-    return settingsReadyPromise;
-  }
-  refreshSettings();
-
-  const stopObservingSettings = observeDischargeSettings(
-    (nextSettings) => {
-      savedSettings = nextSettings;
-    },
-    { storageOnChanged, runtime }
-  );
-
   async function executeDischargeWithMode({
     targetPatientId,
     surgeryData,
+    settings = { ...DEFAULT_DISCHARGE_SETTINGS },
     templateCase,
     dischargeMode,
     mode,
@@ -306,7 +323,7 @@ export function initContentApp({
     try {
       const result = await autofillDischargeModal({
         surgeryData,
-        settings: savedSettings,
+        settings,
         templateCase,
         dischargeMode,
         mode,
@@ -358,7 +375,6 @@ export function initContentApp({
       };
     }
 
-    await settingsReadyPromise;
     if (cleanedUp) {
       return { ok: false, code: "ABORTED", message: "Đã hủy thao tác." };
     }
@@ -391,9 +407,38 @@ export function initContentApp({
     const abortController = new AbortController();
     activeAbortController = abortController;
 
-    const resolvedCase = normalizeTemplateCase(message?.templateCase ?? savedSettings.templateCase);
-    const resolvedDischargeMode = normalizeDischargeMode(
-      message?.dischargeMode ?? savedSettings.dischargeMode
+    let effectiveSettings;
+    let dischargeDomainMod;
+    try {
+      [effectiveSettings, dischargeDomainMod] = await Promise.all([
+        resolveTriggerSettings(message),
+        getLazyDischargeDomainModule(),
+      ]);
+    } catch (error) {
+      const rawMessage = error?.message || "Không thể tải module điền thông tin ra viện.";
+      if (isRuntimeInvalidated(runtime) || /Extension context invalidated/i.test(rawMessage)) {
+        return {
+          ok: false,
+          code: "CONTEXT_INVALIDATED",
+          message: CONTEXT_INVALIDATED_MESSAGE,
+        };
+      }
+      return {
+        ok: false,
+        code: "MODULE_LOAD_ERROR",
+        message: rawMessage,
+      };
+    }
+
+    if (cleanedUp || requestSeq !== operationSeq || abortController.signal.aborted) {
+      return { ok: false, code: "ABORTED", message: "Đã hủy thao tác." };
+    }
+
+    const resolvedCase = dischargeDomainMod.normalizeTemplateCase(
+      message?.templateCase ?? effectiveSettings.templateCase
+    );
+    const resolvedDischargeMode = dischargeDomainMod.normalizeDischargeMode(
+      message?.dischargeMode ?? effectiveSettings.dischargeMode
     );
 
     let effectiveSurgeryData = message?.surgeryData ?? null;
@@ -420,8 +465,8 @@ export function initContentApp({
       effectiveSurgeryData = fetchRes.data;
     }
 
-    const payloadCheck = buildDischargePayload(effectiveSurgeryData, {
-      settings: savedSettings,
+    const payloadCheck = dischargeDomainMod.buildDischargePayload(effectiveSurgeryData, {
+      settings: effectiveSettings,
       templateCase: resolvedCase,
       dischargeMode: resolvedDischargeMode,
     });
@@ -510,6 +555,7 @@ export function initContentApp({
         return executeDischargeWithMode({
           targetPatientId,
           surgeryData: effectiveSurgeryData,
+          settings: effectiveSettings,
           templateCase: resolvedCase,
           dischargeMode: resolvedDischargeMode,
           mode,
@@ -532,6 +578,7 @@ export function initContentApp({
     return executeDischargeWithMode({
       targetPatientId,
       surgeryData: effectiveSurgeryData,
+      settings: effectiveSettings,
       templateCase: resolvedCase,
       dischargeMode: resolvedDischargeMode,
       mode: AUTOFILL_MODES.OVERWRITE_ALL,
@@ -551,7 +598,6 @@ export function initContentApp({
       };
     }
 
-    await settingsReadyPromise;
     if (cleanedUp) {
       return { ok: false, code: "ABORTED", message: "Đã hủy tự động điền Hội chẩn." };
     }
@@ -635,13 +681,18 @@ export function initContentApp({
     activeAbortController = abortController;
 
     try {
+      const effectiveSettings = await resolveTriggerSettings(message);
+      if (cleanedUp || requestSeq !== operationSeq || abortController.signal.aborted) {
+        return { ok: false, code: "ABORTED", message: "Đã hủy tự động điền Hội chẩn." };
+      }
+
       const contextRes = await sendRuntimeMessage(
         MESSAGE_TYPES.GET_CONSULTATION_CONTEXT,
         {
           nbDotDieuTriId: targetPatientId,
           ...(targetConsultationId ? { consultationId: targetConsultationId } : {}),
           routeType: route.routeType,
-          settings: savedSettings,
+          settings: effectiveSettings,
         },
         route.webOrigin
       );
@@ -682,7 +733,7 @@ export function initContentApp({
       const result = await autofillConsultationForm({
         container: containerFound.container,
         payload: contextRes.data,
-        settings: savedSettings,
+        settings: effectiveSettings,
         resolveConflictMode,
         doc,
         win,
@@ -770,9 +821,6 @@ export function initContentApp({
     if (cleanedUp || !event?.persisted) {
       return;
     }
-    if (storage && typeof storage.get === "function") {
-      refreshSettings();
-    }
   }
 
   function cleanup() {
@@ -782,7 +830,6 @@ export function initContentApp({
     cleanedUp = true;
     operationSeq += 1;
     abortInFlightOperations();
-    stopObservingSettings();
     if (messageListener && runtime?.onMessage?.removeListener) {
       try {
         runtime.onMessage.removeListener(messageListener);

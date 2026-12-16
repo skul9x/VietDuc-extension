@@ -439,16 +439,25 @@ function selectLatestSoPhieuEntry(group) {
   return sorted[0].entry;
 }
 
-function flattenOneLevelPlainObjects(sourceObj, targetObj) {
-  for (const [key, value] of Object.entries(sourceObj)) {
-    if (UNSAFE_OBJECT_KEYS.has(key) || !isPlainObject(value)) {
+function flattenOneLevelPlainObjects(
+  sourceObj,
+  targetObj,
+  { keys = null, cloneValues = false } = {}
+) {
+  const keyList = keys ?? Object.keys(sourceObj);
+  for (const key of keyList) {
+    if (UNSAFE_OBJECT_KEYS.has(key)) {
+      continue;
+    }
+    const value = sourceObj[key];
+    if (!isPlainObject(value)) {
       continue;
     }
     for (const [childKey, childVal] of Object.entries(value)) {
       if (UNSAFE_OBJECT_KEYS.has(childKey)) {
         continue;
       }
-      targetObj[`${key}_${childKey}`] = cloneJsonSafe(childVal);
+      targetObj[`${key}_${childKey}`] = cloneValues ? cloneJsonSafe(childVal) : childVal;
     }
   }
 }
@@ -607,23 +616,27 @@ export function buildCoverSheetPutPayload({ coverSheetData, patientId, formMeta 
  * `cdTuVong`, `duLieu1`, and `uniqKey`.
  *
  * @param {Record<string, unknown>} savedCoverSheetData
- * @param {{ uuidGenerator?: () => string }} [options]
+ * @param {{ uuidGenerator?: () => string, cloneInput?: boolean }} [options]
  * @returns {Record<string, unknown>}
  */
-export function flattenCoverSheetDuLieu(savedCoverSheetData, { uuidGenerator } = {}) {
+export function flattenCoverSheetDuLieu(
+  savedCoverSheetData,
+  { uuidGenerator, cloneInput = true } = {}
+) {
   if (!isPlainObject(savedCoverSheetData)) {
     throw new Error("savedCoverSheetData must be a plain object.");
   }
 
-  const duLieu = cloneJsonSafe(savedCoverSheetData);
-  flattenOneLevelPlainObjects(savedCoverSheetData, duLieu);
+  const duLieu = cloneInput ? cloneJsonSafe(savedCoverSheetData) : { ...savedCoverSheetData };
+  const topKeys = Object.keys(duLieu);
+  flattenOneLevelPlainObjects(duLieu, duLieu, { keys: topKeys, cloneValues: false });
 
-  duLieu.cdTuVong = isPlainObject(savedCoverSheetData.cdTuVong)
-    ? cloneJsonSafe(savedCoverSheetData.cdTuVong)
-    : {};
-  duLieu.duLieu1 = isPlainObject(savedCoverSheetData.duLieu1)
-    ? cloneJsonSafe(savedCoverSheetData.duLieu1)
-    : { thanhTien: null };
+  if (!isPlainObject(duLieu.cdTuVong)) {
+    duLieu.cdTuVong = {};
+  }
+  if (!isPlainObject(duLieu.duLieu1)) {
+    duLieu.duLieu1 = { thanhTien: null };
+  }
 
   const resolveUuid =
     typeof uuidGenerator === "function" ? uuidGenerator : () => globalThis.crypto.randomUUID();
@@ -640,7 +653,8 @@ export function flattenCoverSheetDuLieu(savedCoverSheetData, { uuidGenerator } =
  *   patientId: string | number,
  *   formMeta?: object | null,
  *   nguoiKyId: number | string,
- *   uuidGenerator?: () => string
+ *   uuidGenerator?: () => string,
+ *   cloneInput?: boolean
  * }} input
  * @returns {{
  *   baoCaoId: number,
@@ -660,6 +674,7 @@ export function buildTrinhKyPayload({
   formMeta = null,
   nguoiKyId,
   uuidGenerator,
+  cloneInput = true,
 } = {}) {
   const normalizedPatientId = normalizeRequiredIdString(patientId, "patientId");
   const validatedSignerId = parsePositiveInteger(nguoiKyId);
@@ -671,7 +686,7 @@ export function buildTrinhKyPayload({
   const baoCaoId = Number.isFinite(rawBaoCaoId) && rawBaoCaoId > 0 ? rawBaoCaoId : COVER_SHEET_REPORT_ID;
   const soPhieu = normalizeOptionalText(formMeta?.soPhieu) ?? normalizedPatientId;
 
-  const duLieu = flattenCoverSheetDuLieu(savedCoverSheetData, { uuidGenerator });
+  const duLieu = flattenCoverSheetDuLieu(savedCoverSheetData, { uuidGenerator, cloneInput });
 
   return {
     baoCaoId,
@@ -693,32 +708,42 @@ export function buildTrinhKyPayload({
  * and filtering unsafe prototype-pollution keys.
  *
  * @param {Record<string, unknown>} savedCoverSheetData
+ * @param {{ cloneInput?: boolean }} [options]
  * @returns {Record<string, unknown>}
  */
-export function flattenCoverSheetLevel2DuLieu(savedCoverSheetData) {
+export function flattenCoverSheetLevel2DuLieu(
+  savedCoverSheetData,
+  { cloneInput = true } = {}
+) {
   if (!isPlainObject(savedCoverSheetData)) {
     throw new Error("savedCoverSheetData must be a plain object.");
   }
 
   const duLieu = {};
+  const plainObjectKeys = [];
   for (const [key, value] of Object.entries(savedCoverSheetData)) {
     if (UNSAFE_OBJECT_KEYS.has(key) || key === "uniqKey") {
       continue;
     }
-    duLieu[key] = cloneJsonSafe(value);
+    const resolved = cloneInput ? cloneJsonSafe(value) : value;
+    duLieu[key] = resolved;
+    if (isPlainObject(resolved)) {
+      plainObjectKeys.push(key);
+    }
   }
 
-  flattenOneLevelPlainObjects(savedCoverSheetData, duLieu);
+  flattenOneLevelPlainObjects(duLieu, duLieu, { keys: plainObjectKeys, cloneValues: false });
 
-  if (isPlainObject(savedCoverSheetData.cdTuVong)) {
-    duLieu.cdTuVong = cloneJsonSafe(savedCoverSheetData.cdTuVong);
-  } else if (!Object.hasOwn(savedCoverSheetData, "cdTuVong") || savedCoverSheetData.cdTuVong == null) {
+  if (
+    !isPlainObject(duLieu.cdTuVong) &&
+    (!Object.hasOwn(savedCoverSheetData, "cdTuVong") || savedCoverSheetData.cdTuVong == null)
+  ) {
     duLieu.cdTuVong = null;
   }
 
-  duLieu.duLieu1 = isPlainObject(savedCoverSheetData.duLieu1)
-    ? cloneJsonSafe(savedCoverSheetData.duLieu1)
-    : { thanhTien: null };
+  if (!isPlainObject(duLieu.duLieu1)) {
+    duLieu.duLieu1 = { thanhTien: null };
+  }
 
   return duLieu;
 }
@@ -732,7 +757,8 @@ export function flattenCoverSheetLevel2DuLieu(savedCoverSheetData) {
  *   patientId: string | number,
  *   formMeta?: object | null,
  *   lichSuKyId: number | string,
- *   nguoiKyId: number | string
+ *   nguoiKyId: number | string,
+ *   cloneInput?: boolean
  * }} input
  * @returns {{
  *   baoCaoId: number,
@@ -753,6 +779,7 @@ export function buildCoverSheetLevel2TrinhKyPayload({
   formMeta = null,
   lichSuKyId,
   nguoiKyId,
+  cloneInput = true,
 } = {}) {
   const normalizedPatientId = normalizeRequiredIdString(patientId, "patientId");
   const validatedLichSuKyId = parsePositiveInteger(lichSuKyId);
@@ -769,7 +796,7 @@ export function buildCoverSheetLevel2TrinhKyPayload({
   const baoCaoId = Number.isFinite(rawBaoCaoId) && rawBaoCaoId > 0 ? rawBaoCaoId : COVER_SHEET_REPORT_ID;
   const soPhieu = normalizeOptionalText(formMeta?.soPhieu) ?? normalizedPatientId;
 
-  const duLieu = flattenCoverSheetLevel2DuLieu(savedCoverSheetData);
+  const duLieu = flattenCoverSheetLevel2DuLieu(savedCoverSheetData, { cloneInput });
 
   return {
     baoCaoId,
@@ -1128,19 +1155,21 @@ export function buildMucBPutPayload(editorRecord, patientId, formMeta = null) {
  * category objects and arrays while ensuring `duLieu1: { thanhTien: null }` and omitting `cdTuVong`.
  *
  * @param {Record<string, unknown>} savedMucBData
+ * @param {{ cloneInput?: boolean }} [options]
  * @returns {Record<string, unknown>}
  */
-export function flattenMucBDuLieu(savedMucBData) {
+export function flattenMucBDuLieu(savedMucBData, { cloneInput = true } = {}) {
   if (!isPlainObject(savedMucBData)) {
     throw new Error("savedMucBData must be a plain object.");
   }
 
-  const duLieu = cloneJsonSafe(savedMucBData);
-  flattenOneLevelPlainObjects(savedMucBData, duLieu);
+  const duLieu = cloneInput ? cloneJsonSafe(savedMucBData) : { ...savedMucBData };
+  const topKeys = Object.keys(duLieu);
+  flattenOneLevelPlainObjects(duLieu, duLieu, { keys: topKeys, cloneValues: false });
 
-  duLieu.duLieu1 = isPlainObject(savedMucBData.duLieu1)
-    ? cloneJsonSafe(savedMucBData.duLieu1)
-    : { thanhTien: null };
+  if (!isPlainObject(duLieu.duLieu1)) {
+    duLieu.duLieu1 = { thanhTien: null };
+  }
 
   return duLieu;
 }
@@ -1153,7 +1182,8 @@ export function flattenMucBDuLieu(savedMucBData) {
  *   savedMucBData?: Record<string, unknown>,
  *   patientId: string | number,
  *   formMeta?: object | null,
- *   nguoiKyId: number | string
+ *   nguoiKyId: number | string,
+ *   cloneInput?: boolean
  * }} input
  * @returns {{
  *   baoCaoId: number,
@@ -1173,6 +1203,7 @@ export function buildMucBTrinhKyPayload({
   patientId,
   formMeta = null,
   nguoiKyId,
+  cloneInput = true,
 } = {}) {
   const normalizedPatientId = normalizeRequiredIdString(patientId, "patientId");
   const validatedSignerId = parsePositiveInteger(nguoiKyId);
@@ -1185,8 +1216,10 @@ export function buildMucBTrinhKyPayload({
   const soPhieu = normalizeOptionalText(formMeta?.soPhieu) ?? normalizedPatientId;
 
   const resolvedDuLieu = isPlainObject(duLieu)
-    ? cloneJsonSafe(duLieu)
-    : flattenMucBDuLieu(savedMucBData);
+    ? cloneInput
+      ? cloneJsonSafe(duLieu)
+      : duLieu
+    : flattenMucBDuLieu(savedMucBData, { cloneInput });
 
   return {
     baoCaoId,

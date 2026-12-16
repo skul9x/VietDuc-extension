@@ -33,9 +33,9 @@ export function getStorageScopedMap(weakMap, storage) {
 export function isValidCatalogCacheEntry(entry) {
   return Boolean(
     isPlainObject(entry) &&
-      entry.data !== undefined &&
-      typeof entry.expiresAt === "number" &&
-      Number.isFinite(entry.expiresAt)
+    entry.data !== undefined &&
+    typeof entry.expiresAt === "number" &&
+    Number.isFinite(entry.expiresAt)
   );
 }
 
@@ -171,6 +171,17 @@ export async function fetchWithTwoTierCache({
       ? bearerToken.trim()
       : null;
     let tier2Entry = null;
+    let hasExpiredStorageEntry = false;
+
+    const removeStaleTier2 = async () => {
+      if (hasExpiredStorageEntry && storage && typeof storage.remove === "function") {
+        try {
+          await storage.remove(cacheKey);
+        } catch {
+          // Best-effort stale cache removal.
+        }
+      }
+    };
 
     if (typeof tokenReader === "function") {
       const tokenCtx = await tokenReader({ storage, cacheKey, apiOrigin, forceRefresh });
@@ -198,20 +209,22 @@ export async function fetchWithTwoTierCache({
       }
 
       tier1Map?.delete(cacheKey);
-      if (storage && typeof storage.remove === "function") {
-        try {
-          await storage.remove(cacheKey);
-        } catch {
-          // Best-effort stale cache removal.
-        }
-      }
+      hasExpiredStorageEntry = true;
     }
 
     if (!resolvedToken) {
+      await removeStaleTier2();
       return noTokenResult();
     }
 
-    const result = await fetcher(resolvedToken);
+    let result;
+    try {
+      result = await fetcher(resolvedToken);
+    } catch (error) {
+      await removeStaleTier2();
+      throw error;
+    }
+
     if (result?.ok) {
       const cacheEntry = {
         data: result.data,
@@ -226,6 +239,8 @@ export async function fetchWithTwoTierCache({
           // QUOTA_BYTES or storage write failure must not fail an otherwise valid fetch.
         }
       }
+    } else {
+      await removeStaleTier2();
     }
 
     return result;

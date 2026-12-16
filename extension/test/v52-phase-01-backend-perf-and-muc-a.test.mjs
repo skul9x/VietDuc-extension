@@ -579,8 +579,9 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     assert.equal(consultCtx.data.staff.thuKy.name, "Vũ Văn Cường v1");
     assert.equal(staffFetchCount, 1);
 
-    // Lazy 15m TTL expiration evicts Tier 1 + Tier 2 and refreshes
+    // Lazy 15m TTL expiration overwrites Tier 2 in 1 storage.set() IPC on success (0 removeCalls)
     staffVersion = 2;
+    const setsBeforeTtlRefresh = storage2.stats.setCalls;
     const expiredRes = await fetchStaffDirectory({
       storage: storage2,
       fetchImpl,
@@ -589,7 +590,8 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     assert.equal(expiredRes.ok, true);
     assert.equal(expiredRes.data[0].ten, "Bùi Hải Nam v2");
     assert.equal(staffFetchCount, 2);
-    assert.equal(storage2.stats.removeCalls, 1);
+    assert.equal(storage2.stats.removeCalls, 0);
+    assert.equal(storage2.stats.setCalls, setsBeforeTtlRefresh + 1);
 
     // forceRefresh: true via createMessageHandler bypasses warm Tier 1 & Tier 2
     staffVersion = 3;
@@ -631,7 +633,7 @@ describe("v5.2 Phase 01: Background Performance Fast-Path & Mục A (P123)", () 
     });
     assert.equal(authFailRes.ok, false);
     assert.equal(authFailRes.code, "UNAUTHORIZED");
-    assert.equal(storage2.stats.removeCalls, 2);
+    assert.equal(storage2.stats.removeCalls, 1);
     assert.equal(backingMap.has(expectedStaffKey), false);
     assert.equal(await readBearerToken(storage2, HIS_API_ORIGIN), null);
 

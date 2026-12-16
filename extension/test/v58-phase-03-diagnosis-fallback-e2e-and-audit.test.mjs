@@ -1503,11 +1503,8 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
       assert.equal(mealErrBox.textContent, PREOP_MISSING_DIAGNOSIS_MESSAGE);
       assert.equal(popupDom.els["preop-meal-btn"].disabled, false);
 
-      assert.equal(
-        replay.requests.some((r) => r.pathname === "/api/his/v1/nb-to-dieu-tri/ton-tai-to-dieu-tri"),
-        false,
-        "Pre-flight guard must abort before ton-tai-to-dieu-tri"
-      );
+      // D1: Wave 2 read-only GET /ton-tai-to-dieu-tri may overlap concurrently with tong-hop,
+      // while MISSING_DIAGNOSIS strictly aborts before any treatment-sheet/meal/signing writes.
       assert.equal(
         replay.requests.some((r) => r.method === "POST" && r.pathname === "/api/his/v1/nb-to-dieu-tri"),
         false,

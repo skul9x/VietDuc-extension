@@ -992,11 +992,11 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     const inFlightMap = new Map();
     const firstSlowCall = runPreopCareLevel2(
       { nbDotDieuTriId: "597341" },
-      { storage, fetchImpl: slowEnv.fetchImpl, inFlightMap }
+      { storage, fetchImpl: slowEnv.fetchImpl, inFlightMap, nowDate: vduhNowDate }
     );
     const overlappingCall = await runPreopCareLevel2(
       { nbDotDieuTriId: "597341" },
-      { storage, fetchImpl: slowEnv.fetchImpl, inFlightMap }
+      { storage, fetchImpl: slowEnv.fetchImpl, inFlightMap, nowDate: vduhNowDate }
     );
     assert.equal(overlappingCall.ok, false);
     assert.equal(overlappingCall.code, "OPERATION_IN_PROGRESS");

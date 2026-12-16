@@ -231,7 +231,8 @@ export async function readValidatedSigner(
 
 /**
  * Executes an authenticated HIS HTTP request with AbortController timeout,
- * per-origin 401/403 token eviction, safe text-before-JSON parsing (accepting empty `200 OK`),
+ * per-origin 401 token eviction, structured 403 FORBIDDEN handling without eviction,
+ * safe text-before-JSON parsing (accepting empty `200 OK`),
  * and HIS `code !== 0` business error checking.
  *
  * @param {{
@@ -287,9 +288,37 @@ export async function requestHisApi({
       signal: controller.signal,
     });
 
-    if (res.status === 401 || res.status === 403) {
+    if (res.status === 401) {
       await clearBearerToken(storage, resolvedApiOrigin);
       return unauthorizedResult();
+    }
+
+    if (res.status === 403) {
+      let apiMessage = "";
+      try {
+        if (typeof res.text === "function") {
+          const text = (await res.text()).trim();
+          if (text) {
+            const parsed = JSON.parse(text);
+            if (typeof parsed?.message === "string" && parsed.message.trim() !== "") {
+              apiMessage = parsed.message.trim();
+            }
+          }
+        } else if (typeof res.json === "function") {
+          const parsed = await res.json();
+          if (typeof parsed?.message === "string" && parsed.message.trim() !== "") {
+            apiMessage = parsed.message.trim();
+          }
+        }
+      } catch {
+        // Ignore non-JSON/empty 403 body and fall back to permission message.
+      }
+      return {
+        ok: false,
+        code: "FORBIDDEN",
+        status: 403,
+        message: apiMessage || defaultPermissionMessage || `${errorLabel} (HTTP 403).`,
+      };
     }
 
     const rawText = await res.text();
@@ -473,14 +502,19 @@ export async function fetchPhieuInWithMucBFallback({
   timeoutMs,
   includeMucB = true,
   includeMucA = true,
+  preferQuery = includeMucA && !includeMucB ? "201" : "200",
   errorLabel = "Lỗi tải danh sách phiếu in",
 }) {
+  const normalizedPrefer = preferQuery === "201" ? "201" : "200";
+  const primaryQuery = normalizedPrefer === "201" ? MUC_B_PHIEU_IN_QUERY : PHIEU_IN_QUERY;
+  const fallbackQuery = normalizedPrefer === "201" ? PHIEU_IN_QUERY : MUC_B_PHIEU_IN_QUERY;
+
   const phieuInRes = await requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
     apiOrigin,
-    url: buildPhieuInUrl(patientId, apiOrigin, PHIEU_IN_QUERY),
+    url: buildPhieuInUrl(patientId, apiOrigin, primaryQuery),
     method: "GET",
     timeoutMs,
     errorLabel,
@@ -499,7 +533,7 @@ export async function fetchPhieuInWithMucBFallback({
       storage,
       bearerToken,
       apiOrigin,
-      url: buildPhieuInUrl(patientId, apiOrigin, MUC_B_PHIEU_IN_QUERY),
+      url: buildPhieuInUrl(patientId, apiOrigin, fallbackQuery),
       method: "GET",
       timeoutMs,
       errorLabel,
@@ -730,10 +764,10 @@ export async function getCoverSheetStatus(nbDotDieuTriId, deps = {}) {
   const signStatus = extractCoverSheetSignStatus({ formMeta });
   const mucB = mucBMeta
     ? {
-        exists: true,
-        ...extractMucBSignStatus(mucBMeta),
-        editorUrl: buildMucBEditorUrl(patientId, mucBMeta, webOrigin),
-      }
+      exists: true,
+      ...extractMucBSignStatus(mucBMeta),
+      editorUrl: buildMucBEditorUrl(patientId, mucBMeta, webOrigin),
+    }
     : createMissingMucBState(patientId, webOrigin);
   const mucA = buildMucAState(patientId, mucAMeta, webOrigin);
 
@@ -891,6 +925,7 @@ async function runCoverSheetPhase({
         formMeta,
         nguoiKyId: signer.nhanVienId,
         uuidGenerator,
+        cloneInput: false,
       });
 
       const trinhKyRes = await requestHisApi({
@@ -978,14 +1013,14 @@ async function runCoverSheetPhase({
   });
 
   // Step B: Level 2 (chuKySo: 2, hospitalDirectorCode, KCV / 2202)
-  const resolvedSettings = isPlainObject(settings)
-    ? sanitizeDischargeSettings(settings)
-    : await loadDischargeSettings({
-        storage: settingsStorage ?? globalThis.chrome?.storage?.local,
-        runtime,
-      });
+  const settingsPromise = isPlainObject(settings)
+    ? Promise.resolve(sanitizeDischargeSettings(settings))
+    : loadDischargeSettings({
+      storage: settingsStorage ?? globalThis.chrome?.storage?.local,
+      runtime,
+    });
 
-  const catalogRes = await fetchPermissionCatalogWithCache({
+  const catalogPromise = fetchPermissionCatalogWithCache({
     permissionId: COVER_SHEET_LEVEL2_PERMISSION_ID,
     errorLabel: "Lỗi kiểm tra danh sách bác sĩ có quyền ký Cấp 2 (KCV)",
     fetchImpl,
@@ -995,21 +1030,9 @@ async function runCoverSheetPhase({
     timeoutMs,
     nowMs,
   });
-  if (!catalogRes.ok) {
-    if (AUTH_ERROR_CODES.has(catalogRes.code)) {
-      return { ok: false, fatalAuth: true, error: catalogRes };
-    }
-    return partialLevel2Outcome(catalogRes);
-  }
-
-  const directorLookup = resolveReferralSignerFromCatalog(catalogRes.data, resolvedSettings);
-  if (!directorLookup.ok) {
-    return partialLevel2Outcome(directorLookup);
-  }
-  const directorSigner = directorLookup.signer;
 
   // Mandatory fresh GET before Level 2 (L1 POST /trinh-ky returns empty 200 OK body; also handles 1/2 resume).
-  const l2GetRes = await requestHisApi({
+  const l2GetPromise = requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
@@ -1020,10 +1043,30 @@ async function runCoverSheetPhase({
     timeoutMs,
     errorLabel: "Lỗi tải lại dữ liệu Tờ bìa bệnh án (Cấp 2)",
   });
+
+  const [resolvedSettings, catalogRes, l2GetRes] = await Promise.all([
+    settingsPromise,
+    catalogPromise,
+    l2GetPromise,
+  ]);
+
+  const stepBAuthError =
+    [catalogRes, l2GetRes].find((res) => !res.ok && AUTH_ERROR_CODES.has(res.code)) ?? null;
+  if (stepBAuthError) {
+    return { ok: false, fatalAuth: true, error: stepBAuthError };
+  }
+
+  if (!catalogRes.ok) {
+    return partialLevel2Outcome(catalogRes);
+  }
+
+  const directorLookup = resolveReferralSignerFromCatalog(catalogRes.data, resolvedSettings);
+  if (!directorLookup.ok) {
+    return partialLevel2Outcome(directorLookup);
+  }
+  const directorSigner = directorLookup.signer;
+
   if (!l2GetRes.ok) {
-    if (AUTH_ERROR_CODES.has(l2GetRes.code)) {
-      return { ok: false, fatalAuth: true, error: l2GetRes };
-    }
     return partialLevel2Outcome(l2GetRes, { assignedDirectorSigner: directorSigner });
   }
   if (!isPlainObject(l2GetRes.data)) {
@@ -1171,6 +1214,7 @@ async function runCoverSheetPhase({
     formMeta,
     lichSuKyId,
     nguoiKyId: directorSigner.id,
+    cloneInput: false,
   });
   const l2TrinhKyRes = await requestHisApi({
     fetchImpl,
@@ -1324,10 +1368,11 @@ async function runMucBPhase({
   }
 
   const trinhKyPayload = buildMucBTrinhKyPayload({
-    duLieu: flattenMucBDuLieu(mucBPutRes.data),
+    duLieu: flattenMucBDuLieu(mucBPutRes.data, { cloneInput: false }),
     patientId,
     formMeta: mucBMeta,
     nguoiKyId: signer.nhanVienId,
+    cloneInput: false,
   });
 
   const trinhKyRes = await requestHisApi({
@@ -1401,6 +1446,7 @@ async function executeAssignCoverSheetSigner(patientId, deps) {
     timeoutMs,
     includeMucB,
     includeMucA: true,
+    preferQuery: "200",
     errorLabel: "Lỗi tải danh sách phiếu in",
   });
   if (!phieuInData.ok) {

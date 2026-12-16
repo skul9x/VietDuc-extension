@@ -753,11 +753,15 @@ describe("v5.14 Phase 04: Fixtures, Dual-Origin E2E, SW Crash Recovery, Dist Bun
       assert.equal(finalQueue[0].consultationId, "138902");
       assert.equal(finalQueue[0].status, P205_L2_ITEM_STATUSES.WAITING_L1_DIGITAL);
 
-      // Cross-origin isolation check: sibling origin queue remains untouched
+      // Shared Viet Duc scope check (D4): sibling Viet Duc origin sees identical shared queue while custom origin stays isolated
       const otherApiOrigin =
         pair.apiOrigin === HIS_API_ORIGIN ? HIS_VDUH_API_ORIGIN : HIS_API_ORIGIN;
-      assert.equal(
+      assert.deepEqual(
         localStore.store.get(uiHelpers.getP205L2QueueStorageKey(otherApiOrigin)),
+        finalQueue
+      );
+      assert.equal(
+        localStore.store.get(uiHelpers.getP205L2QueueStorageKey("https://custom-his.example")),
         undefined
       );
     }

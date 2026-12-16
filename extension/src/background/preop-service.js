@@ -76,7 +76,10 @@ import {
   selectWardExecutionRoom,
   validatePreopStageTransition,
 } from "../shared/preop-domain.js";
-import { resolveHisOriginContext } from "../shared/url-parser.js";
+import {
+  resolveHisOriginContext,
+  resolveHisSharedWorkflowScope,
+} from "../shared/url-parser.js";
 import { readValidatedSigner, requestHisApi } from "./cover-sheet-service.js";
 import { fetchWithTwoTierCache, listStorageKeys } from "./session-catalog-cache.js";
 
@@ -178,11 +181,12 @@ function isLazyFallbackAuthError(res) {
   }
   return Boolean(
     AUTH_ERROR_CODES.has(res.code) ||
-      res.code === "SIGNING_PERMISSION_DENIED" ||
-      res.status === 401 ||
-      res.status === 403 ||
-      res.hisCode === 401 ||
-      res.hisCode === 403
+    res.code === "FORBIDDEN" ||
+    res.code === "SIGNING_PERMISSION_DENIED" ||
+    res.status === 401 ||
+    res.status === 403 ||
+    res.hisCode === 401 ||
+    res.hisCode === 403
   );
 }
 
@@ -357,7 +361,7 @@ export function runWithPreopStorageLock(storage, keyOrFn, maybeFn, maybeOptions 
   const webLocks = options?.locks !== undefined ? options.locks : globalThis.navigator?.locks;
 
   const execution = previous
-    .catch(() => {})
+    .catch(() => { })
     .then(async () => {
       if (typeof webLocks?.request === "function") {
         try {
@@ -402,7 +406,10 @@ async function prunePreopSessionStates({
     return;
   }
 
-  const normalizedOrigin = String(apiOrigin ?? "").trim().replace(/\/+$/, "");
+  const rawOrigin = String(apiOrigin ?? "").trim().replace(/\/+$/, "");
+  const normalizedOrigin = rawOrigin
+    ? (resolveHisSharedWorkflowScope(rawOrigin) || rawOrigin)
+    : "";
   const originPrefix = normalizedOrigin
     ? `${STORAGE_KEYS.PREOP_PIPELINE_PREFIX}${normalizedOrigin}::`
     : STORAGE_KEYS.PREOP_PIPELINE_PREFIX;
@@ -613,10 +620,13 @@ export async function broadcastPreopPipelineUpdate(
 ) {
   const runtimeApi = deps.runtime ?? globalThis.chrome?.runtime;
   const resolvedOrigins = resolvePreopOrigins({ apiOrigin, webOrigin });
+  const sharedScope =
+    resolveHisSharedWorkflowScope(resolvedOrigins.apiOrigin) || resolvedOrigins.apiOrigin;
 
   const message = {
     type: MESSAGE_TYPES.PREOP_PIPELINE_UPDATED,
     apiOrigin: resolvedOrigins.apiOrigin,
+    sharedScope,
     patientId: String(patientId),
     signerNhanVienId,
     pipelineState,
@@ -694,6 +704,7 @@ export async function loadPatientClinicalContext({
   fetchImpl = globalThis.fetch,
   storage = globalThis.chrome?.storage?.session,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  preCheckCreateSheet = null,
 }) {
   const encodedPid = encodeURIComponent(patientId);
   const [patientRes, noiTruRes, vitalsRes] = await Promise.all([
@@ -752,7 +763,7 @@ export async function loadPatientClinicalContext({
     ...(khoaId != null ? { dsKhoaChiDinhId: String(khoaId) } : {}),
     dsLoai: "10",
   });
-  const sheetsRes = await requestHisApi({
+  const sheetsPromise = requestHisApi({
     fetchImpl,
     storage,
     bearerToken,
@@ -762,6 +773,42 @@ export async function loadPatientClinicalContext({
     timeoutMs,
     errorLabel: "Lỗi tải danh sách tờ điều trị",
   });
+
+  const shouldPreCheckExists =
+    isPlainObject(preCheckCreateSheet) &&
+    typeof preCheckCreateSheet.thoiGianYLenh === "string" &&
+    preCheckCreateSheet.thoiGianYLenh.trim() !== "";
+
+  let sheetsRes;
+  let preCheckedExistsRes = null;
+
+  if (shouldPreCheckExists) {
+    const checkUrl =
+      `${apiOrigin}/api/his/v1/nb-to-dieu-tri/ton-tai-to-dieu-tri` +
+      `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
+      `&khoaChiDinhId=${encodeURIComponent(khoaId ?? "")}` +
+      `&tuThoiGian=${encodeURIComponent(preCheckCreateSheet.thoiGianYLenh)}`;
+    const existsPromise = requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: checkUrl,
+      method: "GET",
+      headers: preCheckCreateSheet.createUri ? { uri: preCheckCreateSheet.createUri } : {},
+      timeoutMs,
+      errorLabel: "Lỗi kiểm tra tồn tại tờ điều trị",
+    });
+
+    [sheetsRes, preCheckedExistsRes] = await Promise.all([sheetsPromise, existsPromise]);
+    const wave2AuthErr = pickFirstAuthError([sheetsRes, preCheckedExistsRes]);
+    if (wave2AuthErr) {
+      return wave2AuthErr;
+    }
+  } else {
+    sheetsRes = await sheetsPromise;
+  }
+
   if (!sheetsRes.ok) {
     return sheetsRes;
   }
@@ -776,6 +823,7 @@ export async function loadPatientClinicalContext({
     latestSheet: selectLatestTreatmentSheet(sameWardSheets),
     sameWardSheets,
     sheetsFilteredByKhoa: khoaId != null,
+    preCheckedExistsRes,
   };
 }
 
@@ -1031,6 +1079,7 @@ export async function createNewTreatmentSheet({
   cheDoChamSocId = PREOP_CARE_LEVEL_ID,
   clinicalContext,
   resolvedDiagnosis = null,
+  preCheckedExistsRes = null,
   apiOrigin,
   webOrigin,
   bearerToken,
@@ -1042,14 +1091,14 @@ export async function createNewTreatmentSheet({
     resolvedDiagnosis?.valid && Array.isArray(resolvedDiagnosis.dsCdChinhId)
       ? resolvedDiagnosis
       : resolvePreopDiagnosis({
-          patientId,
-          sameWardSheets: clinicalContext?.sameWardSheets ?? null,
-          latestSheet: clinicalContext?.latestSheet ?? null,
-          noiTruDetail: clinicalContext?.noiTruDetail ?? null,
-          otherWardSheets: clinicalContext?.otherWardSheets ?? null,
-          coverSheetData: clinicalContext?.coverSheetData ?? null,
-          patientDetail: clinicalContext?.patientDetail ?? null,
-        });
+        patientId,
+        sameWardSheets: clinicalContext?.sameWardSheets ?? null,
+        latestSheet: clinicalContext?.latestSheet ?? null,
+        noiTruDetail: clinicalContext?.noiTruDetail ?? null,
+        otherWardSheets: clinicalContext?.otherWardSheets ?? null,
+        coverSheetData: clinicalContext?.coverSheetData ?? null,
+        patientDetail: clinicalContext?.patientDetail ?? null,
+      });
 
   if (
     !effectiveDiagnosis?.valid ||
@@ -1060,32 +1109,40 @@ export async function createNewTreatmentSheet({
   }
 
   const createUri = buildTreatmentSheetCreateUri(patientId, webOrigin);
-  const khoaChiDinhId =
-    clinicalContext?.khoaId ??
-    clinicalContext?.noiTruDetail?.khoaNbId ??
-    clinicalContext?.patientDetail?.khoaId ??
-    clinicalContext?.latestSheet?.khoaChiDinhId ??
-    null;
+  const effectiveExistsRes = preCheckedExistsRes ?? clinicalContext?.preCheckedExistsRes ?? null;
 
-  const checkUrl =
-    `${apiOrigin}/api/his/v1/nb-to-dieu-tri/ton-tai-to-dieu-tri` +
-    `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
-    `&khoaChiDinhId=${encodeURIComponent(khoaChiDinhId ?? "")}` +
-    `&tuThoiGian=${encodeURIComponent(thoiGianYLenh)}`;
+  if (effectiveExistsRes) {
+    if (!effectiveExistsRes.ok && AUTH_ERROR_CODES.has(effectiveExistsRes.code)) {
+      return effectiveExistsRes;
+    }
+  } else {
+    const khoaChiDinhId =
+      clinicalContext?.khoaId ??
+      clinicalContext?.noiTruDetail?.khoaNbId ??
+      clinicalContext?.patientDetail?.khoaId ??
+      clinicalContext?.latestSheet?.khoaChiDinhId ??
+      null;
 
-  const existsRes = await requestHisApi({
-    fetchImpl,
-    storage,
-    bearerToken,
-    apiOrigin,
-    url: checkUrl,
-    method: "GET",
-    headers: { uri: createUri },
-    timeoutMs,
-    errorLabel: "Lỗi kiểm tra tồn tại tờ điều trị",
-  });
-  if (!existsRes.ok && AUTH_ERROR_CODES.has(existsRes.code)) {
-    return existsRes;
+    const checkUrl =
+      `${apiOrigin}/api/his/v1/nb-to-dieu-tri/ton-tai-to-dieu-tri` +
+      `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
+      `&khoaChiDinhId=${encodeURIComponent(khoaChiDinhId ?? "")}` +
+      `&tuThoiGian=${encodeURIComponent(thoiGianYLenh)}`;
+
+    const existsRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: checkUrl,
+      method: "GET",
+      headers: { uri: createUri },
+      timeoutMs,
+      errorLabel: "Lỗi kiểm tra tồn tại tờ điều trị",
+    });
+    if (!existsRes.ok && AUTH_ERROR_CODES.has(existsRes.code)) {
+      return existsRes;
+    }
   }
 
   const payload = buildTreatmentSheetCreatePayload({
@@ -1186,37 +1243,6 @@ export async function signTreatmentSheetP088(
 
   const editorUri = buildP088EditorUri(patientId, toDieuTriId, webOrigin);
   const phieuInUrl = buildP088PhieuInUrl(patientId, toDieuTriId, apiOrigin);
-
-  const preCheckRes = preCheckPhieuIn?.ok
-    ? preCheckPhieuIn
-    : await requestHisApi({
-        fetchImpl,
-        storage,
-        bearerToken,
-        apiOrigin,
-        url: phieuInUrl,
-        method: "GET",
-        headers: { uri: editorUri },
-        timeoutMs,
-        errorLabel: "Lỗi kiểm tra trạng thái ký Tờ điều trị (P088)",
-        defaultPermissionMessage: P088_PERMISSION_MESSAGE,
-      });
-  if (!preCheckRes.ok) {
-    return preCheckRes;
-  }
-
-  const preStatus = extractP088SignStatus(preCheckRes.json, toDieuTriId);
-  if (preStatus.signed) {
-    return {
-      ok: true,
-      status: "already_signed",
-      verified: true,
-      signStatus: preStatus,
-      warnings: [],
-      diagnosisFallback: null,
-    };
-  }
-
   const editorUrl =
     `${apiOrigin}/api/his/v1/nb-to-dieu-tri/to-dieu-tri/${encodeURIComponent(toDieuTriId)}` +
     `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
@@ -1227,20 +1253,88 @@ export async function signTreatmentSheetP088(
     `&baoCaoId=${TREATMENT_SHEET_REPORT_ID}&khongIn=false` +
     `&soPhieu=${encodeURIComponent(toDieuTriId)}`;
 
-  const editorRes = await requestHisApi({
-    fetchImpl,
-    storage,
-    bearerToken,
-    apiOrigin,
-    url: editorUrl,
-    method: "GET",
-    headers: { uri: editorUri },
-    timeoutMs,
-    errorLabel: "Lỗi tải dữ liệu in Tờ điều trị (P088)",
-    defaultPermissionMessage: P088_PERMISSION_MESSAGE,
-  });
-  if (!editorRes.ok) {
-    return editorRes;
+  let preCheckRes;
+  let editorRes;
+
+  if (preCheckPhieuIn?.ok) {
+    preCheckRes = preCheckPhieuIn;
+    const preStatus = extractP088SignStatus(preCheckRes.json, toDieuTriId);
+    if (preStatus.signed) {
+      return {
+        ok: true,
+        status: "already_signed",
+        verified: true,
+        signStatus: preStatus,
+        warnings: [],
+        diagnosisFallback: null,
+      };
+    }
+    editorRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: editorUrl,
+      method: "GET",
+      headers: { uri: editorUri },
+      timeoutMs,
+      errorLabel: "Lỗi tải dữ liệu in Tờ điều trị (P088)",
+      defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+    });
+    if (!editorRes.ok) {
+      return editorRes;
+    }
+  } else {
+    [preCheckRes, editorRes] = await Promise.all([
+      requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: phieuInUrl,
+        method: "GET",
+        headers: { uri: editorUri },
+        timeoutMs,
+        errorLabel: "Lỗi kiểm tra trạng thái ký Tờ điều trị (P088)",
+        defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+      }),
+      requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: editorUrl,
+        method: "GET",
+        headers: { uri: editorUri },
+        timeoutMs,
+        errorLabel: "Lỗi tải dữ liệu in Tờ điều trị (P088)",
+        defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+      }),
+    ]);
+
+    const preAuthErr = pickFirstAuthError([preCheckRes, editorRes]);
+    if (preAuthErr) {
+      return preAuthErr;
+    }
+    if (!preCheckRes.ok) {
+      return preCheckRes;
+    }
+
+    const preStatus = extractP088SignStatus(preCheckRes.json, toDieuTriId);
+    if (preStatus.signed) {
+      return {
+        ok: true,
+        status: "already_signed",
+        verified: true,
+        signStatus: preStatus,
+        warnings: [],
+        diagnosisFallback: null,
+      };
+    }
+
+    if (!editorRes.ok) {
+      return editorRes;
+    }
   }
 
   const editorData = editorRes.data ?? editorRes.json?.data ?? {};
@@ -1380,7 +1474,7 @@ export async function signTreatmentSheetP088(
     : isPlainObject(patchRes.data)
       ? patchRes.data
       : null;
-  const patchedSheet = mergeP088PatchedSheet(patchItem, rawPatchedSheet);
+  const patchedSheet = mergeP088PatchedSheet(patchItem, rawPatchedSheet, { cloneInput: false });
 
   const trinhKyPayload = buildP088TrinhKyPayload({
     patientId,
@@ -1388,6 +1482,7 @@ export async function signTreatmentSheetP088(
     signerNhanVienId: signer.nhanVienId,
     editorData: effectiveEditorData,
     patchedSheet,
+    cloneInput: false,
   });
 
   const trinhKyRes = await requestHisApi({
@@ -1415,21 +1510,21 @@ export async function signTreatmentSheetP088(
   const sttPromise =
     sttPayload.length > 0
       ? requestHisApi({
-          fetchImpl,
-          storage,
-          bearerToken,
-          apiOrigin,
-          url: `${apiOrigin}/api/his/v1/nb-dich-vu/stt-hien-thi`,
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            uri: editorUri,
-          },
-          body: JSON.stringify(sttPayload),
-          timeoutMs,
-          errorLabel: "Lỗi cập nhật thứ tự hiển thị thuốc",
-          defaultPermissionMessage: P088_PERMISSION_MESSAGE,
-        })
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: `${apiOrigin}/api/his/v1/nb-dich-vu/stt-hien-thi`,
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          uri: editorUri,
+        },
+        body: JSON.stringify(sttPayload),
+        timeoutMs,
+        errorLabel: "Lỗi cập nhật thứ tự hiển thị thuốc",
+        defaultPermissionMessage: P088_PERMISSION_MESSAGE,
+      })
       : Promise.resolve(null);
 
   const postCheckPromise = requestHisApi({
@@ -1483,7 +1578,8 @@ async function runWithPatientPreopLock(rawInput, deps, runner) {
     webOrigin: deps.webOrigin ?? input.hisOrigin,
   });
   const inFlightMap = deps.inFlightMap ?? defaultInFlightMap;
-  const lockKey = `${apiOrigin}::${patientId}`;
+  const sharedScope = resolveHisSharedWorkflowScope(apiOrigin) || apiOrigin;
+  const lockKey = `${sharedScope}::${patientId}`;
 
   if (inFlightMap.has(lockKey)) {
     return operationInProgressResult();
@@ -1576,6 +1672,7 @@ async function createAndCheckpointCareLevel2Sheet({
   const templateCase = normalizeTemplateCase(input.templateCase);
   const dienBienBenh = PREOP_CARE_PROGRESS_BY_CASE[templateCase];
 
+  const createUri = buildTreatmentSheetCreateUri(patientId, webOrigin);
   const clinicalContext = await loadPatientClinicalContext({
     patientId,
     apiOrigin,
@@ -1583,6 +1680,7 @@ async function createAndCheckpointCareLevel2Sheet({
     fetchImpl,
     storage,
     timeoutMs,
+    preCheckCreateSheet: { thoiGianYLenh, createUri },
   });
   if (!clinicalContext.ok) {
     return clinicalContext;
@@ -1591,7 +1689,7 @@ async function createAndCheckpointCareLevel2Sheet({
   const diagRes = await resolvePatientDiagnosisWithLazyFallback({
     patientId,
     clinicalContext,
-    uri: buildTreatmentSheetCreateUri(patientId, webOrigin),
+    uri: createUri,
     apiOrigin,
     bearerToken,
     fetchImpl,
@@ -1617,6 +1715,7 @@ async function createAndCheckpointCareLevel2Sheet({
     cheDoChamSocId: PREOP_CARE_LEVEL_ID,
     clinicalContext,
     resolvedDiagnosis: diagRes.resolved,
+    preCheckedExistsRes: clinicalContext.preCheckedExistsRes,
     apiOrigin,
     webOrigin,
     bearerToken,
@@ -2282,19 +2381,46 @@ async function loadOrderSet21605StockAndExistingDrugs({
     `&noiTru=true&canLamSang=false&loaiDichVu=90` +
     `&thoiGianChiDinh=${encodeURIComponent(thoiGianYLenh)}`;
 
-  const pharmacyRes = await requestHisApi({
-    fetchImpl,
-    storage,
-    bearerToken,
-    apiOrigin,
-    url: pharmacyUrl,
-    method: "GET",
-    headers: { uri: medUri },
-    timeoutMs,
-    errorLabel: "Lỗi tải danh sách kho thuốc nội trú",
-  });
+  const existingDrugsUrl =
+    `${apiOrigin}/api/his/v1/nb-dv-thuoc/tong-hop` +
+    `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
+    `&chiDinhTuDichVuId=${encodeURIComponent(toDieuTriId)}` +
+    `&dsChiDinhTuLoaiDichVu=210` +
+    `&dsTrangThaiHoan=${encodeURIComponent(PREOP_DRUG_ACTIVE_REFUND_STATES)}`;
+
+  const [pharmacyRes, existingDrugsRes] = await Promise.all([
+    requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: pharmacyUrl,
+      method: "GET",
+      headers: { uri: medUri },
+      timeoutMs,
+      errorLabel: "Lỗi tải danh sách kho thuốc nội trú",
+    }),
+    requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: existingDrugsUrl,
+      method: "GET",
+      headers: { uri: medUri },
+      timeoutMs,
+      errorLabel: "Lỗi kiểm tra thuốc đã kê trên tờ điều trị",
+    }),
+  ]);
+  const initialAuthErr = pickFirstAuthError([pharmacyRes, existingDrugsRes]);
+  if (initialAuthErr) {
+    return initialAuthErr;
+  }
   if (!pharmacyRes.ok) {
     return pharmacyRes;
+  }
+  if (!existingDrugsRes.ok) {
+    return existingDrugsRes;
   }
 
   const pharmacy = selectInpatientPharmacy(extractArrayData(pharmacyRes));
@@ -2313,51 +2439,23 @@ async function loadOrderSet21605StockAndExistingDrugs({
     dsLoaiDichVu: [90, 95],
   };
 
-  const existingDrugsUrl =
-    `${apiOrigin}/api/his/v1/nb-dv-thuoc/tong-hop` +
-    `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
-    `&chiDinhTuDichVuId=${encodeURIComponent(toDieuTriId)}` +
-    `&dsChiDinhTuLoaiDichVu=210` +
-    `&dsTrangThaiHoan=${encodeURIComponent(PREOP_DRUG_ACTIVE_REFUND_STATES)}`;
-
-  const [stockRes, existingDrugsRes] = await Promise.all([
-    requestHisApi({
-      fetchImpl,
-      storage,
-      bearerToken,
-      apiOrigin,
-      url: `${apiOrigin}/api/his/v1/kho-ton-kho/tong-hop?page=0&size=50`,
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        uri: medUri,
-      },
-      body: JSON.stringify(stockBody),
-      timeoutMs,
-      errorLabel: "Lỗi tải tồn kho bộ thuốc CBM CS (21605)",
-    }),
-    requestHisApi({
-      fetchImpl,
-      storage,
-      bearerToken,
-      apiOrigin,
-      url: existingDrugsUrl,
-      method: "GET",
-      headers: { uri: medUri },
-      timeoutMs,
-      errorLabel: "Lỗi kiểm tra thuốc đã kê trên tờ điều trị",
-    }),
-  ]);
-
-  const stockAuthErr = pickFirstAuthError([stockRes, existingDrugsRes]);
-  if (stockAuthErr) {
-    return stockAuthErr;
-  }
+  const stockRes = await requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: `${apiOrigin}/api/his/v1/kho-ton-kho/tong-hop?page=0&size=50`,
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      uri: medUri,
+    },
+    body: JSON.stringify(stockBody),
+    timeoutMs,
+    errorLabel: "Lỗi tải tồn kho bộ thuốc CBM CS (21605)",
+  });
   if (!stockRes.ok) {
     return stockRes;
-  }
-  if (!existingDrugsRes.ok) {
-    return existingDrugsRes;
   }
 
   return {
@@ -2778,8 +2876,8 @@ export async function runPreopMedicine(rawInput, deps = {}) {
     const finalMessage = medMessage
       ? medMessage
       : outOfStock.length === 0 &&
-          outOfStockReplacements.length === 0 &&
-          combinedWarnings.length > 0
+        outOfStockReplacements.length === 0 &&
+        combinedWarnings.length > 0
         ? "Đã kê bộ thuốc CBM CS & ký Tờ điều trị (P088) thành công (lưu ý):"
         : null;
 
@@ -3130,6 +3228,7 @@ export async function runPreopMeal(rawInput, deps = {}) {
     let createDiagnosisFallback = null;
 
     if (!mealSheetId) {
+      const createUri = buildTreatmentSheetCreateUri(patientId, webOrigin);
       clinicalContext = await loadPatientClinicalContext({
         patientId,
         apiOrigin,
@@ -3137,6 +3236,7 @@ export async function runPreopMeal(rawInput, deps = {}) {
         fetchImpl,
         storage,
         timeoutMs,
+        preCheckCreateSheet: { thoiGianYLenh: mealTimes.sheetTimestamp, createUri },
       });
       if (!clinicalContext.ok) {
         return { ...clinicalContext, pipelineState: state };
@@ -3145,7 +3245,7 @@ export async function runPreopMeal(rawInput, deps = {}) {
       const diagRes = await resolvePatientDiagnosisWithLazyFallback({
         patientId,
         clinicalContext,
-        uri: buildTreatmentSheetCreateUri(patientId, webOrigin),
+        uri: createUri,
         apiOrigin,
         bearerToken,
         fetchImpl,
@@ -3178,6 +3278,7 @@ export async function runPreopMeal(rawInput, deps = {}) {
         cheDoChamSocId: PREOP_CARE_LEVEL_ID,
         clinicalContext,
         resolvedDiagnosis: diagRes.resolved,
+        preCheckedExistsRes: clinicalContext.preCheckedExistsRes,
         apiOrigin,
         webOrigin,
         bearerToken,
@@ -3226,54 +3327,16 @@ export async function runPreopMeal(rawInput, deps = {}) {
       `&dsTrangThaiHoan=${encodeURIComponent(PREOP_SERVICE_ACTIVE_REFUND_STATES)}` +
       `&sort=thoiGianThucHien,asc`;
 
-    const existingMealRes = await requestHisApi({
-      fetchImpl,
-      storage,
-      bearerToken,
-      apiOrigin,
-      url: existingMealUrl,
-      method: "GET",
-      headers: { uri: mealUri },
-      timeoutMs,
-      errorLabel: "Lỗi kiểm tra suất ăn đã kê trên tờ điều trị",
-    });
-    if (!existingMealRes.ok) {
-      return { ...existingMealRes, pipelineState: state };
-    }
-
-    if (!hasExistingMealOrder(extractArrayData(existingMealRes))) {
-      if (!clinicalContext) {
-        const noiTruRes = await requestHisApi({
-          fetchImpl,
-          storage,
-          bearerToken,
-          apiOrigin,
-          url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodeURIComponent(patientId)}`,
-          method: "GET",
-          headers: { uri: mealUri },
-          timeoutMs,
-          errorLabel: "Lỗi tải thông tin nội trú",
-        });
-        if (!noiTruRes.ok) {
-          return { ...noiTruRes, pipelineState: state };
-        }
-        const noiTruDetail = isPlainObject(noiTruRes.data) ? noiTruRes.data : {};
-        clinicalContext = {
-          ok: true,
-          khoaId: noiTruDetail.khoaNbId ?? null,
-          noiTruDetail,
-        };
-      }
-
-      const noiTru = clinicalContext.noiTruDetail ?? {};
-      const khoaId = clinicalContext.khoaId ?? noiTru.khoaNbId ?? "";
+    const buildMealCatalogUrl = (ctx) => {
+      const noiTru = ctx?.noiTruDetail ?? {};
+      const khoaId = ctx?.khoaId ?? noiTru.khoaNbId ?? "";
       const doiTuong = noiTru.doiTuong ?? 2;
       const doiTuongKcb = noiTru.doiTuongKcb ?? 3;
       const loaiDoiTuongId = noiTru.loaiDoiTuongId ?? "";
       const ngaySinhDate = extractIsoDatePrefix(noiTru.ngaySinh) ?? "";
       const vaoVienDate = extractIsoDatePrefix(noiTru.thoiGianVaoVien) ?? "";
 
-      const mealCatalogUrl =
+      return (
         `${apiOrigin}/api/his/v1/dm-dv-ky-thuat/tong-hop` +
         `?page=0&size=10&active=true` +
         `&nbDotDieuTriId=${encodeURIComponent(patientId)}` +
@@ -3285,19 +3348,99 @@ export async function runPreopMeal(rawInput, deps = {}) {
         `&thoiGianVaoVien=${encodeURIComponent(vaoVienDate)}` +
         `&khoaChiDinh=false&dsLoaiDichVu=50&timKiem=pt00` +
         `&thoiGianThucHien=${encodeURIComponent(mealTimes.sheetTimestamp)}` +
-        `&dsCoSoKcbId=1`;
+        `&dsCoSoKcbId=1`
+      );
+    };
 
-      const mealCatalogRes = await requestHisApi({
-        fetchImpl,
-        storage,
-        bearerToken,
-        apiOrigin,
-        url: mealCatalogUrl,
-        method: "GET",
-        headers: { uri: mealUri },
-        timeoutMs,
-        errorLabel: "Lỗi tra cứu suất ăn PT00.Trưa",
-      });
+    const existingMealPromise = requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: existingMealUrl,
+      method: "GET",
+      headers: { uri: mealUri },
+      timeoutMs,
+      errorLabel: "Lỗi kiểm tra suất ăn đã kê trên tờ điều trị",
+    });
+
+    let existingMealRes;
+    let prefetchedCatalogRes = null;
+    let prefetchedNoiTruRes = null;
+
+    if (clinicalContext) {
+      [existingMealRes, prefetchedCatalogRes] = await Promise.all([
+        existingMealPromise,
+        requestHisApi({
+          fetchImpl,
+          storage,
+          bearerToken,
+          apiOrigin,
+          url: buildMealCatalogUrl(clinicalContext),
+          method: "GET",
+          headers: { uri: mealUri },
+          timeoutMs,
+          errorLabel: "Lỗi tra cứu suất ăn PT00.Trưa",
+        }),
+      ]);
+      const mealAuthErr = pickFirstAuthError([existingMealRes, prefetchedCatalogRes]);
+      if (mealAuthErr) {
+        return { ...mealAuthErr, pipelineState: state };
+      }
+    } else {
+      [existingMealRes, prefetchedNoiTruRes] = await Promise.all([
+        existingMealPromise,
+        requestHisApi({
+          fetchImpl,
+          storage,
+          bearerToken,
+          apiOrigin,
+          url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodeURIComponent(patientId)}`,
+          method: "GET",
+          headers: { uri: mealUri },
+          timeoutMs,
+          errorLabel: "Lỗi tải thông tin nội trú",
+        }),
+      ]);
+      const mealAuthErr = pickFirstAuthError([existingMealRes, prefetchedNoiTruRes]);
+      if (mealAuthErr) {
+        return { ...mealAuthErr, pipelineState: state };
+      }
+      if (prefetchedNoiTruRes.ok) {
+        const noiTruDetail = isPlainObject(prefetchedNoiTruRes.data) ? prefetchedNoiTruRes.data : {};
+        clinicalContext = {
+          ok: true,
+          khoaId: noiTruDetail.khoaNbId ?? null,
+          noiTruDetail,
+        };
+      }
+    }
+
+    if (!existingMealRes.ok) {
+      return { ...existingMealRes, pipelineState: state };
+    }
+
+    if (!hasExistingMealOrder(extractArrayData(existingMealRes))) {
+      if (!clinicalContext) {
+        return { ...prefetchedNoiTruRes, pipelineState: state };
+      }
+
+      const noiTru = clinicalContext.noiTruDetail ?? {};
+      const khoaId = clinicalContext.khoaId ?? noiTru.khoaNbId ?? "";
+
+      const mealCatalogRes =
+        prefetchedCatalogRes ??
+        (await requestHisApi({
+          fetchImpl,
+          storage,
+          bearerToken,
+          apiOrigin,
+          url: buildMealCatalogUrl(clinicalContext),
+          method: "GET",
+          headers: { uri: mealUri },
+          timeoutMs,
+          errorLabel: "Lỗi tra cứu suất ăn PT00.Trưa",
+        }));
       if (!mealCatalogRes.ok) {
         return { ...mealCatalogRes, pipelineState: state };
       }

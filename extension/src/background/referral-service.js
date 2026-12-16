@@ -180,17 +180,20 @@ async function fetchFourFormContext({
   timeoutMs,
   mode = DISCHARGE_MODES.CHUYEN_TUYEN,
   includeChuyenVien = true,
+  includeNoiTru = true,
 }) {
-  const noiTruPromise = requestHisApi({
-    fetchImpl,
-    storage,
-    bearerToken,
-    apiOrigin,
-    url: buildNoiTruUrl(patientId, apiOrigin),
-    method: "GET",
-    timeoutMs,
-    errorLabel: "Lỗi tải thông tin bệnh nhân nội trú",
-  });
+  const noiTruPromise = includeNoiTru
+    ? requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: buildNoiTruUrl(patientId, apiOrigin),
+        method: "GET",
+        timeoutMs,
+        errorLabel: "Lỗi tải thông tin bệnh nhân nội trú",
+      })
+    : Promise.resolve(null);
   const phieuInPromise = requestHisApi({
     fetchImpl,
     storage,
@@ -212,22 +215,20 @@ async function fetchFourFormContext({
         timeoutMs,
         errorLabel: "Lỗi kiểm tra danh sách giấy chuyển tuyến",
       })
-    : null;
+    : Promise.resolve(null);
 
-  const responses = await Promise.all(
-    chuyenVienPromise ? [noiTruPromise, chuyenVienPromise, phieuInPromise] : [noiTruPromise, phieuInPromise]
-  );
+  const [noiTruRes, chuyenVienRes, phieuInRes] = await Promise.all([
+    noiTruPromise,
+    chuyenVienPromise,
+    phieuInPromise,
+  ]);
 
-  const errorRes = pickFirstError(responses);
+  const errorRes = pickFirstError([noiTruRes, chuyenVienRes, phieuInRes].filter(Boolean));
   if (errorRes) {
     return { ok: false, error: errorRes };
   }
 
-  const noiTruRes = responses[0];
-  const chuyenVienRes = chuyenVienPromise ? responses[1] : null;
-  const phieuInRes = chuyenVienPromise ? responses[2] : responses[1];
-
-  const patientAddress = extractPatientAddress(noiTruRes.data);
+  const patientAddress = noiTruRes ? extractPatientAddress(noiTruRes.data) : null;
   const status = extractFourFormStatuses({
     phieuInPayload: phieuInRes.json,
     referralList: chuyenVienRes ? chuyenVienRes.data : null,
@@ -739,13 +740,13 @@ async function executeSignFourFormsPipeline(patientId, options, deps) {
   }
   const { bearerToken, signer: jwtSigner } = auth;
 
-  const baseSettings = modeConfig.requiresSettings
+  const settingsPromise = modeConfig.requiresSettings
     ? isPlainObject(safeOptions.settings)
-      ? sanitizeDischargeSettings(safeOptions.settings)
-      : await loadDischargeSettings({ storage: settingsStorage, runtime })
-    : null;
+      ? Promise.resolve(sanitizeDischargeSettings(safeOptions.settings))
+      : loadDischargeSettings({ storage: settingsStorage, runtime })
+    : Promise.resolve(null);
 
-  const context = await fetchFourFormContext({
+  const contextPromise = fetchFourFormContext({
     fetchImpl,
     storage,
     bearerToken,
@@ -754,7 +755,10 @@ async function executeSignFourFormsPipeline(patientId, options, deps) {
     timeoutMs,
     mode,
     includeChuyenVien: modeConfig.includeChuyenVienContext,
+    includeNoiTru: false,
   });
+
+  const [baseSettings, context] = await Promise.all([settingsPromise, contextPromise]);
   if (!context.ok) {
     return context.error;
   }
@@ -1378,17 +1382,17 @@ async function executeSignDirectorTwoForms(patientId, payload = {}, deps = {}) {
   }
   const { bearerToken } = auth;
 
-  // Step 2: Resolve hospitalDirectorCode & validate KCV (2202) catalog permission
+  // Step 2 & 3: Concurrently resolve settings, validate KCV (2202) catalog permission, and fetch phieu-in
   const rawSettings = isPlainObject(safePayload.settings)
     ? safePayload.settings
     : isPlainObject(deps.settings)
       ? deps.settings
       : null;
-  const resolvedSettings = rawSettings
-    ? sanitizeDischargeSettings(rawSettings)
-    : await loadDischargeSettings({ storage: settingsStorage, runtime });
+  const settingsPromise = rawSettings
+    ? Promise.resolve(sanitizeDischargeSettings(rawSettings))
+    : loadDischargeSettings({ storage: settingsStorage, runtime });
 
-  const kcvRes = await fetchPermissionCatalogWithCache({
+  const kcvPromise = fetchPermissionCatalogWithCache({
     permissionId: DIRECTOR_SIGN_PERMISSION_ID,
     errorLabel: "Lỗi kiểm tra danh sách bác sĩ có quyền gán kí thủ trưởng (KCV)",
     fetchImpl,
@@ -1398,6 +1402,29 @@ async function executeSignDirectorTwoForms(patientId, payload = {}, deps = {}) {
     timeoutMs,
     nowMs,
   });
+
+  const phieuInPromise = requestHisApi({
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    url: buildPhieuInUrl(patientId, apiOrigin),
+    method: "GET",
+    timeoutMs,
+    errorLabel: "Lỗi tải danh sách phiếu in P036, P060",
+  });
+
+  const [resolvedSettings, kcvRes, phieuInRes] = await Promise.all([
+    settingsPromise,
+    kcvPromise,
+    phieuInPromise,
+  ]);
+
+  const authError = [kcvRes, phieuInRes].find((res) => !res.ok && AUTH_ERROR_CODES.has(res.code));
+  if (authError) {
+    return authError;
+  }
+
   if (!kcvRes.ok) {
     return kcvRes;
   }
@@ -1412,17 +1439,6 @@ async function executeSignDirectorTwoForms(patientId, payload = {}, deps = {}) {
   }
   const directorSigner = directorLookup.signer;
 
-  // Step 3: Fetch phieu-in (maManHinh=001&maViTri=00101) and inspect P036 + all P060 items
-  const phieuInRes = await requestHisApi({
-    fetchImpl,
-    storage,
-    bearerToken,
-    apiOrigin,
-    url: buildPhieuInUrl(patientId, apiOrigin),
-    method: "GET",
-    timeoutMs,
-    errorLabel: "Lỗi tải danh sách phiếu in P036, P060",
-  });
   if (!phieuInRes.ok) {
     return phieuInRes;
   }

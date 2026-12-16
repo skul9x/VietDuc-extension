@@ -773,7 +773,7 @@ describe("Referral Phase 02: Background Referral & Signing Service", () => {
     assert.equal(notCreated.ok, false);
     assert.equal(notCreated.code, "REFERRAL_NOT_CREATED");
     assert.equal(notCreated.failedForm, REFERRAL_FORM_CODE);
-    assert.equal(notCreated.data.patientAddress, "Xã Nguyễn Văn Linh, Tỉnh Hưng Yên, Việt Nam");
+    assert.equal(notCreated.data.patientAddress, null);
     assert.equal(notCreatedCalls.some((c) => c.startsWith("POST ")), false);
 
     // 3. Concurrent inFlightMap deduplication -> only 1 POST /trinh-ky

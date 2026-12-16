@@ -1,47 +1,113 @@
 {
-  "updated_at": "2026-12-14T22:29:09+07:00",
+  "updated_at": "2026-12-16T19:45:00+07:00",
   "working_on": {
-    "feature": "v5.15 Group 1 Reliability & Performance Hardening",
-    "task": "Completed all 4 phases including Phase 04 (Legacy Reconciliation, esbuild Bundle, Static Audit & Dual-Origin QA)",
+    "feature": "v5.16 Group 2 Performance Optimizations & Cross-Origin Workflow State Sync",
+    "task": "Completed Phase 05 (Release Gate: Legacy Reconciliation, esbuild Bundle, Static Audit & QA)",
     "status": "completed",
     "files": [
-      "extension/src/popup/popup.js",
-      "extension/test/v510-phase-02-popup-lazy-hydration-and-splitting.test.mjs",
-      "extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs",
-      "extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs",
-      "extension/test/v52-phase-02-spa-router-and-dom-hardening.test.mjs",
-      "extension/test/v56-phase-02-preop-background-service.test.mjs",
-      "docs/CHECKLIST-v515-group1-reliability-and-perf-fixes.md",
-      "extension/test/v515-phase-04-e2e-dist-and-static-audit.test.mjs",
-      "plans/261214-2118-v515-group1-reliability-and-perf-fixes/phase-04-reconciliation-bundle-and-qa.md",
-      "plans/261214-2118-v515-group1-reliability-and-perf-fixes/plan.md"
+      "docs/CHECKLIST-v516-group2-perf-and-cross-origin-sync.md",
+      "extension/dist/",
+      "extension/test/v516-phase-05-e2e-dist-and-static-audit.test.mjs",
+      "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/phase-05-reconciliation-bundle-and-qa.md",
+      "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/plan.md"
     ],
     "blockers": [],
-    "notes": "npm --prefix extension run build succeeded (SW 247.25 KB, Popup 102.23 KB, Popup CSS 17.27 KB, content.js 0.18 KB, content-main.js 16.67 KB, validateDistBundle passed); npm --prefix extension test passed 418/418 across 90 suites; v515-phase-04-e2e-dist-and-static-audit.test.mjs passed 5/5 (0 failures, 0 skipped)."
+    "notes": "Verified 3/3 passing in extension/test/v516-phase-05-e2e-dist-and-static-audit.test.mjs and 454/454 across 101 suites (0 failures, 0 skipped) via npm --prefix extension test; extension/dist/ built & validated (SW 263.33 KB, Popup 105.42 KB, 17 content JS files)."
   },
   "pending_tasks": [
     {
-      "task": "Wave 1 Performance Quick Wins: Popup Tab 1 lazy-hydration/early-switch fix + P205 list delegation + AntD dropdown polling fast-paths + O(1) url/jwt/P205 signer fast-paths (PERF-003,005,006,009,010,011,012,028)",
-      "priority": "high",
-      "notes": "See docs/performance-audit/OPTIMIZATION_ROADMAP.md"
-    },
-    {
-      "task": "Wave 2 Network & Cache Hardening: Parallelize HIS RPCs + fix post-restart 401 eviction + per-key Pre-op locks & bounded hisPreopPipeline (PERF-001,007,008,013,025,026)",
-      "priority": "high",
-      "notes": "Saves 2-4 RTT waves per clinical workflow; verify GET /ton-tai-to-dieu-tri has no server side effects"
-    },
-    {
-      "task": "Wave 3 Content & Payload Efficiency: Bottom-up O(N) buildLabelIndex + bfcache pageshow + trim idle content-main/popup/consultation graphs + reduce multi-pass cloning (PERF-004,014-024)",
-      "priority": "medium",
-      "notes": "Cuts ~97.64 KB unused JS in consultation lazy load and 21.82 KB in popup.js"
-    },
-    {
-      "task": "Wave 4 SW Deduplication & P3 Polish: Extract domain-primitives.js, break 5 his-api-service.js circular imports, and P3 cleanups (PERF-002,027,029-034)",
+      "task": "Wave 4 SW Deduplication & P3 Polish (Group 3 / fix.md): Extract domain-primitives.js, break 5 his-api-service.js circular imports, PERF-035, and P3 cleanups (PERF-002,027,029-034)",
       "priority": "low",
-      "notes": "Preserve popup.js <= 8 modules and ui-helpers.js isolation invariants"
+      "notes": "See docs/performance-audit/OPTIMIZATION_ROADMAP.md; preserve popup.js <= 6 static modules and ui-helpers.js isolation invariants"
     }
   ],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-16T19:45:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.16 Phase 05 (Release Gate — Legacy Reconciliation, esbuild Bundle, Static Audit & QA): installed locked esbuild ^0.25.12, reconciled 24 legacy test files with D1-D5 & Waves 2A-2D without weakening security/CSP/token-isolation invariants, rebuilt extension/dist/ (SW 263.33 KB, Popup 105.42 KB, content-main 12.93 KB, 17 content JS files, validateDistBundle passed), published dual-origin QA checklist docs/CHECKLIST-v516-group2-perf-and-cross-origin-sync.md, created & verified 3/3 passing in extension/test/v516-phase-05-e2e-dist-and-static-audit.test.mjs, verified full npm --prefix extension test 454/454 across 101 suites (0 failures, 0 skipped), and marked Phase 05 & v5.16 plan completed.",
+      "files": [
+        "docs/CHECKLIST-v516-group2-perf-and-cross-origin-sync.md",
+        "extension/dist/",
+        "extension/test/v516-phase-05-e2e-dist-and-static-audit.test.mjs",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/phase-05-reconciliation-bundle-and-qa.md",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-16T19:25:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.16 Phase 04 (Wave 2D — Cross-Origin Clinical Workflow State Sync; SYNC-001, SYNC-002, SYNC-003, D4, D5): added HIS_SHARED_WORKFLOW_SCOPE='vduh-his', P205_L2_QUEUE_SCHEMA_VERSION=2, P205_SIGNED_CACHE constants/storage keys in constants.js and resolveHisSharedWorkflowScope() in url-parser.js; moved P205 queue/batch keys to workflowScope, added getP205SignedCacheStorageKey(), getLegacyP205L2OriginStorageKeys(), prototype-safe sanitizeP205SignedCache(), upsertP205SignedCache(), findLatestP205SignedRecord(), and remembered C1/C2 UI descriptors in computeConsultationExtractDisplay() inside pure ui-helpers.js with strict === re-exports on consultation-domain.js; implemented non-reentrant single-owner v1->v2 P205 queue/batch migration (ensureP205SharedQueueMigratedUnlocked), shared workflowScope locks & batch in-flight tracking, dirty-checked hisP205SignedCache updates (folded into <=1 per-item batch storage.local.set()), and Server-Truth queue reconciliation in consultation-service.js + his-api-service.js; unified buildPreopSessionKey(), selectPreopSessionKeysToPrune(), prunePreopSessionStates(), defaultInFlightMap lock keys, and PREOP_PIPELINE_UPDATED sharedScope broadcasts in preop-domain.js and preop-service.js; wired Popup remembered P205 signed-status hydration, storage.onChanged sync, Server Truth overwrite, and sharedScope Pre-op listener in popup.js (6 static modules, 259.35 KB < 260 KB, zero classList/innerHTML); created and verified 5/5 passing (0 failures, 0 skipped) in extension/test/v516-phase-04-cross-origin-workflow-sync.test.mjs; marked phase-04 completed in plan files.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/url-parser.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/consultation-domain.js",
+        "extension/src/background/consultation-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/background/preop-service.js",
+        "extension/src/popup/popup.js",
+        "extension/test/v516-phase-04-cross-origin-workflow-sync.test.mjs",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/phase-04-cross-origin-workflow-state-sync.md",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-16T19:12:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.16 Phase 03 (Wave 2C — Popup Slimming, Draft Dirty-Check & Domain Cloning; PERF-022, PERF-023, PERF-014, PERF-015): moved normalizeDiagnosis, normalizeTemplateCase, normalizeDischargeMode, and formatDoctorDisplay into pure ui-helpers.js with strict === re-exports on discharge-domain.js and updated discharge-settings.js & popup.js (reducing popup.js static closure from 8 to 6 modules, 242.77 KB < 260 KB, zero discharge-domain/his-parser/classList/innerHTML); deferred hidden Settings <select> <option> rendering via settingsPickersDirty, applied maxOptions cap to both filtered and unfiltered queries, added Map<ma, staff> lookup, and committed options via DocumentFragment + replaceChildren(); dirty-checked Mục A draft writes against mucADraftsCache, guarded null revertMucAReasonOverride(), deduplicated startup syncCoverSheetUI()/syncReferralUI() with tabInfo ordered before syncSettingsUI(), and computed extractReasonFromNgoaiKhoa() once per keystroke; eliminated redundant multi-pass flattening clones and added { cloneInput = true } across P478 L1/L2, Mục B, Mục A, and P088 builders (passing cloneInput: false from cover-sheet-service.js, muc-a-service.js, preop-service.js and skipping editorData.dsToDieuTri cloning); converted referral-domain.js selectModeForms() ({ cloneEntries }), pickNewestEntry(), extractFourFormStatuses(), and extractDirectorTwoFormStatus() to single-pass Map/Set/max-scan loops; created and verified 5/5 passing (0 failures, 0 skipped) in extension/test/v516-phase-03-popup-slimming-drafts-and-cloning.test.mjs; marked phase-03 completed in plan files.",
+      "files": [
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/discharge-domain.js",
+        "extension/src/shared/discharge-settings.js",
+        "extension/src/popup/popup.js",
+        "extension/src/shared/cover-sheet-domain.js",
+        "extension/src/shared/muc-a-domain.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/src/background/cover-sheet-service.js",
+        "extension/src/background/muc-a-service.js",
+        "extension/src/background/preop-service.js",
+        "extension/test/v516-phase-03-popup-slimming-drafts-and-cloning.test.mjs",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/phase-03-popup-slimming-drafts-and-domain-cloning.md",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-16T19:03:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.16 Phase 02 (Wave 2B — Content Script DOM, Lazy Boot & Bundle Split; PERF-004, PERF-017, PERF-018, PERF-019): added two-pass linear O(N) collectBoundedElementTexts() in antd-dom-helpers.js with stub-DOM .children/childNodes/leaf .textContent/nodeType===undefined compatibility, { includeMaps } opt-out in buildLabelIndex(), and bottom-up bounded early-exit in hasAnyConsultationMarker() plus threshold short-circuiting countMatchedMarkers() and { includeMaps: false } in consultation-modal-locator.js; made isModalStillOpen() reflow-free via isFastElementHidden() + parentNode/isConnected checks and guarded Discharge missing-field locateFieldControl() rescans via inspection.fieldStates + newly-expanded section tracking in discharge-autofill-engine.js; stripped discharge-domain.js/discharge-settings.js/storage.onChanged/loadDischargeSettings() from idle content-main.js boot in favor of static string-literal relative lazy dynamic import() loaders with fresh per-trigger loadDischargeSettings(); extracted pure consultation-autofill-domain.js (importing only constants.js, lazy Intl.DateTimeFormat) imported directly by consultation-autofill-engine.js and consultation-modal-locator.js while preserving strict === re-exports on consultation-domain.js; created and verified 4/4 passing (0 failures, 0 skipped) in extension/test/v516-phase-02-content-dom-lazy-boot-and-split.test.mjs; marked phase-02 completed in plan files.",
+      "files": [
+        "extension/src/shared/consultation-autofill-domain.js",
+        "extension/src/shared/consultation-domain.js",
+        "extension/src/content/consultation-autofill-engine.js",
+        "extension/src/content/consultation-modal-locator.js",
+        "extension/src/content/antd-dom-helpers.js",
+        "extension/src/content/discharge-autofill-engine.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v516-phase-02-content-dom-lazy-boot-and-split.test.mjs",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/phase-02-content-dom-lazy-boot-and-bundle-split.md",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-16T18:54:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.16 Phase 01 (Wave 2A — Service Worker Network, Auth & Cache Hardening; PERF-001, PERF-013, PERF-026, D1-D3): updated session-catalog-cache.js for 1-IPC overwrite on successful expired Tier-2 refresh (removing only on failed/unauthenticated refresh); added WeakMap-coalesced clearBearerToken() per (storage, apiOrigin), 401-only eviction vs structured HTTP 403 FORBIDDEN error separation, and optional bearerToken passthrough in fetchStaffDirectory() inside his-api-service.js; added preferQuery ('201'-first when includeMucA && !includeMucB, explicit '200'-first in assignCoverSheetSigner), parallel Step B (L2) preconditions, and 401/403 separation in cover-sheet-service.js + 201-first pre/post phieu-in checks in muc-a-service.js; added includeNoiTru: false in 4-form signing and parallel preconditions in executeSignFourFormsPipeline/executeSignDirectorTwoForms in referral-service.js; threaded validated auth ({ bearerToken, signer }), overlapped fetchStaffDirectory with noiTruRes/dotDieuTriRes, propagated consultationRecord metadata, and added non-blocking skipEnrichment: true P205 L2 queue insert in consultation-service.js; overlapped ton-tai-to-dieu-tri in Wave 2 of loadPatientClinicalContext (preserving standalone createNewTreatmentSheet check), reused single noiTru per RPC, marked FORBIDDEN fail-closed in isLazyFallbackAuthError, and parallelized drug/warehouse, meal/tech-service, and P088 phieu-in/editor reads in preop-service.js; created and verified 14/14 passing across 6 suites in extension/test/v516-phase-01-sw-network-auth-and-cache.test.mjs.",
+      "files": [
+        "extension/src/background/session-catalog-cache.js",
+        "extension/src/background/his-api-service.js",
+        "extension/src/background/cover-sheet-service.js",
+        "extension/src/background/muc-a-service.js",
+        "extension/src/background/referral-service.js",
+        "extension/src/background/consultation-service.js",
+        "extension/src/background/preop-service.js",
+        "extension/test/v516-phase-01-sw-network-auth-and-cache.test.mjs",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/phase-01-sw-network-auth-and-cache-hardening.md",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-14T22:22:00+07:00",
       "type": "feature",
@@ -1243,6 +1309,16 @@
       "timestamp": "2026-12-14T22:02:00+07:00",
       "decision": "v5.15 Phase 01: Extracted shared helpers in popup.js ($, makePickerConfig, getCoverSheetDisplayState, getDirectorDisplayState, getFourFormsDisplayState, getMucADisplayState, findPreopDateKey, normalizeAddressText, hydrateTab2Content, getPopupApi) alongside batchStateSanitized: true in ui-helpers.js.",
       "reason": "Keeps popup.js static ESM closure at 8 modules and 265,599 bytes (< 260 KB budget) while eliminating repeated logic and redundant sanitizeP205L2BatchState passes."
+    },
+    {
+      "timestamp": "2026-12-16T18:54:00+07:00",
+      "decision": "v5.16 Phase 01 (D1-D3): Overlapped ton-tai-to-dieu-tri in Wave 2 of loadPatientClinicalContext() with standalone fallback in createNewTreatmentSheet(); separated HTTP 403 FORBIDDEN (non-evicting, fail-closed) from 401 UNAUTHORIZED eviction + WeakMap-coalesced clearBearerToken(); passed validated { bearerToken, signer } internally in consultation-service.js and optional bearerToken in fetchStaffDirectory() instead of blind RAM caching in readBearerToken().",
+      "reason": "Eliminates 2-4 RTT waves and duplicate auth/storage IPCs while preserving undocumented HIS endpoint compatibility, valid clinician sessions on role errors, and direct mock-storage test semantics."
+    },
+    {
+      "timestamp": "2026-12-16T19:03:00+07:00",
+      "decision": "v5.16 Phase 02 (PERF-004, PERF-017, PERF-018, PERF-019): Extracted pure consultation-autofill-domain.js importing only constants.js with lazy Intl.DateTimeFormat and strict === re-exports in consultation-domain.js; switched content-main.js to static string-literal relative dynamic import() loaders with fresh per-trigger loadDischargeSettings(); implemented two-pass bottom-up O(N) collectBoundedElementTexts() preserving stub-DOM compatibility.",
+      "reason": "Cuts ~97.64 KB unused JS from consultation lazy loads, eliminates idle HIS tab storage/Intl/onChanged wakeups while keeping esbuild chunk splitting under dist/src/content/, and stops O(N*D) ancestor .textContent serialization."
     }
   ],
   "last_audit": {

@@ -1237,10 +1237,8 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
     assert.deepEqual(mealRes.pipelineState.pendingMealsByDate, {});
     assert.deepEqual(mealRes.pipelineState.mealOrderedDates, []);
 
-    assert.equal(
-      env.calls.some((c) => c.pathname === "/api/his/v1/nb-to-dieu-tri/ton-tai-to-dieu-tri"),
-      false
-    );
+    // D1: Wave 2 read-only GET /ton-tai-to-dieu-tri may overlap concurrently with tong-hop,
+    // while pre-flight MISSING_DIAGNOSIS strictly aborts before any POST /nb-to-dieu-tri writes.
     assert.equal(
       env.calls.some((c) => c.method === "POST" && c.pathname === "/api/his/v1/nb-to-dieu-tri"),
       false
@@ -1541,8 +1539,17 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
       assert.equal(res.status, "already_signed");
       assert.deepEqual(res.warnings, []);
       assert.equal(res.diagnosisFallback, null);
-      assert.equal(env.calls.length, 1);
-      assert.equal(env.calls[0].pathname, "/api/his/v1/nb-dot-dieu-tri/phieu-in/594855");
+      // PERF-001: phieu-in and to-dieu-tri editor pre-check reads overlap concurrently (0 PATCH/PUT/POST mutations)
+      assert.equal(env.calls.length, 2);
+      assert.equal(env.calls.every((c) => c.method === "GET"), true);
+      assert.equal(
+        env.calls.some((c) => c.pathname === "/api/his/v1/nb-dot-dieu-tri/phieu-in/594855"),
+        true
+      );
+      assert.equal(
+        env.calls.some((c) => c.pathname === "/api/his/v1/nb-to-dieu-tri/to-dieu-tri/1286955"),
+        true
+      );
     });
   });
 
@@ -1600,8 +1607,11 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
         { storage: storage403, fetchImpl: env403.fetchImpl }
       );
       assert.equal(res403.ok, false);
-      assert.equal(res403.code, "UNAUTHORIZED");
-      assert.equal(await readBearerToken(storage403, HIS_API_ORIGIN), null);
+      assert.equal(res403.code, "FORBIDDEN");
+      assert.ok(
+        await readBearerToken(storage403, HIS_API_ORIGIN),
+        "403 FORBIDDEN must preserve valid Bearer token (D2)"
+      );
       assert.equal(
         env403.calls.some((c) => c.method === "POST" && c.pathname === "/api/his/v1/nb-to-dieu-tri"),
         false

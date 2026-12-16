@@ -3,6 +3,7 @@ import {
   CONSULTATION_CREATE_ROUTE_REGEX,
   CONSULTATION_DETAIL_ROUTE_REGEX,
   HIS_ORIGIN_PAIRS,
+  HIS_SHARED_WORKFLOW_SCOPE,
 } from "./constants.js";
 
 const STRICT_PATIENT_DETAIL_REGEX =
@@ -72,6 +73,35 @@ export function resolveHisOriginContext(urlOrOrigin) {
   );
 
   return pair ? { id: pair.id, webOrigin: pair.webOrigin, apiOrigin: pair.apiOrigin } : null;
+}
+
+/**
+ * Resolves any authorized Viet Duc HIS mirror origin/URL (or canonical `"vduh-his"`)
+ * to `HIS_SHARED_WORKFLOW_SCOPE` (`"vduh-his"`), returns `parsed.origin` for other HTTP(S) origins,
+ * and returns `""` for empty/invalid inputs.
+ *
+ * @param {string} urlOrOrigin
+ * @returns {string}
+ */
+export function resolveHisSharedWorkflowScope(urlOrOrigin) {
+  if (typeof urlOrOrigin !== "string") {
+    return "";
+  }
+  const trimmed = urlOrOrigin.trim();
+  if (!trimmed) {
+    return "";
+  }
+  if (trimmed === HIS_SHARED_WORKFLOW_SCOPE) {
+    return HIS_SHARED_WORKFLOW_SCOPE;
+  }
+  if (resolveHisOriginContext(trimmed)) {
+    return HIS_SHARED_WORKFLOW_SCOPE;
+  }
+  const parsed = parseHttpUrl(trimmed);
+  if (parsed && (parsed.protocol === "http:" || parsed.protocol === "https:")) {
+    return parsed.origin;
+  }
+  return "";
 }
 
 /**

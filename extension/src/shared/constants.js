@@ -27,6 +27,7 @@ export const HIS_ALLOWED_WEB_ORIGINS = new Set(
 export const HIS_ALLOWED_API_ORIGINS = new Set(
   HIS_ORIGIN_PAIRS.map((pair) => pair.apiOrigin)
 );
+export const HIS_SHARED_WORKFLOW_SCOPE = "vduh-his";
 
 export const PATIENT_ROUTE_REGEX = /^\/quan-ly-noi-tru\/chi-tiet-nguoi-benh-noi-tru\/(\d+)(?:\/|$)/;
 export const CONSULTATION_CREATE_ROUTE_REGEX =
@@ -289,6 +290,9 @@ export const EXTRACT_LEVEL2_PERMISSION_ID = REFERRAL_SIGN_PERMISSION_ID;
 export const EXTRACT_LEVEL1_DIGITAL_SIGNED_STATE = 50;
 export const P205_L2_QUEUE_MAX_ENTRIES = 100;
 export const P205_L2_QUEUE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+export const P205_L2_QUEUE_SCHEMA_VERSION = 2;
+export const P205_SIGNED_CACHE_MAX_ENTRIES = 200;
+export const P205_SIGNED_CACHE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 export const P205_L2_BATCH_STAGGER_MS = 200;
 
 export const P205_L2_ITEM_STATUSES = Object.freeze({
@@ -333,6 +337,8 @@ export const STORAGE_KEYS = Object.freeze({
   PREOP_PIPELINE_PREFIX: "hisPreopPipeline::",
   P205_L2_QUEUE_ORIGIN_PREFIX: "hisP205L2Queue::",
   P205_L2_BATCH_ORIGIN_PREFIX: "hisP205L2Batch::",
+  P205_L2_QUEUE_SCHEMA_VERSION: "hisP205L2SchemaVersion",
+  P205_SIGNED_CACHE: "hisP205SignedCache",
   DISCHARGE_SETTINGS: "dischargeSettings",
   FORM_LEGEND_OPEN: "formLegendOpen",
   MUC_A_DRAFTS: "hisMucADrafts",

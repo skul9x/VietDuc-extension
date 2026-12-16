@@ -344,7 +344,11 @@ describe("v5.11 Phase 01: Runtime Manifest, Constants & Origin Core Migration", 
 
     assert.equal(
       buildPreopSessionKey(HIS_VDUH_API_ORIGIN, "597314", "11152"),
-      `${STORAGE_KEYS.PREOP_PIPELINE_PREFIX}https://api-his.vduh.org::597314::11152`
+      `${STORAGE_KEYS.PREOP_PIPELINE_PREFIX}vduh-his::597314::11152`
+    );
+    assert.equal(
+      buildPreopSessionKey("https://custom-his.example", "597314", "11152"),
+      `${STORAGE_KEYS.PREOP_PIPELINE_PREFIX}https://custom-his.example::597314::11152`
     );
   });
 

@@ -291,6 +291,10 @@ test("initContentApp mounts zero floating DOM on idle and aborts stale in-flight
   );
 
   let resolveFirstFetch;
+  let notifyFirstFetchStarted;
+  const firstFetchStarted = new Promise((resolve) => {
+    notifyFirstFetchStarted = resolve;
+  });
   const sentMessages = [];
   const listeners = new Set();
   const runtime = {
@@ -302,6 +306,7 @@ test("initContentApp mounts zero floating DOM on idle and aborts stale in-flight
     sendMessage(msg) {
       sentMessages.push(msg);
       if (msg.nbDotDieuTriId === "1001") {
+        notifyFirstFetchStarted();
         return new Promise((resolve) => {
           resolveFirstFetch = resolve;
         });
@@ -324,7 +329,7 @@ test("initContentApp mounts zero floating DOM on idle and aborts stale in-flight
       assert.equal(isAsync, true);
     }
   });
-  await new Promise((r) => setTimeout(r, 5));
+  await firstFetchStarted;
 
   // Switch to patient 1002 before 1001's response arrives and trigger a newer operation
   win.location.href = `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/1002`;

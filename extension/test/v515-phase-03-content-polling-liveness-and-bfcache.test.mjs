@@ -1067,7 +1067,7 @@ describe("v5.15 Phase 03: Content Dropdown Polling, Modal Liveness & bfcache Res
     assert.equal(winListeners.get("pagehide")?.size, 1);
     assert.equal(winListeners.get("pageshow")?.size, 1);
     assert.equal(messageListeners.size, 1);
-    assert.equal(storageListeners.size, 1);
+    assert.equal(storageListeners.size, 0, "Idle content-main must register 0 storage.onChanged listeners (PERF-018)");
     assert.equal(doc.body.children.length, 0);
 
     const dispatchRuntimeMessage = (msg) =>
@@ -1095,7 +1095,7 @@ describe("v5.15 Phase 03: Content Dropdown Polling, Modal Liveness & bfcache Res
 
     assert.equal(doc.getElementById("his-discharge-conflict-root"), null, "Active conflict modal must close on bfcache pagehide");
     assert.equal(messageListeners.size, 1, "runtime.onMessage must stay registered for bfcache");
-    assert.equal(storageListeners.size, 1, "storage.onChanged must stay registered for bfcache");
+    assert.equal(storageListeners.size, 0, "storage.onChanged remains unregistered (PERF-018)");
     assert.equal(winListeners.get("pagehide")?.size, 1);
     assert.equal(winListeners.get("pageshow")?.size, 1);
 

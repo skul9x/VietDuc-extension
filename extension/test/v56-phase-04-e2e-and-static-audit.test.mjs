@@ -1171,8 +1171,8 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
     assert.equal(contentDom.win.getReloadCount(), 0);
     assert.equal(popupDom3.win.getReloadCount(), 0);
 
-    // Origin isolation check: his.vduh.org does NOT see LAN 10.212.1.100:2301 session state
-    await writeBearerToken(sessionTracked.storage, createFakeJwt(), HIS_VDUH_ORIGIN);
+    // Cross-origin Viet Duc sync check (SYNC-003 / D4) + strict per-origin token isolation (D5)
+    await writeBearerToken(sessionTracked.storage, createFakeJwt({ nhanVienId: 11152 }), HIS_VDUH_ORIGIN);
     const vduhState = await new Promise((resolve) =>
       bus.handler(
         {
@@ -1185,7 +1185,11 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
       )
     );
     assert.equal(vduhState.ok, true);
-    assert.equal(vduhState.pipelineState.stage, PREOP_STAGES.IDLE);
+    assert.equal(vduhState.pipelineState.stage, PREOP_STAGES.COMPLETED);
+    assert.notEqual(
+      buildPreopSessionKey("https://custom-his.example", "597314", 11152),
+      buildPreopSessionKey(HIS_VDUH_API_ORIGIN, "597314", 11152)
+    );
 
     popupDom1.win.dispatchEvent({ type: "pagehide" });
     popupDom2.win.dispatchEvent({ type: "pagehide" });

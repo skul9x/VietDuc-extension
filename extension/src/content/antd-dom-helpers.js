@@ -193,12 +193,189 @@ export function shouldPruneLabelSubtree(
   return false;
 }
 
+const TEXT_TOO_LONG = Symbol("TEXT_TOO_LONG");
+
+function resolveEffectiveMaxLabelLength(maxLabelLength = DEFAULT_MAX_LABEL_TEXT_LENGTH) {
+  if (maxLabelLength === Infinity) {
+    return Infinity;
+  }
+  const parsed = Number(maxLabelLength);
+  return Number.isFinite(parsed) && parsed > 0
+    ? Math.floor(parsed)
+    : DEFAULT_MAX_LABEL_TEXT_LENGTH;
+}
+
 /**
- * Single-pass top-down recursive DOM indexer ($O(N)$) that prunes extension hosts,
- * hidden branches (optional), modal wraps (optional), non-label tags, `contenteditable`,
- * and AntD control subtrees without `querySelectorAll("*")` or `getComputedStyle()`.
+ * Two-pass linear $O(N)$ bottom-up bounded text collector.
+ * Pass 1 walks non-pruned elements iteratively in pre-order (document order).
+ * Pass 2 accumulates bounded child strings bottom-up without calling `.textContent`
+ * on multi-descendant ancestor containers, supporting both real browser `childNodes`
+ * and minimal `node:test` stub DOM elements (`.children`-only or `.textContent`-only leaves).
  *
- * Keeps the deepest matching element (`depth >= existing.depth`) for each normalized label.
+ * @param {Element | null | undefined} root
+ * @param {{
+ *   maxLength?: number,
+ *   skipHidden?: boolean,
+ *   excludeModals?: boolean,
+ *   onNodeText?: ((rawText: string, el: Element, depth: number) => boolean | void) | null
+ * }} [options]
+ * @returns {{
+ *   nodes: Array<{ el: Element, depth: number }>,
+ *   textByEl: Map<Element, string | symbol>,
+ *   matched: boolean,
+ *   TEXT_TOO_LONG: symbol
+ * }}
+ */
+export function collectBoundedElementTexts(root, options = {}) {
+  const {
+    maxLength = DEFAULT_MAX_LABEL_TEXT_LENGTH,
+    skipHidden = false,
+    excludeModals = false,
+    onNodeText = null,
+  } = options;
+
+  const textByEl = new Map();
+  const nodes = [];
+  if (!root) {
+    return { nodes, textByEl, matched: false, TEXT_TOO_LONG };
+  }
+
+  const effectiveMaxLength = resolveEffectiveMaxLabelLength(maxLength);
+
+  // Pass 1: Iterative pre-order walk in document order, pruning excluded subtrees early.
+  const stack = [];
+  const rootChildren = getElementChildren(root);
+  for (let i = rootChildren.length - 1; i >= 0; i -= 1) {
+    stack.push({ el: rootChildren[i], depth: 1 });
+  }
+
+  while (stack.length > 0) {
+    const entry = stack.pop();
+    const { el, depth } = entry;
+    if (shouldPruneLabelSubtree(el, { skipHidden, excludeModals })) {
+      continue;
+    }
+    nodes.push(entry);
+    const children = getElementChildren(el);
+    for (let i = children.length - 1; i >= 0; i -= 1) {
+      stack.push({ el: children[i], depth: depth + 1 });
+    }
+  }
+
+  // Pass 2: Reverse bottom-up bounded text accumulation (strictly O(N), 0 ancestor .textContent reads).
+  const hasCallback = typeof onNodeText === "function";
+  for (let i = nodes.length - 1; i >= 0; i -= 1) {
+    const { el, depth } = nodes[i];
+    let value = "";
+
+    const childNodes = el.childNodes;
+    if (childNodes && typeof childNodes.length === "number" && childNodes.length > 0) {
+      let totalLen = 0;
+      let tooLong = false;
+      const parts = [];
+      for (let j = 0; j < childNodes.length; j += 1) {
+        const child = childNodes[j];
+        if (!child) {
+          continue;
+        }
+        if (child.nodeType === 3) {
+          const text =
+            typeof child.nodeValue === "string"
+              ? child.nodeValue
+              : typeof child.textContent === "string"
+                ? child.textContent
+                : "";
+          if (text.length > 0) {
+            totalLen += text.length;
+            if (totalLen > effectiveMaxLength) {
+              tooLong = true;
+              break;
+            }
+            parts.push(text);
+          }
+        } else if (child.nodeType === undefined || child.nodeType === 1) {
+          if (!textByEl.has(child)) {
+            continue;
+          }
+          const childVal = textByEl.get(child);
+          if (childVal === TEXT_TOO_LONG) {
+            tooLong = true;
+            break;
+          }
+          if (typeof childVal === "string" && childVal.length > 0) {
+            totalLen += childVal.length;
+            if (totalLen > effectiveMaxLength) {
+              tooLong = true;
+              break;
+            }
+            parts.push(childVal);
+          }
+        }
+      }
+      value = tooLong
+        ? TEXT_TOO_LONG
+        : parts.length === 0
+          ? ""
+          : parts.length === 1
+            ? parts[0]
+            : parts.join("");
+    } else if (el.children && typeof el.children.length === "number" && el.children.length > 0) {
+      let totalLen = 0;
+      let tooLong = false;
+      const parts = [];
+      for (let j = 0; j < el.children.length; j += 1) {
+        const child = el.children[j];
+        if (!child || !textByEl.has(child)) {
+          continue;
+        }
+        const childVal = textByEl.get(child);
+        if (childVal === TEXT_TOO_LONG) {
+          tooLong = true;
+          break;
+        }
+        if (typeof childVal === "string" && childVal.length > 0) {
+          totalLen += childVal.length;
+          if (totalLen > effectiveMaxLength) {
+            tooLong = true;
+            break;
+          }
+          parts.push(childVal);
+        }
+      }
+      value = tooLong
+        ? TEXT_TOO_LONG
+        : parts.length === 0
+          ? ""
+          : parts.length === 1
+            ? parts[0]
+            : parts.join("");
+    } else if (typeof el.textContent === "string") {
+      const rawText = el.textContent;
+      value = rawText.length > effectiveMaxLength ? TEXT_TOO_LONG : rawText;
+    }
+
+    textByEl.set(el, value);
+    if (
+      hasCallback &&
+      value !== TEXT_TOO_LONG &&
+      value.length > 0 &&
+      onNodeText(value, el, depth) === true
+    ) {
+      return { nodes, textByEl, matched: true, TEXT_TOO_LONG };
+    }
+  }
+
+  return { nodes, textByEl, matched: false, TEXT_TOO_LONG };
+}
+
+/**
+ * Two-pass linear $O(N)$ bottom-up DOM indexer that prunes extension hosts,
+ * hidden branches (optional), modal wraps (optional), non-label tags, `contenteditable`,
+ * and AntD control subtrees without `querySelectorAll("*")`, `getComputedStyle()`,
+ * or ancestor `.textContent` serialization.
+ *
+ * Keeps the deepest matching element (`depth >= existing.depth`) for each normalized label
+ * and preserves exact document order in `texts`.
  *
  * @param {Element | null | undefined} root
  * @param {{
@@ -207,6 +384,7 @@ export function shouldPruneLabelSubtree(
  *   normalizer?: (text: string) => string,
  *   foldedNormalizer?: ((exactText: string) => string) | null,
  *   includeFolded?: boolean,
+ *   includeMaps?: boolean,
  *   collectTexts?: boolean,
  *   maxLabelLength?: number
  * }} [options]
@@ -224,30 +402,25 @@ export function buildLabelIndex(root, options = {}) {
     normalizer = normalizeLabelText,
     foldedNormalizer = null,
     includeFolded = Boolean(foldedNormalizer),
+    includeMaps = true,
     collectTexts = true,
     maxLabelLength = DEFAULT_MAX_LABEL_TEXT_LENGTH,
   } = options;
 
-  const effectiveMaxLabelLength =
-    maxLabelLength === Infinity
-      ? Infinity
-      : Number.isFinite(Number(maxLabelLength)) && Number(maxLabelLength) > 0
-        ? Math.floor(Number(maxLabelLength))
-        : DEFAULT_MAX_LABEL_TEXT_LENGTH;
+  const effectiveMaxLabelLength = resolveEffectiveMaxLabelLength(maxLabelLength);
 
   const exactMap = new Map();
   const foldedMap = new Map();
   const texts = [];
-  let visitedCount = 0;
 
   if (!root) {
-    return { exactMap, foldedMap, texts, visitedCount };
+    return { exactMap, foldedMap, texts, visitedCount: 0 };
   }
 
   const effectiveFold =
-    typeof foldedNormalizer === "function"
+    includeMaps && typeof foldedNormalizer === "function"
       ? foldedNormalizer
-      : includeFolded
+      : includeMaps && includeFolded
         ? (exact) => stripTrailingAsterisk(exact).toLowerCase()
         : null;
 
@@ -261,49 +434,48 @@ export function buildLabelIndex(root, options = {}) {
     }
   };
 
-  const visit = (parent, depth) => {
-    const children = getElementChildren(parent);
-    for (let i = 0; i < children.length; i += 1) {
-      const el = children[i];
-      if (shouldPruneLabelSubtree(el, { skipHidden, excludeModals })) {
+  const { nodes, textByEl } = collectBoundedElementTexts(root, {
+    maxLength: effectiveMaxLabelLength,
+    skipHidden,
+    excludeModals,
+  });
+
+  if (collectTexts || includeMaps) {
+    // Pass 3: Forward document-order emission for texts & depth >= existing.depth map tie-breaking.
+    for (let i = 0; i < nodes.length; i += 1) {
+      const { el, depth } = nodes[i];
+      const rawText = textByEl.get(el);
+      if (!rawText || rawText === TEXT_TOO_LONG) {
         continue;
       }
-      visitedCount += 1;
 
-      const rawText = el.textContent;
-      if (
-        typeof rawText === "string" &&
-        rawText.length > 0 &&
-        rawText.length <= effectiveMaxLabelLength
-      ) {
-        const exact = normalizer(rawText);
-        if (exact) {
-          if (collectTexts) {
-            texts.push(exact);
-          }
-          setIfDeeper(exactMap, exact, el, depth);
-          if (effectiveFold) {
-            const lowerExact = exact.toLowerCase();
-            setIfDeeper(foldedMap, lowerExact, el, depth);
-            const folded = effectiveFold(exact);
-            if (folded && folded !== lowerExact) {
-              setIfDeeper(foldedMap, folded, el, depth);
-            }
+      const exact = normalizer(rawText);
+      if (!exact) {
+        continue;
+      }
+
+      if (collectTexts) {
+        texts.push(exact);
+      }
+      if (includeMaps) {
+        setIfDeeper(exactMap, exact, el, depth);
+        if (effectiveFold) {
+          const lowerExact = exact.toLowerCase();
+          setIfDeeper(foldedMap, lowerExact, el, depth);
+          const folded = effectiveFold(exact);
+          if (folded && folded !== lowerExact) {
+            setIfDeeper(foldedMap, folded, el, depth);
           }
         }
       }
-
-      visit(el, depth + 1);
     }
-  };
-
-  visit(root, 1);
+  }
 
   return {
     exactMap,
     foldedMap,
     texts,
-    visitedCount,
+    visitedCount: nodes.length,
   };
 }
 

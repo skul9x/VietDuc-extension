@@ -841,20 +841,20 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
 
     const directCandidates = selectPreopSessionKeysToPrune(
       {
-        "hisPreopPipeline::http://10.212.1.100:2301::1::1": { updatedAt: baseNow - 5000 },
-        "hisPreopPipeline::http://10.212.1.100:2301::2::1": { updatedAt: baseNow - 100 },
-        "hisPreopPipeline::http://10.212.1.100:2301::3::1": { updatedAt: baseNow - 50 },
-        "hisPreopPipeline::https://api-his.vduh.org::9::1": { updatedAt: baseNow - 99999 },
+        "hisPreopPipeline::vduh-his::1::1": { updatedAt: baseNow - 5000 },
+        "hisPreopPipeline::vduh-his::2::1": { updatedAt: baseNow - 100 },
+        "hisPreopPipeline::vduh-his::3::1": { updatedAt: baseNow - 50 },
+        "hisPreopPipeline::https://custom-his.example::9::1": { updatedAt: baseNow - 99999 },
       },
       {
         apiOrigin: HIS_API_ORIGIN,
-        currentKey: "hisPreopPipeline::http://10.212.1.100:2301::3::1",
+        currentKey: "hisPreopPipeline::vduh-his::3::1",
         nowMs: baseNow,
         ttlMs: 1000,
         maxEntries: 2,
       }
     );
-    assert.deepEqual(directCandidates, ["hisPreopPipeline::http://10.212.1.100:2301::1::1"]);
+    assert.deepEqual(directCandidates, ["hisPreopPipeline::vduh-his::1::1"]);
 
     // Storage-backed TTL + LRU pruning tested on both getKeys() and get(null) storages
     for (const supportsGetKeys of [true, false]) {
@@ -862,7 +862,7 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
       const ttlMs = 10_000;
       const maxEntries = 3;
 
-      const kOtherOrigin = buildPreopSessionKey(HIS_VDUH_API_ORIGIN, "9001", 4586);
+      const kOtherOrigin = buildPreopSessionKey("https://custom-his.example", "9001", 4586);
       const kLegacyNoTs = buildPreopSessionKey(HIS_API_ORIGIN, "8000", 4586);
       await storage.set({
         [kOtherOrigin]: {

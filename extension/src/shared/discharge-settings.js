@@ -1,5 +1,5 @@
 import { DEFAULT_DISCHARGE_SETTINGS, STORAGE_KEYS } from "./constants.js";
-import { normalizeDischargeMode, normalizeTemplateCase } from "./discharge-domain.js";
+import { normalizeDischargeMode, normalizeTemplateCase } from "./ui-helpers.js";
 
 const SETTINGS_STAFF_PAIRS = Object.freeze([
   ["departmentHeadCode", "departmentHeadName"],

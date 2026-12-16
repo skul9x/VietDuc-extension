@@ -921,10 +921,10 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
     assert.equal(fixtureA.els["preop-cement-btn"].disabled, true);
     assert.equal(fixtureA.els["preop-medicine-btn"].disabled, false);
 
-    // Mismatched origin or patient is ignored
+    // Mismatched non-Viet-Duc scope or patient is ignored (LAN & VDUH share vduh-his)
     hub.emitRuntimeMessage({
       type: MESSAGE_TYPES.PREOP_PIPELINE_UPDATED,
-      apiOrigin: HIS_VDUH_ORIGIN,
+      apiOrigin: "https://other-his.example",
       patientId: "597314",
       pipelineState: { ...sessionState, stage: PREOP_STAGES.IDLE },
     });
@@ -1310,13 +1310,12 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
       assert.equal(ctxMsg.consultationId, "135169");
       assert.equal(ctxMsg.hisOrigin, HIS_VDUH_ORIGIN);
 
-      // pagehide removes runtime.onMessage and storage.onChanged listeners cleanly
+      // pagehide removes runtime.onMessage cleanly (PERF-018: 0 idle storage.onChanged listeners)
       assert.equal(hubC.listeners.size, 1);
-      assert.ok(tracked.listeners.size >= 1);
-      const listenersBeforePagehide = tracked.listeners.size;
+      assert.equal(tracked.listeners.size, 0);
       envC.win.dispatchEvent({ type: "pagehide" });
       assert.equal(hubC.listeners.size, 0);
-      assert.equal(tracked.listeners.size, listenersBeforePagehide - 1);
+      assert.equal(tracked.listeners.size, 0);
       cleanupC();
     } finally {
       globalThis.MutationObserver = origMutationObserver;

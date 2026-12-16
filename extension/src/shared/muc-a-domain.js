@@ -515,45 +515,42 @@ export function buildMucAPutPayload({
  * `baoCaoId`, and ensuring `duLieu1: { thanhTien: null }`.
  *
  * @param {Record<string, unknown>} savedMucAData
+ * @param {{ cloneInput?: boolean }} [options]
  * @returns {Record<string, unknown>}
  */
-export function flattenMucADuLieu(savedMucAData) {
+export function flattenMucADuLieu(savedMucAData, { cloneInput = true } = {}) {
   if (!isPlainObject(savedMucAData)) {
     throw new Error("savedMucAData must be a plain object.");
   }
 
   const duLieu = {};
+  const plainObjectKeys = [];
   for (const [key, value] of Object.entries(savedMucAData)) {
     if (UNSAFE_OBJECT_KEYS.has(key) || key === "uniqKey") {
       continue;
     }
-    duLieu[key] = cloneJsonSafe(value);
+    const resolved = cloneInput ? cloneJsonSafe(value) : value;
+    duLieu[key] = resolved;
+    if (key !== "duLieu1" && isPlainObject(resolved)) {
+      plainObjectKeys.push(key);
+    }
   }
 
-  for (const [key, value] of Object.entries(savedMucAData)) {
-    if (
-      UNSAFE_OBJECT_KEYS.has(key) ||
-      key === "uniqKey" ||
-      key === "duLieu1" ||
-      !isPlainObject(value)
-    ) {
-      continue;
-    }
-    for (const [childKey, childVal] of Object.entries(value)) {
+  for (const key of plainObjectKeys) {
+    for (const [childKey, childVal] of Object.entries(duLieu[key])) {
       if (UNSAFE_OBJECT_KEYS.has(childKey)) {
         continue;
       }
-      duLieu[`${key}_${childKey}`] = cloneJsonSafe(childVal);
+      duLieu[`${key}_${childKey}`] = childVal;
     }
   }
 
   const rawBaoCaoId = Number(savedMucAData.baoCaoId ?? MUC_A_REPORT_ID);
   duLieu.baoCaoId =
     Number.isFinite(rawBaoCaoId) && rawBaoCaoId > 0 ? rawBaoCaoId : MUC_A_REPORT_ID;
-  duLieu.duLieu1 =
-    isPlainObject(savedMucAData.duLieu1) && Object.hasOwn(savedMucAData.duLieu1, "thanhTien")
-      ? cloneJsonSafe(savedMucAData.duLieu1)
-      : { thanhTien: null };
+  if (!(isPlainObject(duLieu.duLieu1) && Object.hasOwn(duLieu.duLieu1, "thanhTien"))) {
+    duLieu.duLieu1 = { thanhTien: null };
+  }
 
   return duLieu;
 }
@@ -566,7 +563,8 @@ export function flattenMucADuLieu(savedMucAData) {
  *   savedMucAData?: Record<string, unknown>,
  *   patientId: string | number,
  *   formMeta?: object | null,
- *   nguoiKyId: number | string
+ *   nguoiKyId: number | string,
+ *   cloneInput?: boolean
  * }} [input]
  */
 export function buildMucATrinhKyPayload({
@@ -575,6 +573,7 @@ export function buildMucATrinhKyPayload({
   patientId,
   formMeta = null,
   nguoiKyId,
+  cloneInput = true,
 } = {}) {
   const normalizedPatientId = normalizeRequiredIdString(patientId, "patientId");
   const validatedSignerId = parsePositiveInteger(nguoiKyId);
@@ -588,8 +587,10 @@ export function buildMucATrinhKyPayload({
   const soPhieu = normalizeOptionalText(formMeta?.soPhieu) ?? normalizedPatientId;
 
   const resolvedDuLieu = isPlainObject(duLieu)
-    ? cloneJsonSafe(duLieu)
-    : flattenMucADuLieu(savedMucAData);
+    ? cloneInput
+      ? cloneJsonSafe(duLieu)
+      : duLieu
+    : flattenMucADuLieu(savedMucAData, { cloneInput });
 
   return {
     baoCaoId,

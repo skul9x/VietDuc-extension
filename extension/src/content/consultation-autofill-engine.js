@@ -3,7 +3,7 @@ import {
   buildConsultationPreOpSummaryText,
   CONSULTATION_FIELD_SPECS,
   formatDemographicPhrase,
-} from "../shared/consultation-domain.js";
+} from "../shared/consultation-autofill-domain.js";
 import {
   DEFAULT_POLL_INTERVAL_MS,
   DEFAULT_WAIT_TIMEOUT_MS,

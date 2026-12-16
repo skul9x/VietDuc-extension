@@ -412,7 +412,6 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
       return `${c.method} ${u.pathname}${u.search}`;
     });
     assert.deepEqual(timeline, [
-      "GET /api/his/v1/nb-dot-dieu-tri/noi-tru/566701",
       `GET /api/his/v1/nb-dot-dieu-tri/phieu-in/566701?${FOUR_FORM_PHIEU_IN_QUERY}`,
       "GET /api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien?dsQuyenKyId=3",
       "GET /api/his/v1/nb-dot-dieu-tri/phieu-ra-vien/566701",
@@ -528,7 +527,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
     assert.equal(repeatRes.data.allFourSigned, true);
     assert.deepEqual(repeatRes.data.alreadySignedForms, ["P036", "P060", "P1324", "P025"]);
     assert.equal(repeatRes.message, "Cả 4 tờ ra viện (P036, P060, P1324, P025) đã được gán ký.");
-    assert.equal(repeatCalls.length, 2);
+    assert.equal(repeatCalls.length, 1);
   });
 
   it("3. handles multi-prescription P025 (unsigned-only + per-soPhieu verification) and fail-fast on item #2 / empty render / blank soPhieu", async () => {
@@ -853,7 +852,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
     assert.deepEqual(resB.data.skippedMissingForms, ["P025"]);
     assert.match(resB.message, /Các tờ ra viện hiện có đã được gán ký trước đó/);
     assert.match(resB.message, /Bỏ qua tờ chưa phát sinh: P025/);
-    assert.equal(callsB.length, 2);
+    assert.equal(callsB.length, 1);
 
     // C: All 4 RA_VIEN forms missing on HIS -> status="no_available_forms", 0 permission/write calls
     const callsC = [];
@@ -894,7 +893,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
       resC.message,
       "Chưa có tờ nào trong nhóm 4 tờ ra viện (P036, P060, P1324, P025) phát sinh trên HIS."
     );
-    assert.equal(callsC.length, 2);
+    assert.equal(callsC.length, 1);
   });
 
   it("5. validates perm-3 failure, 5-form getReferralStatus + modeSummaries, message routing, in-flight lock, dual-origin & CHUYEN_TUYEN compatibility", async () => {
@@ -934,7 +933,7 @@ describe("v5.3 Phase 02: Background P025 Prescription Signing & Mode-Parameteriz
     assert.equal(permRes.partial, false);
     assert.equal(permRes.code, "SIGNER_MISSING_LOGIN_PERMISSION");
     assert.equal(permRes.failedForm, "P036");
-    assert.equal(permCalls.length, 3);
+    assert.equal(permCalls.length, 2);
 
     // B: getReferralStatus returns all 5 forms (P054 + P025) and modeSummaries in 1 parallel RTT
     const statusRes = await getReferralStatus("566701", {

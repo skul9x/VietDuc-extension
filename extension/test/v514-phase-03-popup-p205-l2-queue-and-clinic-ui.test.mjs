@@ -611,8 +611,12 @@ describe("v5.14 Phase 03: Popup P205 Level-2 Queue Panel, Batch Controls & Clini
         );
       }
 
-      // Also verify Mục A draft read was skipped (only [DISCHARGE_SETTINGS, FORM_LEGEND_OPEN] read)
-      assert.equal(tracked.getCalls.length, 1);
+      // Also verify Mục A draft read was skipped (only prefs + remembered P205 signed cache read)
+      assert.equal(tracked.getCalls.length, 2);
+      assert.equal(
+        tracked.getCalls.some((k) => Array.isArray(k) && k.includes(STORAGE_KEYS.MUC_A_DRAFTS)),
+        false
+      );
       win.dispatchEvent({ type: "pagehide" });
     }
   });
@@ -814,10 +818,15 @@ describe("v5.14 Phase 03: Popup P205 Level-2 Queue Panel, Batch Controls & Clini
       minRpcCalls.some((c) => c.type === MESSAGE_TYPES.GET_P205_L2_QUEUE_STATE),
       false
     );
-    assert.equal(minTracked.getCalls.length, 1);
+    assert.equal(
+      minTracked.getCalls.some((k) => Array.isArray(k) && k.includes(STORAGE_KEYS.MUC_A_DRAFTS)),
+      false
+    );
+    assert.equal(minTracked.getCalls.length, 2);
     assert.equal(minEnv.win.getListenerCount("pagehide"), 1);
-    assert.equal(minTracked.storageOnChanged.listenerCount(), 2);
+    assert.equal(minTracked.storageOnChanged.listenerCount(), 3);
     minEnv.win.dispatchEvent({ type: "pagehide" });
+    assert.equal(minTracked.storageOnChanged.listenerCount(), 0);
     assert.equal(minTracked.storageOnChanged.listenerCount(), 0);
   });
 

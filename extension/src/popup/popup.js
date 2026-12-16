@@ -17,12 +17,6 @@ import {
   TEMPLATE_CASES,
 } from "../shared/constants.js";
 import {
-  formatDoctorDisplay,
-  normalizeDiagnosis,
-  normalizeDischargeMode,
-  normalizeTemplateCase,
-} from "../shared/discharge-domain.js";
-import {
   isExtensionContextValid,
   loadPopupLocalPreferences,
   observeDischargeSettings,
@@ -42,23 +36,34 @@ import {
   computePreopPanelDisplay,
   createDefaultPreopSessionState,
   extractReasonFromNgoaiKhoa,
+  findLatestP205SignedRecord,
+  formatDoctorDisplay,
   formatOriginHostLabel,
   formatPreopActionOutcome,
   getFourFormLegendEntries,
   getMucADraftFromMap,
   getP205L2BatchStateStorageKey,
   getP205L2QueueStorageKey,
+  getP205SignedCacheStorageKey,
   normalizeDateOffset,
+  normalizeDiagnosis,
+  normalizeDischargeMode,
+  normalizeTemplateCase,
   normalizeWidgetTab,
   removeMucADraftFromMap,
   sanitizeMucADraftMap,
   sanitizeP205L2BatchState,
   sanitizeP205L2Queue,
+  sanitizeP205SignedCache,
   sanitizePreopSessionState,
   setupAriaTabs,
   upsertMucADraftMap,
 } from "../shared/ui-helpers.js";
-import { parseHisRoute, resolveHisOriginContext } from "../shared/url-parser.js";
+import {
+  parseHisRoute,
+  resolveHisOriginContext,
+  resolveHisSharedWorkflowScope,
+} from "../shared/url-parser.js";
 
 const SAVE_DEBOUNCE_MS = 200;
 const COPY_FEEDBACK_MS = 1500;
@@ -313,6 +318,7 @@ export function filterStaffOptions(staffList, query) {
  * @param {{
  *   doc: Document,
  *   getStaffCatalog: () => Array<object>,
+ *   getStaffByCode?: (code: string) => object | null | undefined,
  *   onChange?: () => void,
  *   searchDebounceMs?: number,
  *   maxUnfilteredOptions?: number
@@ -320,7 +326,7 @@ export function filterStaffOptions(staffList, query) {
  */
 export function createStaffPickerController(
   config,
-  { doc, getStaffCatalog, onChange = () => {}, searchDebounceMs, maxUnfilteredOptions }
+  { doc, getStaffCatalog, getStaffByCode, onChange = () => {}, searchDebounceMs, maxUnfilteredOptions }
 ) {
   const {
     codeKey,
@@ -375,6 +381,18 @@ export function createStaffPickerController(
     }
   }
 
+  function commitFragment(fragment) {
+    if (!fragment) {
+      return;
+    }
+    if (typeof selectEl.replaceChildren === "function") {
+      selectEl.replaceChildren(fragment);
+    } else {
+      clearElement(selectEl);
+      selectEl.appendChild(fragment);
+    }
+  }
+
   function renderOptions({ force = false } = {}) {
     if (!selectEl) {
       return;
@@ -395,13 +413,14 @@ export function createStaffPickerController(
       return;
     }
 
-    clearElement(selectEl);
-
     const filtered = filterStaffOptions(catalog, query);
     let optionsToRender = [...filtered];
 
     const fragment =
       typeof doc.createDocumentFragment === "function" ? doc.createDocumentFragment() : null;
+    if (!fragment) {
+      clearElement(selectEl);
+    }
     const targetParent = fragment ?? selectEl;
     const nextRenderedCodes = new Set();
 
@@ -427,7 +446,7 @@ export function createStaffPickerController(
     }
 
     let truncatedTotal = 0;
-    if (!trimmedQuery && optionsToRender.length > maxOptions) {
+    if (optionsToRender.length > maxOptions) {
       truncatedTotal = optionsToRender.length;
       if (currentCode) {
         const currentIdx = optionsToRender.findIndex(
@@ -451,9 +470,7 @@ export function createStaffPickerController(
       emptyOpt.value = "";
       emptyOpt.disabled = true;
       targetParent.appendChild(emptyOpt);
-      if (fragment) {
-        selectEl.appendChild(fragment);
-      }
+      commitFragment(fragment);
       lastRenderedCatalog = catalog;
       lastRenderedQuery = trimmedQuery;
       hasRenderedOptions = true;
@@ -488,9 +505,7 @@ export function createStaffPickerController(
       targetParent.appendChild(hintOpt);
     }
 
-    if (fragment) {
-      selectEl.appendChild(fragment);
-    }
+    commitFragment(fragment);
     selectEl.value = currentCode;
     lastRenderedCatalog = catalog;
     lastRenderedQuery = trimmedQuery;
@@ -498,7 +513,7 @@ export function createStaffPickerController(
     renderedCodes = nextRenderedCodes;
   }
 
-  function setValues(code, name, { notify = false } = {}) {
+  function setValues(code, name, { notify = false, deferRender = false } = {}) {
     currentCode = String(code ?? "").trim();
     currentName = String(name ?? "").trim();
     if (codeInput) {
@@ -508,19 +523,21 @@ export function createStaffPickerController(
       nameInput.value = currentName;
     }
     updateCurrentBanner();
-    renderOptions();
+    if (!deferRender) {
+      renderOptions();
+    }
     if (notify) {
       onChange();
     }
   }
 
-  function syncFromSettings(settings) {
+  function syncFromSettings(settings, { deferRender = false } = {}) {
     const rawCode = settings?.[codeKey];
     const rawName = settings?.[nameKey];
     setValues(
       typeof rawCode === "string" ? rawCode : defaultCode,
       typeof rawName === "string" ? rawName : defaultName,
-      { notify: false }
+      { notify: false, deferRender }
     );
   }
 
@@ -553,7 +570,10 @@ export function createStaffPickerController(
       }
       return;
     }
-    const matched = getStaffCatalog().find((item) => item.ma === selectedCode);
+    const matched =
+      typeof getStaffByCode === "function"
+        ? getStaffByCode(selectedCode)
+        : getStaffCatalog().find((item) => String(item?.ma ?? "").trim() === selectedCode);
     const nextName =
       matched?.ten ?? (selectedCode === currentCode ? currentName : "");
     setValues(selectedCode, nextName, { notify: true });
@@ -798,6 +818,8 @@ export async function initPopupApp({
   let activeDischargeMode = savedSettings.dischargeMode;
   let staffCatalog = [];
   let staffCatalogLoaded = false;
+  let staffByCodeMap = new Map();
+  let settingsPickersDirty = false;
   let saveTimer = null;
   let copyAddressTimer = null;
   let cleanedUp = false;
@@ -829,6 +851,10 @@ export async function initPopupApp({
   let p205QueueHeaderDirty = false;
   let p205BatchStatusDirty = false;
   let p205QueueListClickListener = null;
+  let p205SignedCache = {};
+  let p205SignedCacheLoaded = false;
+  let consultationExtractServerLoaded = false;
+  let lastConsultationContextKey = "";
 
   const isClinicConsultationRoute = () => activeRouteType === "clinic_consultation";
   const isInpatientPatientContext = () =>
@@ -982,7 +1008,7 @@ export async function initPopupApp({
     return extractReasonFromNgoaiKhoa(mucADraftNgoaiKhoa);
   }
 
-  function getMucADisplayState() {
+  function getMucADisplayState(precomputedReason) {
     return computeMucADisplay({
       checked: mucAChecked,
       loading: mucALoading,
@@ -991,14 +1017,15 @@ export async function initPopupApp({
       error: mucAError,
       mucA: coverSheetMucAData,
       ngoaiKhoaText: mucADraftNgoaiKhoa,
-      reasonText: getResolvedMucAReason(),
+      reasonText:
+        typeof precomputedReason === "string" ? precomputedReason : getResolvedMucAReason(),
       reasonOverridden: mucADraftReasonOverride !== null,
       hasDraft: mucADraftSaved || mucADraftDirty,
     });
   }
 
-  function syncMucAUI() {
-    const display = getMucADisplayState();
+  function syncMucAUI(precomputedReason) {
+    const display = getMucADisplayState(precomputedReason);
 
     if (mucASectionEl) {
       mucASectionEl.hidden = isClinicConsultationRoute();
@@ -1772,8 +1799,10 @@ export async function initPopupApp({
   }
 
   function handleNoConsultationFound(response) {
+    consultationExtractServerLoaded = true;
     consultationExtractState = {
       ...consultationExtractState,
+      remembered: false,
       checked: true,
       busy: false,
       hasConsultations: false,
@@ -1842,10 +1871,11 @@ export async function initPopupApp({
         mucADraftDirty = false;
         mucADraftSaved = true;
         mucANgoaiKhoaInput.value = mucADraftNgoaiKhoa;
+        const derivedReason = getResolvedMucAReason();
         if (mucAReasonInput) {
-          mucAReasonInput.value = getResolvedMucAReason();
+          mucAReasonInput.value = derivedReason;
         }
-        syncMucAUI();
+        syncMucAUI(derivedReason);
       } else {
         const hadDraft = mucADraftNgoaiKhoa !== "" || mucADraftReasonOverride !== null || mucADraftSaved;
         mucADraftNgoaiKhoa = "";
@@ -1889,6 +1919,18 @@ export async function initPopupApp({
     }
   }
 
+  function isMucADraftUnchanged(baseMap, key, normalizedNgoaiKhoa, normalizedReasonOverride, isBlank) {
+    const existing = getMucADraftFromMap(baseMap, key);
+    if (isBlank) {
+      return existing === null;
+    }
+    return (
+      existing !== null &&
+      existing.ngoaiKhoa === normalizedNgoaiKhoa &&
+      existing.lyDoOverride === normalizedReasonOverride
+    );
+  }
+
   function persistMucADraftSnapshot(patientId, ngoaiKhoa, reasonOverride, { sync = false } = {}) {
     if (
       !patientId ||
@@ -1902,16 +1944,20 @@ export async function initPopupApp({
     if (!key) {
       return Promise.resolve();
     }
+    const normalizedNgoaiKhoa = typeof ngoaiKhoa === "string" ? ngoaiKhoa : "";
+    const normalizedReasonOverride =
+      typeof reasonOverride === "string" && reasonOverride.trim() !== ""
+        ? reasonOverride
+        : null;
     const isBlank =
-      String(ngoaiKhoa ?? "").trim() === "" &&
-      (reasonOverride == null || String(reasonOverride).trim() === "");
+      normalizedNgoaiKhoa.trim() === "" && normalizedReasonOverride === null;
     const writeSeq = ++mucADraftWriteSeq;
     const commitNextMap = () => {
       const nextMap = computeNextMucADraftsMap(
         mucADraftsCache,
         key,
-        ngoaiKhoa,
-        reasonOverride,
+        normalizedNgoaiKhoa,
+        normalizedReasonOverride,
         isBlank
       );
       mucADraftsCache = nextMap;
@@ -1920,6 +1966,19 @@ export async function initPopupApp({
     };
 
     if (sync) {
+      if (
+        mucADraftsCacheLoaded &&
+        isMucADraftUnchanged(
+          mucADraftsCache,
+          key,
+          normalizedNgoaiKhoa,
+          normalizedReasonOverride,
+          isBlank
+        )
+      ) {
+        applyMucADraftSavedState(key, isBlank);
+        return Promise.resolve();
+      }
       try {
         return Promise.resolve(storage.set({ [STORAGE_KEYS.MUC_A_DRAFTS]: commitNextMap() }))
           .then(() => applyMucADraftSavedState(key, isBlank))
@@ -1936,6 +1995,18 @@ export async function initPopupApp({
         mucADraftsCacheLoaded = true;
       }
       if (writeSeq !== mucADraftWriteSeq) {
+        return;
+      }
+      if (
+        isMucADraftUnchanged(
+          mucADraftsCache,
+          key,
+          normalizedNgoaiKhoa,
+          normalizedReasonOverride,
+          isBlank
+        )
+      ) {
+        applyMucADraftSavedState(key, isBlank);
         return;
       }
       await storage.set({ [STORAGE_KEYS.MUC_A_DRAFTS]: commitNextMap() });
@@ -1998,7 +2069,9 @@ export async function initPopupApp({
     }
     syncMucAUI();
     if (persist && activePatientId) {
-      void persistMucADraftSnapshot(activePatientId, "", null);
+      if (!mucADraftsCacheLoaded || Boolean(getMucADraftFromMap(mucADraftsCache, activePatientId))) {
+        void persistMucADraftSnapshot(activePatientId, "", null);
+      }
     }
   }
 
@@ -2044,11 +2117,27 @@ export async function initPopupApp({
     ),
   ];
 
+  function rebuildStaffByCodeMap(catalog) {
+    const nextMap = new Map();
+    for (const item of catalog) {
+      const ma = String(item?.ma ?? "").trim();
+      if (ma && !nextMap.has(ma)) {
+        nextMap.set(ma, item);
+      }
+    }
+    staffByCodeMap = nextMap;
+  }
+
+  function isSettingsHidden() {
+    return Boolean(settingsSection?.hidden);
+  }
+
   const staffPickers = {};
   for (const cfg of pickerConfigs) {
     staffPickers[cfg.key] = createStaffPickerController(cfg, {
       doc,
       getStaffCatalog: () => staffCatalog,
+      getStaffByCode: (code) => staffByCodeMap.get(code) ?? null,
       searchDebounceMs,
       maxUnfilteredOptions,
       onChange: () => {
@@ -2063,7 +2152,7 @@ export async function initPopupApp({
     }
   }
 
-  function syncSettingsUI(settings) {
+  function syncSettingsUI(settings, { deferSectionSync = false } = {}) {
     if (hasSyncedSettingsOnce && areSettingsEqual(savedSettings, settings)) {
       return;
     }
@@ -2083,17 +2172,25 @@ export async function initPopupApp({
     if (prevMode !== activeDischargeMode && referralStatusMode !== activeDischargeMode) {
       renderReferralStatus(null, "");
     }
-    syncCoverSheetUI();
-    syncReferralUI();
+    if (!deferSectionSync) {
+      syncCoverSheetUI();
+      syncReferralUI();
+    }
 
+    const deferRender = isSettingsHidden();
+    let anyPickerUpdated = false;
     for (const cfg of pickerConfigs) {
       if (
         !hadPrev ||
         prevSettings[cfg.codeKey] !== settings[cfg.codeKey] ||
         prevSettings[cfg.nameKey] !== settings[cfg.nameKey]
       ) {
-        staffPickers[cfg.key]?.syncFromSettings(settings);
+        staffPickers[cfg.key]?.syncFromSettings(settings, { deferRender });
+        anyPickerUpdated = true;
       }
+    }
+    if (deferRender && anyPickerUpdated) {
+      settingsPickersDirty = true;
     }
   }
 
@@ -2104,6 +2201,10 @@ export async function initPopupApp({
     settingsSection.hidden = !open;
     mainViewEl.hidden = open;
     settingsToggleBtn?.setAttribute?.("aria-pressed", open ? "true" : "false");
+    if (open && settingsPickersDirty) {
+      settingsPickersDirty = false;
+      renderAllStaffPickerOptions();
+    }
   }
 
   async function persistSettingsPatch(patch, immediate = false) {
@@ -2154,7 +2255,13 @@ export async function initPopupApp({
       if (res?.ok && Array.isArray(res.data)) {
         staffCatalog = prepareStaffCatalog(res.data);
         staffCatalogLoaded = true;
-        renderAllStaffPickerOptions();
+        rebuildStaffByCodeMap(staffCatalog);
+        if (isSettingsHidden()) {
+          settingsPickersDirty = true;
+        } else {
+          settingsPickersDirty = false;
+          renderAllStaffPickerOptions();
+        }
         if (staffStatusEl) {
           staffStatusEl.textContent = `Đã tải ${staffCatalog.length} nhân viên từ HIS.`;
         }
@@ -2172,13 +2279,23 @@ export async function initPopupApp({
             staffStatusEl.textContent = res?.message || "Không tải được danh sách nhân viên.";
           }
         }
-        renderAllStaffPickerOptions();
+        if (isSettingsHidden()) {
+          settingsPickersDirty = true;
+        } else {
+          settingsPickersDirty = false;
+          renderAllStaffPickerOptions();
+        }
       }
     } catch {
       if (staffStatusEl) {
         staffStatusEl.textContent = "Không tải được danh sách nhân viên — dùng nhập thủ công.";
       }
-      renderAllStaffPickerOptions();
+      if (isSettingsHidden()) {
+        settingsPickersDirty = true;
+      } else {
+        settingsPickersDirty = false;
+        renderAllStaffPickerOptions();
+      }
     }
   }
 
@@ -2249,8 +2366,10 @@ export async function initPopupApp({
         return null;
       }
       if (res?.ok && res.data) {
+        consultationExtractServerLoaded = true;
         consultationExtractState = {
           ...consultationExtractState,
+          remembered: false,
           checked: true,
           loading: false,
           error: null,
@@ -2260,6 +2379,9 @@ export async function initPopupApp({
           targetConsultation: res.data.targetConsultation ?? null,
           latestConsultation: res.data.latestConsultation ?? null,
           signerName: res.data.latestConsultation?.signerName ?? null,
+          level1DigitallySigned: Boolean(res.data.latestConsultation?.level1DigitallySigned),
+          level2Signed: Boolean(res.data.latestConsultation?.level2Signed),
+          level2SignerName: res.data.latestConsultation?.level2SignerName ?? null,
         };
         if (res.data.currentSigner) {
           currentSigner = res.data.currentSigner;
@@ -2334,6 +2456,9 @@ export async function initPopupApp({
           syncPreopUI();
           if (isConsultationTabActive()) {
             void hydrateMucADraft(activePatientId);
+            if (p205SignedCacheLoaded && !consultationExtractServerLoaded) {
+              applyRememberedP205SignedStatus();
+            }
           }
           return { ok: true, patientId: activePatientId };
         }
@@ -2804,17 +2929,24 @@ export async function initPopupApp({
   mucANgoaiKhoaInput?.addEventListener("input", () => {
     const val = String(mucANgoaiKhoaInput.value ?? "");
     mucADraftNgoaiKhoa = val;
+    let resolvedReason;
     if (val.trim() === "") {
       mucADraftReasonOverride = null;
+      resolvedReason = "";
       if (mucAReasonInput) {
         mucAReasonInput.value = "";
       }
-    } else if (mucADraftReasonOverride === null && mucAReasonInput) {
-      mucAReasonInput.value = extractReasonFromNgoaiKhoa(val);
+    } else if (mucADraftReasonOverride === null) {
+      resolvedReason = extractReasonFromNgoaiKhoa(val);
+      if (mucAReasonInput) {
+        mucAReasonInput.value = resolvedReason;
+      }
+    } else {
+      resolvedReason = mucADraftReasonOverride;
     }
     mucADraftDirty = true;
     scheduleMucADraftSave();
-    syncMucAUI();
+    syncMucAUI(resolvedReason);
   });
 
   const handleMucASubmitShortcut = (event) => {
@@ -2830,17 +2962,22 @@ export async function initPopupApp({
     mucADraftReasonOverride = String(mucAReasonInput.value ?? "");
     mucADraftDirty = true;
     scheduleMucADraftSave();
-    syncMucAUI();
+    syncMucAUI(mucADraftReasonOverride);
   });
 
   const revertMucAReasonOverride = () => {
+    if (mucADraftReasonOverride === null) {
+      return false;
+    }
     mucADraftReasonOverride = null;
+    const derivedReason = extractReasonFromNgoaiKhoa(mucADraftNgoaiKhoa);
     if (mucAReasonInput) {
-      mucAReasonInput.value = extractReasonFromNgoaiKhoa(mucADraftNgoaiKhoa);
+      mucAReasonInput.value = derivedReason;
     }
     mucADraftDirty = true;
     scheduleMucADraftSave();
-    syncMucAUI();
+    syncMucAUI(derivedReason);
+    return true;
   };
 
   mucAReasonInput?.addEventListener("keydown", (event) => {
@@ -3267,6 +3404,7 @@ export async function initPopupApp({
       }
 
       if (response?.ok) {
+        consultationExtractServerLoaded = true;
         const resolvedConsultationId =
           response.data?.consultationId ??
           consultationExtractState.latestConsultation?.id ??
@@ -3274,6 +3412,7 @@ export async function initPopupApp({
           null;
         consultationExtractState = {
           ...consultationExtractState,
+          remembered: false,
           checked: true,
           busy: false,
           hasConsultations: true,
@@ -3371,6 +3510,77 @@ export async function initPopupApp({
           ? "warning"
           : "success";
       renderP205L2BatchStatus(tone, resolvedDisplay.summaryText);
+    }
+  }
+
+  function applyRememberedP205SignedStatus() {
+    const contextKey = `${activePatientId ?? ""}::${activeConsultationId ?? ""}`;
+    if (contextKey !== lastConsultationContextKey) {
+      lastConsultationContextKey = contextKey;
+      consultationExtractServerLoaded = false;
+    }
+    if (consultationExtractServerLoaded || (!activePatientId && !activeConsultationId)) {
+      return false;
+    }
+    const record = findLatestP205SignedRecord(p205SignedCache, {
+      consultationId: activeConsultationId,
+      patientId: activePatientId,
+    });
+    if (!record) {
+      return false;
+    }
+    const chair =
+      record.chairCode || record.chairName
+        ? { id: null, code: record.chairCode, name: record.chairName }
+        : null;
+    const level1Signed = Boolean(
+      record.level1Signed || record.level1DigitallySigned || record.level2Signed
+    );
+    const latestConsult = {
+      id: record.consultationId,
+      signed: level1Signed,
+      level1DigitallySigned: Boolean(record.level1DigitallySigned),
+      level2Signed: Boolean(record.level2Signed),
+      level1TrangThai: record.level1TrangThai,
+      level2TrangThai: record.level2TrangThai,
+      signerName: record.signerName ?? null,
+      level2SignerName: record.level2SignerName ?? null,
+      chair,
+    };
+    consultationExtractState = {
+      ...consultationExtractState,
+      remembered: true,
+      checked: true,
+      hasConsultations: true,
+      hasUnsignedExtract: !level1Signed,
+      allSigned: level1Signed,
+      targetConsultation: level1Signed ? null : latestConsult,
+      latestConsultation: latestConsult,
+      signerName: record.signerName ?? null,
+      level1DigitallySigned: Boolean(record.level1DigitallySigned),
+      level2Signed: Boolean(record.level2Signed),
+      level2SignerName: record.level2SignerName ?? null,
+    };
+    syncConsultationExtractUI();
+    return true;
+  }
+
+  async function hydrateP205SignedCache() {
+    if (cleanedUp || typeof storage?.get !== "function") {
+      return null;
+    }
+    const cacheKey = getP205SignedCacheStorageKey(getActiveApiOrigin());
+    try {
+      const stored = await storage.get(cacheKey);
+      if (cleanedUp) {
+        return null;
+      }
+      p205SignedCache = sanitizeP205SignedCache(stored?.[cacheKey]);
+      p205SignedCacheLoaded = true;
+      applyRememberedP205SignedStatus();
+      return p205SignedCache;
+    } catch {
+      return null;
     }
   }
 
@@ -3791,11 +4001,18 @@ export async function initPopupApp({
       }
       const currentApiOrigin =
         resolveHisOriginContext(activeWebOrigin || capturedWebOrigin)?.apiOrigin ?? null;
+      const currentScope = currentApiOrigin ? resolveHisSharedWorkflowScope(currentApiOrigin) : "";
+      const msgScope = resolveHisSharedWorkflowScope(message.sharedScope || message.apiOrigin);
+      const signerMatches =
+        !currentSigner?.nhanVienId ||
+        !message.signerNhanVienId ||
+        String(message.signerNhanVienId) === String(currentSigner.nhanVienId);
       if (
         activePatientId &&
-        currentApiOrigin &&
-        message.apiOrigin === currentApiOrigin &&
+        currentScope &&
+        msgScope === currentScope &&
         String(message.patientId ?? "") === String(activePatientId) &&
+        signerMatches &&
         message.pipelineState
       ) {
         preopPipelineState = sanitizePreopSessionState(message.pipelineState);
@@ -3940,8 +4157,6 @@ export async function initPopupApp({
   if (cleanedUp) {
     return getPopupApi();
   }
-  syncSettingsUI(loadedSettings);
-
   if (tabInfo) {
     activeTabId = tabInfo.activeTabId;
     activeWebOrigin = tabInfo.activeWebOrigin;
@@ -3955,6 +4170,7 @@ export async function initPopupApp({
     activePatientId = null;
     activeConsultationId = null;
   }
+  syncSettingsUI(loadedSettings, { deferSectionSync: true });
 
   stopObservingSettings = observeDischargeSettings(
     (nextSettings) => {
@@ -3964,7 +4180,10 @@ export async function initPopupApp({
   );
 
   if (
-    (hasP205L2QueueUiElements() || mucANgoaiKhoaInput) &&
+    (hasP205L2QueueUiElements() ||
+      mucANgoaiKhoaInput ||
+      consultExtractBadgeEl ||
+      consultExtractSignBtn) &&
     typeof storageOnChanged?.addListener === "function"
   ) {
     const onLocalStorageChanged = (changes, areaName) => {
@@ -3978,10 +4197,45 @@ export async function initPopupApp({
         mucADraftsCache = sanitizeMucADraftMap(changes[STORAGE_KEYS.MUC_A_DRAFTS]?.newValue);
         mucADraftsCacheLoaded = true;
       }
+      const apiOrigin = getActiveApiOrigin();
+      const signedCacheKey = getP205SignedCacheStorageKey(apiOrigin);
+      if (Object.hasOwn(changes, signedCacheKey)) {
+        p205SignedCache = sanitizeP205SignedCache(changes[signedCacheKey]?.newValue);
+        p205SignedCacheLoaded = true;
+        if (!consultationExtractServerLoaded) {
+          applyRememberedP205SignedStatus();
+        } else if (consultationExtractState.latestConsultation?.id) {
+          const updatedRecord = findLatestP205SignedRecord(p205SignedCache, {
+            consultationId: consultationExtractState.latestConsultation.id,
+          });
+          if (
+            updatedRecord &&
+            updatedRecord.level2Signed &&
+            !consultationExtractState.latestConsultation.level2Signed
+          ) {
+            consultationExtractState = {
+              ...consultationExtractState,
+              level2Signed: true,
+              level2SignerName:
+                updatedRecord.level2SignerName ??
+                consultationExtractState.level2SignerName ??
+                null,
+              latestConsultation: {
+                ...consultationExtractState.latestConsultation,
+                level2Signed: true,
+                level2SignerName:
+                  updatedRecord.level2SignerName ??
+                  consultationExtractState.latestConsultation.level2SignerName ??
+                  null,
+              },
+            };
+            syncConsultationExtractUI();
+          }
+        }
+      }
       if (!hasP205L2QueueUiElements()) {
         return;
       }
-      const apiOrigin = getActiveApiOrigin();
       const queueKey = getP205L2QueueStorageKey(apiOrigin);
       const batchKey = getP205L2BatchStateStorageKey(apiOrigin);
       const queueChanged = Object.hasOwn(changes, queueKey);
@@ -4090,7 +4344,6 @@ export async function initPopupApp({
   if (cleanedUp) {
     return getPopupApi();
   }
-  syncCoverSheetUI();
 
   if (staffStatusEl && !hasAuthToken) {
     staffStatusEl.textContent = "Chưa kết nối HIS — có thể nhập mã nhân viên thủ công.";
@@ -4122,7 +4375,6 @@ export async function initPopupApp({
   syncConsultationExtractUI();
   syncP205L2QueueUI();
   syncPreopUI();
-  setModeToggleState(modeRaVienBtn, modeChuyenTuyenBtn, activeDischargeMode);
 
   async function hydrateCoverSheetStatus() {
     if (
@@ -4308,6 +4560,13 @@ export async function initPopupApp({
       syncConsultationExtractUI();
     }
     const tasks = [];
+    if (
+      !p205SignedCacheLoaded &&
+      (consultExtractBadgeEl || consultExtractSignBtn || hasP205L2QueueUiElements()) &&
+      typeof storage?.get === "function"
+    ) {
+      tasks.push(hydrateP205SignedCache());
+    }
     if (!p205QueueLazyLoaded && hasP205L2QueueUiElements() && runtime?.sendMessage) {
       p205QueueLazyLoaded = true;
       tasks.push(hydrateP205L2QueueState());

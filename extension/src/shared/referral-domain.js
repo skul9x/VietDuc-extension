@@ -205,13 +205,13 @@ export function resolveHisTimestampParts(rawTimestamp, fallbackNowMs) {
           const prefixMatch = trimmed.match(ISO_DATETIME_PREFIX_REGEX);
           const calendarValid = prefixMatch
             ? isValidCalendarDateTime(
-                prefixMatch[1],
-                prefixMatch[2],
-                prefixMatch[3],
-                prefixMatch[4],
-                prefixMatch[5],
-                prefixMatch[6]
-              )
+              prefixMatch[1],
+              prefixMatch[2],
+              prefixMatch[3],
+              prefixMatch[4],
+              prefixMatch[5],
+              prefixMatch[6]
+            )
             : true;
 
           if (calendarValid) {
@@ -663,27 +663,21 @@ function normalizeIdText(value) {
   return value == null ? null : normalizeOptionalText(String(value));
 }
 
-function sortEntriesNewestFirst(entries) {
-  return entries
-    .map((entry, index) => ({
-      entry,
-      index,
-      timeMs: parseTimestampForSort(entry.thoiGianThucHien),
-    }))
-    .sort((a, b) => {
-      if (b.timeMs !== a.timeMs) {
-        return b.timeMs - a.timeMs;
-      }
-      return a.index - b.index;
-    })
-    .map((item) => item.entry);
-}
-
 function pickNewestEntry(entries) {
   if (!Array.isArray(entries) || entries.length === 0) {
     return null;
   }
-  return sortEntriesNewestFirst(entries)[0] ?? null;
+  let bestEntry = entries[0];
+  let bestTimeMs = parseTimestampForSort(bestEntry?.thoiGianThucHien);
+  for (let i = 1; i < entries.length; i += 1) {
+    const entry = entries[i];
+    const timeMs = parseTimestampForSort(entry?.thoiGianThucHien);
+    if (timeMs > bestTimeMs) {
+      bestEntry = entry;
+      bestTimeMs = timeMs;
+    }
+  }
+  return bestEntry ?? null;
 }
 
 function extractEntrySignMeta(entry) {
@@ -723,10 +717,10 @@ function resolveP054Correlation(entries, referralList) {
 
   const matchedRecord = targetSoPhieu
     ? records.find(
-        (rec) =>
-          (rec.id != null && String(rec.id) === targetSoPhieu) ||
-          rec.soPhieu === targetSoPhieu
-      ) ?? null
+      (rec) =>
+        (rec.id != null && String(rec.id) === targetSoPhieu) ||
+        rec.soPhieu === targetSoPhieu
+    ) ?? null
     : null;
   const existing = matchedRecord ?? selectLatestReferralRecord(records);
 
@@ -780,8 +774,8 @@ export function isFormEntrySigned(entry) {
 
   return Boolean(
     hasSignedTrangThai ||
-      entry.lichSuKyId != null ||
-      (Array.isArray(entry.dsChuKy) && entry.dsChuKy.length > 0)
+    entry.lichSuKyId != null ||
+    (Array.isArray(entry.dsChuKy) && entry.dsChuKy.length > 0)
   );
 }
 
@@ -824,9 +818,9 @@ export function isFormEntryLevel1DigitallySigned(entry) {
   if (level1Entry !== null) {
     return Boolean(
       isDigitallySignedStatus(level1Entry.trangThai) ||
-        normalizeOptionalText(level1Entry.fileSauKy) !== null ||
-        normalizeOptionalText(level1Entry.thoiGianKy) !== null ||
-        (level1Entry.trangThai == null && isDigitallySignedStatus(entry.trangThai))
+      normalizeOptionalText(level1Entry.fileSauKy) !== null ||
+      normalizeOptionalText(level1Entry.thoiGianKy) !== null ||
+      (level1Entry.trangThai == null && isDigitallySignedStatus(entry.trangThai))
     );
   }
 
@@ -941,26 +935,86 @@ function collectDirectorFormEntries(form, multiItem) {
 export function extractDirectorTwoFormStatus(forms) {
   const byForm = {};
   const allItems = [];
+  let assignedCount = 0;
+  let readyCount = 0;
+  let blockedCount = 0;
 
   for (const spec of DIRECTOR_SIGN_FORM_SPECS) {
     const rawEntries = collectDirectorFormEntries(forms?.[spec.key], Boolean(spec.multiItem));
-    const formItems = rawEntries.map((entry) => {
-      const level1Entry = findSignatureByLevel(entry.dsChuKy, 1);
-      const level2Raw = findSignatureByLevel(entry.dsChuKy, DIRECTOR_SIGN_LEVEL);
+    const formItems = [];
+    let formAssignedCount = 0;
+    let formReadyCount = 0;
+    let formBlockedCount = 0;
+
+    for (const entry of rawEntries) {
+      const dsChuKy = Array.isArray(entry.dsChuKy) ? entry.dsChuKy : [];
+      let level1Entry = null;
+      let level2Raw = null;
+      for (let i = 0; i < dsChuKy.length; i += 1) {
+        const sig = dsChuKy[i];
+        if (!isPlainObject(sig)) {
+          continue;
+        }
+        if (level1Entry === null && (Number(sig.chuKySo) === 1 || Number(sig?.id?.chuKySo) === 1)) {
+          level1Entry = sig;
+          if (level2Raw !== null) {
+            break;
+          }
+        }
+        if (
+          level2Raw === null &&
+          (Number(sig.chuKySo) === DIRECTOR_SIGN_LEVEL ||
+            Number(sig?.id?.chuKySo) === DIRECTOR_SIGN_LEVEL)
+        ) {
+          level2Raw = sig;
+          if (level1Entry !== null) {
+            break;
+          }
+        }
+      }
+
       const level2AssignedEntry = isSignatureEntryAssigned(level2Raw) ? level2Raw : null;
+      const entryLichSuKyId = parsePositiveInteger(entry.lichSuKyId);
+      const level1SigId = parsePositiveInteger(
+        isPlainObject(level1Entry?.id) ? level1Entry.id.id : level1Entry?.id
+      );
+      const level2SigId = parsePositiveInteger(
+        isPlainObject(level2AssignedEntry?.id)
+          ? level2AssignedEntry.id.id
+          : level2AssignedEntry?.id
+      );
+      const lichSuKyId = entryLichSuKyId ?? level1SigId ?? level2SigId ?? null;
 
-      const lichSuKyId =
-        parsePositiveInteger(entry.lichSuKyId) ??
-        parsePositiveInteger(isPlainObject(level1Entry?.id) ? level1Entry.id.id : level1Entry?.id) ??
+      const level1FallbackEntry =
+        level1Entry ??
+        (isPlainObject(dsChuKy[0]) && dsChuKy[0].chuKySo == null ? dsChuKy[0] : null);
+      const level1CheckLichSuKyId =
+        entryLichSuKyId ??
         parsePositiveInteger(
-          isPlainObject(level2AssignedEntry?.id)
-            ? level2AssignedEntry.id.id
-            : level2AssignedEntry?.id
-        ) ??
-        null;
+          isPlainObject(level1FallbackEntry?.id)
+            ? level1FallbackEntry.id.id
+            : level1FallbackEntry?.id
+        );
+      const level1DigitallySigned =
+        level1CheckLichSuKyId !== null &&
+        (level1FallbackEntry !== null
+          ? Boolean(
+            isDigitallySignedStatus(level1FallbackEntry.trangThai) ||
+            normalizeOptionalText(level1FallbackEntry.fileSauKy) !== null ||
+            normalizeOptionalText(level1FallbackEntry.thoiGianKy) !== null ||
+            (level1FallbackEntry.trangThai == null && isDigitallySignedStatus(entry.trangThai))
+          )
+          : Boolean(dsChuKy.length === 0 && isDigitallySignedStatus(entry.trangThai)));
 
-      const level1DigitallySigned = isFormEntryLevel1DigitallySigned(entry);
-      const level2Assigned = isFormEntryLevel2Assigned(entry);
+      const hasLevel2ChuKySo =
+        entry.chuKySo !== null &&
+        entry.chuKySo !== undefined &&
+        entry.chuKySo !== "" &&
+        typeof entry.chuKySo !== "boolean" &&
+        Number.isFinite(Number(entry.chuKySo)) &&
+        Number(entry.chuKySo) >= DIRECTOR_SIGN_LEVEL;
+      const level2Assigned = Boolean(hasLevel2ChuKySo || level2AssignedEntry !== null);
+
       const level2SignerName =
         normalizeOptionalText(level2AssignedEntry?.tenNguoiKy) ??
         normalizeOptionalText(level2AssignedEntry?.nguoiKy);
@@ -975,7 +1029,7 @@ export function extractDirectorTwoFormStatus(forms) {
         }
       }
 
-      return {
+      const item = {
         formCode: spec.formCode,
         label: spec.label,
         soPhieu: normalizeIdText(entry.soPhieu),
@@ -986,21 +1040,21 @@ export function extractDirectorTwoFormStatus(forms) {
         level2SignerId,
         blockedReason,
       };
-    });
 
-    let formAssignedCount = 0;
-    let formReadyCount = 0;
-    let formBlockedCount = 0;
-    for (const item of formItems) {
-      if (item.level2Assigned) {
+      if (level2Assigned) {
         formAssignedCount += 1;
-      } else if (item.blockedReason === null) {
+      } else if (blockedReason === null) {
         formReadyCount += 1;
       } else {
         formBlockedCount += 1;
       }
+      formItems.push(item);
       allItems.push(item);
     }
+
+    assignedCount += formAssignedCount;
+    readyCount += formReadyCount;
+    blockedCount += formBlockedCount;
 
     byForm[spec.key] = {
       formCode: spec.formCode,
@@ -1016,13 +1070,6 @@ export function extractDirectorTwoFormStatus(forms) {
   }
 
   const existingCount = allItems.length;
-  const assignedCount = allItems.filter((item) => item.level2Assigned).length;
-  const readyCount = allItems.filter(
-    (item) => !item.level2Assigned && item.blockedReason === null
-  ).length;
-  const blockedCount = allItems.filter(
-    (item) => !item.level2Assigned && item.blockedReason !== null
-  ).length;
 
   return {
     forms: byForm,
@@ -1054,6 +1101,7 @@ export function getFourFormSpecsForMode(dischargeMode) {
  *
  * @param {unknown} phieuInPayload
  * @param {readonly object[]} [specs]
+ * @param {{ cloneEntries?: boolean }} [options]
  * @returns {Record<string, {
  *   key: string,
  *   formCode: string,
@@ -1064,38 +1112,114 @@ export function getFourFormSpecsForMode(dischargeMode) {
  *   entries: Array<object>
  * } | null>}
  */
-export function selectModeForms(phieuInPayload, specs = REFERRAL_FOUR_FORM_SPECS) {
+export function selectModeForms(
+  phieuInPayload,
+  specs = REFERRAL_FOUR_FORM_SPECS,
+  { cloneEntries = true } = {}
+) {
   const result = {};
   const specList = Array.isArray(specs) ? specs : [];
   const validPayload = isPlainObject(phieuInPayload) && Array.isArray(phieuInPayload.data);
 
-  for (const spec of specList) {
-    if (!validPayload) {
+  if (!validPayload || specList.length === 0) {
+    for (const spec of specList) {
       result[spec.key] = null;
+    }
+    return result;
+  }
+
+  const specsByFormCode = new Map();
+  const specsByReportCode = new Map();
+  const specsByReportId = new Map();
+  const groupsBySpecKey = new Map();
+
+  const addLookup = (map, lookupKey, spec) => {
+    if (lookupKey == null || lookupKey === "") {
+      return;
+    }
+    let list = map.get(lookupKey);
+    if (!list) {
+      list = [];
+      map.set(lookupKey, list);
+    }
+    list.push(spec);
+  };
+
+  for (const spec of specList) {
+    addLookup(specsByFormCode, spec.formCode, spec);
+    addLookup(specsByReportCode, spec.reportCode, spec);
+    if (typeof spec.reportId === "number" && Number.isFinite(spec.reportId)) {
+      addLookup(specsByReportId, spec.reportId, spec);
+    }
+    groupsBySpecKey.set(spec.key, []);
+  }
+
+  const matchedSpecs = new Set();
+  const data = phieuInPayload.data;
+  for (let i = 0; i < data.length; i += 1) {
+    const item = data[i];
+    if (!isPlainObject(item)) {
       continue;
     }
+    matchedSpecs.clear();
 
-    const matchingGroups = phieuInPayload.data.filter(
-      (item) =>
-        isPlainObject(item) &&
-        (item.ma === spec.formCode ||
-          item.maPhieu === spec.formCode ||
-          item.maBaoCao === spec.reportCode ||
-          (item.baoCaoId != null &&
-            item.baoCaoId !== "" &&
-            Number(item.baoCaoId) === spec.reportId))
-    );
+    const byMa = typeof item.ma === "string" ? specsByFormCode.get(item.ma) : undefined;
+    if (byMa) {
+      for (const spec of byMa) {
+        matchedSpecs.add(spec);
+      }
+    }
+    const byMaPhieu =
+      typeof item.maPhieu === "string" ? specsByFormCode.get(item.maPhieu) : undefined;
+    if (byMaPhieu) {
+      for (const spec of byMaPhieu) {
+        matchedSpecs.add(spec);
+      }
+    }
+    const byMaBaoCao =
+      typeof item.maBaoCao === "string" ? specsByReportCode.get(item.maBaoCao) : undefined;
+    if (byMaBaoCao) {
+      for (const spec of byMaBaoCao) {
+        matchedSpecs.add(spec);
+      }
+    }
+    if (item.baoCaoId != null && item.baoCaoId !== "") {
+      const numericId = Number(item.baoCaoId);
+      if (Number.isFinite(numericId)) {
+        const byId = specsByReportId.get(numericId);
+        if (byId) {
+          for (const spec of byId) {
+            matchedSpecs.add(spec);
+          }
+        }
+      }
+    }
 
-    if (matchingGroups.length === 0) {
+    for (const spec of matchedSpecs) {
+      groupsBySpecKey.get(spec.key).push(item);
+    }
+  }
+
+  const shouldClone = cloneEntries !== false;
+  for (const spec of specList) {
+    const matchingGroups = groupsBySpecKey.get(spec.key);
+    if (!matchingGroups || matchingGroups.length === 0) {
       result[spec.key] = null;
       continue;
     }
 
     const primaryGroup = matchingGroups[0];
-    const entries = matchingGroups
-      .flatMap((group) => (Array.isArray(group.dsSoPhieu) ? group.dsSoPhieu : []))
-      .filter((entry) => isPlainObject(entry))
-      .map((entry) => cloneJsonSafe(entry));
+    const entries = [];
+    for (const group of matchingGroups) {
+      if (!Array.isArray(group.dsSoPhieu)) {
+        continue;
+      }
+      for (const entry of group.dsSoPhieu) {
+        if (isPlainObject(entry)) {
+          entries.push(shouldClone ? cloneJsonSafe(entry) : entry);
+        }
+      }
+    }
 
     result[spec.key] = {
       key: spec.key,
@@ -1191,7 +1315,7 @@ export function extractFourFormStatuses({
   mode = DISCHARGE_MODES.CHUYEN_TUYEN,
 } = {}) {
   const activeMode = normalizeDischargeMode(mode ?? DISCHARGE_MODES.CHUYEN_TUYEN);
-  const selected = selectModeForms(phieuInPayload, ALL_FOUR_FORM_SPECS);
+  const selected = selectModeForms(phieuInPayload, ALL_FOUR_FORM_SPECS, { cloneEntries: false });
   const forms = {};
 
   const p054Entries = selected.P054?.entries ?? [];
@@ -1224,11 +1348,23 @@ export function extractFourFormStatuses({
     } else if (spec.multiItem) {
       totalCount = entries.length;
       exists = totalCount > 0;
-      signedItems = entries.filter(isFormEntrySigned).map((entry) => cloneJsonSafe(entry));
-      unsignedItems = entries.filter((entry) => !isFormEntrySigned(entry)).map((entry) => cloneJsonSafe(entry));
+      let bestTimeMs = Number.NEGATIVE_INFINITY;
+      for (let i = 0; i < entries.length; i += 1) {
+        const entry = entries[i];
+        const timeMs = parseTimestampForSort(entry?.thoiGianThucHien);
+        if (rep === null || timeMs > bestTimeMs) {
+          rep = entry;
+          bestTimeMs = timeMs;
+        }
+        const cloned = cloneJsonSafe(entry);
+        if (isFormEntrySigned(entry)) {
+          signedItems.push(cloned);
+        } else {
+          unsignedItems.push(cloned);
+        }
+      }
       signedCount = signedItems.length;
       signed = totalCount > 0 && signedCount === totalCount;
-      rep = pickNewestEntry(entries);
     } else {
       rep = pickNewestEntry(entries);
       exists = rep != null;

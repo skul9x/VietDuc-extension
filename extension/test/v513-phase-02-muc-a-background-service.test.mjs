@@ -381,7 +381,7 @@ describe("v5.13 Phase 02: Background Mục A Auto-Fill & Sign Orchestrator", () 
     assert.equal(res.data.mucA.signed, true);
     assert.equal(res.data.mucA.signerName, "Trần Đình Toản");
 
-    // Verify exact HTTP call sequence & uri headers
+    // Verify exact HTTP call sequence & uri headers (201-first query preference, 0 redundant 200 calls)
     assert.deepEqual(
       httpLog.map((entry) => [
         entry.method,
@@ -389,17 +389,17 @@ describe("v5.13 Phase 02: Background Mục A Auto-Fill & Sign Orchestrator", () 
       ]),
       [
         ["GET", "/api/his/v1/nb-dot-dieu-tri/phieu-in/603797"],
-        ["GET", "/api/his/v1/nb-dot-dieu-tri/phieu-in/603797"],
         ["GET", "/api/his/v1/nb-benh-an-muc-a/603797"],
         ["PUT", "/api/his/v1/nb-benh-an-muc-a/603797"],
         ["POST", "/api/his/v1/nv-lich-su-ky/trinh-ky"],
         ["GET", "/api/his/v1/nb-dot-dieu-tri/phieu-in/603797"],
-        ["GET", "/api/his/v1/nb-dot-dieu-tri/phieu-in/603797"],
       ]
     );
+    assert.equal(httpLog[0].url.includes(MUC_B_PHIEU_IN_QUERY), true);
+    assert.equal(httpLog[4].url.includes(MUC_B_PHIEU_IN_QUERY), true);
+    assert.equal(httpLog[1].uri, expectedEditorUrl);
     assert.equal(httpLog[2].uri, expectedEditorUrl);
     assert.equal(httpLog[3].uri, expectedEditorUrl);
-    assert.equal(httpLog[4].uri, expectedEditorUrl);
 
     // Verify PUT payload contents (14 defaults, tomtatBA.txt, chiSoSong only)
     assert.equal(putBodyCaptured.id, undefined);
@@ -509,7 +509,7 @@ describe("v5.13 Phase 02: Background Mục A Auto-Fill & Sign Orchestrator", () 
         runtime: { sendMessage: () => Promise.resolve() },
         fetchImpl: async (url, init = {}) => {
           callsA.push(`${(init.method || "GET").toUpperCase()} ${url}`);
-          if (url.includes(`/phieu-in/603797?${PHIEU_IN_QUERY}`)) {
+          if (url.includes(`/phieu-in/603797?${MUC_B_PHIEU_IN_QUERY}`)) {
             return createJsonResponse(makeMucAPhieuIn({ patientId: "603797", signed: true }));
           }
           throw new Error(`Unexpected call in Case A: ${url}`);
@@ -539,7 +539,7 @@ describe("v5.13 Phase 02: Background Mục A Auto-Fill & Sign Orchestrator", () 
         fetchImpl: async (url, init = {}) => {
           const method = (init.method || "GET").toUpperCase();
           callsB.push(`${method} ${url}`);
-          if (url.includes(`/phieu-in/603797?${PHIEU_IN_QUERY}`)) {
+          if (url.includes(`/phieu-in/603797?${MUC_B_PHIEU_IN_QUERY}`)) {
             return createJsonResponse(makeMucAPhieuIn({ patientId: "603797", signed: false }));
           }
           if (method === "GET" && url.includes(`/${MUC_A_API_PATH}/603797?`)) {
@@ -672,7 +672,7 @@ describe("v5.13 Phase 02: Background Mục A Auto-Fill & Sign Orchestrator", () 
         fetchImpl: async (url, init = {}) => {
           const method = (init.method || "GET").toUpperCase();
           overLimitCalls.push(`${method} ${url}`);
-          if (url.includes(`/phieu-in/603797?${PHIEU_IN_QUERY}`)) {
+          if (url.includes(`/phieu-in/603797?${MUC_B_PHIEU_IN_QUERY}`)) {
             return createJsonResponse(makeMucAPhieuIn({ patientId: "603797", signed: false }));
           }
           if (method === "GET" && url.includes(`/${MUC_A_API_PATH}/603797?`)) {
@@ -702,7 +702,7 @@ describe("v5.13 Phase 02: Background Mục A Auto-Fill & Sign Orchestrator", () 
           fetchImpl: async (url, init = {}) => {
             const method = (init.method || "GET").toUpperCase();
             demoCalls.push(`${method} ${url}`);
-            if (url.includes(`/phieu-in/603797?${PHIEU_IN_QUERY}`)) {
+            if (url.includes(`/phieu-in/603797?${MUC_B_PHIEU_IN_QUERY}`)) {
               return createJsonResponse(makeMucAPhieuIn({ patientId: "603797", signed: false }));
             }
             if (method === "GET" && url.includes(`/${MUC_A_API_PATH}/603797?`)) {

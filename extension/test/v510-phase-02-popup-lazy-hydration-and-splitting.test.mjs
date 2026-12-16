@@ -16,6 +16,7 @@ import {
 } from "../src/shared/constants.js";
 import * as uiHelpers from "../src/shared/ui-helpers.js";
 import * as coverSheetDomain from "../src/shared/cover-sheet-domain.js";
+import * as dischargeDomain from "../src/shared/discharge-domain.js";
 import * as preopDomain from "../src/shared/preop-domain.js";
 import * as referralDomain from "../src/shared/referral-domain.js";
 import { loadPopupLocalPreferences } from "../src/shared/discharge-settings.js";
@@ -431,8 +432,8 @@ describe("v5.10 Phase 02: Popup Lazy Hydration & Pure ESM Module Splitting", () 
 
     assert.equal(cycles.length, 0, `Detected circular imports: ${cycles.join(", ")}`);
     assert.ok(
-      visited.size <= 8,
-      `Expected <= 8 static modules in popup.js graph, got ${visited.size}: ${importedPaths.join(", ")}`
+      visited.size <= 6,
+      `Expected <= 6 static modules in popup.js graph, got ${visited.size}: ${importedPaths.join(", ")}`
     );
     assert.ok(
       totalBytes < 260 * 1024,
@@ -441,6 +442,8 @@ describe("v5.10 Phase 02: Popup Lazy Hydration & Pure ESM Module Splitting", () 
 
     for (const forbidden of [
       "src/shared/cover-sheet-domain.js",
+      "src/shared/discharge-domain.js",
+      "src/shared/his-parser.js",
       "src/shared/preop-domain.js",
       "src/shared/referral-domain.js",
     ]) {
@@ -508,6 +511,11 @@ describe("v5.10 Phase 02: Popup Lazy Hydration & Pure ESM Module Splitting", () 
 
     assert.equal(referralDomain.computeFourFormsDisplay, uiHelpers.computeFourFormsDisplay);
     assert.equal(referralDomain.getFourFormLegendEntries, uiHelpers.getFourFormLegendEntries);
+
+    assert.equal(dischargeDomain.normalizeDiagnosis, uiHelpers.normalizeDiagnosis);
+    assert.equal(dischargeDomain.normalizeTemplateCase, uiHelpers.normalizeTemplateCase);
+    assert.equal(dischargeDomain.normalizeDischargeMode, uiHelpers.normalizeDischargeMode);
+    assert.equal(dischargeDomain.formatDoctorDisplay, uiHelpers.formatDoctorDisplay);
 
     // Functional parity checks
     assert.equal(
@@ -632,7 +640,7 @@ describe("v5.10 Phase 02: Popup Lazy Hydration & Pure ESM Module Splitting", () 
     ]);
     assert.equal(elements.get("form-legend").open, true);
     assert.equal(win.getListenerCount("pagehide"), 1);
-    assert.equal(tracked.storageOnChanged.listenerCount(), 2);
+    assert.equal(tracked.storageOnChanged.listenerCount(), 3);
 
     // Live storage update syncs legend
     await tracked.storage.set({ [STORAGE_KEYS.FORM_LEGEND_OPEN]: false });

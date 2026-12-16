@@ -1,5 +1,18 @@
 import { DEFAULT_DISCHARGE_SETTINGS, DISCHARGE_MODES, TEMPLATE_CASES } from "./constants.js";
 import { cleanServiceName } from "./his-parser.js";
+import {
+  formatDoctorDisplay,
+  normalizeDiagnosis,
+  normalizeDischargeMode,
+  normalizeTemplateCase,
+} from "./ui-helpers.js";
+
+export {
+  formatDoctorDisplay,
+  normalizeDiagnosis,
+  normalizeDischargeMode,
+  normalizeTemplateCase,
+};
 
 export const DISCHARGE_ADVICE_TEXT =
   "ra viện, khám lại trong 4 tuần kể từ ngày ra viện theo lịch khám của phẫu thuật viên hoặc ngay khi có bất thường, nghỉ theo chế độ bhxh 30 ngày tính từ ngày ra viện";
@@ -207,79 +220,6 @@ export function escapeHtml(value) {
  */
 export function wrapBoldHtml(plainText) {
   return `<b>${escapeHtml(typeof plainText === "string" ? plainText : "")}</b>`;
-}
-
-/**
- * Normalizes a diagnosis string to a single clean line by collapsing internal
- * newlines and redundant whitespace.
- *
- * @param {unknown} rawDiagnosis
- * @returns {string}
- */
-export function normalizeDiagnosis(rawDiagnosis) {
-  if (typeof rawDiagnosis !== "string") {
-    return "";
-  }
-  return rawDiagnosis.replace(/[\s\u00a0]+/g, " ").trim();
-}
-
-/**
- * Normalizes template case selection to `"lung"` or `"co"`, defaulting to `"lung"`.
- *
- * @param {unknown} rawTemplateCase
- * @returns {"lung" | "co"}
- */
-export function normalizeTemplateCase(rawTemplateCase) {
-  if (typeof rawTemplateCase !== "string") {
-    return DEFAULT_DISCHARGE_SETTINGS.templateCase;
-  }
-  const normalized = rawTemplateCase.trim().toLowerCase();
-  if (normalized === TEMPLATE_CASES.CO || normalized === "cổ" || normalized === "đỡ đau cổ") {
-    return TEMPLATE_CASES.CO;
-  }
-  if (normalized === TEMPLATE_CASES.LUNG || normalized === "lưng" || normalized === "đỡ đau lưng") {
-    return TEMPLATE_CASES.LUNG;
-  }
-  return DEFAULT_DISCHARGE_SETTINGS.templateCase;
-}
-
-const REFERRAL_MODE_ALIASES = new Set([
-  DISCHARGE_MODES.CHUYEN_TUYEN,
-  "chuyển tuyến",
-  "chuyen-tuyen",
-  "referral",
-]);
-
-/**
- * Normalizes discharge mode selection to `"ra_vien"` (default) or `"chuyen_tuyen"`.
- *
- * @param {unknown} rawMode
- * @returns {"ra_vien" | "chuyen_tuyen"}
- */
-export function normalizeDischargeMode(rawMode) {
-  if (typeof rawMode !== "string") {
-    return DISCHARGE_MODES.RA_VIEN;
-  }
-  const normalized = rawMode.trim().toLowerCase();
-  return REFERRAL_MODE_ALIASES.has(normalized)
-    ? DISCHARGE_MODES.CHUYEN_TUYEN
-    : DISCHARGE_MODES.RA_VIEN;
-}
-
-/**
- * Formats the doctor display label (`"{code} - {name}"` when both exist).
- *
- * @param {unknown} doctorCode
- * @param {unknown} doctorName
- * @returns {string}
- */
-export function formatDoctorDisplay(doctorCode, doctorName) {
-  const code = typeof doctorCode === "string" ? doctorCode.trim() : "";
-  const name = typeof doctorName === "string" ? doctorName.trim() : "";
-  if (code && name) {
-    return `${code} - ${name}`;
-  }
-  return code || name;
 }
 
 /**

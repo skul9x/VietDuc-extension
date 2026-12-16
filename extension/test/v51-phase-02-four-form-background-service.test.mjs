@@ -448,8 +448,12 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
       false
     );
 
-    // Verify exact sequential HTTP call order after initial 3 parallel GETs
-    const afterInitial = calls.slice(3).map((c) => {
+    // Verify exact sequential HTTP call order after initial 2 parallel GETs (includeNoiTru: false in 4-form signing)
+    assert.equal(
+      calls.some((c) => c.url.includes("/noi-tru/")),
+      false
+    );
+    const afterInitial = calls.slice(2).map((c) => {
       const u = new URL(c.url);
       return `${c.method} ${u.pathname}${u.search}`;
     });
@@ -762,7 +766,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
     assert.equal(resB.data.assignedDirectorSigner, null);
     assert.deepEqual(resB.data.alreadySignedForms, ["P036", "P1324", "P054"]);
     assert.deepEqual(resB.data.skippedMissingForms, ["P060"]);
-    assert.equal(callsB.length, 3);
+    assert.equal(callsB.length, 2);
 
     // C: P054 already signed while P036 unsigned -> skips dsQuyenKyId=2202 even if director lacks KCV
     const callsC = [];
@@ -997,7 +1001,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
     assert.equal(perm3Res.code, "SIGNER_MISSING_LOGIN_PERMISSION");
     assert.equal(perm3Res.failedForm, "P036");
     assert.deepEqual(perm3Res.completedForms, []);
-    assert.equal(perm3Calls.length, 4);
+    assert.equal(perm3Calls.length, 3);
 
     // B: Mid-chain P060 HIS code !== 0 on trinh-ky after P036 signed -> halts before P1324/P054 & refreshes
     const signedB = new Set();
@@ -1214,7 +1218,7 @@ describe("v5.1 Phase 02: Sequential Fail-Fast 4-Form Background Signing Service"
     assert.equal(alreadyRes.status, "already_signed");
     assert.equal(alreadyRes.verified, true);
     assert.equal(alreadyRes.data.allFourSigned, true);
-    assert.equal(idempCalls.length, 3);
+    assert.equal(idempCalls.length, 2);
 
     // B: Dual-origin https://his.vduh.org routing & uri header + concurrent createMessageHandler deduplication
     const referralInFlightMap = new Map();

@@ -3,9 +3,12 @@ import {
   EXTRACT_PHIEU_IN_QUERY,
   EXTRACT_REPORT_CODE,
   HIS_API_ORIGIN,
+  HIS_SHARED_WORKFLOW_SCOPE,
   HIS_WEB_ORIGIN,
   P205_L2_BATCH_STAGGER_MS,
   P205_L2_ITEM_STATUSES,
+  P205_L2_QUEUE_SCHEMA_VERSION,
+  STORAGE_KEYS,
 } from "../shared/constants.js";
 import { isPlainObject } from "../shared/cover-sheet-domain.js";
 import { loadDischargeSettings, sanitizeDischargeSettings } from "../shared/discharge-settings.js";
@@ -18,19 +21,26 @@ import {
   extractExtractMinutesSignStatus,
   extractPatientDemographics,
   extractPatientDepartment,
+  getLegacyP205L2OriginStorageKeys,
   getP205L2BatchStateStorageKey,
   getP205L2QueueStorageKey,
+  getP205SignedCacheStorageKey,
   removeP205L2QueueItem,
   resolveConsultationDepartment,
   resolveConsultationStaff,
   resolveP205Level2Signer,
   sanitizeP205L2BatchState,
   sanitizeP205L2Queue,
+  sanitizeP205SignedCache,
   selectExtractMinutesForm,
   sortConsultationsLatestFirst,
   upsertP205L2Queue,
+  upsertP205SignedCache,
 } from "../shared/consultation-domain.js";
-import { resolveHisOriginContext } from "../shared/url-parser.js";
+import {
+  resolveHisOriginContext,
+  resolveHisSharedWorkflowScope,
+} from "../shared/url-parser.js";
 import {
   fetchPermissionCatalogWithCache,
   readValidatedSigner,
@@ -44,6 +54,8 @@ const AUTH_ERROR_CODES = new Set(["UNAUTHORIZED", "NO_TOKEN", "INVALID_TOKEN"]);
 const defaultInFlightMap = new Map();
 const defaultBatchInFlightMap = new Map();
 const queueMutexMap = new Map();
+const signedCacheMutexMap = new Map();
+const migratedScopesByStorage = new WeakMap();
 
 function normalizePositiveId(rawValue) {
   const trimmed = String(rawValue ?? "").trim();
@@ -82,12 +94,32 @@ function resolveNowMs(nowMs) {
   return typeof nowMs === "number" && Number.isFinite(nowMs) && nowMs >= 0 ? nowMs : Date.now();
 }
 
+function getValidPrevalidatedAuth(auth) {
+  if (
+    isPlainObject(auth) &&
+    typeof auth.bearerToken === "string" &&
+    auth.bearerToken.trim() !== "" &&
+    isPlainObject(auth.signer)
+  ) {
+    return {
+      ok: true,
+      bearerToken: auth.bearerToken.trim(),
+      signer: auth.signer,
+    };
+  }
+  return null;
+}
+
 function defaultDelay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function resolveLocalStorage(deps = {}) {
-  return deps.localStorage ?? chrome?.storage?.local ?? null;
+  return deps.localStorage ?? globalThis.chrome?.storage?.local ?? null;
+}
+
+function resolveWorkflowScope(apiOriginOrScope) {
+  return resolveHisSharedWorkflowScope(apiOriginOrScope) || HIS_SHARED_WORKFLOW_SCOPE;
 }
 
 async function safeLocalStorageSet(localStorage, items) {
@@ -111,30 +143,25 @@ async function safeLocalStorageSet(localStorage, items) {
   }
 }
 
-function runInOriginPromiseMutex(originKey, task) {
-  const previous = queueMutexMap.get(originKey) ?? Promise.resolve();
+function runInScopePromiseMutex(mutexMap, scopeKey, task) {
+  const previous = mutexMap.get(scopeKey) ?? Promise.resolve();
   const execution = previous.catch(() => {}).then(() => task());
   const tail = execution.catch(() => {});
-  queueMutexMap.set(originKey, tail);
+  mutexMap.set(scopeKey, tail);
   tail.finally(() => {
-    if (queueMutexMap.get(originKey) === tail) {
-      queueMutexMap.delete(originKey);
+    if (mutexMap.get(scopeKey) === tail) {
+      mutexMap.delete(scopeKey);
     }
   });
   return execution;
 }
 
-/**
- * Serializes short `localStorage.get -> transform -> localStorage.set` mutations per `apiOrigin`
- * using Web Locks (`navigator.locks.request`) when available with an in-module Promise mutex chain.
- * Never hold across network `fetch()` calls and never nest for the same `apiOrigin`.
- */
-function enqueueP205QueueMutation(apiOrigin, fn, deps = {}) {
-  const originKey = apiOrigin || HIS_API_ORIGIN;
-  const lockName = `his-p205-l2-queue::${originKey}`;
+function runLockedMutation(mutexMap, lockPrefix, scopeOrOrigin, fn, deps = {}) {
+  const workflowScope = resolveWorkflowScope(scopeOrOrigin);
+  const lockName = `${lockPrefix}::${workflowScope}`;
   const webLocks = deps.locks !== undefined ? deps.locks : globalThis.navigator?.locks;
 
-  return runInOriginPromiseMutex(originKey, async () => {
+  return runInScopePromiseMutex(mutexMap, workflowScope, async () => {
     if (typeof webLocks?.request === "function") {
       try {
         return await webLocks.request(lockName, { mode: "exclusive" }, async () => fn());
@@ -147,6 +174,332 @@ function enqueueP205QueueMutation(apiOrigin, fn, deps = {}) {
     }
     return await fn();
   });
+}
+
+/**
+ * Serializes short `localStorage.get -> transform -> localStorage.set` mutations per `workflowScope`
+ * using Web Locks (`navigator.locks.request`) when available with an in-module Promise mutex chain.
+ * Never hold across network `fetch()` calls and never nest for the same `workflowScope`.
+ */
+function enqueueP205QueueMutation(apiOriginOrScope, fn, deps = {}) {
+  return runLockedMutation(queueMutexMap, "his-p205-l2-queue", apiOriginOrScope, fn, deps);
+}
+
+function enqueueP205SignedCacheMutation(apiOriginOrScope, fn, deps = {}) {
+  return runLockedMutation(signedCacheMutexMap, "his-p205-signed-cache", apiOriginOrScope, fn, deps);
+}
+
+function isScopeMigratedInMemory(localStorage, workflowScope) {
+  return Boolean(localStorage && migratedScopesByStorage.get(localStorage)?.has(workflowScope));
+}
+
+function markScopeMigratedInMemory(localStorage, workflowScope) {
+  if (!localStorage || typeof localStorage !== "object") {
+    return;
+  }
+  let scopes = migratedScopesByStorage.get(localStorage);
+  if (!scopes) {
+    scopes = new Set();
+    migratedScopesByStorage.set(localStorage, scopes);
+  }
+  scopes.add(workflowScope);
+}
+
+function isNonEmptyBatchSnapshot(batch) {
+  if (!isPlainObject(batch)) {
+    return false;
+  }
+  return Boolean(
+    batch.running ||
+      batch.total > 0 ||
+      batch.completed > 0 ||
+      batch.assignedCount > 0 ||
+      batch.alreadySignedCount > 0 ||
+      batch.waitingL1Count > 0 ||
+      batch.failedCount > 0 ||
+      batch.authStopped ||
+      batch.startedAt !== null ||
+      batch.finishedAt !== null ||
+      batch.lastMessage !== null
+  );
+}
+
+function pickNewestNonRunningBatch(batches) {
+  let best = null;
+  let bestTs = Number.NEGATIVE_INFINITY;
+  for (const raw of batches) {
+    const batch = sanitizeP205L2BatchState(raw);
+    if (batch.running || !isNonEmptyBatchSnapshot(batch)) {
+      continue;
+    }
+    const ts = batch.finishedAt ?? batch.startedAt ?? 0;
+    if (!best || ts > bestTs) {
+      best = batch;
+      bestTs = ts;
+    }
+  }
+  return best;
+}
+
+/**
+ * Internal unlocked v1->v2 P205 queue/batch migration.
+ * MUST ONLY be called from inside `enqueueP205QueueMutation(workflowScope, ...)`;
+ * NEVER calls `enqueueP205QueueMutation` itself.
+ */
+async function ensureP205SharedQueueMigratedUnlocked(localStorage, workflowScope, now) {
+  if (
+    workflowScope !== HIS_SHARED_WORKFLOW_SCOPE ||
+    !localStorage ||
+    typeof localStorage.get !== "function" ||
+    typeof localStorage.set !== "function" ||
+    isScopeMigratedInMemory(localStorage, workflowScope)
+  ) {
+    return { migrated: false };
+  }
+
+  const schemaVersionKey = STORAGE_KEYS.P205_L2_QUEUE_SCHEMA_VERSION;
+  const sharedQueueKey = getP205L2QueueStorageKey(workflowScope);
+  const sharedBatchKey = getP205L2BatchStateStorageKey(workflowScope);
+  const legacyKeys = getLegacyP205L2OriginStorageKeys();
+
+  const stored = await localStorage.get([
+    schemaVersionKey,
+    sharedQueueKey,
+    sharedBatchKey,
+    ...legacyKeys,
+  ]);
+
+  const currentVersion = Number(stored?.[schemaVersionKey] ?? 0);
+  if (currentVersion >= P205_L2_QUEUE_SCHEMA_VERSION) {
+    markScopeMigratedInMemory(localStorage, workflowScope);
+    return {
+      migrated: false,
+      queue: sanitizeP205L2Queue(stored?.[sharedQueueKey], now),
+      batchState: sanitizeP205L2BatchState(stored?.[sharedBatchKey]),
+    };
+  }
+
+  const existingLegacyKeys = [];
+  const legacyQueueItems = [];
+  const legacyBatches = [];
+
+  for (const key of legacyKeys) {
+    if (!stored || !Object.hasOwn(stored, key)) {
+      continue;
+    }
+    existingLegacyKeys.push(key);
+    if (key.startsWith(STORAGE_KEYS.P205_L2_QUEUE_ORIGIN_PREFIX)) {
+      if (Array.isArray(stored[key])) {
+        legacyQueueItems.push(...stored[key]);
+      }
+    } else if (key.startsWith(STORAGE_KEYS.P205_L2_BATCH_ORIGIN_PREFIX)) {
+      legacyBatches.push(stored[key]);
+    }
+  }
+
+  const sharedRawQueue = Array.isArray(stored?.[sharedQueueKey]) ? stored[sharedQueueKey] : [];
+  const mergedQueue = sanitizeP205L2Queue([...legacyQueueItems, ...sharedRawQueue], now);
+  const sharedBatch =
+    stored && Object.hasOwn(stored, sharedBatchKey)
+      ? sanitizeP205L2BatchState(stored[sharedBatchKey])
+      : null;
+  const mergedBatch =
+    sharedBatch && isNonEmptyBatchSnapshot(sharedBatch)
+      ? sharedBatch
+      : (pickNewestNonRunningBatch(legacyBatches) ?? sanitizeP205L2BatchState(null));
+
+  const writeRes = await safeLocalStorageSet(localStorage, {
+    [schemaVersionKey]: P205_L2_QUEUE_SCHEMA_VERSION,
+    [sharedQueueKey]: mergedQueue,
+    [sharedBatchKey]: mergedBatch,
+  });
+
+  if (!writeRes.ok) {
+    return {
+      migrated: false,
+      writeError: writeRes,
+    };
+  }
+
+  markScopeMigratedInMemory(localStorage, workflowScope);
+  if (existingLegacyKeys.length > 0 && typeof localStorage.remove === "function") {
+    try {
+      await localStorage.remove(existingLegacyKeys);
+    } catch {
+      // Best-effort legacy key cleanup after durable shared write.
+    }
+  }
+
+  return {
+    migrated: true,
+    queue: mergedQueue,
+    batchState: mergedBatch,
+  };
+}
+
+function areSignedCacheEntriesEqual(a, b) {
+  if (!a && !b) {
+    return true;
+  }
+  if (!a || !b) {
+    return false;
+  }
+  return (
+    a.consultationId === b.consultationId &&
+    a.patientId === b.patientId &&
+    a.level1Signed === b.level1Signed &&
+    a.level1DigitallySigned === b.level1DigitallySigned &&
+    a.level2Signed === b.level2Signed &&
+    a.level1TrangThai === b.level1TrangThai &&
+    a.level2TrangThai === b.level2TrangThai &&
+    a.signerName === b.signerName &&
+    a.level2SignerName === b.level2SignerName &&
+    a.chairCode === b.chairCode &&
+    a.chairName === b.chairName
+  );
+}
+
+function mergeSignedCacheAndCheckDirty(rawStoredCache, records, now) {
+  const current = sanitizeP205SignedCache(rawStoredCache, now);
+  const list = Array.isArray(records) ? records.filter(Boolean) : records ? [records] : [];
+  if (list.length === 0) {
+    return { dirty: false, cache: current };
+  }
+  const next = upsertP205SignedCache(current, list, now);
+  const currentKeys = Object.keys(current);
+  const nextKeys = Object.keys(next);
+  let dirty = currentKeys.length !== nextKeys.length;
+  if (!dirty) {
+    for (const key of nextKeys) {
+      if (!Object.hasOwn(current, key) || !areSignedCacheEntriesEqual(current[key], next[key])) {
+        dirty = true;
+        break;
+      }
+    }
+  }
+  return { dirty, cache: next };
+}
+
+function buildSignedCacheRecordFromSummary(summary, patientId, now) {
+  if (!isPlainObject(summary) || !summary.id || !summary.exists) {
+    return null;
+  }
+  return {
+    consultationId: summary.id,
+    patientId,
+    level1Signed: Boolean(summary.signed),
+    level1DigitallySigned: Boolean(summary.level1DigitallySigned),
+    level2Signed: Boolean(summary.level2Signed),
+    level1TrangThai: summary.level1TrangThai ?? summary.trangThai ?? null,
+    level2TrangThai: summary.level2TrangThai ?? null,
+    signerName: summary.signerName ?? null,
+    level2SignerName: summary.level2SignerName ?? null,
+    chairCode: summary.chair?.code ?? null,
+    chairName: summary.chair?.name ?? null,
+    updatedAt: now,
+  };
+}
+
+async function recordP205SignedCacheUpdate(localStorage, scopeOrOrigin, records, now, deps = {}) {
+  if (
+    !localStorage ||
+    typeof localStorage.get !== "function" ||
+    typeof localStorage.set !== "function"
+  ) {
+    return;
+  }
+  const list = Array.isArray(records) ? records.filter(Boolean) : records ? [records] : [];
+  if (list.length === 0) {
+    return;
+  }
+  const signedCacheKey = getP205SignedCacheStorageKey(scopeOrOrigin);
+  try {
+    await enqueueP205SignedCacheMutation(
+      scopeOrOrigin,
+      async () => {
+        const stored = await localStorage.get(signedCacheKey);
+        const { dirty, cache } = mergeSignedCacheAndCheckDirty(stored?.[signedCacheKey], list, now);
+        if (dirty) {
+          await safeLocalStorageSet(localStorage, { [signedCacheKey]: cache });
+        }
+      },
+      deps
+    );
+  } catch {
+    // Best-effort signed-status caching must never fail clinical operations.
+  }
+}
+
+async function reconcileLevel2SignedQueueItems(
+  localStorage,
+  workflowScope,
+  level2SignedIds,
+  now,
+  deps = {}
+) {
+  if (
+    !localStorage ||
+    typeof localStorage.get !== "function" ||
+    typeof localStorage.set !== "function"
+  ) {
+    return;
+  }
+  const ids = Array.isArray(level2SignedIds)
+    ? level2SignedIds.map((id) => normalizePositiveId(id)).filter(Boolean)
+    : [];
+  if (ids.length === 0) {
+    return;
+  }
+  const batchInFlightMap =
+    deps.batchInFlightMap instanceof Map ? deps.batchInFlightMap : defaultBatchInFlightMap;
+  if (batchInFlightMap.has(workflowScope)) {
+    return;
+  }
+
+  const queueKey = getP205L2QueueStorageKey(workflowScope);
+  const schemaVersionKey = STORAGE_KEYS.P205_L2_QUEUE_SCHEMA_VERSION;
+  const idSet = new Set(ids);
+
+  try {
+    const fastStored = await localStorage.get([schemaVersionKey, queueKey]);
+    const schemaVersion = Number(fastStored?.[schemaVersionKey] ?? 0);
+    if (schemaVersion >= P205_L2_QUEUE_SCHEMA_VERSION) {
+      markScopeMigratedInMemory(localStorage, workflowScope);
+    }
+    const fastQueue = sanitizeP205L2Queue(fastStored?.[queueKey], now);
+    const hasMatch = fastQueue.some((entry) => idSet.has(entry.consultationId));
+    const alreadyMigrated =
+      workflowScope !== HIS_SHARED_WORKFLOW_SCOPE ||
+      isScopeMigratedInMemory(localStorage, workflowScope);
+    if (alreadyMigrated && !hasMatch) {
+      return;
+    }
+
+    await enqueueP205QueueMutation(
+      workflowScope,
+      async () => {
+        const migRes = await ensureP205SharedQueueMigratedUnlocked(localStorage, workflowScope, now);
+        if (migRes.writeError || batchInFlightMap.has(workflowScope)) {
+          return;
+        }
+        let currentQueue;
+        if (migRes.migrated) {
+          currentQueue = migRes.queue;
+        } else {
+          const latestStored = await localStorage.get(queueKey);
+          currentQueue = sanitizeP205L2Queue(latestStored?.[queueKey], now);
+        }
+        if (!currentQueue.some((entry) => idSet.has(entry.consultationId))) {
+          return;
+        }
+        const nextQueue = currentQueue.filter((entry) => !idSet.has(entry.consultationId));
+        await safeLocalStorageSet(localStorage, { [queueKey]: nextQueue });
+      },
+      deps
+    );
+  } catch {
+    // Best-effort queue reconciliation must never fail status reads.
+  }
 }
 
 function resolveConsultationOrigins({ apiOrigin, webOrigin } = {}) {
@@ -198,6 +551,7 @@ async function resolvePatientAndConsultationIds(rawInput, deps) {
       ok: true,
       patientId: directPatientId,
       consultationId,
+      consultationRecord: null,
     };
   }
 
@@ -220,6 +574,7 @@ async function resolvePatientAndConsultationIds(rawInput, deps) {
     ok: true,
     patientId: resolved.data.patientId,
     consultationId,
+    consultationRecord: resolved.data.consultationRecord ?? null,
   };
 }
 
@@ -254,7 +609,9 @@ export async function resolveConsultationPatientId(consultationId, deps = {}) {
   } = deps;
   const { apiOrigin } = resolveConsultationOrigins(deps);
 
-  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
+  const auth =
+    getValidPrevalidatedAuth(deps.auth) ??
+    (await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin }));
   if (!auth.ok) {
     return auth;
   }
@@ -273,7 +630,8 @@ export async function resolveConsultationPatientId(consultationId, deps = {}) {
     return detailRes;
   }
 
-  const patientId = normalizePositiveId(detailRes.data?.nbDotDieuTriId);
+  const recordData = isPlainObject(detailRes.data) ? detailRes.data : {};
+  const patientId = normalizePositiveId(recordData.nbDotDieuTriId);
   if (!patientId) {
     return {
       ok: false,
@@ -282,11 +640,19 @@ export async function resolveConsultationPatientId(consultationId, deps = {}) {
     };
   }
 
+  const consultationRecord = {
+    id: normalizedId,
+    chair: extractConsultationChair(recordData),
+    maHoSo: normalizeOptionalText(recordData.maHoSo),
+    tenNb: normalizeOptionalText(recordData.tenNb),
+  };
+
   return {
     ok: true,
     data: {
       consultationId: normalizedId,
       patientId,
+      consultationRecord,
     },
   };
 }
@@ -311,7 +677,9 @@ export async function getConsultationContext(input, deps = {}) {
   } = deps;
   const { apiOrigin, webOrigin } = resolveConsultationOrigins(deps);
 
-  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
+  const auth =
+    getValidPrevalidatedAuth(deps.auth) ??
+    (await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin }));
   if (!auth.ok) {
     return auth;
   }
@@ -319,30 +687,48 @@ export async function getConsultationContext(input, deps = {}) {
 
   const normalizedInput = normalizeInputObject(input);
   const routeType = normalizeOptionalText(normalizedInput.routeType);
-  const resolvedIds = await resolvePatientAndConsultationIds(normalizedInput, {
-    fetchImpl,
-    storage,
-    timeoutMs,
-    nowMs,
-    clockSkewMs,
-    apiOrigin,
-    webOrigin,
-  });
+  const settingsPromise = isPlainObject(normalizedInput.settings)
+    ? Promise.resolve(sanitizeDischargeSettings(normalizedInput.settings))
+    : loadDischargeSettings({ storage: settingsStorage, runtime });
+
+  const [resolvedIds, settings] = await Promise.all([
+    resolvePatientAndConsultationIds(normalizedInput, {
+      fetchImpl,
+      storage,
+      timeoutMs,
+      nowMs,
+      clockSkewMs,
+      apiOrigin,
+      webOrigin,
+      auth,
+    }),
+    settingsPromise,
+  ]);
   if (!resolvedIds.ok) {
     return resolvedIds.error;
   }
   const { patientId, consultationId } = resolvedIds;
 
-  const settingsPromise = isPlainObject(normalizedInput.settings)
-    ? Promise.resolve(sanitizeDischargeSettings(normalizedInput.settings))
-    : loadDischargeSettings({ storage: settingsStorage, runtime });
+  let staffCatalog = deps.staffCatalog ?? null;
+  const needsStaffDirectory =
+    !staffCatalog && !String(settings.consultationSecretaryCode ?? "").trim();
+  const staffPromise = needsStaffDirectory
+    ? fetchStaffDirectory({
+        fetchImpl,
+        storage,
+        bearerToken,
+        timeoutMs,
+        apiOrigin,
+        webOrigin,
+        nowMs,
+      })
+    : Promise.resolve(null);
 
   let noiTruData = null;
   let dotDieuTriData = null;
-  let settings;
 
   if (routeType === "clinic_consultation") {
-    const [dotDieuTriRes, loadedSettings] = await Promise.all([
+    const [dotDieuTriRes, staffRes] = await Promise.all([
       requestHisApi({
         fetchImpl,
         storage,
@@ -353,15 +739,23 @@ export async function getConsultationContext(input, deps = {}) {
         timeoutMs,
         errorLabel: "Lỗi tải thông tin đợt điều trị",
       }),
-      settingsPromise,
+      staffPromise,
     ]);
+    const authErr = [dotDieuTriRes, staffRes].find(
+      (res) => res && !res.ok && AUTH_ERROR_CODES.has(res.code)
+    );
+    if (authErr) {
+      return authErr;
+    }
     if (!dotDieuTriRes.ok) {
       return dotDieuTriRes;
     }
-    settings = loadedSettings;
+    if (staffRes?.ok) {
+      staffCatalog = staffRes.data;
+    }
     dotDieuTriData = isPlainObject(dotDieuTriRes.data) ? dotDieuTriRes.data : null;
   } else {
-    const [noiTruRes, loadedSettings] = await Promise.all([
+    const [noiTruRes, staffRes] = await Promise.all([
       requestHisApi({
         fetchImpl,
         storage,
@@ -372,14 +766,19 @@ export async function getConsultationContext(input, deps = {}) {
         timeoutMs,
         errorLabel: "Lỗi tải thông tin bệnh nhân nội trú",
       }),
-      settingsPromise,
+      staffPromise,
     ]);
-    settings = loadedSettings;
+    const authErr = [noiTruRes, staffRes].find(
+      (res) => res && !res.ok && AUTH_ERROR_CODES.has(res.code)
+    );
+    if (authErr) {
+      return authErr;
+    }
+    if (staffRes?.ok) {
+      staffCatalog = staffRes.data;
+    }
 
     if (!noiTruRes.ok) {
-      if (AUTH_ERROR_CODES.has(noiTruRes.code)) {
-        return noiTruRes;
-      }
       const fallbackRes = await requestHisApi({
         fetchImpl,
         storage,
@@ -417,24 +816,6 @@ export async function getConsultationContext(input, deps = {}) {
           dotDieuTriData = dotDieuTriRes.data;
         }
       }
-    }
-  }
-
-  let staffCatalog = deps.staffCatalog ?? null;
-  if (!staffCatalog && !String(settings.consultationSecretaryCode ?? "").trim()) {
-    const staffRes = await fetchStaffDirectory({
-      fetchImpl,
-      storage,
-      timeoutMs,
-      apiOrigin,
-      webOrigin,
-      nowMs,
-    });
-    if (!staffRes.ok && AUTH_ERROR_CODES.has(staffRes.code)) {
-      return staffRes;
-    }
-    if (staffRes.ok) {
-      staffCatalog = staffRes.data;
     }
   }
 
@@ -496,7 +877,9 @@ export async function getConsultationExtractStatus(input, deps = {}) {
   } = deps;
   const { apiOrigin, webOrigin } = resolveConsultationOrigins(deps);
 
-  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
+  const auth =
+    getValidPrevalidatedAuth(deps.auth) ??
+    (await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin }));
   if (!auth.ok) {
     return auth;
   }
@@ -510,6 +893,7 @@ export async function getConsultationExtractStatus(input, deps = {}) {
     clockSkewMs,
     apiOrigin,
     webOrigin,
+    auth,
   });
   if (!resolvedIds.ok) {
     return resolvedIds.error;
@@ -557,6 +941,8 @@ export async function getConsultationExtractStatus(input, deps = {}) {
         level2SignerId: signStatus.level2SignerId,
         level2SignerName: signStatus.level2SignerName,
         chair: extractConsultationChair(record),
+        maHoSo: normalizeOptionalText(record.maHoSo),
+        tenNb: normalizeOptionalText(record.tenNb),
         formMeta,
       },
     };
@@ -569,6 +955,16 @@ export async function getConsultationExtractStatus(input, deps = {}) {
     }
     if (directRes.summary.exists) {
       const summary = directRes.summary;
+      const cacheNow = resolveNowMs(nowMs);
+      const localStorage = resolveLocalStorage(deps);
+      const workflowScope = resolveWorkflowScope(apiOrigin);
+      const cacheRecord = buildSignedCacheRecordFromSummary(summary, patientId, cacheNow);
+      if (cacheRecord) {
+        await recordP205SignedCacheUpdate(localStorage, workflowScope, [cacheRecord], cacheNow, deps);
+      }
+      if (summary.level2Signed === true) {
+        await reconcileLevel2SignedQueueItems(localStorage, workflowScope, [summary.id], cacheNow, deps);
+      }
       return {
         ok: true,
         data: {
@@ -658,6 +1054,27 @@ export async function getConsultationExtractStatus(input, deps = {}) {
     consultations.some((item) => item.exists) &&
     consultations.every((item) => !item.exists || item.signed);
 
+  const cacheNow = resolveNowMs(nowMs);
+  const localStorage = resolveLocalStorage(deps);
+  const workflowScope = resolveWorkflowScope(apiOrigin);
+  const recordsToCache = [];
+  const level2SignedIds = [];
+  for (const item of consultations) {
+    const rec = buildSignedCacheRecordFromSummary(item, patientId, cacheNow);
+    if (rec) {
+      recordsToCache.push(rec);
+    }
+    if (item.exists && item.level2Signed === true) {
+      level2SignedIds.push(item.id);
+    }
+  }
+  if (recordsToCache.length > 0) {
+    await recordP205SignedCacheUpdate(localStorage, workflowScope, recordsToCache, cacheNow, deps);
+  }
+  if (level2SignedIds.length > 0) {
+    await reconcileLevel2SignedQueueItems(localStorage, workflowScope, level2SignedIds, cacheNow, deps);
+  }
+
   return {
     ok: true,
     data: {
@@ -684,7 +1101,9 @@ async function executeSignConsultationExtract(rawInput, deps) {
   } = deps;
   const { apiOrigin, webOrigin } = resolveConsultationOrigins(deps);
 
-  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
+  const auth =
+    getValidPrevalidatedAuth(deps.auth) ??
+    (await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin }));
   if (!auth.ok) {
     return auth;
   }
@@ -701,11 +1120,12 @@ async function executeSignConsultationExtract(rawInput, deps) {
     clockSkewMs,
     apiOrigin,
     webOrigin,
+    auth,
   });
   if (!resolvedIds.ok) {
     return resolvedIds.error;
   }
-  const { patientId } = resolvedIds;
+  const { patientId, consultationRecord } = resolvedIds;
 
   let targetConsultation = null;
   let statusSnapshot = null;
@@ -731,18 +1151,44 @@ async function executeSignConsultationExtract(rawInput, deps) {
       targetConsultation = {
         id: explicitConsultationId,
         ...directStatus,
+        chair: consultationRecord?.chair ?? null,
+        maHoSo: consultationRecord?.maHoSo ?? null,
+        tenNb: consultationRecord?.tenNb ?? null,
         formMeta: directFormMeta,
       };
     } else {
       statusSnapshot = await getConsultationExtractStatus(
         { nbDotDieuTriId: patientId },
-        { fetchImpl, storage, timeoutMs, nowMs, clockSkewMs, apiOrigin, webOrigin }
+        { fetchImpl, storage, timeoutMs, nowMs, clockSkewMs, apiOrigin, webOrigin, auth }
       );
       if (!statusSnapshot.ok) {
         return statusSnapshot;
       }
       targetConsultation = statusSnapshot.data.targetConsultation;
       if (!targetConsultation && directStatus.exists && directStatus.signed) {
+        const signNow = resolveNowMs(nowMs);
+        await recordP205SignedCacheUpdate(
+          resolveLocalStorage(deps),
+          resolveWorkflowScope(apiOrigin),
+          [
+            {
+              consultationId: explicitConsultationId,
+              patientId,
+              level1Signed: true,
+              level1DigitallySigned: Boolean(directStatus.level1DigitallySigned),
+              level2Signed: Boolean(directStatus.level2Signed),
+              level1TrangThai: directStatus.level1TrangThai ?? directStatus.trangThai ?? 10,
+              level2TrangThai: directStatus.level2TrangThai ?? null,
+              signerName: directStatus.signerName ?? null,
+              level2SignerName: directStatus.level2SignerName ?? null,
+              chairCode: consultationRecord?.chair?.code ?? null,
+              chairName: consultationRecord?.chair?.name ?? null,
+              updatedAt: signNow,
+            },
+          ],
+          signNow,
+          deps
+        );
         return {
           ok: true,
           status: "already_signed",
@@ -756,7 +1202,7 @@ async function executeSignConsultationExtract(rawInput, deps) {
             signerId: directStatus.signerId,
             level1DigitallySigned: directStatus.level1DigitallySigned,
             level2Signed: directStatus.level2Signed,
-            chair: null,
+            chair: consultationRecord?.chair ?? null,
             currentSigner: signer,
           },
           message: "Tất cả Trích biên bản hội chẩn (P205) đã được gán ký.",
@@ -766,7 +1212,7 @@ async function executeSignConsultationExtract(rawInput, deps) {
   } else {
     statusSnapshot = await getConsultationExtractStatus(
       { nbDotDieuTriId: patientId },
-      { fetchImpl, storage, timeoutMs, nowMs, clockSkewMs, apiOrigin, webOrigin }
+      { fetchImpl, storage, timeoutMs, nowMs, clockSkewMs, apiOrigin, webOrigin, auth }
     );
     if (!statusSnapshot.ok) {
       return statusSnapshot;
@@ -898,12 +1344,23 @@ async function executeSignConsultationExtract(rawInput, deps) {
       : isPlainObject(trichRes.data)
         ? trichRes.data
         : null;
+  const matchedResolvedRecord =
+    consultationRecord && String(consultationRecord.id) === targetId ? consultationRecord : null;
   const initialChair =
-    targetConsultation?.chair ?? extractConsultationChair(targetConsultation) ?? null;
+    targetConsultation?.chair ??
+    matchedResolvedRecord?.chair ??
+    extractConsultationChair(targetConsultation) ??
+    null;
   const initialMaHoSo =
-    normalizeOptionalText(input.maHoSo) ?? normalizeOptionalText(trichRow?.maHoSo);
+    normalizeOptionalText(input.maHoSo) ??
+    normalizeOptionalText(targetConsultation?.maHoSo) ??
+    normalizeOptionalText(matchedResolvedRecord?.maHoSo) ??
+    normalizeOptionalText(trichRow?.maHoSo);
   const initialPatientName =
-    normalizeOptionalText(input.patientName) ?? normalizeOptionalText(trichRow?.tenNb);
+    normalizeOptionalText(input.patientName) ??
+    normalizeOptionalText(targetConsultation?.tenNb) ??
+    normalizeOptionalText(matchedResolvedRecord?.tenNb) ??
+    normalizeOptionalText(trichRow?.tenNb);
 
   let enqueueRes = null;
   try {
@@ -922,10 +1379,12 @@ async function executeSignConsultationExtract(rawInput, deps) {
       },
       {
         ...deps,
+        auth,
         bearerToken,
         apiOrigin,
         webOrigin,
         localStorage: resolveLocalStorage(deps),
+        skipEnrichment: true,
       }
     );
   } catch {
@@ -943,6 +1402,31 @@ async function executeSignConsultationExtract(rawInput, deps) {
         }
       : initialChair;
 
+  const signNow = resolveNowMs(nowMs);
+  const resolvedSignerName = postStatus?.signerName || fallbackSignerName;
+  await recordP205SignedCacheUpdate(
+    resolveLocalStorage(deps),
+    resolveWorkflowScope(apiOrigin),
+    [
+      {
+        consultationId: targetId,
+        patientId,
+        level1Signed: true,
+        level1DigitallySigned: Boolean(postStatus?.level1DigitallySigned),
+        level2Signed: Boolean(postStatus?.level2Signed),
+        level1TrangThai: postStatus?.level1TrangThai ?? postStatus?.trangThai ?? 10,
+        level2TrangThai: postStatus?.level2TrangThai ?? null,
+        signerName: resolvedSignerName,
+        level2SignerName: postStatus?.level2SignerName ?? null,
+        chairCode: resolvedChair?.code ?? null,
+        chairName: resolvedChair?.name ?? null,
+        updatedAt: signNow,
+      },
+    ],
+    signNow,
+    deps
+  );
+
   return {
     ok: true,
     status: "assigned",
@@ -954,7 +1438,7 @@ async function executeSignConsultationExtract(rawInput, deps) {
       signed: true,
       trangThai: postStatus?.trangThai ?? 10,
       lichSuKyId: postStatus?.lichSuKyId ?? trinhKyId,
-      signerName: postStatus?.signerName || fallbackSignerName,
+      signerName: resolvedSignerName,
       signerId: postStatus?.signerId ?? signer.nhanVienId,
       level1DigitallySigned: postStatus?.level1DigitallySigned ?? false,
       level2Signed: postStatus?.level2Signed ?? false,
@@ -992,8 +1476,10 @@ export function signConsultationExtract(input, deps = {}) {
   }
 
   const { apiOrigin } = resolveConsultationOrigins(deps);
+  const workflowScope = resolveWorkflowScope(apiOrigin);
   const entityKey = patientId ? `patient:${patientId}` : `consultation:${consultationId}`;
-  const lockKey = apiOrigin === HIS_API_ORIGIN ? entityKey : `${apiOrigin}:${entityKey}`;
+  const lockKey =
+    workflowScope === HIS_SHARED_WORKFLOW_SCOPE ? entityKey : `${workflowScope}:${entityKey}`;
   const lockMap = deps.inFlightMap instanceof Map ? deps.inFlightMap : defaultInFlightMap;
 
   if (lockMap.has(lockKey)) {
@@ -1029,19 +1515,22 @@ export async function getP205L2QueueState(input = {}, deps = {}) {
     apiOrigin: normalizedInput.apiOrigin ?? deps.apiOrigin,
     webOrigin: normalizedInput.webOrigin ?? deps.webOrigin,
   });
+  const workflowScope = resolveWorkflowScope(apiOrigin);
   const localStorage = resolveLocalStorage(deps);
   const now = resolveNowMs(deps.nowMs);
   const inFlightMap =
     deps.inFlightMap instanceof Map ? deps.inFlightMap : defaultBatchInFlightMap;
 
-  const queueKey = getP205L2QueueStorageKey(apiOrigin);
-  const batchKey = getP205L2BatchStateStorageKey(apiOrigin);
+  const schemaVersionKey = STORAGE_KEYS.P205_L2_QUEUE_SCHEMA_VERSION;
+  const queueKey = getP205L2QueueStorageKey(workflowScope);
+  const batchKey = getP205L2BatchStateStorageKey(workflowScope);
 
   if (!localStorage || typeof localStorage.get !== "function") {
     return {
       ok: true,
       data: {
         apiOrigin,
+        sharedScope: workflowScope,
         queue: [],
         batchState: sanitizeP205L2BatchState(null),
         recovered: false,
@@ -1049,7 +1538,11 @@ export async function getP205L2QueueState(input = {}, deps = {}) {
     };
   }
 
-  const stored = await localStorage.get([queueKey, batchKey]);
+  const stored = await localStorage.get([schemaVersionKey, queueKey, batchKey]);
+  const schemaVersion = Number(stored?.[schemaVersionKey] ?? 0);
+  if (schemaVersion >= P205_L2_QUEUE_SCHEMA_VERSION) {
+    markScopeMigratedInMemory(localStorage, workflowScope);
+  }
   const hasRawQueue = Boolean(stored && Object.hasOwn(stored, queueKey));
   const rawQueue = stored?.[queueKey];
   const rawBatch = stored?.[batchKey];
@@ -1057,34 +1550,56 @@ export async function getP205L2QueueState(input = {}, deps = {}) {
   let queue = sanitizeP205L2Queue(rawQueue, now);
   let batchState = sanitizeP205L2BatchState(rawBatch);
 
+  const needsMigration =
+    workflowScope === HIS_SHARED_WORKFLOW_SCOPE &&
+    !isScopeMigratedInMemory(localStorage, workflowScope) &&
+    schemaVersion < P205_L2_QUEUE_SCHEMA_VERSION;
   const needsPrune =
     hasRawQueue && (!Array.isArray(rawQueue) || rawQueue.length !== queue.length);
   const hasRunningItem = queue.some(
     (item) => item.status === P205_L2_ITEM_STATUSES.RUNNING
   );
   const needsRecovery =
-    !inFlightMap.has(apiOrigin) && (batchState.running === true || hasRunningItem);
+    !inFlightMap.has(workflowScope) && (batchState.running === true || hasRunningItem);
   let recovered = false;
 
-  if (needsPrune || needsRecovery) {
+  if (needsMigration || needsPrune || needsRecovery) {
     const mutated = await enqueueP205QueueMutation(
-      apiOrigin,
+      workflowScope,
       async () => {
-        const latestStored = await localStorage.get([queueKey, batchKey]);
-        const latestHasRawQueue = Boolean(latestStored && Object.hasOwn(latestStored, queueKey));
-        const latestRawQueue = latestStored?.[queueKey];
-        const latestRawBatch = latestStored?.[batchKey];
+        const migRes = await ensureP205SharedQueueMigratedUnlocked(localStorage, workflowScope, now);
+        if (migRes.writeError) {
+          return {
+            queue,
+            batchState,
+            recovered: false,
+          };
+        }
 
-        let latestQueue = sanitizeP205L2Queue(latestRawQueue, now);
-        let latestBatch = sanitizeP205L2BatchState(latestRawBatch);
-        const latestNeedsPrune =
-          latestHasRawQueue &&
-          (!Array.isArray(latestRawQueue) || latestRawQueue.length !== latestQueue.length);
+        let latestQueue;
+        let latestBatch;
+        let latestNeedsPrune = false;
+
+        if (migRes.migrated) {
+          latestQueue = migRes.queue;
+          latestBatch = migRes.batchState;
+        } else {
+          const latestStored = await localStorage.get([queueKey, batchKey]);
+          const latestHasRawQueue = Boolean(latestStored && Object.hasOwn(latestStored, queueKey));
+          const latestRawQueue = latestStored?.[queueKey];
+          const latestRawBatch = latestStored?.[batchKey];
+          latestQueue = sanitizeP205L2Queue(latestRawQueue, now);
+          latestBatch = sanitizeP205L2BatchState(latestRawBatch);
+          latestNeedsPrune =
+            latestHasRawQueue &&
+            (!Array.isArray(latestRawQueue) || latestRawQueue.length !== latestQueue.length);
+        }
+
         const latestHasRunningItem = latestQueue.some(
           (item) => item.status === P205_L2_ITEM_STATUSES.RUNNING
         );
         const latestNeedsRecovery =
-          !inFlightMap.has(apiOrigin) &&
+          !inFlightMap.has(workflowScope) &&
           (latestBatch.running === true || latestHasRunningItem);
 
         let didRecover = false;
@@ -1134,6 +1649,7 @@ export async function getP205L2QueueState(input = {}, deps = {}) {
     ok: true,
     data: {
       apiOrigin,
+      sharedScope: workflowScope,
       queue,
       batchState,
       recovered,
@@ -1206,7 +1722,8 @@ export async function addP205L2QueueItem(input = {}, deps = {}) {
     typeof fetchImpl === "function"
   ) {
     try {
-      let bearerToken = normalizeOptionalText(deps.bearerToken);
+      const preAuth = getValidPrevalidatedAuth(deps.auth);
+      let bearerToken = preAuth?.bearerToken ?? normalizeOptionalText(deps.bearerToken);
       if (!bearerToken && storage) {
         const auth = await readValidatedSigner(storage, { nowMs: now, clockSkewMs, apiOrigin });
         if (auth.ok) {
@@ -1270,7 +1787,8 @@ export async function addP205L2QueueItem(input = {}, deps = {}) {
     }
   }
 
-  const queueKey = getP205L2QueueStorageKey(apiOrigin);
+  const workflowScope = resolveWorkflowScope(apiOrigin);
+  const queueKey = getP205L2QueueStorageKey(workflowScope);
   const candidateItem = {
     patientId,
     consultationId,
@@ -1285,10 +1803,16 @@ export async function addP205L2QueueItem(input = {}, deps = {}) {
   };
 
   return enqueueP205QueueMutation(
-    apiOrigin,
+    workflowScope,
     async () => {
-      const stored = await localStorage.get(queueKey);
-      const nextQueue = upsertP205L2Queue(stored?.[queueKey], candidateItem, now);
+      const migRes = await ensureP205SharedQueueMigratedUnlocked(localStorage, workflowScope, now);
+      if (migRes.writeError) {
+        return migRes.writeError;
+      }
+      const baseQueue = migRes.migrated
+        ? migRes.queue
+        : (await localStorage.get(queueKey))?.[queueKey];
+      const nextQueue = upsertP205L2Queue(baseQueue, candidateItem, now);
       const writeRes = await safeLocalStorageSet(localStorage, { [queueKey]: nextQueue });
       if (!writeRes.ok) {
         return writeRes;
@@ -1299,6 +1823,7 @@ export async function addP205L2QueueItem(input = {}, deps = {}) {
         ok: true,
         data: {
           apiOrigin,
+          sharedScope: workflowScope,
           queue: nextQueue,
           addedItem,
         },
@@ -1331,9 +1856,10 @@ export async function removeP205L2QueueItemFromStorage(input = {}, deps = {}) {
     apiOrigin: normalizedInput.apiOrigin ?? deps.apiOrigin,
     webOrigin: normalizedInput.webOrigin ?? deps.webOrigin,
   });
+  const workflowScope = resolveWorkflowScope(apiOrigin);
   const inFlightMap =
     deps.inFlightMap instanceof Map ? deps.inFlightMap : defaultBatchInFlightMap;
-  if (inFlightMap.has(apiOrigin)) {
+  if (inFlightMap.has(workflowScope)) {
     return {
       ok: false,
       code: "BATCH_IN_PROGRESS",
@@ -1355,20 +1881,26 @@ export async function removeP205L2QueueItemFromStorage(input = {}, deps = {}) {
   }
 
   const now = resolveNowMs(deps.nowMs);
-  const queueKey = getP205L2QueueStorageKey(apiOrigin);
+  const queueKey = getP205L2QueueStorageKey(workflowScope);
 
   return enqueueP205QueueMutation(
-    apiOrigin,
+    workflowScope,
     async () => {
-      if (inFlightMap.has(apiOrigin)) {
+      if (inFlightMap.has(workflowScope)) {
         return {
           ok: false,
           code: "BATCH_IN_PROGRESS",
           message: "Đang chạy gán ký Chủ tọa hàng loạt — không thể xóa mục trong lúc đang xử lý.",
         };
       }
-      const stored = await localStorage.get(queueKey);
-      const nextQueue = removeP205L2QueueItem(stored?.[queueKey], consultationId, now);
+      const migRes = await ensureP205SharedQueueMigratedUnlocked(localStorage, workflowScope, now);
+      if (migRes.writeError) {
+        return migRes.writeError;
+      }
+      const baseQueue = migRes.migrated
+        ? migRes.queue
+        : (await localStorage.get(queueKey))?.[queueKey];
+      const nextQueue = removeP205L2QueueItem(baseQueue, consultationId, now);
       const writeRes = await safeLocalStorageSet(localStorage, { [queueKey]: nextQueue });
       if (!writeRes.ok) {
         return writeRes;
@@ -1377,6 +1909,7 @@ export async function removeP205L2QueueItemFromStorage(input = {}, deps = {}) {
         ok: true,
         data: {
           apiOrigin,
+          sharedScope: workflowScope,
           consultationId,
           queue: nextQueue,
         },
@@ -1400,9 +1933,10 @@ export async function clearP205L2Queue(input = {}, deps = {}) {
     apiOrigin: normalizedInput.apiOrigin ?? deps.apiOrigin,
     webOrigin: normalizedInput.webOrigin ?? deps.webOrigin,
   });
+  const workflowScope = resolveWorkflowScope(apiOrigin);
   const inFlightMap =
     deps.inFlightMap instanceof Map ? deps.inFlightMap : defaultBatchInFlightMap;
-  if (inFlightMap.has(apiOrigin)) {
+  if (inFlightMap.has(workflowScope)) {
     return {
       ok: false,
       code: "BATCH_IN_PROGRESS",
@@ -1420,18 +1954,23 @@ export async function clearP205L2Queue(input = {}, deps = {}) {
     };
   }
 
-  const queueKey = getP205L2QueueStorageKey(apiOrigin);
+  const now = resolveNowMs(deps.nowMs);
+  const queueKey = getP205L2QueueStorageKey(workflowScope);
 
   return enqueueP205QueueMutation(
-    apiOrigin,
+    workflowScope,
     async () => {
-      if (inFlightMap.has(apiOrigin)) {
+      if (inFlightMap.has(workflowScope)) {
         return {
           ok: false,
           code: "BATCH_IN_PROGRESS",
           message:
             "Đang chạy gán ký Chủ tọa hàng loạt — không thể xóa danh sách trong lúc đang xử lý.",
         };
+      }
+      const migRes = await ensureP205SharedQueueMigratedUnlocked(localStorage, workflowScope, now);
+      if (migRes.writeError) {
+        return migRes.writeError;
       }
       const writeRes = await safeLocalStorageSet(localStorage, { [queueKey]: [] });
       if (!writeRes.ok) {
@@ -1441,6 +1980,7 @@ export async function clearP205L2Queue(input = {}, deps = {}) {
         ok: true,
         data: {
           apiOrigin,
+          sharedScope: workflowScope,
           queue: [],
         },
       };
@@ -1467,19 +2007,44 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
     webOrigin: normalizedInput.webOrigin ?? deps.webOrigin,
   });
 
+  const workflowScope = resolveWorkflowScope(apiOrigin);
   const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
   if (!auth.ok) {
     return auth;
   }
 
-  const queueKey = getP205L2QueueStorageKey(apiOrigin);
-  const batchKey = getP205L2BatchStateStorageKey(apiOrigin);
+  const queueKey = getP205L2QueueStorageKey(workflowScope);
+  const batchKey = getP205L2BatchStateStorageKey(workflowScope);
+  const signedCacheKey = getP205SignedCacheStorageKey(workflowScope);
   const startNow = resolveNowMs(nowMs);
-  const initialStored =
-    localStorage && typeof localStorage.get === "function"
-      ? await localStorage.get(queueKey)
-      : {};
-  const snapshot = sanitizeP205L2Queue(initialStored?.[queueKey], startNow);
+  let snapshot = [];
+  if (localStorage && typeof localStorage.get === "function") {
+    if (
+      workflowScope === HIS_SHARED_WORKFLOW_SCOPE &&
+      !isScopeMigratedInMemory(localStorage, workflowScope)
+    ) {
+      const migSnapshot = await enqueueP205QueueMutation(
+        workflowScope,
+        async () => {
+          const migRes = await ensureP205SharedQueueMigratedUnlocked(
+            localStorage,
+            workflowScope,
+            startNow
+          );
+          if (migRes.migrated || Array.isArray(migRes.queue)) {
+            return sanitizeP205L2Queue(migRes.queue, startNow);
+          }
+          const fallbackStored = await localStorage.get(queueKey);
+          return sanitizeP205L2Queue(fallbackStored?.[queueKey], startNow);
+        },
+        deps
+      );
+      snapshot = migSnapshot;
+    } else {
+      const initialStored = await localStorage.get(queueKey);
+      snapshot = sanitizeP205L2Queue(initialStored?.[queueKey], startNow);
+    }
+  }
 
   if (snapshot.length === 0) {
     const emptyBatchState = sanitizeP205L2BatchState({
@@ -1500,7 +2065,7 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
     });
     if (localStorage && typeof localStorage.set === "function") {
       await enqueueP205QueueMutation(
-        apiOrigin,
+        workflowScope,
         () => safeLocalStorageSet(localStorage, { [batchKey]: emptyBatchState }),
         deps
       );
@@ -1510,6 +2075,7 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
       status: "empty",
       data: {
         apiOrigin,
+        sharedScope: workflowScope,
         processed: 0,
         total: 0,
         assignedCount: 0,
@@ -1577,7 +2143,7 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
 
   if (localStorage && typeof localStorage.set === "function") {
     await enqueueP205QueueMutation(
-      apiOrigin,
+      workflowScope,
       () => safeLocalStorageSet(localStorage, { [batchKey]: batchState }),
       deps
     );
@@ -1602,6 +2168,7 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
     let updatedPatientName = item.patientName;
     let signerUsed = null;
     let reconciled = false;
+    let signedCacheRecord = null;
 
     const preRes = await requestHisApi({
       fetchImpl,
@@ -1638,11 +2205,37 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
         removeItem = true;
         itemOutcome = "already_signed";
         nextMessage = "Đã gán ký Chủ tọa trước đó.";
+        signedCacheRecord = {
+          consultationId: item.consultationId,
+          patientId: item.patientId,
+          level1Signed: true,
+          level1DigitallySigned: Boolean(preStatus.level1DigitallySigned),
+          level2Signed: true,
+          level1TrangThai: preStatus.level1TrangThai ?? preStatus.trangThai ?? null,
+          level2TrangThai: preStatus.level2TrangThai ?? null,
+          signerName: preStatus.signerName ?? null,
+          level2SignerName: preStatus.level2SignerName ?? null,
+          chairCode: updatedChair?.code ?? item.chairCode ?? null,
+          chairName: updatedChair?.name ?? item.chairName ?? null,
+        };
       } else if (!preStatus.level1DigitallySigned) {
         waitingL1Count += 1;
         nextStatus = P205_L2_ITEM_STATUSES.WAITING_L1_DIGITAL;
         nextMessage = "Chờ ký số cấp 1 (Thư ký)";
         itemOutcome = "waiting_l1_digital";
+        signedCacheRecord = {
+          consultationId: item.consultationId,
+          patientId: item.patientId,
+          level1Signed: true,
+          level1DigitallySigned: false,
+          level2Signed: false,
+          level1TrangThai: preStatus.level1TrangThai ?? preStatus.trangThai ?? 10,
+          level2TrangThai: preStatus.level2TrangThai ?? null,
+          signerName: preStatus.signerName ?? null,
+          level2SignerName: null,
+          chairCode: updatedChair?.code ?? item.chairCode ?? null,
+          chairName: updatedChair?.name ?? item.chairName ?? null,
+        };
       } else {
         const lichSuKyId = preStatus.lichSuKyId ?? item.lichSuKyId;
         updatedLichSuKyId = lichSuKyId ?? updatedLichSuKyId;
@@ -1725,6 +2318,19 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
               removeItem = true;
               itemOutcome = "assigned";
               nextMessage = `Đã gán ký Chủ tọa: ${signerRes.display || signerRes.ma}`;
+              signedCacheRecord = {
+                consultationId: item.consultationId,
+                patientId: item.patientId,
+                level1Signed: true,
+                level1DigitallySigned: true,
+                level2Signed: true,
+                level1TrangThai: preStatus.level1TrangThai ?? preStatus.trangThai ?? 50,
+                level2TrangThai: 10,
+                signerName: preStatus.signerName ?? null,
+                level2SignerName: signerRes.display || signerRes.ten || signerRes.ma || null,
+                chairCode: updatedChair?.code ?? item.chairCode ?? null,
+                chairName: updatedChair?.name ?? item.chairName ?? null,
+              };
             } else if (AUTH_ERROR_CODES.has(postRes.code)) {
               authStopped = true;
               authError = postRes;
@@ -1757,6 +2363,24 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
                 reconciled = true;
                 itemOutcome = "assigned";
                 nextMessage = `Đã gán ký Chủ tọa (đối soát): ${signerRes.display || signerRes.ma}`;
+                signedCacheRecord = {
+                  consultationId: item.consultationId,
+                  patientId: item.patientId,
+                  level1Signed: true,
+                  level1DigitallySigned: true,
+                  level2Signed: true,
+                  level1TrangThai:
+                    postCheckStatus.level1TrangThai ?? preStatus.level1TrangThai ?? 50,
+                  level2TrangThai: postCheckStatus.level2TrangThai ?? 10,
+                  signerName: postCheckStatus.signerName ?? preStatus.signerName ?? null,
+                  level2SignerName:
+                    postCheckStatus.level2SignerName ??
+                    signerRes.display ??
+                    signerRes.ten ??
+                    null,
+                  chairCode: updatedChair?.code ?? item.chairCode ?? null,
+                  chairName: updatedChair?.name ?? item.chairName ?? null,
+                };
               } else {
                 failedCount += 1;
                 nextStatus = P205_L2_ITEM_STATUSES.ERROR;
@@ -1810,9 +2434,10 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
       typeof localStorage.set === "function"
     ) {
       await enqueueP205QueueMutation(
-        apiOrigin,
+        workflowScope,
         async () => {
-          const latestStored = await localStorage.get(queueKey);
+          const keysToRead = signedCacheRecord ? [queueKey, signedCacheKey] : queueKey;
+          const latestStored = await localStorage.get(keysToRead);
           const latestQueue = sanitizeP205L2Queue(latestStored?.[queueKey], itemNow);
           const updatedQueue = removeItem
             ? removeP205L2QueueItem(latestQueue, item.consultationId, itemNow)
@@ -1832,10 +2457,21 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
                 },
                 itemNow
               );
-          await safeLocalStorageSet(localStorage, {
+          const writePatch = {
             [queueKey]: updatedQueue,
             [batchKey]: batchState,
-          });
+          };
+          if (signedCacheRecord) {
+            const { dirty, cache } = mergeSignedCacheAndCheckDirty(
+              latestStored?.[signedCacheKey],
+              { ...signedCacheRecord, updatedAt: itemNow },
+              itemNow
+            );
+            if (dirty) {
+              writePatch[signedCacheKey] = cache;
+            }
+          }
+          await safeLocalStorageSet(localStorage, writePatch);
         },
         deps
       );
@@ -1870,7 +2506,7 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
     typeof localStorage.set === "function"
   ) {
     finalQueue = await enqueueP205QueueMutation(
-      apiOrigin,
+      workflowScope,
       async () => {
         const latestStored = await localStorage.get(queueKey);
         let latestQueue = sanitizeP205L2Queue(latestStored?.[queueKey], finishNow);
@@ -1906,6 +2542,7 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
       message: authError?.message || summaryText,
       data: {
         apiOrigin,
+        sharedScope: workflowScope,
         processed: completed,
         total: snapshot.length,
         assignedCount,
@@ -1926,6 +2563,7 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
     message: summaryText,
     data: {
       apiOrigin,
+      sharedScope: workflowScope,
       processed: completed,
       total: snapshot.length,
       assignedCount,
@@ -1941,9 +2579,10 @@ async function executeRunP205L2BatchSign(normalizedInput, deps) {
 }
 
 /**
- * Runs sequential P205 Level-2 (`CHỦ TỌA`) batch signing across all queued items for `apiOrigin`
- * with server-truth `phieu-in` pre-check, L1 digital signature gate (`trangThai === 50`),
- * per-record `chuTriId` -> Settings fallback, timeout reconciliation, and `<= 1` storage write per item.
+ * Runs sequential P205 Level-2 (`CHỦ TỌA`) batch signing across all queued items for `workflowScope`
+ * (using the active tab's `apiOrigin` & isolated `bearerToken`) with server-truth `phieu-in` pre-check,
+ * L1 digital signature gate (`trangThai === 50`), per-record `chuTriId` -> Settings fallback,
+ * timeout reconciliation, and `<= 1` storage write per item.
  *
  * @param {object} [input]
  * @param {object} [deps]
@@ -1955,11 +2594,12 @@ export function runP205L2BatchSign(input = {}, deps = {}) {
     apiOrigin: normalizedInput.apiOrigin ?? deps.apiOrigin,
     webOrigin: normalizedInput.webOrigin ?? deps.webOrigin,
   });
+  const workflowScope = resolveWorkflowScope(apiOrigin);
   const lockMap =
     deps.inFlightMap instanceof Map ? deps.inFlightMap : defaultBatchInFlightMap;
 
-  if (lockMap.has(apiOrigin)) {
-    return lockMap.get(apiOrigin);
+  if (lockMap.has(workflowScope)) {
+    return lockMap.get(workflowScope);
   }
 
   const executionPromise = (async () => {
@@ -1967,12 +2607,12 @@ export function runP205L2BatchSign(input = {}, deps = {}) {
     try {
       return await executeRunP205L2BatchSign(normalizedInput, deps);
     } finally {
-      if (lockMap.get(apiOrigin) === executionPromise) {
-        lockMap.delete(apiOrigin);
+      if (lockMap.get(workflowScope) === executionPromise) {
+        lockMap.delete(workflowScope);
       }
     }
   })();
 
-  lockMap.set(apiOrigin, executionPromise);
+  lockMap.set(workflowScope, executionPromise);
   return executionPromise;
 }

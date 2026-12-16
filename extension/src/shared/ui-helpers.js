@@ -8,11 +8,13 @@ import {
   ALL_FOUR_FORM_SPECS,
   APPOINTMENT_FORM_CODE,
   COVER_SHEET_EDITOR_QUERY_DEFAULTS,
+  DEFAULT_DISCHARGE_SETTINGS,
   DISCHARGE_CERT_FORM_CODE,
   DISCHARGE_FOUR_FORM_SPECS,
   DISCHARGE_MODES,
   FOUR_FORM_SPECS_BY_MODE,
-  HIS_API_ORIGIN,
+  HIS_ORIGIN_PAIRS,
+  HIS_SHARED_WORKFLOW_SCOPE,
   HIS_WEB_ORIGIN,
   MUC_A_DRAFT_MAX_ENTRIES,
   MUC_A_FORM_CODE,
@@ -24,6 +26,8 @@ import {
   P205_L2_ITEM_STATUSES,
   P205_L2_QUEUE_MAX_ENTRIES,
   P205_L2_QUEUE_TTL_MS,
+  P205_SIGNED_CACHE_MAX_ENTRIES,
+  P205_SIGNED_CACHE_TTL_MS,
   PREOP_DATE_MAX_OFFSET,
   PREOP_STAGES,
   PRESCRIPTION_FORM_CODE,
@@ -32,6 +36,7 @@ import {
   SURGERY_CERT_FORM_CODE,
   TEMPLATE_CASES,
 } from "./constants.js";
+import { resolveHisSharedWorkflowScope } from "./url-parser.js";
 
 const VALID_STAGE_SET = new Set(Object.values(PREOP_STAGES));
 const VALID_P205_L2_STATUS_SET = new Set(Object.values(P205_L2_ITEM_STATUSES));
@@ -146,7 +151,47 @@ function formatLocalDateParts(dateObj) {
   };
 }
 
-function normalizeDischargeModeLocal(rawMode) {
+/**
+ * Normalizes a diagnosis string to a single clean line by collapsing internal
+ * newlines and redundant whitespace.
+ *
+ * @param {unknown} rawDiagnosis
+ * @returns {string}
+ */
+export function normalizeDiagnosis(rawDiagnosis) {
+  if (typeof rawDiagnosis !== "string") {
+    return "";
+  }
+  return rawDiagnosis.replace(/[\s\u00a0]+/g, " ").trim();
+}
+
+/**
+ * Normalizes template case selection to `"lung"` or `"co"`, defaulting to `"lung"`.
+ *
+ * @param {unknown} rawTemplateCase
+ * @returns {"lung" | "co"}
+ */
+export function normalizeTemplateCase(rawTemplateCase) {
+  if (typeof rawTemplateCase !== "string") {
+    return DEFAULT_DISCHARGE_SETTINGS.templateCase;
+  }
+  const normalized = rawTemplateCase.trim().toLowerCase();
+  if (normalized === TEMPLATE_CASES.CO || normalized === "cổ" || normalized === "đỡ đau cổ") {
+    return TEMPLATE_CASES.CO;
+  }
+  if (normalized === TEMPLATE_CASES.LUNG || normalized === "lưng" || normalized === "đỡ đau lưng") {
+    return TEMPLATE_CASES.LUNG;
+  }
+  return DEFAULT_DISCHARGE_SETTINGS.templateCase;
+}
+
+/**
+ * Normalizes discharge mode selection to `"ra_vien"` (default) or `"chuyen_tuyen"`.
+ *
+ * @param {unknown} rawMode
+ * @returns {"ra_vien" | "chuyen_tuyen"}
+ */
+export function normalizeDischargeMode(rawMode) {
   if (typeof rawMode !== "string") {
     return DISCHARGE_MODES.RA_VIEN;
   }
@@ -154,6 +199,22 @@ function normalizeDischargeModeLocal(rawMode) {
   return REFERRAL_MODE_ALIASES.has(normalized)
     ? DISCHARGE_MODES.CHUYEN_TUYEN
     : DISCHARGE_MODES.RA_VIEN;
+}
+
+/**
+ * Formats the doctor display label (`"{code} - {name}"` when both exist).
+ *
+ * @param {unknown} doctorCode
+ * @param {unknown} doctorName
+ * @returns {string}
+ */
+export function formatDoctorDisplay(doctorCode, doctorName) {
+  const code = typeof doctorCode === "string" ? doctorCode.trim() : "";
+  const name = typeof doctorName === "string" ? doctorName.trim() : "";
+  if (code && name) {
+    return `${code} - ${name}`;
+  }
+  return code || name;
 }
 
 /**
@@ -189,25 +250,25 @@ export function buildBaoCaoEditorUrl({
 
   const entries = baoCaoIdFirst
     ? {
-        baoCaoId,
-        maManHinh: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maManHinh,
-        maViTri: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maViTri,
-        chiDinhTuLoaiDichVu: COVER_SHEET_EDITOR_QUERY_DEFAULTS.chiDinhTuLoaiDichVu,
-        kySo,
-        maPhieuKy: maPhieu,
-        nbDotDieuTriId: normalizedPatientId,
-        khongIn,
-      }
+      baoCaoId,
+      maManHinh: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maManHinh,
+      maViTri: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maViTri,
+      chiDinhTuLoaiDichVu: COVER_SHEET_EDITOR_QUERY_DEFAULTS.chiDinhTuLoaiDichVu,
+      kySo,
+      maPhieuKy: maPhieu,
+      nbDotDieuTriId: normalizedPatientId,
+      khongIn,
+    }
     : {
-        maManHinh: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maManHinh,
-        maViTri: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maViTri,
-        chiDinhTuLoaiDichVu: COVER_SHEET_EDITOR_QUERY_DEFAULTS.chiDinhTuLoaiDichVu,
-        kySo,
-        maPhieuKy: maPhieu,
-        nbDotDieuTriId: normalizedPatientId,
-        baoCaoId,
-        khongIn,
-      };
+      maManHinh: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maManHinh,
+      maViTri: COVER_SHEET_EDITOR_QUERY_DEFAULTS.maViTri,
+      chiDinhTuLoaiDichVu: COVER_SHEET_EDITOR_QUERY_DEFAULTS.chiDinhTuLoaiDichVu,
+      kySo,
+      maPhieuKy: maPhieu,
+      nbDotDieuTriId: normalizedPatientId,
+      baoCaoId,
+      khongIn,
+    };
 
   const query = new URLSearchParams(entries);
   return `${resolvedOrigin}/editor/bao-cao/${encodeURIComponent(maBaoCao)}/${encodeURIComponent(normalizedPatientId)}?${query.toString()}`;
@@ -516,7 +577,7 @@ export function computeFourFormsDisplay(state = {}) {
     failedForm = null,
   } = state ?? {};
 
-  const dischargeMode = normalizeDischargeModeLocal(
+  const dischargeMode = normalizeDischargeMode(
     state?.dischargeMode ?? DISCHARGE_MODES.CHUYEN_TUYEN
   );
   const activeSpecs = FOUR_FORM_SPECS_BY_MODE[dischargeMode] ?? DISCHARGE_FOUR_FORM_SPECS;
@@ -636,12 +697,12 @@ export function setupAriaTabs({
   tabList = null,
   tabs = [],
   initialTab = "discharge",
-  onSelect = () => {},
+  onSelect = () => { },
 } = {}) {
   const validTabs = tabs.filter((entry) => entry && entry.tabEl && entry.panelEl);
   if (validTabs.length === 0) {
     return {
-      activate: () => {},
+      activate: () => { },
       getActiveTab: () => initialTab,
     };
   }
@@ -914,8 +975,8 @@ export function computeDirectorTwoFormsDisplay(state = {}) {
 
   const allAssigned = Boolean(
     isChecked &&
-      (directorTwoForms?.allAssigned === true ||
-        (existingCount > 0 && assignedCount >= existingCount))
+    (directorTwoForms?.allAssigned === true ||
+      (existingCount > 0 && assignedCount >= existingCount))
   );
 
   const buttonText = isBusy
@@ -1021,8 +1082,8 @@ function sanitizeMucADraftEntry(entry) {
   }
   const updatedAt =
     typeof entry.updatedAt === "number" &&
-    Number.isFinite(entry.updatedAt) &&
-    entry.updatedAt >= 0
+      Number.isFinite(entry.updatedAt) &&
+      entry.updatedAt >= 0
       ? entry.updatedAt
       : 0;
   return {
@@ -1279,13 +1340,13 @@ export function computeMucADisplay(state = {}) {
     reasonOverLimit,
     canSubmit: Boolean(
       checked &&
-        exists &&
-        !signed &&
-        !busy &&
-        !loading &&
-        trimmedNgoaiKhoa.length > 0 &&
-        reasonCharCount > 0 &&
-        !reasonOverLimit
+      exists &&
+      !signed &&
+      !busy &&
+      !loading &&
+      trimmedNgoaiKhoa.length > 0 &&
+      reasonCharCount > 0 &&
+      !reasonOverLimit
     ),
     showDraftIndicator: Boolean(source.hasDraft),
     showClearButton: trimmedNgoaiKhoa.length > 0 || reasonOverridden,
@@ -1327,17 +1388,17 @@ export function computeConsultationExtractDisplay(state = {}) {
     typeof source.inQueue === "boolean"
       ? source.inQueue
       : Boolean(
-          targetOrLatestId &&
-            Array.isArray(source.queue) &&
-            source.queue.some((item) => parsePositiveIdString(item?.consultationId) === targetOrLatestId)
-        );
+        targetOrLatestId &&
+        Array.isArray(source.queue) &&
+        source.queue.some((item) => parsePositiveIdString(item?.consultationId) === targetOrLatestId)
+      );
   const canEnqueueL2 = Boolean(
     !busy &&
-      !loading &&
-      source.hasConsultations === true &&
-      source.hasUnsignedExtract === false &&
-      !level2Signed &&
-      targetOrLatestId
+    !loading &&
+    source.hasConsultations === true &&
+    source.hasUnsignedExtract === false &&
+    !level2Signed &&
+    targetOrLatestId
   );
   const l2Fields = {
     level1DigitallySigned,
@@ -1346,6 +1407,43 @@ export function computeConsultationExtractDisplay(state = {}) {
     inQueue,
     chairDisplay,
   };
+
+  if (source.remembered === true) {
+    const idPrefix = targetOrLatestId ? `Biên bản #${targetOrLatestId} · ` : "";
+    const syncSuffix = loading ? " (đang kiểm tra lại trên HIS...)" : "";
+    if (level2Signed) {
+      const c2 = normalizeOptionalText(activeConsult?.level2SignerName ?? source.level2SignerName);
+      return {
+        showSignButton: true, canSign: false, busy,
+        badgeText: "Đã ký C2 (đã nhớ)", badgeTone: "badge-ok",
+        infoText: `${idPrefix}Đã ký Chủ tọa (C2)${c2 ? ` — ${c2}` : ""}${syncSuffix || " (đã nhớ từ phiên trước)"}`,
+        buttonText: "Gán ký", buttonTitle: "Trích biên bản hội chẩn (P205) đã ký Chủ tọa (đã nhớ)",
+        ...l2Fields,
+      };
+    }
+    if (source.hasConsultations === true && source.hasUnsignedExtract === false) {
+      const c1 = normalizeOptionalText(activeConsult?.signerName ?? source.signerName);
+      return {
+        showSignButton: true, canSign: false, busy,
+        badgeText: level1DigitallySigned ? "Đã ký số C1 (đã nhớ)" : "Đã ký C1 (đã nhớ)",
+        badgeTone: "badge-ok",
+        infoText: `${idPrefix}${level1DigitallySigned ? "Đã ký số C1" : "Đã gán ký C1"} Trích BBHC (P205)${c1 ? ` — ${c1}` : ""}${syncSuffix || " (chờ ký C2)"}`,
+        buttonText: "Gán ký", buttonTitle: "Trích biên bản hội chẩn (P205) đã gán ký C1 (đã nhớ)",
+        ...l2Fields,
+      };
+    }
+    if (!loading) {
+      return {
+        showSignButton: true, canSign: !busy, busy,
+        badgeText: "Chưa gán ký (đã nhớ)", badgeTone: "badge-warn",
+        infoText: targetOrLatestId
+          ? `Biên bản #${targetOrLatestId} chưa gán ký Trích BBHC (P205) (đã nhớ)`
+          : "Chưa gán ký Trích BBHC (P205) (đã nhớ)",
+        buttonText: compactBtnText, buttonTitle: "Gán ký Trích biên bản hội chẩn (P205)",
+        ...l2Fields,
+      };
+    }
+  }
 
   if (loading) {
     return {
@@ -1436,12 +1534,8 @@ export function computeConsultationExtractDisplay(state = {}) {
   };
 }
 
-function normalizeApiOrigin(apiOrigin) {
-  if (typeof apiOrigin !== "string") {
-    return HIS_API_ORIGIN;
-  }
-  const trimmed = apiOrigin.trim().replace(/\/+$/, "");
-  return trimmed || HIS_API_ORIGIN;
+function normalizeWorkflowScopeForStorage(apiOrigin) {
+  return resolveHisSharedWorkflowScope(apiOrigin) || HIS_SHARED_WORKFLOW_SCOPE;
 }
 
 function parsePositiveIdString(value) {
@@ -1457,28 +1551,280 @@ function parseFiniteTimestamp(value, fallback = null) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
+function parseOptionalFiniteNumber(value) {
+  if (value === null || value === undefined || typeof value === "boolean" || value === "") {
+    return null;
+  }
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
 function readOwn(obj, key) {
   return Object.hasOwn(obj, key) ? obj[key] : undefined;
 }
 
 /**
- * Returns the origin-scoped `chrome.storage.local` key for the P205 Level-2 queue.
+ * Returns the workflow-scoped `chrome.storage.local` key for the P205 Level-2 queue.
  *
  * @param {string} [apiOrigin]
  * @returns {string}
  */
 export function getP205L2QueueStorageKey(apiOrigin) {
-  return `${STORAGE_KEYS.P205_L2_QUEUE_ORIGIN_PREFIX}${normalizeApiOrigin(apiOrigin)}`;
+  return `${STORAGE_KEYS.P205_L2_QUEUE_ORIGIN_PREFIX}${normalizeWorkflowScopeForStorage(apiOrigin)}`;
 }
 
 /**
- * Returns the origin-scoped `chrome.storage.local` key for the P205 Level-2 batch snapshot.
+ * Returns the workflow-scoped `chrome.storage.local` key for the P205 Level-2 batch snapshot.
  *
  * @param {string} [apiOrigin]
  * @returns {string}
  */
 export function getP205L2BatchStateStorageKey(apiOrigin) {
-  return `${STORAGE_KEYS.P205_L2_BATCH_ORIGIN_PREFIX}${normalizeApiOrigin(apiOrigin)}`;
+  return `${STORAGE_KEYS.P205_L2_BATCH_ORIGIN_PREFIX}${normalizeWorkflowScopeForStorage(apiOrigin)}`;
+}
+
+/**
+ * Returns the workflow-scoped `chrome.storage.local` key for the remembered P205 signed-status cache.
+ *
+ * @param {string} [apiOrigin]
+ * @returns {string}
+ */
+export function getP205SignedCacheStorageKey(apiOrigin) {
+  return `${STORAGE_KEYS.P205_SIGNED_CACHE}::${normalizeWorkflowScopeForStorage(apiOrigin)}`;
+}
+
+/**
+ * Returns the 4 legacy per-origin `chrome.storage.local` keys for v1→v2 P205 queue/batch migration.
+ *
+ * @returns {string[]}
+ */
+export function getLegacyP205L2OriginStorageKeys() {
+  const keys = [];
+  for (const pair of HIS_ORIGIN_PAIRS) {
+    keys.push(`${STORAGE_KEYS.P205_L2_QUEUE_ORIGIN_PREFIX}${pair.apiOrigin}`);
+    keys.push(`${STORAGE_KEYS.P205_L2_BATCH_ORIGIN_PREFIX}${pair.apiOrigin}`);
+  }
+  return keys;
+}
+
+function sanitizeP205SignedCacheEntry(rawEntry, fallbackKeyId = null, now = Date.now()) {
+  if (!isPlainObject(rawEntry)) {
+    return null;
+  }
+  const consultationId =
+    parsePositiveIdString(readOwn(rawEntry, "consultationId")) ??
+    parsePositiveIdString(fallbackKeyId);
+  if (!consultationId) {
+    return null;
+  }
+  const updatedAt = parseFiniteTimestamp(readOwn(rawEntry, "updatedAt"), now);
+  if (now - updatedAt > P205_SIGNED_CACHE_TTL_MS) {
+    return null;
+  }
+  const level2Signed = Boolean(readOwn(rawEntry, "level2Signed"));
+  const level1DigitallySigned = Boolean(readOwn(rawEntry, "level1DigitallySigned"));
+  const level1Signed = Boolean(
+    readOwn(rawEntry, "level1Signed") || level1DigitallySigned || level2Signed
+  );
+
+  return {
+    consultationId,
+    patientId: parsePositiveIdString(readOwn(rawEntry, "patientId")),
+    level1Signed,
+    level1DigitallySigned,
+    level2Signed,
+    level1TrangThai: parseOptionalFiniteNumber(readOwn(rawEntry, "level1TrangThai")),
+    level2TrangThai: parseOptionalFiniteNumber(readOwn(rawEntry, "level2TrangThai")),
+    signerName: level1Signed ? normalizeOptionalText(readOwn(rawEntry, "signerName")) : null,
+    level2SignerName: level2Signed
+      ? normalizeOptionalText(readOwn(rawEntry, "level2SignerName"))
+      : null,
+    chairCode: normalizeOptionalText(readOwn(rawEntry, "chairCode")),
+    chairName: normalizeOptionalText(readOwn(rawEntry, "chairName")),
+    updatedAt,
+  };
+}
+
+function trimP205SignedCacheEntries(entries, maxEntries = P205_SIGNED_CACHE_MAX_ENTRIES) {
+  const limit =
+    Number.isInteger(maxEntries) && maxEntries > 0 ? maxEntries : P205_SIGNED_CACHE_MAX_ENTRIES;
+  const sorted =
+    entries.length > limit
+      ? [...entries]
+        .sort((a, b) => {
+          if (b.updatedAt !== a.updatedAt) {
+            return b.updatedAt - a.updatedAt;
+          }
+          return Number(b.consultationId) - Number(a.consultationId);
+        })
+        .slice(0, limit)
+      : entries;
+
+  const out = {};
+  for (const entry of sorted) {
+    if (!UNSAFE_OBJECT_KEYS.has(entry.consultationId)) {
+      out[entry.consultationId] = entry;
+    }
+  }
+  return out;
+}
+
+/**
+ * Sanitizes a raw `hisP205SignedCache` dictionary, enforcing prototype-safety, 14-day TTL, and 200-entry cap.
+ *
+ * @param {unknown} rawCache
+ * @param {number} [nowMs]
+ * @param {number} [maxEntries]
+ * @returns {Record<string, object>}
+ */
+export function sanitizeP205SignedCache(
+  rawCache,
+  nowMs = Date.now(),
+  maxEntries = P205_SIGNED_CACHE_MAX_ENTRIES
+) {
+  if (!isPlainObject(rawCache)) {
+    return {};
+  }
+  const now = resolveNowMs(nowMs);
+  const byId = new Map();
+  for (const rawKey of Object.keys(rawCache)) {
+    if (UNSAFE_OBJECT_KEYS.has(rawKey)) {
+      continue;
+    }
+    const sanitized = sanitizeP205SignedCacheEntry(rawCache[rawKey], rawKey, now);
+    if (!sanitized) {
+      continue;
+    }
+    const existing = byId.get(sanitized.consultationId);
+    if (!existing || sanitized.updatedAt >= existing.updatedAt) {
+      byId.set(sanitized.consultationId, sanitized);
+    }
+  }
+  return trimP205SignedCacheEntries(Array.from(byId.values()), maxEntries);
+}
+
+/**
+ * Immutably upserts one or many P205 signed-status records into `hisP205SignedCache`,
+ * merging optional metadata, pruning expired entries, and keeping at most `maxEntries` newest records.
+ *
+ * @param {unknown} rawCache
+ * @param {object | Array<object>} recordOrRecords
+ * @param {number} [nowMs]
+ * @param {number} [maxEntries]
+ * @returns {Record<string, object>}
+ */
+function hasDefinedOwn(obj, key) {
+  return Object.hasOwn(obj, key) && obj[key] !== undefined;
+}
+
+export function upsertP205SignedCache(
+  rawCache,
+  recordOrRecords,
+  nowMs = Date.now(),
+  maxEntries = P205_SIGNED_CACHE_MAX_ENTRIES
+) {
+  const now = resolveNowMs(nowMs);
+  const next = sanitizeP205SignedCache(rawCache, now, maxEntries);
+  const list = Array.isArray(recordOrRecords) ? recordOrRecords : [recordOrRecords];
+
+  for (const rec of list) {
+    if (!isPlainObject(rec)) {
+      continue;
+    }
+    const consultationId = parsePositiveIdString(readOwn(rec, "consultationId"));
+    if (!consultationId || UNSAFE_OBJECT_KEYS.has(consultationId)) {
+      continue;
+    }
+    const existing = Object.hasOwn(next, consultationId) ? next[consultationId] : null;
+    const level2Signed = hasDefinedOwn(rec, "level2Signed")
+      ? Boolean(rec.level2Signed)
+      : Boolean(existing?.level2Signed);
+    const level1DigitallySigned = hasDefinedOwn(rec, "level1DigitallySigned")
+      ? Boolean(rec.level1DigitallySigned)
+      : Boolean(existing?.level1DigitallySigned);
+    const level1Signed = Boolean(
+      (hasDefinedOwn(rec, "level1Signed") ? rec.level1Signed : existing?.level1Signed) ||
+      level1DigitallySigned ||
+      level2Signed
+    );
+
+    next[consultationId] = {
+      consultationId,
+      patientId: parsePositiveIdString(readOwn(rec, "patientId")) ?? existing?.patientId ?? null,
+      level1Signed,
+      level1DigitallySigned,
+      level2Signed,
+      level1TrangThai: hasDefinedOwn(rec, "level1TrangThai")
+        ? parseOptionalFiniteNumber(rec.level1TrangThai)
+        : (existing?.level1TrangThai ?? null),
+      level2TrangThai: hasDefinedOwn(rec, "level2TrangThai")
+        ? parseOptionalFiniteNumber(rec.level2TrangThai)
+        : (existing?.level2TrangThai ?? null),
+      signerName: level1Signed
+        ? (normalizeOptionalText(readOwn(rec, "signerName")) ?? existing?.signerName ?? null)
+        : null,
+      level2SignerName: level2Signed
+        ? (normalizeOptionalText(readOwn(rec, "level2SignerName")) ?? existing?.level2SignerName ?? null)
+        : null,
+      chairCode: normalizeOptionalText(readOwn(rec, "chairCode")) ?? existing?.chairCode ?? null,
+      chairName: normalizeOptionalText(readOwn(rec, "chairName")) ?? existing?.chairName ?? null,
+      updatedAt: parseFiniteTimestamp(readOwn(rec, "updatedAt"), now),
+    };
+  }
+
+  return trimP205SignedCacheEntries(Object.values(next), maxEntries);
+}
+
+/**
+ * Finds the matching remembered P205 signed-status record by exact `consultationId`,
+ * or falls back to the newest non-expired record matching `patientId`.
+ *
+ * @param {unknown} cache
+ * @param {{ consultationId?: string | number | null, patientId?: string | number | null }} [query]
+ * @param {number} [nowMs]
+ * @returns {object | null}
+ */
+export function findLatestP205SignedRecord(
+  cache,
+  { consultationId = null, patientId = null } = {},
+  nowMs = Date.now()
+) {
+  if (!isPlainObject(cache)) {
+    return null;
+  }
+  const now = resolveNowMs(nowMs);
+  const cid = parsePositiveIdString(consultationId);
+  if (cid) {
+    if (UNSAFE_OBJECT_KEYS.has(cid) || !Object.hasOwn(cache, cid)) {
+      return null;
+    }
+    return sanitizeP205SignedCacheEntry(cache[cid], cid, now);
+  }
+
+  const pid = parsePositiveIdString(patientId);
+  if (!pid) {
+    return null;
+  }
+
+  let best = null;
+  for (const rawKey of Object.keys(cache)) {
+    if (UNSAFE_OBJECT_KEYS.has(rawKey)) {
+      continue;
+    }
+    const entry = sanitizeP205SignedCacheEntry(cache[rawKey], rawKey, now);
+    if (!entry || entry.patientId !== pid) {
+      continue;
+    }
+    if (
+      !best ||
+      entry.updatedAt > best.updatedAt ||
+      (entry.updatedAt === best.updatedAt &&
+        Number(entry.consultationId) > Number(best.consultationId))
+    ) {
+      best = entry;
+    }
+  }
+  return best;
 }
 
 /**
@@ -1781,7 +2127,7 @@ export function computePreopPanelDisplay(state = {}) {
     typeof source.selectedMealDateKey === "string" ? source.selectedMealDateKey : null;
   const mealAlreadyOrderedForSelectedDate = Boolean(
     source.mealAlreadyOrderedForSelectedDate ||
-      (selectedMealDateKey && mealOrderedDates.includes(selectedMealDateKey))
+    (selectedMealDateKey && mealOrderedDates.includes(selectedMealDateKey))
   );
 
   const careButtonText =
@@ -1920,8 +2266,8 @@ export function formatPreopActionOutcome(
 
   const warnings = Array.isArray(response.warnings)
     ? response.warnings
-        .filter((item) => typeof item === "string" && item.trim() !== "")
-        .map((item) => item.trim())
+      .filter((item) => typeof item === "string" && item.trim() !== "")
+      .map((item) => item.trim())
     : [];
 
   if (response.code === "DUPLICATE_ENEMA" || response.warning === true) {

@@ -807,10 +807,10 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
     assert.equal(fixture.els["preop-meal-btn"].disabled, true);
     assert.equal(fixture.els["preop-meal-btn"].textContent, "Đã đặt Suất ăn");
 
-    // Mismatched origin or patientId is ignored
+    // Mismatched non-Viet-Duc scope or patientId is ignored (LAN & VDUH share vduh-his)
     hub.emitRuntimeMessage({
       type: MESSAGE_TYPES.PREOP_PIPELINE_UPDATED,
-      apiOrigin: HIS_VDUH_ORIGIN,
+      apiOrigin: "https://other-his.example",
       patientId: "597314",
       pipelineState: { stage: PREOP_STAGES.IDLE, mealOrderedDates: [] },
     });

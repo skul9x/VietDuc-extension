@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "v5_15_completed"
+    "status": "v5_16_completed"
   },
   "tech_stack": {
     "extension": {
@@ -424,6 +424,108 @@
         "plans/261214-2118-v515-group1-reliability-and-perf-fixes/plan.md"
       ],
       "summary": "Installed locked esbuild ^0.25.12 via npm --prefix extension ci; fixed non-blocking GET_PATIENT_ADDRESS launch in hydrateTab2Content() (void hydrateBackgroundPatientAddress()) in extension/src/popup/popup.js so slow address RPCs never block initPopupApp(); reconciled 5 impacted legacy test files (v510-phase-02, v514-phase-03, v514-phase-04, v52-phase-02, v56-phase-02) without weakening auth/budget/security checks; rebuilt extension/dist/ via npm --prefix extension run build (SW 247.25 KB, Popup 102.23 KB, validateDistBundle passed); verified 418/418 across 90 suites via npm --prefix extension test; published dual-origin QA checklist docs/CHECKLIST-v515-group1-reliability-and-perf-fixes.md; created and verified 5/5 passing (0 failures, 0 skipped) in extension/test/v515-phase-04-e2e-dist-and-static-audit.test.mjs."
+    },
+    {
+      "name": "v5.16 Phase 01: Service Worker Network, Auth & Cache Hardening",
+      "status": "completed",
+      "files": [
+        "extension/src/background/session-catalog-cache.js",
+        "extension/src/background/his-api-service.js",
+        "extension/src/background/cover-sheet-service.js",
+        "extension/src/background/muc-a-service.js",
+        "extension/src/background/referral-service.js",
+        "extension/src/background/consultation-service.js",
+        "extension/src/background/preop-service.js",
+        "extension/test/v516-phase-01-sw-network-auth-and-cache.test.mjs"
+      ],
+      "summary": "Eliminated 2-4 sequential RTT waves and duplicate auth/cache IPCs across Service Worker orchestrators (PERF-001, PERF-013, PERF-026, D1-D3): added 1-IPC overwrite on expired Tier-2 catalog refresh in session-catalog-cache.js (removing only on failed/unauthenticated refresh); coalesced concurrent clearBearerToken() calls per (storage, apiOrigin) via clearTokenInFlightByStorage WeakMap, separated HTTP 403 FORBIDDEN (non-evicting) from 401 UNAUTHORIZED eviction across his-api-service.js/cover-sheet-service.js/preop-service.js, and added optional bearerToken passthrough in fetchStaffDirectory; added preferQuery ('201'-first when includeMucA && !includeMucB, explicit '200' in assignCoverSheetSigner) and parallel Step B (L2) preconditions in cover-sheet-service.js + Mục A '201'-first checks; added includeNoiTru: false for 4-form signing and parallel preconditions in executeSignFourFormsPipeline/executeSignDirectorTwoForms in referral-service.js; threaded internal validated auth ({ bearerToken, signer }), overlapped fetchStaffDirectory with noiTruRes/dotDieuTriRes, propagated consultationRecord metadata, and added non-blocking skipEnrichment: true P205 L2 queue insert in consultation-service.js; overlapped ton-tai-to-dieu-tri inside Wave 2 of loadPatientClinicalContext (preserving standalone createNewTreatmentSheet check per D1), reused single noiTru per RPC, and parallelized drug/warehouse, meal/tech-service, and P088 phieu-in/editor reads in preop-service.js; verified 14/14 passing across 6 suites in extension/test/v516-phase-01-sw-network-auth-and-cache.test.mjs."
+    },
+    {
+      "name": "v5.16 Phase 02: Content Script DOM, Lazy Boot & Bundle Split",
+      "status": "completed",
+      "files": [
+        "extension/src/shared/consultation-autofill-domain.js",
+        "extension/src/shared/consultation-domain.js",
+        "extension/src/content/consultation-autofill-engine.js",
+        "extension/src/content/consultation-modal-locator.js",
+        "extension/src/content/antd-dom-helpers.js",
+        "extension/src/content/discharge-autofill-engine.js",
+        "extension/src/content/content-main.js",
+        "extension/test/v516-phase-02-content-dom-lazy-boot-and-split.test.mjs"
+      ],
+      "summary": "Eliminated O(N*D) top-down .textContent serialization, interleaved Discharge modal getComputedStyle() checks/rescans, idle content-script storage/Intl/onChanged wakeups, and unused ~97.64 KB consultation lazy imports (PERF-004, PERF-017, PERF-018, PERF-019): added two-pass linear O(N) collectBoundedElementTexts() in antd-dom-helpers.js (iterative pre-order + bottom-up bounded accumulation with stub-DOM .children/childNodes/leaf .textContent compatibility, { includeMaps } opt-out in buildLabelIndex(), and early short-circuit in hasAnyConsultationMarker()); exported threshold short-circuiting countMatchedMarkers() and passed { includeMaps: false } in collectNormalizedLabels() inside consultation-modal-locator.js; switched isModalStillOpen() to reflow-free isFastElementHidden() + parentNode/isConnected checks and gated locateFieldControl() rescans via inspection.fieldStates + newly-expanded section tracking in discharge-autofill-engine.js; removed discharge-domain.js/discharge-settings.js/storage.onChanged/loadDischargeSettings() from idle content-main.js boot in favor of static string-literal relative lazy dynamic import() loaders with fresh per-trigger loadDischargeSettings(); and extracted pure consultation-autofill-domain.js (importing only constants.js with lazy Intl.DateTimeFormat) imported directly by consultation-autofill-engine.js & consultation-modal-locator.js while preserving strict === re-exports on consultation-domain.js; verified 4/4 passing in extension/test/v516-phase-02-content-dom-lazy-boot-and-split.test.mjs."
+    },
+    {
+      "name": "v5.16 Phase 03: Popup Slimming, Draft Dirty-Check & Domain Cloning",
+      "status": "completed",
+      "files": [
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/discharge-domain.js",
+        "extension/src/shared/discharge-settings.js",
+        "extension/src/popup/popup.js",
+        "extension/src/shared/cover-sheet-domain.js",
+        "extension/src/shared/muc-a-domain.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/src/background/cover-sheet-service.js",
+        "extension/src/background/muc-a-service.js",
+        "extension/src/background/preop-service.js",
+        "extension/test/v516-phase-03-popup-slimming-drafts-and-cloning.test.mjs"
+      ],
+      "summary": "Reduced popup.js static closure from 8 to 6 modules (dropping discharge-domain.js and his-parser.js, 242.77 KB < 260 KB) by relocating normalizeDiagnosis, normalizeTemplateCase, normalizeDischargeMode, and formatDoctorDisplay to pure ui-helpers.js with strict === re-exports on discharge-domain.js; deferred Settings <select> <option> DOM creation while #settings-section is hidden, capped filtered staff searches at maxOptions using DocumentFragment + replaceChildren() + Map<ma, staff>, dirty-checked Mục A draft writes and absent-draft clears, guarded null revertMucAReasonOverride(), deduplicated startup syncCoverSheetUI()/syncReferralUI() after tabInfo resolution, and eliminated duplicate extractReasonFromNgoaiKhoa() keystroke calls (PERF-022, PERF-023); removed multi-pass flatten cloning and added { cloneInput = true } across P478 L1/L2, Mục B, Mục A, and P088 builders (passing false from SW services and never cloning editorData.dsToDieuTri in buildP088TrinhKyPayload) (PERF-014); and refactored referral-domain.js to single-pass Map/Set selectModeForms() with { cloneEntries = true }, O(N) pickNewestEntry(), single-loop multiItem partitioning in extractFourFormStatuses(), and single-pass dsChuKy/count accumulation in extractDirectorTwoFormStatus() (PERF-015); verified 5/5 passing in extension/test/v516-phase-03-popup-slimming-drafts-and-cloning.test.mjs."
+    },
+    {
+      "name": "v5.16 Phase 04: Cross-Origin Clinical Workflow State Sync",
+      "status": "completed",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/url-parser.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/consultation-domain.js",
+        "extension/src/background/consultation-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/background/preop-service.js",
+        "extension/src/popup/popup.js",
+        "extension/test/v516-phase-04-cross-origin-workflow-sync.test.mjs"
+      ],
+      "summary": "Unified clinical workflow state across both Viet Duc HIS mirror origins (10.212.1.100:2320/:2301 and his.vduh.org/api-his.vduh.org) under HIS_SHARED_WORKFLOW_SCOPE='vduh-his' via resolveHisSharedWorkflowScope() while preserving strict per-origin isolation for Bearer tokens and catalog caches (D4, D5): migrated P205 L2 queue & batch snapshots to hisP205L2Queue::vduh-his / hisP205L2Batch::vduh-his (hisP205L2SchemaVersion=2) via non-reentrant single-owner SW migration (1 atomic set() + 1 batched remove() only after set() succeeds, LWW deduplication, 14d TTL, 100-item cap) with shared workflowScope locks & in-flight batch tracking (SYNC-001); added prototype-safe hisP205SignedCache::vduh-his (200-entry LRU, 14d TTL, dirty-checked writes, folded into <=1 per-item batch storage.local.set()) with Popup remembered C1/C2 status display (even unauthenticated or while loading) overwritten immediately by Server Truth and reconciling stale level2Signed=true queue items (SYNC-002); and unified buildPreopSessionKey(), selectPreopSessionKeysToPrune(), prunePreopSessionStates(), defaultInFlightMap lock keys, and PREOP_PIPELINE_UPDATED sharedScope matching across origins while preserving 24h TTL / LRU-100 pruning (SYNC-003); verified 5/5 passing (0 failures, 0 skipped) in extension/test/v516-phase-04-cross-origin-workflow-sync.test.mjs."
+    },
+    {
+      "name": "v5.16 Phase 05: Legacy Reconciliation, esbuild Bundle, Static Audit & QA",
+      "status": "completed",
+      "files": [
+        "extension/test/cover-sheet-phase-02-background-service.test.mjs",
+        "extension/test/phase-03-content-ui.test.mjs",
+        "extension/test/referral-phase-02-background-service.test.mjs",
+        "extension/test/referral-phase-04-e2e-verification.test.mjs",
+        "extension/test/v51-phase-02-four-form-background-service.test.mjs",
+        "extension/test/v52-phase-01-backend-perf-and-muc-a.test.mjs",
+        "extension/test/v53-phase-02-discharge-four-form-background-service.test.mjs",
+        "extension/test/v56-phase-01-preop-domain-and-viewmodel.test.mjs",
+        "extension/test/v56-phase-02-preop-background-service.test.mjs",
+        "extension/test/v56-phase-03-tab2-preop-ui.test.mjs",
+        "extension/test/v56-phase-04-e2e-and-static-audit.test.mjs",
+        "extension/test/v58-phase-02-diagnosis-fallback-service-and-self-heal.test.mjs",
+        "extension/test/v58-phase-03-diagnosis-fallback-e2e-and-audit.test.mjs",
+        "extension/test/v59-phase-03-popup-cement-and-headless-content.test.mjs",
+        "extension/test/v510-phase-02-popup-lazy-hydration-and-splitting.test.mjs",
+        "extension/test/v510-phase-03-dom-recycling-and-consultation-hardening.test.mjs",
+        "extension/test/v511-phase-01-vduh-origin-core.test.mjs",
+        "extension/test/v513-phase-02-muc-a-background-service.test.mjs",
+        "extension/test/v514-phase-01-routes-p205-l2-domain-and-viewmodel.test.mjs",
+        "extension/test/v514-phase-02-p205-l2-batch-and-clinic-service.test.mjs",
+        "extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs",
+        "extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "extension/test/v515-phase-02-sw-cache-eviction-preop-locks-and-timeouts.test.mjs",
+        "extension/test/v515-phase-03-content-polling-liveness-and-bfcache.test.mjs",
+        "docs/CHECKLIST-v516-group2-perf-and-cross-origin-sync.md",
+        "extension/dist/",
+        "extension/test/v516-phase-05-e2e-dist-and-static-audit.test.mjs",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/phase-05-reconciliation-bundle-and-qa.md",
+        "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/plan.md"
+      ],
+      "summary": "Installed locked esbuild ^0.25.12 via npm --prefix extension ci; reconciled all 24 legacy test suites impacted by D1-D5 & Waves 2A-2D without weakening security, CSP, or token-isolation invariants; rebuilt extension/dist/ via npm --prefix extension run build (SW 263.33 KB, Popup 105.42 KB, content-main 12.93 KB, 9 manifest targets, 17 content JS files, validateDistBundle passed); published dual-origin QA checklist docs/CHECKLIST-v516-group2-perf-and-cross-origin-sync.md; created and verified 3/3 passing in extension/test/v516-phase-05-e2e-dist-and-static-audit.test.mjs; verified full npm --prefix extension test 454/454 across 101 suites (0 failures, 0 skipped)."
     }
   ],
   "knowledge_items": {
@@ -500,7 +602,11 @@
       "v5.14 Phase 04 Fixtures, Bundle & Static Audit: Store scrubbed P205 L2 (p205-level2-604362/) and clinic consultation (clinic-consultation-609248/) replay fixtures without JWTs/traces/anhKy/PII, exclude live capture folders in .gitignore, build production extension/dist/ via esbuild + validateDistBundle() (SW 242.73 KB, Popup 104.15 KB), and document MV3 DevTools keep-alive trap + chrome://serviceworker-internals termination verification in docs/CHECKLIST-v514-p205-l2-batch-and-clinic-consultation.md.",
       "v5.15 Phase 01 Popup Hydration, Drafts, P205 List & Sort Fix: Set startupComplete=true before awaiting Tab 1 RPCs and gate GET_P205_L2_QUEUE_STATE + MUC_A_DRAFTS behind shared hydrateTab2Content() so Tab 1 startup emits 0 Tab 2 requests and rapid Tab 1->2 switches never drop hydration; run GET_PATIENT_ADDRESS concurrently in Tab 2 Promise.allSettled; maintain prototype-safe LRU-50 mucADraftsCache synced via storage.onChanged so flushMucADraftSave() dispatches storage.set synchronously (0 storage.get, 0 unhandled rejections) and abort cleanly after GET_AUTH_STATUS if cleanedUp; use single #p205-l2-queue-list click delegation, renderList:false row-control updates on batchKey ticks (batchStateSanitized:true), hidden-tab DOM render deferral, and explicit relational timestamp comparison in sortConsultationsLatestFirst() while keeping popup.js at 8 static modules and 259.37 KB (<260 KB).",
       "v5.15 Phase 02 SW Cache Eviction, Pre-op Locks & Stream Timeouts: Discover and evict all origin-scoped catalog keys on 401/403 even after SW cold restarts via listStorageKeys() (storage.getKeys?.() on Chrome 130+ with storage.get(null) fallback on Chrome 112-129) and exact origin boundary matching (key === base || key.startsWith(base + '::')); wrap Tier-2 cache storage.set/remove in non-fatal try/catch for QUOTA_BYTES resilience and project cached permission catalogs ({ id, ma, ten, taiKhoan? }) and reception counters ({ id, active }) before storing; scope runWithPreopStorageLock(storage, keyOrFn, maybeFn, opts) per (storage, key) with Web Locks + self-cleaning tail Map cleanup and non-blocking readPreopSessionState when no write is pending; prune hisPreopPipeline::* lazily per origin by PREOP_SESSION_TTL_MS (24h) and PREOP_SESSION_MAX_ENTRIES (100) while preserving entries missing updatedAt on read; extend fetchWithTimeout() AbortController timer across res.json()/res.text() body streams without top-level setTimeout destructuring; and dispatch broadcastMucAProgress()/broadcastPreopPipelineUpdate() fire-and-forget while keeping export async function signature.",
-      "v5.15 Phase 03 Content Polling, Modal Liveness & bfcache Resilience: Check getVisibleVirtualOptions() visibility via isFastElementHidden() + extended isHiddenListboxAncestor() with 0 win.getComputedStyle() calls per poll; memoize { opt, label, lower, title, folded } lazily once per poll in matchSelectOption() while preserving exact 6-pass precedence; break resolveOptionAcrossQueries() after idx === 0 when !opened.searchInput || readOnly || disabled; decouple waitForConsultationSurgicalSwap() swapPollIntervalMs from dropdown pollIntervalMs, wrap checkMounted()/timers in try/catch so MutationObserver always disconnects on error, and re-observe replacement/parent containers on detachment with fresh Observer instances; verify isConsultationContainerLive() after resolveConflictMode() and at each Phase B iteration returning CONSULTATION_CLOSED immediately on detached/hidden modals; and handle pagehide({ persisted }) + pageshow({ persisted: true }) in content-main.js to abort active work on bfcache freeze while keeping runtime.onMessage/storage.onChanged intact and refreshing settings on restore, tearing down permanently only when !event?.persisted."
+      "v5.15 Phase 03 Content Polling, Modal Liveness & bfcache Resilience: Check getVisibleVirtualOptions() visibility via isFastElementHidden() + extended isHiddenListboxAncestor() with 0 win.getComputedStyle() calls per poll; memoize { opt, label, lower, title, folded } lazily once per poll in matchSelectOption() while preserving exact 6-pass precedence; break resolveOptionAcrossQueries() after idx === 0 when !opened.searchInput || readOnly || disabled; decouple waitForConsultationSurgicalSwap() swapPollIntervalMs from dropdown pollIntervalMs, wrap checkMounted()/timers in try/catch so MutationObserver always disconnects on error, and re-observe replacement/parent containers on detachment with fresh Observer instances; verify isConsultationContainerLive() after resolveConflictMode() and at each Phase B iteration returning CONSULTATION_CLOSED immediately on detached/hidden modals; and handle pagehide({ persisted }) + pageshow({ persisted: true }) in content-main.js to abort active work on bfcache freeze while keeping runtime.onMessage/storage.onChanged intact and refreshing settings on restore, tearing down permanently only when !event?.persisted.",
+      "v5.16 Phase 01 SW Network, Auth & Cache Hardening: Overwrite expired Tier-2 catalog entries in 1 storage.set() IPC on successful refresh (removing only when !resolvedToken || !result?.ok) and coalesce concurrent clearBearerToken() calls per (storage, apiOrigin) via clearTokenInFlightByStorage WeakMap; evict tokens/catalogs strictly on HTTP 401 and return structured { ok: false, code: 'FORBIDDEN', status: 403, message } on HTTP 403 (treated as fail-closed in preop-service.js isLazyFallbackAuthError); parallelize independent read waves via Promise.all across Cover Sheet Step B, 4-Form & Director signing, Consultation getConsultationContext (overlapping fetchStaffDirectory), and Pre-op (Wave 2 ton-tai-to-dieu-tri overlap with standalone fallback per D1, single noiTru reuse, drug/warehouse, meal/tech-service, and P088 phieu-in/editor) while keeping all writes sequential; use 201-first phieu-in queries for Mục A only (explicit 200-first for P478 assignCoverSheetSigner), skip GET /noi-tru in 4-form signing (includeNoiTru: false), propagate consultationRecord with non-blocking skipEnrichment: true L2 queue insert, and thread internal { bearerToken, signer } auth through consultation helpers + optional bearerToken in fetchStaffDirectory without blind RAM caching in readBearerToken() (D3).",
+      "v5.16 Phase 02 Content DOM, Lazy Boot & Bundle Split: Replace top-down ancestor .textContent reads in buildLabelIndex() and hasAnyConsultationMarker() with two-pass bottom-up bounded collectBoundedElementTexts() (handling real childNodes/nodeType=3, stub .children-only, childless .textContent leaves, and nodeType===undefined stubs, plus { includeMaps } opt-out and threshold short-circuiting in countMatchedMarkers()); keep isModalStillOpen() reflow-free via isFastElementHidden() + parentNode/isConnected checks and gate Discharge missing-field locateFieldControl() rescans on inspection.fieldStates unless a collapsed section was newly expanded (expanded && !alreadyExpanded); keep idle content-main.js at constants.js + url-parser.js only (0 storage.local.get, 0 storage.onChanged, 0 Intl.DateTimeFormat) with static string-literal relative dynamic import() loaders for esbuild chunk splitting and fresh per-trigger loadDischargeSettings(); and isolate pure consultation-autofill-domain.js (importing only constants.js with lazy Intl.DateTimeFormat) for consultation-autofill-engine.js & consultation-modal-locator.js while preserving strict === re-exports on consultation-domain.js.",
+      "v5.16 Phase 03 Popup Slimming, Draft Dirty-Check & Domain Cloning: Host normalizeDiagnosis, normalizeTemplateCase, normalizeDischargeMode, and formatDoctorDisplay in pure ui-helpers.js (re-exported with === identity on discharge-domain.js) to cut popup.js static closure from 8 to 6 modules; defer hidden Settings <select> <option> rendering via settingsPickersDirty, cap both empty and filtered staff queries at maxOptions using DocumentFragment + replaceChildren(fragment) + Map<ma, staff>, dirty-check Mục A draft writes against mucADraftsCache and guard null revertMucAReasonOverride(), and resolve tabInfo before initial syncSettingsUI({ deferSectionSync: true }); expose { cloneInput = true } across P478 L1/L2, Mục B, Mục A, and P088 flatten/sign builders (passing false from SW services before JSON.stringify() and skipping editorData.dsToDieuTri cloning); and convert referral-domain.js selectModeForms() ({ cloneEntries }), pickNewestEntry(), extractFourFormStatuses(), and extractDirectorTwoFormStatus() to single-pass Map/Set/max-scan loops.",
+      "v5.16 Phase 04 Cross-Origin Clinical Workflow State Sync: Map all 4 Viet Duc HIS origins (10.212.1.100:2320/:2301 and his.vduh.org/api-his.vduh.org) and canonical 'vduh-his' idempotently to HIS_SHARED_WORKFLOW_SCOPE='vduh-his' via resolveHisSharedWorkflowScope() for P205 L2 queue/batch, hisP205SignedCache, and Pre-op pipeline state while keeping Bearer tokens & API catalogs strictly origin-isolated (D4, D5); run non-reentrant single-owner v1->v2 P205 queue migration inside enqueueP205QueueMutation() via unlocked ensureP205SharedQueueMigratedUnlocked() (1 atomic storage.set + 1 batched storage.remove only after set() succeeds, WeakMap scope memoization + schemaVersion=2 fast-path); fold hisP205SignedCache updates into per-item batch storage.local.set() (<=1 write/item) and always let authoritative Server Truth overwrite remembered Popup status and reconcile level2Signed=true queue items; and share Pre-op session keys, locks, and PREOP_PIPELINE_UPDATED sharedScope matching across mirrors while preserving 6 static modules (<260 KB) in popup.js."
     ],
     "gotchas": [
       "MV3 Service Workers lack DOMParser; XML <duLieuKy> extraction must use pure JS string/regex parsing.",
@@ -548,5 +654,5 @@
       "Least-privilege manifest permissions (activeTab, storage, webRequest, clipboardWrite) and scoped host_permissions."
     ]
   },
-  "updated_at": "2026-12-14T22:29:09+07:00"
+  "updated_at": "2026-12-16T19:25:00+07:00"
 }

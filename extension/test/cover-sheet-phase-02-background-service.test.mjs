@@ -527,8 +527,8 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
     assert.equal(noFormRes.ok, false);
     assert.equal(noFormRes.code, "NO_COVER_SHEET_FORM");
 
-    // 6. HTTP 401/403 clears storage
-    for (const status of [401, 403]) {
+    // 6. HTTP 401 clears storage; HTTP 403 returns FORBIDDEN without evicting token (D2)
+    {
       const authErrStorage = createTrackedStorage({
         [STORAGE_KEYS.BEARER_TOKEN]: VALID_TOKEN,
         [STORAGE_KEYS.TOKEN_CAPTURED_AT]: 999,
@@ -536,11 +536,25 @@ describe("Phase 02: Background Cover Sheet Signing Service & Message Routing", (
       const httpAuthErr = await assignCoverSheetSigner("582732", {
         storage: authErrStorage,
         nowMs: VALID_NOW_MS,
-        fetchImpl: async () => new Response("Denied", { status }),
+        fetchImpl: async () => new Response("Denied", { status: 401 }),
       });
       assert.equal(httpAuthErr.ok, false);
       assert.equal(httpAuthErr.code, "UNAUTHORIZED");
       assert.deepEqual(await authErrStorage.get(null), {});
+    }
+    {
+      const forbiddenStorage = createTrackedStorage({
+        [STORAGE_KEYS.BEARER_TOKEN]: VALID_TOKEN,
+        [STORAGE_KEYS.TOKEN_CAPTURED_AT]: 999,
+      });
+      const httpForbiddenErr = await assignCoverSheetSigner("582732", {
+        storage: forbiddenStorage,
+        nowMs: VALID_NOW_MS,
+        fetchImpl: async () => new Response("Forbidden", { status: 403 }),
+      });
+      assert.equal(httpForbiddenErr.ok, false);
+      assert.equal(httpForbiddenErr.code, "FORBIDDEN");
+      assert.equal((await forbiddenStorage.get(null))[STORAGE_KEYS.BEARER_TOKEN], VALID_TOKEN);
     }
 
     // 7. HIS code !== 0 permission error on POST trinh-ky -> SIGNING_PERMISSION_DENIED

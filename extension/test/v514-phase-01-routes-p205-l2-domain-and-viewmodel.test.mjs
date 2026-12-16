@@ -12,6 +12,7 @@ import {
   EXTRACT_LEVEL2_PERMISSION_ID,
   EXTRACT_LEVEL2_SIGN_LEVEL,
   HIS_API_ORIGIN,
+  HIS_SHARED_WORKFLOW_SCOPE,
   HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
@@ -560,16 +561,23 @@ describe("v5.14 Phase 01: Shared Clinic Routes, P205 Level-2 Domain & Queue View
   it("5. verifies P205 L2 queue storage keys, sanitization, TTL/LRU/prototype safety, and view-models", () => {
     const nowMs = Date.parse("2026-12-12T20:00:00+07:00");
 
-    // Origin-scoped storage keys
-    assert.equal(getP205L2QueueStorageKey(`${HIS_API_ORIGIN}/`), `hisP205L2Queue::${HIS_API_ORIGIN}`);
+    // Shared Viet Duc workflow scope storage keys (D4) + custom origin isolation
+    assert.equal(
+      getP205L2QueueStorageKey(`${HIS_API_ORIGIN}/`),
+      `hisP205L2Queue::${HIS_SHARED_WORKFLOW_SCOPE}`
+    );
     assert.equal(
       getP205L2QueueStorageKey(HIS_VDUH_API_ORIGIN),
-      `hisP205L2Queue::${HIS_VDUH_API_ORIGIN}`
+      `hisP205L2Queue::${HIS_SHARED_WORKFLOW_SCOPE}`
     );
-    assert.equal(getP205L2QueueStorageKey(null), `hisP205L2Queue::${HIS_API_ORIGIN}`);
+    assert.equal(getP205L2QueueStorageKey(null), `hisP205L2Queue::${HIS_SHARED_WORKFLOW_SCOPE}`);
     assert.equal(
       getP205L2BatchStateStorageKey(`${HIS_VDUH_API_ORIGIN}///`),
-      `hisP205L2Batch::${HIS_VDUH_API_ORIGIN}`
+      `hisP205L2Batch::${HIS_SHARED_WORKFLOW_SCOPE}`
+    );
+    assert.equal(
+      getP205L2QueueStorageKey("https://custom-his.example/"),
+      "hisP205L2Queue::https://custom-his.example"
     );
 
     // Invalid item rejection + prototype pollution immunity
@@ -781,11 +789,11 @@ describe("v5.14 Phase 01: Shared Clinic Routes, P205 Level-2 Domain & Queue View
       );
     }
 
-    // ui-helpers.js must never import any *-domain.js
-    const uiImports = extractStaticImports(path.join(SHARED_DIR, "ui-helpers.js")).imports.map((p) =>
-      path.basename(p)
-    );
-    assert.deepEqual(uiImports, ["constants.js"]);
+    // ui-helpers.js must never import any *-domain.js (only constants.js + url-parser.js)
+    const uiImports = extractStaticImports(path.join(SHARED_DIR, "ui-helpers.js"))
+      .imports.map((p) => path.basename(p))
+      .sort();
+    assert.deepEqual(uiImports, ["constants.js", "url-parser.js"]);
 
     // Shared layer purity: zero window / document / chrome tokens in non-comment code
     for (const fileName of ["constants.js", "url-parser.js", "ui-helpers.js", "consultation-domain.js"]) {

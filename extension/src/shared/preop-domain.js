@@ -41,6 +41,7 @@ import {
   normalizeDateOffset,
   sanitizePreopSessionState,
 } from "./ui-helpers.js";
+import { resolveHisSharedWorkflowScope } from "./url-parser.js";
 
 export {
   buildPreopDateOptions,
@@ -211,6 +212,19 @@ function sanitizeSafePlainObject(value) {
   return isPlainObject(value) ? sanitizeSafeValue(value) : {};
 }
 
+function shallowSafePlainObject(value) {
+  if (!isPlainObject(value)) {
+    return {};
+  }
+  const out = {};
+  for (const key of Object.keys(value)) {
+    if (!UNSAFE_OBJECT_KEYS.has(key)) {
+      out[key] = value[key];
+    }
+  }
+  return out;
+}
+
 function isSameEpisodeObject(obj, expectedPatientId, idFields = ["nbDotDieuTriId", "id"]) {
   if (!isPlainObject(obj)) {
     return false;
@@ -286,8 +300,8 @@ function splitMoTaIntoPrimaryAndSecondary(moTaText) {
 function hasCompleteIcdMetadata(item) {
   return Boolean(
     isPlainObject(item) &&
-      normalizeOptionalText(item.ma ?? item.maChanDoan) &&
-      normalizeOptionalText(item.ten ?? item.tenChanDoan)
+    normalizeOptionalText(item.ma ?? item.maChanDoan) &&
+    normalizeOptionalText(item.ten ?? item.tenChanDoan)
   );
 }
 
@@ -442,23 +456,23 @@ function normalizeIcdGroup({
   const maParts =
     !singleItem && typeof maText === "string"
       ? maText
-          .split(/[,;]/)
-          .map((s) => s.trim())
-          .filter(Boolean)
+        .split(/[,;]/)
+        .map((s) => s.trim())
+        .filter(Boolean)
       : [];
   const tenParts =
     !singleItem && typeof tenText === "string"
       ? tenText
-          .split(";")
-          .map((s) => s.trim())
-          .filter(Boolean)
+        .split(";")
+        .map((s) => s.trim())
+        .filter(Boolean)
       : [];
   const combinedParts =
     !singleItem && typeof combinedText === "string"
       ? combinedText
-          .split(";")
-          .map((s) => s.trim())
-          .filter(Boolean)
+        .split(";")
+        .map((s) => s.trim())
+        .filter(Boolean)
       : [];
 
   const items = orderedIds.map((id, index) => {
@@ -763,7 +777,7 @@ export function composePreopMealTimestamps(dateKeyOrOffset, nowDate = new Date()
 }
 
 /**
- * Builds the `chrome.storage.session` key scoped to `(apiOrigin, patientId, signerNhanVienId)`.
+ * Builds the `chrome.storage.session` key scoped to `(sharedWorkflowScope, patientId, signerNhanVienId)`.
  *
  * @param {string} apiOrigin
  * @param {string | number} patientId
@@ -771,7 +785,9 @@ export function composePreopMealTimestamps(dateKeyOrOffset, nowDate = new Date()
  * @returns {string}
  */
 export function buildPreopSessionKey(apiOrigin, patientId, signerNhanVienId) {
-  const origin = String(apiOrigin ?? "").trim().replace(/\/+$/, "");
+  const origin =
+    resolveHisSharedWorkflowScope(apiOrigin) ||
+    String(apiOrigin ?? "").trim().replace(/\/+$/, "");
   const pid = String(patientId ?? "").trim();
   const uid = String(signerNhanVienId ?? "").trim();
   return `${STORAGE_KEYS.PREOP_PIPELINE_PREFIX}${origin}::${pid}::${uid}`;
@@ -1309,7 +1325,7 @@ export function resolvePreopDiagnosis(params = {}) {
       Array.isArray(tk.dsCdKemTheoId) && tk.dsCdKemTheoId.some((id) => parsePositiveInt(id) !== null)
         ? tk.dsCdKemTheoId
         : Array.isArray(tk.dsCdVaoVienKemTheoId) &&
-            tk.dsCdVaoVienKemTheoId.some((id) => parsePositiveInt(id) !== null)
+          tk.dsCdVaoVienKemTheoId.some((id) => parsePositiveInt(id) !== null)
           ? tk.dsCdVaoVienKemTheoId
           : tk.dsCdKemTheoTongHopId;
 
@@ -1513,9 +1529,9 @@ export function buildTreatmentSheetDiagnosisPatchPayload(
   const numericPatientId =
     parsePositiveInt(rawPatientId) ??
     (rawPatientId !== null &&
-    rawPatientId !== undefined &&
-    rawPatientId !== "" &&
-    Number.isFinite(Number(rawPatientId))
+      rawPatientId !== undefined &&
+      rawPatientId !== "" &&
+      Number.isFinite(Number(rawPatientId))
       ? Number(rawPatientId)
       : null);
 
@@ -1852,9 +1868,9 @@ function extractDrugKey(drug, { includeItemId = false } = {}) {
   }
   const dichVuId = parsePositiveInt(
     drug.dichVuId ??
-      drug.nbDichVu?.dichVuId ??
-      drug.nbDichVu?.dichVu?.id ??
-      (includeItemId ? drug.id : null)
+    drug.nbDichVu?.dichVuId ??
+    drug.nbDichVu?.dichVu?.id ??
+    (includeItemId ? drug.id : null)
   );
   const ma = normalizeOptionalText(
     drug.maDichVu ?? drug.ma ?? drug.nbDichVu?.dichVu?.ma
@@ -1910,7 +1926,7 @@ function findMatchingDrugSpec(drugItem, specs, { includeItemId = false } = {}) {
       const specCode = normalizeOptionalText(spec.ma ?? spec.maDichVu);
       return Boolean(
         (dichVuId && specId && dichVuId === specId) ||
-          (ma && specCode && ma === specCode)
+        (ma && specCode && ma === specCode)
       );
     }) ?? null
   );
@@ -2160,7 +2176,7 @@ export function findDrugSubstitutionRule(drugItem, rules = PREOP_DRUG_SUBSTITUTI
       const origCode = normalizeOptionalText(rule.original.ma);
       return Boolean(
         (itemId && origId && itemId === origId) ||
-          (itemCode && origCode && itemCode === origCode)
+        (itemCode && origCode && itemCode === origCode)
       );
     }) ?? null
   );
@@ -2253,7 +2269,7 @@ export function selectReplacementDrugStockItem(
       const itemCode = normalizeOptionalText(item.ma);
       return Boolean(
         (targetId && itemId && itemId === targetId) ||
-          (targetCode && itemCode && itemCode === targetCode)
+        (targetCode && itemCode && itemCode === targetCode)
       );
     }) ?? null;
 
@@ -2470,10 +2486,10 @@ export function buildDeptHeadAgreePatchPayload(sheetDetail, listPhieu = []) {
     moTaChanDoan: isPlainObject(source.moTaChanDoan)
       ? source.moTaChanDoan
       : {
-          dsCdChinh: dsMoTaChinh.map((item) => ({ ...item })),
-          dsCdKemTheo: dsMoTaKemTheo.map((item) => ({ ...item })),
-          dsCdPhanBiet: [],
-        },
+        dsCdChinh: dsMoTaChinh.map((item) => ({ ...item })),
+        dsCdKemTheo: dsMoTaKemTheo.map((item) => ({ ...item })),
+        dsCdPhanBiet: [],
+      },
     dienBienThuong: source.dienBienThuong ?? true,
     yKienTruongKhoa: "Đồng ý",
     nbDotDieuTriId: Number(source.nbDotDieuTriId),
@@ -2834,15 +2850,24 @@ export function buildP088PreSignPatchPayload(
  *
  * @param {unknown} patchItem
  * @param {unknown} patchResponseSheet
+ * @param {{ cloneInput?: boolean }} [options]
  * @returns {Record<string, unknown>}
  */
-export function mergeP088PatchedSheet(patchItem, patchResponseSheet) {
-  const base = sanitizeSafePlainObject(patchItem);
+export function mergeP088PatchedSheet(
+  patchItem,
+  patchResponseSheet,
+  { cloneInput = true } = {}
+) {
+  const base = cloneInput
+    ? sanitizeSafePlainObject(patchItem)
+    : shallowSafePlainObject(patchItem);
   if (!isPlainObject(patchResponseSheet)) {
     return base;
   }
 
-  const returned = sanitizeSafePlainObject(patchResponseSheet);
+  const returned = cloneInput
+    ? sanitizeSafePlainObject(patchResponseSheet)
+    : patchResponseSheet;
   const merged = { ...base };
 
   for (const [key, value] of Object.entries(returned)) {
@@ -2900,11 +2925,28 @@ export function buildP088TrinhKyPayload({
   signerNhanVienId,
   editorData = {},
   patchedSheet = {},
+  cloneInput = true,
 }) {
-  const clonedEditor = isPlainObject(editorData) ? cloneJsonSafe(editorData) : {};
-  const clonedSheet = isPlainObject(patchedSheet) ? cloneJsonSafe(patchedSheet) : {};
-  const duLieu1 = isPlainObject(clonedEditor.duLieu1)
-    ? clonedEditor.duLieu1
+  let resolvedEditor = {};
+  if (isPlainObject(editorData)) {
+    if (cloneInput) {
+      for (const [key, value] of Object.entries(editorData)) {
+        if (UNSAFE_OBJECT_KEYS.has(key)) {
+          continue;
+        }
+        resolvedEditor[key] = key === "dsToDieuTri" ? null : cloneJsonSafe(value);
+      }
+    } else {
+      resolvedEditor = editorData;
+    }
+  }
+  const resolvedSheet = isPlainObject(patchedSheet)
+    ? cloneInput
+      ? cloneJsonSafe(patchedSheet)
+      : patchedSheet
+    : {};
+  const duLieu1 = isPlainObject(resolvedEditor.duLieu1)
+    ? resolvedEditor.duLieu1
     : { thanhTien: null };
 
   return {
@@ -2914,8 +2956,8 @@ export function buildP088TrinhKyPayload({
     khoaChiDinhId: null,
     khoaThucHienId: null,
     duLieu: {
-      ...clonedEditor,
-      dsToDieuTri: [clonedSheet],
+      ...resolvedEditor,
+      dsToDieuTri: [resolvedSheet],
       duLieu1,
     },
     chuKySo: 1,
@@ -2999,10 +3041,11 @@ export function selectPreopSessionKeysToPrune(
     return [];
   }
 
-  const normalizedOrigin =
-    typeof apiOrigin === "string" && apiOrigin.trim()
-      ? apiOrigin.trim().replace(/\/+$/, "")
-      : null;
+  const rawOrigin =
+    typeof apiOrigin === "string" ? apiOrigin.trim().replace(/\/+$/, "") : "";
+  const normalizedOrigin = rawOrigin
+    ? (resolveHisSharedWorkflowScope(rawOrigin) || rawOrigin)
+    : null;
   const targetPrefix = normalizedOrigin
     ? `${STORAGE_KEYS.PREOP_PIPELINE_PREFIX}${normalizedOrigin}::`
     : STORAGE_KEYS.PREOP_PIPELINE_PREFIX;

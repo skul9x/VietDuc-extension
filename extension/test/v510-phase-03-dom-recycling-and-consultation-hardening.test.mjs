@@ -1732,8 +1732,8 @@ describe("v5.10 Phase 03: Settings DOM Recycling & Consultation DOM Hardening", 
       );
       assert.equal(
         headerReadsAtPhaseAEnd,
-        2,
-        `Expected 2 headerSection scans before swap (1 findConsultationContainer + 1 shared Phase A LabelIndex), got ${headerReadsAtPhaseAEnd}`
+        0,
+        `Expected 0 ancestor headerSection .textContent reads with two-pass bottom-up buildLabelIndex (PERF-004), got ${headerReadsAtPhaseAEnd}`
       );
       assert.ok(
         headerSectionTextReads <= 6,

@@ -11,6 +11,7 @@ import {
   EXTRACT_LEVEL1_DIGITAL_SIGNED_STATE,
   EXTRACT_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
+  HIS_SHARED_WORKFLOW_SCOPE,
   HIS_VDUH_API_ORIGIN,
   HIS_VDUH_ORIGIN,
   HIS_WEB_ORIGIN,
@@ -343,7 +344,8 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
       );
       assert.equal(res.ok, false);
       assert.equal(res.code, "UNAUTHORIZED");
-      assert.equal(urls.length, 1);
+      assert.equal(urls.some((u) => u.endsWith("/nb-dot-dieu-tri/609248")), false);
+      assert.equal(urls.length, 2);
     }
 
     // 1d. Existing inpatient caller omitting routeType keeps inpatient department
@@ -465,7 +467,7 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
     assert.equal(signRes.data.queueLength, 1);
     assert.deepEqual(signRes.data.chair, { id: 4564, code: "BM055", name: "Đinh Ngọc Sơn" });
 
-    // Fresh invocation reads persisted queue from localStorage
+    // Fresh invocation reads persisted queue from localStorage (skipEnrichment: true skips extra /nb-dot-dieu-tri RTT)
     const freshQueueState = await getP205L2QueueState(
       { apiOrigin: HIS_API_ORIGIN },
       { localStorage, nowMs }
@@ -473,7 +475,7 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
     assert.equal(freshQueueState.ok, true);
     assert.equal(freshQueueState.data.queue.length, 1);
     assert.equal(freshQueueState.data.queue[0].consultationId, "138902");
-    assert.equal(freshQueueState.data.queue[0].patientName, "NGUYỄN VĂN A");
+    assert.equal(freshQueueState.data.queue[0].patientName, null);
     assert.equal(freshQueueState.data.queue[0].maHoSo, "2612110001");
     assert.equal(freshQueueState.data.queue[0].lichSuKyId, 3624976);
     assert.equal(freshQueueState.data.queue[0].chairId, 4564);
@@ -605,7 +607,7 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
 
     assert.equal(results.every((r) => r.ok), true);
     assert.equal(maxConcurrentLocks, 1);
-    assert.ok(lockNamesSeen.every((name) => name === `his-p205-l2-queue::${HIS_API_ORIGIN}`));
+    assert.ok(lockNamesSeen.every((name) => name === `his-p205-l2-queue::${HIS_SHARED_WORKFLOW_SCOPE}`));
     assert.ok(fetchLockStates.length >= 2);
     assert.equal(
       fetchLockStates.every((entry) => entry.insideLock === false),
@@ -623,7 +625,7 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
     );
 
     // BATCH_IN_PROGRESS guard on remove and clear
-    const activeBatchMap = new Map([[HIS_API_ORIGIN, Promise.resolve()]]);
+    const activeBatchMap = new Map([[HIS_SHARED_WORKFLOW_SCOPE, Promise.resolve()]]);
     const blockedRemove = await removeP205L2QueueItemFromStorage(
       { consultationId: "100002" },
       { localStorage, inFlightMap: activeBatchMap, nowMs }
@@ -882,8 +884,8 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
       { id: 700005, chuKySo: 2, nguoiKyId: 4564 },
     ]);
 
-    // <= 1 storage.set per settled item + 1 start + 1 finish = 7 total writes for 5 items
-    assert.equal(localStorage.stats.setCalls, 7);
+    // <= 1 storage.set per settled item + 1 migration + 1 start + 1 finish = 8 total writes for 5 items
+    assert.equal(localStorage.stats.setCalls, 8);
 
     // Only Item C (waiting_l1_digital) remains in queue
     assert.equal(batchRes.data.queue.length, 1);
@@ -901,16 +903,18 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
     assert.equal(emptyRes.data.processed, 0);
   });
 
-  it("6. Short-circuits immediately on 401 auth error, evicts only that origin token, and isolates LAN vs VDUH queues", async () => {
-    const lanQueueKey = getP205L2QueueStorageKey(HIS_API_ORIGIN);
-    const vduhQueueKey = getP205L2QueueStorageKey(HIS_VDUH_API_ORIGIN);
+  it("6. Short-circuits immediately on 401 auth error, evicts only that origin token, shares Viet Duc queue (D4), and isolates custom origins", async () => {
+    const sharedQueueKey = getP205L2QueueStorageKey(HIS_API_ORIGIN);
+    assert.equal(sharedQueueKey, getP205L2QueueStorageKey(HIS_VDUH_API_ORIGIN));
+    const customOrigin = "https://other-his.example";
+    const customQueueKey = getP205L2QueueStorageKey(customOrigin);
 
     const storage = createTrackedStorage();
     await writeBearerToken(storage, validJwt, HIS_API_ORIGIN);
     await writeBearerToken(storage, validJwt, HIS_VDUH_API_ORIGIN);
 
     const localStorage = createTrackedStorage({
-      [lanQueueKey]: [
+      [sharedQueueKey]: [
         {
           consultationId: "600001",
           patientId: "606001",
@@ -930,7 +934,7 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
           updatedAt: nowMs - 200,
         },
       ],
-      [vduhQueueKey]: [
+      [customQueueKey]: [
         {
           consultationId: "700001",
           patientId: "607001",
@@ -973,11 +977,11 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
     assert.equal(batchRes.authStopped, true);
     assert.equal(requestedUrls.some((u) => u.includes("606002")), false);
 
-    // LAN token evicted, VDUH token preserved
+    // LAN token evicted, VDUH token preserved (D5)
     assert.equal(await readBearerToken(storage, HIS_API_ORIGIN), null);
     assert.equal(await readBearerToken(storage, HIS_VDUH_API_ORIGIN), validJwt);
 
-    // Both LAN items and VDUH item remain intact
+    // Shared Viet Duc queue (LAN & VDUH) intact while custom origin remains isolated
     const lanState = await getP205L2QueueState(
       { apiOrigin: HIS_API_ORIGIN },
       { localStorage, nowMs }
@@ -986,11 +990,16 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
       { apiOrigin: HIS_VDUH_API_ORIGIN },
       { localStorage, nowMs }
     );
+    const customState = await getP205L2QueueState(
+      { apiOrigin: customOrigin },
+      { localStorage, nowMs }
+    );
     assert.equal(lanState.data.queue.length, 2);
     assert.equal(lanState.data.batchState.authStopped, true);
     assert.equal(lanState.data.batchState.running, false);
-    assert.equal(vduhState.data.queue.length, 1);
-    assert.equal(vduhState.data.queue[0].consultationId, "700001");
+    assert.equal(vduhState.data.queue.length, 2);
+    assert.equal(customState.data.queue.length, 1);
+    assert.equal(customState.data.queue[0].consultationId, "700001");
   });
 
   it("7. Routes all 5 P205 L2 messages & routeType in his-api-service.js, forwards routeType in content-main.js, and keeps zero circular service imports", async () => {
@@ -1099,8 +1108,8 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
     assert.equal(getRes.response.ok, true);
     assert.equal(getRes.response.data.queue.length, 1);
 
-    // Active batch guard blocks REMOVE / CLEAR when sharing p205BatchInFlightMap
-    p205BatchInFlightMap.set(HIS_VDUH_API_ORIGIN, Promise.resolve());
+    // Active batch guard blocks REMOVE / CLEAR when sharing p205BatchInFlightMap (keyed by workflowScope)
+    p205BatchInFlightMap.set(HIS_SHARED_WORKFLOW_SCOPE, Promise.resolve());
     const guardRemoveRes = await invokeHandler(
       handler,
       { type: MESSAGE_TYPES.REMOVE_P205_L2_QUEUE_ITEM, consultationId: "138902" },
@@ -1108,7 +1117,7 @@ describe("v5.14 Phase 02: Background P205 L2 Batch Queue, Mutex, Crash Recovery 
     );
     assert.equal(guardRemoveRes.response.ok, false);
     assert.equal(guardRemoveRes.response.code, "BATCH_IN_PROGRESS");
-    p205BatchInFlightMap.delete(HIS_VDUH_API_ORIGIN);
+    p205BatchInFlightMap.delete(HIS_SHARED_WORKFLOW_SCOPE);
 
     const batchRunRes = await invokeHandler(
       handler,
