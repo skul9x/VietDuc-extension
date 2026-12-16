@@ -139,6 +139,16 @@
       "method": "GET",
       "path": "/api/his/v1/nb-dv-thuoc/don-thuoc?nbDotDieuTriId={id}&dsDonThuocId={soPhieu}&maPhieuIn=P025&maViTri=00101",
       "explained": "v5.3 ganki-donthuoc Verified (BN 566701): Render P025 (Đơn thuốc [HC - RV], don_thuoc, baoCaoId=124) returning Array data[0].id as baoCaoDaInId for Level-1 JWT signing (dsQuyenKyId=3)."
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/pt-tt/phieu-pt-tt/{soPhieu}",
+      "explained": "Fetch unsigned surgery report metadata including file.pdf and fileDuLieu (dl-bao-cao/...gz)"
+    },
+    {
+      "method": "GET",
+      "path": "/api/his/v1/files/{fileDuLieu}",
+      "explained": "Fetch raw gzipped report JSON bytes (0x1f 0x8b, no Content-Encoding) for unsigned P114 fallback"
     }
   ],
   "business_rules": [
@@ -526,6 +536,17 @@
         "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/plan.md"
       ],
       "summary": "Installed locked esbuild ^0.25.12 via npm --prefix extension ci; reconciled all 24 legacy test suites impacted by D1-D5 & Waves 2A-2D without weakening security, CSP, or token-isolation invariants; rebuilt extension/dist/ via npm --prefix extension run build (SW 263.33 KB, Popup 105.42 KB, content-main 12.93 KB, 9 manifest targets, 17 content JS files, validateDistBundle passed); published dual-origin QA checklist docs/CHECKLIST-v516-group2-perf-and-cross-origin-sync.md; created and verified 3/3 passing in extension/test/v516-phase-05-e2e-dist-and-static-audit.test.mjs; verified full npm --prefix extension test 454/454 across 101 suites (0 failures, 0 skipped)."
+    },
+    {
+      "name": "v5.16.1 Hotfix: Unsigned P114 Surgery Report (.gz) & Parent Resolution",
+      "status": "completed",
+      "files": [
+        "extension/src/shared/his-parser.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/unsigned-surgery-gz-fallback.test.mjs",
+        "extension/test/v5-phase-06-e2e-verification.test.mjs"
+      ],
+      "summary": "Added fallback in fetchLatestSurgery() for unsigned P114 (trangThai === 0) via GET /nb-dv-cdha-tdcn-pt-tt/pt-tt/phieu-pt-tt/{soPhieu} -> /files/{fileDuLieu} (.gz decompressed with native DecompressionStream('gzip')), plus chiDinhTuDichVuId parent-surgery walking and multi-report fallback; rebuilt extension/dist/ and verified 461/461 tests across 102 suites."
     }
   ],
   "knowledge_items": {
@@ -647,6 +668,10 @@
       {
         "issue": "HIS SAKURA stores _AUTH and _AUTH2 in localStorage as CryptoJS AES ciphertext (U2Fsd...) rather than raw JWT",
         "solution": "Do not parse localStorage._AUTH; rely on chrome.webRequest.onSendHeaders capturing HTTP/2 lowercase 'authorization: Bearer <JWT>' on https://api-his.vduh.org/api/* and ensure Chrome loads the rebuilt extension/dist/ (ID pelhggoekjgeappmcjmgppnkpekojgel) rather than stale Downloads copies."
+      },
+      {
+        "issue": "Unsigned P114 (trangThai === 0) has no dsDuongDan/dsChuKy XML in phieu-in, and supplementary surgeries (e.g., ACCF) can have newer thoiGianThucHien than the primary surgery (e.g., ACDF)",
+        "solution": "Fallback to GET /pt-tt/phieu-pt-tt/{soPhieu} -> /files/{fileDuLieu} (.gz raw gzipped JSON with identical <duLieuKy> schema) and walk chiDinhTuDichVuId parent links across P114 reports."
       }
     ],
     "conventions": [
@@ -654,5 +679,5 @@
       "Least-privilege manifest permissions (activeTab, storage, webRequest, clipboardWrite) and scoped host_permissions."
     ]
   },
-  "updated_at": "2026-12-16T19:25:00+07:00"
+  "updated_at": "2026-12-16T20:06:00+07:00"
 }

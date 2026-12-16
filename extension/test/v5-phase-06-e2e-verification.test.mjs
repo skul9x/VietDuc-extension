@@ -1289,11 +1289,11 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
 
     assert.deepEqual(
       requestLog.filter((r) => r.origin === HIS_API_ORIGIN).map((r) => r.auth),
-      [`Bearer ${LAN_USER_JWT}`]
+      [`Bearer ${LAN_USER_JWT}`, `Bearer ${LAN_USER_JWT}`]
     );
     assert.deepEqual(
       requestLog.filter((r) => r.origin === HIS_VDUH_API_ORIGIN).map((r) => r.auth),
-      [`Bearer ${VDUH_USER_JWT}`]
+      [`Bearer ${VDUH_USER_JWT}`, `Bearer ${VDUH_USER_JWT}`]
     );
 
     // Clearing LAN token leaves his.vduh.org session intact & functional

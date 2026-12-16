@@ -1,18 +1,18 @@
 {
-  "updated_at": "2026-12-16T19:45:00+07:00",
+  "updated_at": "2026-12-16T20:06:00+07:00",
   "working_on": {
-    "feature": "v5.16 Group 2 Performance Optimizations & Cross-Origin Workflow State Sync",
-    "task": "Completed Phase 05 (Release Gate: Legacy Reconciliation, esbuild Bundle, Static Audit & QA)",
+    "feature": "v5.16.1 Hotfix: Unsigned P114 Surgery Report (.gz) & Parent Resolution",
+    "task": "Completed unsigned P114 .gz extraction, parent surgery resolution, tests, and dist rebuild",
     "status": "completed",
     "files": [
-      "docs/CHECKLIST-v516-group2-perf-and-cross-origin-sync.md",
-      "extension/dist/",
-      "extension/test/v516-phase-05-e2e-dist-and-static-audit.test.mjs",
-      "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/phase-05-reconciliation-bundle-and-qa.md",
-      "plans/261216-1829-v516-group2-perf-and-cross-origin-sync/plan.md"
+      "extension/src/shared/his-parser.js",
+      "extension/src/background/his-api-service.js",
+      "extension/test/unsigned-surgery-gz-fallback.test.mjs",
+      "extension/test/v5-phase-06-e2e-verification.test.mjs",
+      "extension/dist/"
     ],
     "blockers": [],
-    "notes": "Verified 3/3 passing in extension/test/v516-phase-05-e2e-dist-and-static-audit.test.mjs and 454/454 across 101 suites (0 failures, 0 skipped) via npm --prefix extension test; extension/dist/ built & validated (SW 263.33 KB, Popup 105.42 KB, 17 content JS files)."
+    "notes": "Verified 461/461 passing across 102 suites (0 failures, 0 skipped); extension/dist/ rebuilt & validated (SW 266.30 KB, Popup 105.42 KB)."
   },
   "pending_tasks": [
     {
@@ -1183,6 +1183,17 @@
         "plans/261214-2118-v515-group1-reliability-and-perf-fixes/phase-04-reconciliation-bundle-and-qa.md",
         "plans/261214-2118-v515-group1-reliability-and-perf-fixes/plan.md"
       ]
+    },
+    {
+      "timestamp": "2026-12-16T20:06:00+07:00",
+      "type": "fix",
+      "description": "Implemented unsigned P114 (.gz) extraction via phieu-pt-tt + DecompressionStream('gzip') and chiDinhTuDichVuId parent surgery fallback; added 7 tests and rebuilt extension/dist/.",
+      "files": [
+        "extension/src/shared/his-parser.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/unsigned-surgery-gz-fallback.test.mjs",
+        "extension/test/v5-phase-06-e2e-verification.test.mjs"
+      ]
     }
   ],
   "errors_encountered": [
@@ -1203,6 +1214,18 @@
       "solution": "Added HIS_VDUH_API_ORIGIN = \"https://api-his.vduh.org\" to HIS_ORIGIN_PAIRS in extension/src/shared/constants.js, added \"https://api-his.vduh.org/*\" to host_permissions in extension/manifest.json, updated docs/CHECKLIST-v511-his-vduh-domain-verification.md, reconciled affected tests, and rebuilt extension/dist/.",
       "resolved": true,
       "file": "extension/src/shared/constants.js"
+    },
+    {
+      "timestamp": "2026-12-16T20:15:00+07:00",
+      "error": "Thiếu Chẩn đoán sau phẫu thuật (phiếu phẫu thuật chưa có XML chữ ký) on unsigned P114 (patient 528512) and child ACCF 21360359 overriding parent ACDF 21337381",
+      "solution": "Added selectSurgeryReports, parseSurgeryJsonPayload, and parseSurgeryXmlWithMeta in extension/src/shared/his-parser.js; updated fetchLatestSurgery in extension/src/background/his-api-service.js to fall back to GET /api/his/v1/nb-dv-cdha-tdcn-pt-tt/pt-tt/phieu-pt-tt/{soPhieu} -> /api/his/v1/files/{fileDuLieu} (DecompressionStream gzip) when xmlPath is null and walk chiDinhTuDichVuId parent links + multi-report fallback; added extension/test/unsigned-surgery-gz-fallback.test.mjs and reconciled v5-phase-06-e2e-verification.test.mjs; rebuilt extension/dist/ (461/461 tests across 102 suites passing).",
+      "resolved": true,
+      "files": [
+        "extension/src/shared/his-parser.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/unsigned-surgery-gz-fallback.test.mjs",
+        "extension/test/v5-phase-06-e2e-verification.test.mjs"
+      ]
     }
   ],
   "decisions_made": [
@@ -1319,6 +1342,11 @@
       "timestamp": "2026-12-16T19:03:00+07:00",
       "decision": "v5.16 Phase 02 (PERF-004, PERF-017, PERF-018, PERF-019): Extracted pure consultation-autofill-domain.js importing only constants.js with lazy Intl.DateTimeFormat and strict === re-exports in consultation-domain.js; switched content-main.js to static string-literal relative dynamic import() loaders with fresh per-trigger loadDischargeSettings(); implemented two-pass bottom-up O(N) collectBoundedElementTexts() preserving stub-DOM compatibility.",
       "reason": "Cuts ~97.64 KB unused JS from consultation lazy loads, eliminates idle HIS tab storage/Intl/onChanged wakeups while keeping esbuild chunk splitting under dist/src/content/, and stops O(N*D) ancestor .textContent serialization."
+    },
+    {
+      "timestamp": "2026-12-16T20:06:00+07:00",
+      "decision": "Decode unsigned P114 fileDuLieu (.gz) in Service Worker using native DecompressionStream('gzip') and walk chiDinhTuDichVuId parent surgery links while keeping parseSurgeryXmlPayload() 4-key shape and popup.js untouched.",
+      "reason": "Preserves popup.js <= 6 static modules (<260 KB) budget, avoids third-party dependencies, and resolves supplementary ACCF -> primary ACDF surgeries automatically."
     }
   ],
   "last_audit": {

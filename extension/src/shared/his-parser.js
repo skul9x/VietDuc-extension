@@ -40,16 +40,16 @@ function parseTimestampMs(isoString) {
 }
 
 /**
- * Selects the latest surgical report (`phieu_phau_thuat` / `P114`) from a `phieu-in/{id}` payload.
- * Sorts `dsSoPhieu` by `thoiGianThucHien` descending and resolves `xmlPath` in priority order:
+ * Extracts and sorts all surgical reports (`phieu_phau_thuat` / `P114`) from a `phieu-in/{id}` payload
+ * by `thoiGianThucHien` descending, resolving `xmlPath` in priority order:
  * `dsDuongDan[0]` -> `dsChuKy[0].fileSauKy` -> `dsChuKy[0].fileTruocKy`.
  *
  * @param {object} phieuInPayload
- * @returns {{ xmlPath: string | null, fallbackServiceName: string | null, thoiGianThucHien: string | null, soPhieu: string | null } | null}
+ * @returns {Array<{ xmlPath: string | null, fallbackServiceName: string | null, thoiGianThucHien: string | null, soPhieu: string | null }>}
  */
-export function selectLatestSurgeryReport(phieuInPayload) {
+export function selectSurgeryReports(phieuInPayload) {
   if (!phieuInPayload || !Array.isArray(phieuInPayload.data)) {
-    return null;
+    return [];
   }
 
   const matchingGroups = phieuInPayload.data.filter(
@@ -64,42 +64,59 @@ export function selectLatestSurgeryReport(phieuInPayload) {
   );
 
   if (forms.length === 0) {
-    return null;
+    return [];
   }
 
   const sorted = [...forms].sort(
     (a, b) => parseTimestampMs(b?.thoiGianThucHien) - parseTimestampMs(a?.thoiGianThucHien)
   );
-  const latest = sorted[0];
 
-  const firstSignature = Array.isArray(latest?.dsChuKy) ? latest.dsChuKy[0] : null;
-  const xmlPath = firstNonEmptyString([
-    Array.isArray(latest?.dsDuongDan) ? latest.dsDuongDan[0] : null,
-    firstSignature?.fileSauKy,
-    firstSignature?.fileTruocKy,
-  ]);
+  return sorted.map((entry) => {
+    const firstSignature = Array.isArray(entry?.dsChuKy) ? entry.dsChuKy[0] : null;
+    const xmlPath = firstNonEmptyString([
+      Array.isArray(entry?.dsDuongDan) ? entry.dsDuongDan[0] : null,
+      firstSignature?.fileSauKy,
+      firstSignature?.fileTruocKy,
+    ]);
 
-  const fallbackServiceName =
-    typeof latest?.ten2 === "string" && latest.ten2.trim() !== ""
-      ? latest.ten2.trim()
-      : null;
+    const fallbackServiceName =
+      typeof entry?.ten2 === "string" && entry.ten2.trim() !== ""
+        ? entry.ten2.trim()
+        : null;
 
-  return {
-    xmlPath,
-    fallbackServiceName,
-    thoiGianThucHien: latest?.thoiGianThucHien ?? null,
-    soPhieu: latest?.soPhieu ?? null,
-  };
+    return {
+      xmlPath,
+      fallbackServiceName,
+      thoiGianThucHien: entry?.thoiGianThucHien ?? null,
+      soPhieu: entry?.soPhieu ?? null,
+    };
+  });
 }
 
 /**
- * Extracts and parses the JSON payload inside `<duLieuKy>...</duLieuKy>` from raw HIS XML.
- * Does not rely on `DOMParser` so it works identically in MV3 Service Workers and Node.js.
+ * Selects the latest surgical report (`phieu_phau_thuat` / `P114`) from a `phieu-in/{id}` payload.
+ * Sorts `dsSoPhieu` by `thoiGianThucHien` descending and resolves `xmlPath` in priority order:
+ * `dsDuongDan[0]` -> `dsChuKy[0].fileSauKy` -> `dsChuKy[0].fileTruocKy`.
  *
- * @param {string} xmlText
- * @returns {{ chanDoan: string, tenDichVu: string, tenDichVuRaw: string, cdSauPt: string | null }}
+ * @param {object} phieuInPayload
+ * @returns {{ xmlPath: string | null, fallbackServiceName: string | null, thoiGianThucHien: string | null, soPhieu: string | null } | null}
  */
-export function parseSurgeryXmlPayload(xmlText) {
+export function selectLatestSurgeryReport(phieuInPayload) {
+  return selectSurgeryReports(phieuInPayload)[0] ?? null;
+}
+
+function normalizeParentServiceId(rawValue) {
+  if (typeof rawValue === "number") {
+    return Number.isFinite(rawValue) ? String(rawValue) : null;
+  }
+  if (typeof rawValue === "string") {
+    const trimmed = rawValue.trim();
+    return trimmed !== "" ? trimmed : null;
+  }
+  return null;
+}
+
+function extractXmlDuLieuKyJsonText(xmlText) {
   if (typeof xmlText !== "string" || xmlText.trim() === "") {
     throw new Error("Surgery XML payload must be a non-empty string.");
   }
@@ -113,13 +130,24 @@ export function parseSurgeryXmlPayload(xmlText) {
   const cdataMatch = jsonText.match(/^<!\[CDATA\[([\s\S]*?)\]\]>$/);
   if (cdataMatch) {
     // Content inside CDATA is literal; do not unescape XML entities.
-    jsonText = cdataMatch[1].trim();
-  } else {
-    // Single-pass replacement prevents double-unescaping (e.g. &amp;lt; -> <).
-    jsonText = jsonText.replace(
-      /&(quot|apos|lt|gt|amp);/g,
-      (_, entity) => XML_ENTITY_MAP[entity]
-    );
+    return cdataMatch[1].trim();
+  }
+  // Single-pass replacement prevents double-unescaping (e.g. &amp;lt; -> <).
+  return jsonText.replace(
+    /&(quot|apos|lt|gt|amp);/g,
+    (_, entity) => XML_ENTITY_MAP[entity]
+  );
+}
+
+/**
+ * Parses a JSON string representing a surgical report payload (from `<duLieuKy>` or decompressed `fileDuLieu`).
+ *
+ * @param {string} jsonText
+ * @returns {{ chanDoan: string, tenDichVu: string, tenDichVuRaw: string, cdSauPt: string | null, chiDinhTuDichVuId: string | null }}
+ */
+export function parseSurgeryJsonPayload(jsonText) {
+  if (typeof jsonText !== "string" || jsonText.trim() === "") {
+    throw new Error("Surgery JSON payload must be a non-empty string.");
   }
 
   let parsed;
@@ -139,10 +167,40 @@ export function parseSurgeryXmlPayload(xmlText) {
     typeof parsed.cdSauPt === "string"
       ? parsed.cdSauPt.trim()
       : (parsed.cdSauPt ?? null);
+  const chiDinhTuDichVuId = normalizeParentServiceId(parsed.chiDinhTuDichVuId);
 
   return {
     chanDoan,
     tenDichVu: cleanServiceName(tenDichVuRaw),
+    tenDichVuRaw,
+    cdSauPt,
+    chiDinhTuDichVuId,
+  };
+}
+
+/**
+ * Extracts and parses `<duLieuKy>` JSON from raw HIS XML, including `chiDinhTuDichVuId` metadata.
+ *
+ * @param {string} xmlText
+ * @returns {{ chanDoan: string, tenDichVu: string, tenDichVuRaw: string, cdSauPt: string | null, chiDinhTuDichVuId: string | null }}
+ */
+export function parseSurgeryXmlWithMeta(xmlText) {
+  const jsonText = extractXmlDuLieuKyJsonText(xmlText);
+  return parseSurgeryJsonPayload(jsonText);
+}
+
+/**
+ * Extracts and parses the JSON payload inside `<duLieuKy>...</duLieuKy>` from raw HIS XML.
+ * Does not rely on `DOMParser` so it works identically in MV3 Service Workers and Node.js.
+ *
+ * @param {string} xmlText
+ * @returns {{ chanDoan: string, tenDichVu: string, tenDichVuRaw: string, cdSauPt: string | null }}
+ */
+export function parseSurgeryXmlPayload(xmlText) {
+  const { chanDoan, tenDichVu, tenDichVuRaw, cdSauPt } = parseSurgeryXmlWithMeta(xmlText);
+  return {
+    chanDoan,
+    tenDichVu,
     tenDichVuRaw,
     cdSauPt,
   };

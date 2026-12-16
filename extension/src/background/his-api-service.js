@@ -10,8 +10,9 @@ import {
 import {
   cleanServiceName,
   normalizeStaffDirectory,
-  parseSurgeryXmlPayload,
-  selectLatestSurgeryReport,
+  parseSurgeryJsonPayload,
+  parseSurgeryXmlWithMeta,
+  selectSurgeryReports,
 } from "../shared/his-parser.js";
 import { decodeJwtSigner } from "../shared/jwt-decoder.js";
 import { isAllowedHisOrigin, resolveHisOriginContext } from "../shared/url-parser.js";
@@ -346,7 +347,13 @@ function createAbortError() {
 }
 
 function readResponseBodyWithSignal(res, responseType, signal) {
-  const bodyPromise = Promise.resolve(responseType === "text" ? res.text() : res.json());
+  const bodyPromise = Promise.resolve(
+    responseType === "text"
+      ? res.text()
+      : responseType === "arrayBuffer"
+        ? res.arrayBuffer()
+        : res.json()
+  );
   if (signal?.aborted) {
     void bodyPromise.catch(() => { });
     return Promise.reject(createAbortError());
@@ -464,9 +471,170 @@ function mapFetchException(error) {
   };
 }
 
+const MAX_SURGERY_REPORT_LOADS = 5;
+
+async function decompressGzipBytesToText(arrayBuffer) {
+  if (!arrayBuffer) {
+    throw new Error("Empty fileDuLieu payload.");
+  }
+  const bytes = arrayBuffer instanceof Uint8Array ? arrayBuffer : new Uint8Array(arrayBuffer);
+  if (bytes.length === 0) {
+    throw new Error("Empty fileDuLieu payload.");
+  }
+  if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    if (typeof DecompressionStream !== "function") {
+      throw new Error("DecompressionStream is unavailable for gzip payload.");
+    }
+    return new Response(
+      new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))
+    ).text();
+  }
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+function buildPhieuInSurgeryFallback(report) {
+  if (!report?.fallbackServiceName) {
+    return { data: null, parentServiceId: null };
+  }
+  return {
+    data: {
+      chanDoan: null,
+      tenDichVu: cleanServiceName(report.fallbackServiceName),
+      tenDichVuRaw: report.fallbackServiceName,
+      thoiGianThucHien: report.thoiGianThucHien,
+      soPhieu: report.soPhieu,
+      source: "phieu_in_fallback",
+    },
+    parentServiceId: null,
+  };
+}
+
+async function loadSingleSurgeryReport(report, ctx) {
+  const { fetchImpl, storage, bearerToken, timeoutMs, apiOrigin } = ctx;
+
+  if (report.xmlPath) {
+    const encodedXmlPath = encodeRelativePath(report.xmlPath);
+    const xmlUrl = `${apiOrigin}/api/his/v1/files/${encodedXmlPath}`;
+    const { res: xmlRes, body: xmlText } = await fetchWithTimeout(
+      fetchImpl,
+      xmlUrl,
+      bearerToken,
+      "application/xml, text/xml, text/plain, */*",
+      timeoutMs,
+      "text"
+    );
+
+    if (xmlRes.status === 401) {
+      await clearBearerToken(storage, apiOrigin);
+      return { terminal: unauthorizedResult() };
+    }
+
+    if (xmlRes.status === 403) {
+      return {
+        terminal: forbiddenResult("Tài khoản không có quyền tải file XML phẫu thuật (HTTP 403)."),
+      };
+    }
+
+    if (!xmlRes.ok) {
+      return {
+        terminal: {
+          ok: false,
+          code: "API_ERROR",
+          message: `Lỗi tải file XML phẫu thuật (HTTP ${xmlRes.status}).`,
+        },
+      };
+    }
+
+    const parsed = parseSurgeryXmlWithMeta(xmlText);
+    return {
+      data: {
+        chanDoan: parsed.chanDoan || null,
+        tenDichVu: parsed.tenDichVu,
+        tenDichVuRaw: parsed.tenDichVuRaw,
+        thoiGianThucHien: report.thoiGianThucHien,
+        soPhieu: report.soPhieu,
+        source: "xml",
+      },
+      parentServiceId: parsed.chiDinhTuDichVuId,
+    };
+  }
+
+  const soPhieu =
+    typeof report.soPhieu === "number" && Number.isFinite(report.soPhieu)
+      ? String(report.soPhieu)
+      : typeof report.soPhieu === "string"
+        ? report.soPhieu.trim()
+        : "";
+
+  if (soPhieu) {
+    try {
+      const ptTtUrl = `${apiOrigin}/api/his/v1/nb-dv-cdha-tdcn-pt-tt/pt-tt/phieu-pt-tt/${encodeURIComponent(soPhieu)}`;
+      const { res: ptTtRes, body: ptTtJson } = await fetchWithTimeout(
+        fetchImpl,
+        ptTtUrl,
+        bearerToken,
+        "application/json, text/plain, */*",
+        timeoutMs,
+        "json"
+      );
+
+      if (ptTtRes.status === 401) {
+        await clearBearerToken(storage, apiOrigin);
+        return { terminal: unauthorizedResult() };
+      }
+
+      if (ptTtRes.ok) {
+        const fileDuLieu =
+          typeof ptTtJson?.data?.fileDuLieu === "string" ? ptTtJson.data.fileDuLieu.trim() : "";
+        if (fileDuLieu) {
+          const encodedGzPath = encodeRelativePath(fileDuLieu);
+          const gzUrl = `${apiOrigin}/api/his/v1/files/${encodedGzPath}`;
+          const { res: gzRes, body: gzBytes } = await fetchWithTimeout(
+            fetchImpl,
+            gzUrl,
+            bearerToken,
+            "application/octet-stream, application/json, text/plain, */*",
+            timeoutMs,
+            "arrayBuffer"
+          );
+
+          if (gzRes.status === 401) {
+            await clearBearerToken(storage, apiOrigin);
+            return { terminal: unauthorizedResult() };
+          }
+
+          if (gzRes.ok && gzBytes) {
+            const jsonText = await decompressGzipBytesToText(gzBytes);
+            const parsed = parseSurgeryJsonPayload(jsonText);
+            return {
+              data: {
+                chanDoan: parsed.chanDoan || null,
+                tenDichVu:
+                  parsed.tenDichVu || cleanServiceName(report.fallbackServiceName || ""),
+                tenDichVuRaw: parsed.tenDichVuRaw || report.fallbackServiceName || "",
+                thoiGianThucHien: report.thoiGianThucHien,
+                soPhieu: report.soPhieu,
+                source: "phieu_pt_tt_gz",
+              },
+              parentServiceId: parsed.chiDinhTuDichVuId,
+            };
+          }
+        }
+      }
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        throw error;
+      }
+    }
+  }
+
+  return buildPhieuInSurgeryFallback(report);
+}
+
 /**
  * Fetches the latest surgical report (P114) for a patient treatment ID using the stored Bearer token
- * scoped to `deps.apiOrigin` (or `HIS_API_ORIGIN` by default).
+ * scoped to `deps.apiOrigin` (or `HIS_API_ORIGIN` by default), falling back to unsigned
+ * `phieu-pt-tt` `.gz` report data and parent surgery links (`chiDinhTuDichVuId`).
  *
  * @param {string | number} nbDotDieuTriId
  * @param {{ fetchImpl?: typeof fetch, storage?: chrome.storage.StorageArea, timeoutMs?: number, apiOrigin?: string, webOrigin?: string }} [deps]
@@ -530,8 +698,8 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
       };
     }
 
-    const report = selectLatestSurgeryReport(phieuInJson);
-    if (!report) {
+    const reports = selectSurgeryReports(phieuInJson);
+    if (reports.length === 0) {
       return {
         ok: false,
         code: "NO_SURGERY_REPORT",
@@ -539,60 +707,85 @@ export async function fetchLatestSurgery(nbDotDieuTriId, deps = {}) {
       };
     }
 
-    if (report.xmlPath) {
-      const encodedXmlPath = encodeRelativePath(report.xmlPath);
-      const xmlUrl = `${apiOrigin}/api/his/v1/files/${encodedXmlPath}`;
-      const { res: xmlRes, body: xmlText } = await fetchWithTimeout(
-        fetchImpl,
-        xmlUrl,
-        bearerToken,
-        "application/xml, text/xml, text/plain, */*",
-        timeoutMs,
-        "text"
-      );
-
-      if (xmlRes.status === 401) {
-        await clearBearerToken(storage, apiOrigin);
-        return unauthorizedResult();
+    const reportBySoPhieu = new Map();
+    for (const r of reports) {
+      const key =
+        typeof r.soPhieu === "number" && Number.isFinite(r.soPhieu)
+          ? String(r.soPhieu)
+          : typeof r.soPhieu === "string"
+            ? r.soPhieu.trim()
+            : "";
+      if (key && !reportBySoPhieu.has(key)) {
+        reportBySoPhieu.set(key, r);
       }
-
-      if (xmlRes.status === 403) {
-        return forbiddenResult("Tài khoản không có quyền tải file XML phẫu thuật (HTTP 403).");
-      }
-
-      if (!xmlRes.ok) {
-        return {
-          ok: false,
-          code: "API_ERROR",
-          message: `Lỗi tải file XML phẫu thuật (HTTP ${xmlRes.status}).`,
-        };
-      }
-
-      const parsed = parseSurgeryXmlPayload(xmlText);
-      return {
-        ok: true,
-        data: {
-          chanDoan: parsed.chanDoan || null,
-          tenDichVu: parsed.tenDichVu,
-          tenDichVuRaw: parsed.tenDichVuRaw,
-          thoiGianThucHien: report.thoiGianThucHien,
-          soPhieu: report.soPhieu,
-          source: "xml",
-        },
-      };
     }
 
-    if (report.fallbackServiceName) {
+    const ctx = { fetchImpl, storage, bearerToken, timeoutMs, apiOrigin };
+    const visited = new Set();
+    let loadsCount = 0;
+
+    const resolveWithParent = async (startReport) => {
+      if (visited.has(startReport) || loadsCount >= MAX_SURGERY_REPORT_LOADS) {
+        return { result: null };
+      }
+      visited.add(startReport);
+      loadsCount += 1;
+      let current = await loadSingleSurgeryReport(startReport, ctx);
+      if (current.terminal) {
+        return { terminal: current.terminal };
+      }
+
+      while (loadsCount < MAX_SURGERY_REPORT_LOADS && current.parentServiceId) {
+        const parentReport = reportBySoPhieu.get(current.parentServiceId);
+        if (!parentReport || visited.has(parentReport)) {
+          break;
+        }
+        visited.add(parentReport);
+        loadsCount += 1;
+        const parentRes = await loadSingleSurgeryReport(parentReport, ctx);
+        if (parentRes.terminal) {
+          return { terminal: parentRes.terminal };
+        }
+        if (parentRes.data?.chanDoan) {
+          current = parentRes;
+        } else {
+          break;
+        }
+      }
+
+      return { result: current };
+    };
+
+    const first = await resolveWithParent(reports[0]);
+    if (first.terminal) {
+      return first.terminal;
+    }
+
+    let best = first.result;
+    if (!best?.data?.chanDoan && reports.length > 1) {
+      for (let i = 1; i < reports.length && loadsCount < MAX_SURGERY_REPORT_LOADS; i += 1) {
+        const candidateReport = reports[i];
+        if (visited.has(candidateReport)) {
+          continue;
+        }
+        const candidate = await resolveWithParent(candidateReport);
+        if (candidate.terminal) {
+          return candidate.terminal;
+        }
+        if (candidate.result?.data?.chanDoan) {
+          best = candidate.result;
+          break;
+        }
+        if (!best?.data && candidate.result?.data) {
+          best = candidate.result;
+        }
+      }
+    }
+
+    if (best?.data) {
       return {
         ok: true,
-        data: {
-          chanDoan: null,
-          tenDichVu: cleanServiceName(report.fallbackServiceName),
-          tenDichVuRaw: report.fallbackServiceName,
-          thoiGianThucHien: report.thoiGianThucHien,
-          soPhieu: report.soPhieu,
-          source: "phieu_in_fallback",
-        },
+        data: best.data,
       };
     }
 
