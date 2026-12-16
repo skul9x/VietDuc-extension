@@ -1852,7 +1852,7 @@ describe("v5.0 Phase 06: Full-Stack E2E Replay, Multi-Domain Isolation & Securit
     assert.equal(createState.selects.chuTri, "VD01244 - Đỗ Mạnh Hùng");
     assert.equal(createState.selects.ptvChinh, "VD01244 - Đỗ Mạnh Hùng");
     assert.equal(createState.selects.thuKy, "VD01263 - Bùi Hải Nam");
-    assert.ok(createState.textareas.truocPt.startsWith("Bệnh nhân Nam 58 tuổi"));
+    assert.ok(createState.textareas.truocPt.startsWith("Bệnh nhân nam 58 tuổi"));
     assert.ok(createState.textareas.truocPt.includes("Tim đều, T1, T2 rõ"));
     assert.equal(createState.textareas.xetNghiem, "Các xét nghiệm trong giới hạn bình thường");
     assert.equal(createState.textareas.cd1, "M48.30 - Bệnh lý đốt sống do chấn thương");

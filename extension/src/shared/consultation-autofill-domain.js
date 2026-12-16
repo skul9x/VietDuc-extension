@@ -62,7 +62,7 @@ export const CONSULTATION_SELECT_DEFAULTS = Object.freeze({
 
 export const CONSULTATION_TEXT_TEMPLATES = Object.freeze({
   xetNghiem: "Các xét nghiệm trong giới hạn bình thường",
-  ketQuaXqClvtNguc: ".................",
+  ketQuaXqClvtNguc: "MRI:",
   chanDoanTruocPt: ".................",
   phuongPhapPt: "Phẫu thuật .................",
   yKienThongQuaMo: ".................",
@@ -751,7 +751,8 @@ export function resolveConsultationStaff({ settings, jwtSigner, staffCatalog } =
  * @returns {string}
  */
 export function buildConsultationPreOpSummaryText(demographicPhrase = "...... tuổi") {
-  const phrase = normalizeOptionalText(demographicPhrase) ?? "...... tuổi";
+  const rawPhrase = normalizeOptionalText(demographicPhrase) ?? "...... tuổi";
+  const phrase = rawPhrase.replace(/^(Nam|Nữ)(?=\s|$)/i, (m) => m.toLocaleLowerCase("vi-VN"));
   return [
     `Bệnh nhân ${phrase}, vào viện với lí do. Hiện tại khám thấy:`,
     "Bệnh nhân tỉnh, da niêm mạc hồng",

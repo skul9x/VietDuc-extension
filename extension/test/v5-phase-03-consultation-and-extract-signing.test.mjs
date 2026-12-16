@@ -308,7 +308,7 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
     ]);
 
     const preOpText = payload.fields.truocPt.value;
-    assert.ok(preOpText.startsWith("Bệnh nhân Nữ 42 tuổi, vào viện với lí do."));
+    assert.ok(preOpText.startsWith("Bệnh nhân nữ 42 tuổi, vào viện với lí do."));
     assert.ok(preOpText.includes("Tim đều, T1, T2 rõ"));
     assert.equal(preOpText.includes("Tiêm đều"), false);
 
@@ -317,7 +317,7 @@ describe("v5 Phase 03: Consultation Domain & Trích Biên bản (P205) Signing S
       "Các xét nghiệm trong giới hạn bình thường"
     );
     assert.equal(CONSULTATION_TEXT_TEMPLATES.xetNghiem, "Các xét nghiệm trong giới hạn bình thường");
-    assert.equal(payload.fields.ketQuaXqClvtNguc.value, ".................");
+    assert.equal(payload.fields.ketQuaXqClvtNguc.value, "MRI:");
     assert.equal(payload.fields.chanDoanTruocPt.value, ".................");
     assert.equal(payload.fields.phuongPhapPt.value, "Phẫu thuật .................");
     assert.equal(payload.fields.yKienThongQuaMo.value, ".................");

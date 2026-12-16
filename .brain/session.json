@@ -1,18 +1,18 @@
 {
-  "updated_at": "2026-12-16T20:06:00+07:00",
+  "updated_at": "2026-12-16T20:11:43+07:00",
   "working_on": {
-    "feature": "v5.16.1 Hotfix: Unsigned P114 Surgery Report (.gz) & Parent Resolution",
-    "task": "Completed unsigned P114 .gz extraction, parent surgery resolution, tests, and dist rebuild",
+    "feature": "Consultation Autofill Text Templates",
+    "task": "Updated ketQuaXqClvtNguc prefill to \"MRI:\" and lowercased gender prefix (nam/nữ) in truocPt pre-op summary",
     "status": "completed",
     "files": [
-      "extension/src/shared/his-parser.js",
-      "extension/src/background/his-api-service.js",
-      "extension/test/unsigned-surgery-gz-fallback.test.mjs",
+      "extension/src/shared/consultation-autofill-domain.js",
+      "extension/test/v5-phase-03-consultation-and-extract-signing.test.mjs",
+      "extension/test/v5-phase-04-consultation-autofill-and-content-wiring.test.mjs",
       "extension/test/v5-phase-06-e2e-verification.test.mjs",
       "extension/dist/"
     ],
     "blockers": [],
-    "notes": "Verified 461/461 passing across 102 suites (0 failures, 0 skipped); extension/dist/ rebuilt & validated (SW 266.30 KB, Popup 105.42 KB)."
+    "notes": "Rebuilt extension/dist/ (SW 266.35 KB, Popup 105.42 KB, content-main 12.93 KB) and verified 461/461 tests across 102 suites (0 failures, 0 skipped)."
   },
   "pending_tasks": [
     {
@@ -1193,6 +1193,18 @@
         "extension/src/background/his-api-service.js",
         "extension/test/unsigned-surgery-gz-fallback.test.mjs",
         "extension/test/v5-phase-06-e2e-verification.test.mjs"
+      ]
+    },
+    {
+      "timestamp": "2026-12-16T20:11:43+07:00",
+      "type": "feat",
+      "description": "Updated CONSULTATION_TEXT_TEMPLATES.ketQuaXqClvtNguc from \".................\" to \"MRI:\" and lowercased leading gender (nam/nữ) in buildConsultationPreOpSummaryText(); updated 3 consultation test suites, rebuilt extension/dist/, and verified 461/461 tests passing.",
+      "files": [
+        "extension/src/shared/consultation-autofill-domain.js",
+        "extension/test/v5-phase-03-consultation-and-extract-signing.test.mjs",
+        "extension/test/v5-phase-04-consultation-autofill-and-content-wiring.test.mjs",
+        "extension/test/v5-phase-06-e2e-verification.test.mjs",
+        "extension/dist/"
       ]
     }
   ],

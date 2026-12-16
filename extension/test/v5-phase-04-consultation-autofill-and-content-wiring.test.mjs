@@ -1098,7 +1098,7 @@ describe("v5.0 Phase 04 — Consultation DOM Autofill Engine & Content Controlle
     );
 
     // Surgical textareas with Gender+Age & clean clinical text
-    assert.ok(workspace.controls.truocPt.value.startsWith("Bệnh nhân Nam 74 tuổi, vào viện với lí do."));
+    assert.ok(workspace.controls.truocPt.value.startsWith("Bệnh nhân nam 74 tuổi, vào viện với lí do."));
     assert.ok(workspace.controls.truocPt.value.includes("Tim đều, T1, T2 rõ"));
     assert.equal(workspace.controls.xetNghiem.value, CONSULTATION_TEXT_TEMPLATES.xetNghiem);
     assert.equal(workspace.controls.xq.value, CONSULTATION_TEXT_TEMPLATES.ketQuaXqClvtNguc);
