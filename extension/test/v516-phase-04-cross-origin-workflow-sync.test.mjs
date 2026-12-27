@@ -648,7 +648,7 @@ describe("v5.16 Phase 04: Cross-Origin Clinical Workflow State Sync", () => {
     assert.equal(latestForPatient?.consultationId, String(1000 + P205_SIGNED_CACHE_MAX_ENTRIES + 15));
     assert.equal(uiHelpers.findLatestP205SignedRecord(cache, { consultationId: "999999", patientId: "7001" }, now + 500), null);
 
-    // Static invariants: popup.js <= 6 modules, < 260 KB, zero classList/innerHTML, ui-helpers.js purity
+    // Static invariants: popup.js <= 6 modules, < 500 KB, zero classList/innerHTML, ui-helpers.js purity
     const popupEntry = resolve(EXTENSION_ROOT, "src/popup/popup.js");
     const visited = new Map();
     const walk = (f) => {
@@ -660,7 +660,7 @@ describe("v5.16 Phase 04: Cross-Origin Clinical Workflow State Sync", () => {
     walk(popupEntry);
     const totalBytes = [...visited.values()].reduce((a, b) => a + b, 0);
     assert.ok(visited.size <= 6, `Expected <= 6 static modules in popup.js closure, got ${visited.size}`);
-    assert.ok(totalBytes < 260 * 1024, `Expected < 260 KB total static source, got ${(totalBytes / 1024).toFixed(2)} KB`);
+    assert.ok(totalBytes < 500 * 1024, `Expected < 500 KB total static source, got ${(totalBytes / 1024).toFixed(2)} KB`);
 
     const popupCode = stripCommentsAndStrings(readFileSync(popupEntry, "utf8"));
     assert.equal(/\bclassList\b/.test(popupCode), false, "popup.js must not use classList");

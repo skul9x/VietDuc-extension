@@ -758,8 +758,11 @@ describe("v5.12 Phase 04: Anonymized Fixtures, Dual-Origin E2E Replay, Dist Bund
           },
         });
         await flushMicrotasks();
-        assert.equal(doc.getElementById("director-sign-btn").disabled, true);
-        assert.equal(doc.getElementById("director-sign-btn").textContent, "Đã gán kí thủ trưởng");
+        const directorSignBtnEl = doc.getElementById("director-sign-btn");
+        assert.equal(directorSignBtnEl.disabled, true);
+        assert.equal(directorSignBtnEl.textContent, "Đã gán");
+        assert.match(directorSignBtnEl.getAttribute("title") ?? "", /Gán kí thủ trưởng/);
+        assert.match(directorSignBtnEl.getAttribute("aria-label") ?? "", /Gán kí thủ trưởng/);
 
         // Repeat call -> 0 POSTs
         state.trinhKyBodies.length = 0;

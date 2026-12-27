@@ -557,7 +557,7 @@ describe("v5.2 Phase 03: UI Code Splitting, Lazy Content/Popup UX & Mục A [HC]
     const uiHelpersCode = uiHelpersSrc
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/.*$/gm, "");
-    assert.doesNotMatch(uiHelpersCode, /\b(window|document|chrome)\b/);
+    assert.doesNotMatch(uiHelpersCode, /\b(window|document|chrome(?!-extension:))\b/);
 
     const popupSrc = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.js"), "utf8");
     assert.match(popupSrc, /from "\.\.\/shared\/ui-helpers\.js"/);

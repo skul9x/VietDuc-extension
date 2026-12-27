@@ -69,6 +69,18 @@ export function validateDistBundle(outDir = DEFAULT_OUT_DIR) {
     }
   }
 
+  const requiredGuidePaths = [
+    "src/guide/guide.html",
+    "src/guide/guide.js",
+    "src/guide/guide.css",
+  ];
+  for (const relPath of requiredGuidePaths) {
+    const targetPath = path.join(outDir, relPath);
+    if (!fs.existsSync(targetPath)) {
+      throw new Error(`Guide bundle target missing in dist: ${relPath}`);
+    }
+  }
+
   const warResources = (manifest.web_accessible_resources ?? []).flatMap((entry) => entry.resources ?? []);
   const warMatchers = warResources.map(globToRegex);
   const contentDir = path.join(outDir, "src", "content");
@@ -147,7 +159,7 @@ export async function buildExtension({
     minify,
   };
 
-  const [swRes, popupJsRes, popupCssRes, contentLoaderRes, contentMainRes] = await Promise.all([
+  const [swRes, popupJsRes, popupCssRes, guideJsRes, guideCssRes, contentLoaderRes, contentMainRes] = await Promise.all([
     esbuild.build({
       ...baseOptions,
       entryPoints: [src("background/service-worker.js")],
@@ -169,6 +181,18 @@ export async function buildExtension({
     }),
     esbuild.build({
       ...baseOptions,
+      entryPoints: [src("guide/guide.js")],
+      outfile: out("src/guide/guide.js"),
+      format: "esm",
+      splitting: false,
+    }),
+    esbuild.build({
+      ...baseOptions,
+      entryPoints: [src("guide/guide.css")],
+      outfile: out("src/guide/guide.css"),
+    }),
+    esbuild.build({
+      ...baseOptions,
       entryPoints: [src("content/content.js")],
       outfile: out("src/content/content.js"),
       format: "iife",
@@ -187,6 +211,8 @@ export async function buildExtension({
   fs.copyFileSync(path.join(EXTENSION_ROOT, "manifest.json"), out("manifest.json"));
   fs.mkdirSync(out("src/popup"), { recursive: true });
   fs.copyFileSync(src("popup/popup.html"), out("src/popup/popup.html"));
+  fs.mkdirSync(out("src/guide"), { recursive: true });
+  fs.copyFileSync(src("guide/guide.html"), out("src/guide/guide.html"));
   fs.cpSync(path.join(EXTENSION_ROOT, "public/icons"), out("public/icons"), { recursive: true });
 
   if (writeMetafile) {
@@ -197,6 +223,8 @@ export async function buildExtension({
           serviceWorker: swRes.metafile,
           popupJs: popupJsRes.metafile,
           popupCss: popupCssRes.metafile,
+          guideJs: guideJsRes.metafile,
+          guideCss: guideCssRes.metafile,
           contentLoader: contentLoaderRes.metafile,
           contentMain: contentMainRes.metafile,
         },
@@ -212,6 +240,8 @@ export async function buildExtension({
     "src/background/service-worker.js": fs.statSync(out("src/background/service-worker.js")).size,
     "src/popup/popup.js": fs.statSync(out("src/popup/popup.js")).size,
     "src/popup/popup.css": fs.statSync(out("src/popup/popup.css")).size,
+    "src/guide/guide.js": fs.statSync(out("src/guide/guide.js")).size,
+    "src/guide/guide.css": fs.statSync(out("src/guide/guide.css")).size,
     "src/content/content.js": fs.statSync(out("src/content/content.js")).size,
     "src/content/content-main.js": fs.statSync(out("src/content/content-main.js")).size,
   };

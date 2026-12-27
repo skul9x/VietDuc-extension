@@ -25,6 +25,7 @@ import {
   buildClinicalCourseText,
   buildTodayDischargeDateTimeText,
 } from "../src/shared/discharge-domain.js";
+import { buildPatientAddressLookupPrompt } from "../src/shared/ui-helpers.js";
 import {
   captureBearerFromHeaders,
   createMessageHandler,
@@ -1873,7 +1874,10 @@ describe("v5.1 Phase 04: Captured-Fixture Ki-4-to E2E Replay, Failure/Recovery &
     await flushMicrotasks();
 
     assert.equal(popupSim.execCalls.length, 1);
-    assert.equal(popupSim.execCalls[0].value, pDoc.getElementById("patient-address-value").textContent);
+    assert.equal(
+      popupSim.execCalls[0].value,
+      buildPatientAddressLookupPrompt(pDoc.getElementById("patient-address-value").textContent)
+    );
     assert.equal(copyAddrBtn.textContent, "Đã copy!");
 
     cleanup();

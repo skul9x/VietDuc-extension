@@ -1,12 +1,17 @@
 import { copyTextToClipboard } from "../content/clipboard.js";
 import {
+  ADDRESS_COPY_BUTTON_LABEL,
+  ADDRESS_COPY_FEEDBACK_LABEL,
   DEFAULT_DISCHARGE_SETTINGS,
   DISCHARGE_MODES,
+  GUIDE_PAGE_PATH,
+  GUIDE_SECTION_IDS,
   HIS_API_ORIGIN,
   HIS_WEB_ORIGIN,
   MESSAGE_TYPES,
   MUC_A_DRAFT_DEBOUNCE_MS,
   MUC_A_DRAFT_MAX_ENTRIES,
+  MUC_A_MOUNT_SLOTS,
   MUC_A_PHASES,
   MUC_A_REASON_MAX_LENGTH,
   P205_L2_ITEM_STATUSES,
@@ -21,14 +26,22 @@ import {
   loadPopupLocalPreferences,
   observeDischargeSettings,
   saveFormLegendOpen,
+  saveGuideHintDismissed,
   subscribeFormLegendOpen,
+  subscribeGuideHintDismissed,
   updateDischargeSettings,
 } from "../shared/discharge-settings.js";
 import {
+  buildDirectorFormsSnapshot,
+  buildGuidePageUrl,
   buildMucAEditorUrl,
+  buildPatientAddressLookupPrompt,
+  buildPatientDetailWebUrl,
   buildPreopDateOptions,
   computeConsultationExtractDisplay,
   computeCoverSheetDisplay,
+  computeDirectorL2QueueDisplay,
+  computeDirectorL2QueueRowDisplay,
   computeDirectorTwoFormsDisplay,
   computeFourFormsDisplay,
   computeMucADisplay,
@@ -40,17 +53,23 @@ import {
   formatDoctorDisplay,
   formatOriginHostLabel,
   formatPreopActionOutcome,
+  getDirectorL2BatchStateStorageKey,
+  getDirectorL2QueueStorageKey,
   getFourFormLegendEntries,
   getMucADraftFromMap,
   getP205L2BatchStateStorageKey,
   getP205L2QueueStorageKey,
   getP205SignedCacheStorageKey,
+  normalizeAddressText,
   normalizeDateOffset,
   normalizeDiagnosis,
   normalizeDischargeMode,
   normalizeTemplateCase,
   normalizeWidgetTab,
   removeMucADraftFromMap,
+  resolveMucAMountTarget,
+  sanitizeDirectorL2BatchState,
+  sanitizeDirectorL2Queue,
   sanitizeMucADraftMap,
   sanitizeP205L2BatchState,
   sanitizeP205L2Queue,
@@ -75,6 +94,10 @@ const NON_AUTH_RPC_TYPES = new Set([
   MESSAGE_TYPES.ADD_P205_L2_QUEUE_ITEM,
   MESSAGE_TYPES.REMOVE_P205_L2_QUEUE_ITEM,
   MESSAGE_TYPES.CLEAR_P205_L2_QUEUE,
+  MESSAGE_TYPES.GET_DIRECTOR_L2_QUEUE_STATE,
+  MESSAGE_TYPES.ADD_DIRECTOR_L2_QUEUE_ITEM,
+  MESSAGE_TYPES.REMOVE_DIRECTOR_L2_QUEUE_ITEM,
+  MESSAGE_TYPES.CLEAR_DIRECTOR_L2_QUEUE,
 ]);
 
 /**
@@ -634,6 +657,12 @@ export async function initPopupApp({
   const authErrorTextEl = $("auth-error-text");
 
   const mainViewEl = $("main-view");
+  const guideOpenBtn = $("guide-open-btn");
+  const guideOnboardingBannerEl = $("guide-onboarding-banner");
+  const guideOnboardingOpenBtn = $("guide-onboarding-open-btn");
+  const guideOnboardingDismissBtn = $("guide-onboarding-dismiss-btn");
+  const authErrorGuideBtn = $("auth-error-guide-btn");
+  const formLegendGuideBtn = $("form-legend-guide-btn");
   const settingsToggleBtn = $("settings-toggle-btn");
   const settingsSection = $("settings-section");
   const settingsBackBtn = $("settings-back-btn");
@@ -653,6 +682,7 @@ export async function initPopupApp({
 
   const patientAddressValueEl = $("patient-address-value");
   const copyAddressBtn = $("copy-address-btn");
+  const copyAddressLiveEl = $("copy-address-live");
 
   const coverSheetBadgeEl = $("cover-sheet-badge");
   const coverSheetP478BadgeEl = $("cover-sheet-p478-badge");
@@ -672,14 +702,26 @@ export async function initPopupApp({
   const referralInfoEl = $("referral-info");
   const dischargeSignBtn = $("discharge-sign-btn");
   const referralSignBtn = $("referral-sign-btn");
+  const directorQueueSectionEl = $("director-queue-section");
+  const directorQueueBadgeEl = $("director-queue-badge");
+  const directorQueueClearBtn = $("director-queue-clear-btn");
+  const directorQueueSignerEl = $("director-queue-signer");
   const directorSignGroupEl = $("director-sign-group");
   const directorSignInfoEl = $("director-sign-info");
+  const directorQueueEnqueueBtn = $("director-queue-enqueue-btn");
   const directorSignBtn = $("director-sign-btn");
   const directorSignStatusEl = $("director-sign-status");
+  const directorQueueProgressEl = $("director-queue-progress");
+  const directorQueueProgressFillEl = $("director-queue-progress-fill");
+  const directorQueueListEl = $("director-queue-list");
+  const directorQueueBatchBtn = $("director-queue-batch-btn");
+  const directorQueueBatchStatusEl = $("director-queue-batch-status");
   const referralStatusEl = $("referral-status");
   const formLegendEl = $("form-legend");
   const formLegendListEl = $("form-legend-list");
 
+  const mucASlotDischargeEl = $("muc-a-slot-discharge");
+  const mucASlotConsultationEl = $("muc-a-slot-consultation");
   const mucASectionEl = $("muc-a-section");
   const mucABadgeEl = $("muc-a-badge");
   const mucACheckBtn = $("muc-a-check-btn");
@@ -792,10 +834,23 @@ export async function initPopupApp({
     hospitalName: null,
     signerName: null,
     directorTwoForms: null,
+    patientName: null,
+    maHoSo: null,
   };
   let referralActionSeq = 0;
   let directorBusy = false;
   let directorActionSeq = 0;
+  let directorL2Queue = [];
+  let directorL2BatchState = sanitizeDirectorL2BatchState(null);
+  let directorQueueLoading = false;
+  let directorQueueLazyLoaded = false;
+  let directorQueueHeaderDirty = false;
+  let directorQueueListDirty = true;
+  let directorBatchStatusDirty = false;
+  let directorBatchBusy = false;
+  let directorQueueActionSeq = 0;
+  let directorQueueListClickListener = null;
+  let lastDirectorBatchStatusKey = "";
   let consultationExtractState = {
     checked: false,
     loading: false,
@@ -860,9 +915,12 @@ export async function initPopupApp({
   const isInpatientPatientContext = () =>
     Boolean(activePatientId && !isClinicConsultationRoute());
   const hasP205L2QueueUiElements = () => Boolean(p205L2QueuePanelEl || p205L2BatchBtn);
+  const hasDirectorL2QueueUiElements = () =>
+    Boolean(directorQueueSectionEl || directorQueueBatchBtn);
   const getActiveApiOrigin = () =>
     resolveHisOriginContext(activeWebOrigin || capturedWebOrigin)?.apiOrigin || HIS_API_ORIGIN;
   const isConsultationTabActive = () => ariaTabs.getActiveTab() === "consultation";
+  const isDischargeTabActive = () => ariaTabs.getActiveTab() === "discharge";
 
   function hasPreopUiElements() {
     return Boolean(
@@ -894,6 +952,42 @@ export async function initPopupApp({
   populatePreopDateSelect(preopCareDateSelectEl, preopCareDateOffset);
   populatePreopDateSelect(preopMealDateSelectEl, preopMealDateOffset);
 
+  function setBusyAttr(el, busy) {
+    el?.setAttribute?.("aria-busy", busy ? "true" : "false");
+  }
+
+  function mountMucASectionForTab(tabName) {
+    if (!mucASectionEl) {
+      return;
+    }
+    const target = resolveMucAMountTarget({
+      activeTab: tabName,
+      isClinicRoute: isClinicConsultationRoute(),
+    });
+    if (!target) {
+      mucASectionEl.hidden = true;
+      return;
+    }
+    const targetSlot =
+      target === MUC_A_MOUNT_SLOTS.CONSULTATION
+        ? mucASlotConsultationEl
+        : mucASlotDischargeEl;
+    if (!targetSlot) {
+      return;
+    }
+    if (mucASectionEl.parentNode !== targetSlot) {
+      if (typeof targetSlot.moveBefore === "function") {
+        try {
+          targetSlot.moveBefore(mucASectionEl, null);
+        } catch {
+          targetSlot.appendChild(mucASectionEl);
+        }
+      } else {
+        targetSlot.appendChild(mucASectionEl);
+      }
+    }
+  }
+
   const ariaTabs = setupAriaTabs({
     tabList: tabListEl,
     tabs: [
@@ -902,27 +996,43 @@ export async function initPopupApp({
     ],
     initialTab: "discharge",
     onSelect: (tabName, { userInitiated }) => {
+      if (activeRouteType !== null) {
+        mountMucASectionForTab(tabName);
+      }
       if (userInitiated) {
         userPinnedTab = true;
       }
       if (startupComplete && tabName === "consultation") {
         hydrateTab2Content({ includeAddress: false });
       }
-      if (
-        startupComplete &&
-        tabName === "discharge" &&
-        !dischargeLazyLoaded &&
-        !isClinicConsultationRoute() &&
-        hasAuthToken &&
-        (activePatientId || activeConsultationId)
-      ) {
-        dischargeLazyLoaded = true;
-        const tab1Tasks = [
-          !coverSheetChecked && !mucALoading ? hydrateCoverSheetStatus() : null,
-          hydrateReferralStatus(),
-        ].filter(Boolean);
-        if (tab1Tasks.length > 0) {
-          void Promise.allSettled(tab1Tasks);
+      if (startupComplete && tabName === "discharge") {
+        if (hasDirectorL2QueueUiElements()) {
+          if (directorQueueHeaderDirty || directorQueueListDirty) {
+            const display = syncDirectorL2QueueUI({ renderList: directorQueueListDirty });
+            if (directorBatchStatusDirty) {
+              directorBatchStatusDirty = false;
+              renderDirectorBatchSnapshotStatus({ display });
+            }
+          }
+          if (!directorQueueLazyLoaded && runtime?.sendMessage) {
+            directorQueueLazyLoaded = true;
+            void hydrateDirectorL2QueueState();
+          }
+        }
+        if (
+          !dischargeLazyLoaded &&
+          !isClinicConsultationRoute() &&
+          hasAuthToken &&
+          (activePatientId || activeConsultationId)
+        ) {
+          dischargeLazyLoaded = true;
+          const tab1Tasks = [
+            !coverSheetChecked && !mucALoading ? hydrateCoverSheetStatus() : null,
+            hydrateReferralStatus(),
+          ].filter(Boolean);
+          if (tab1Tasks.length > 0) {
+            void Promise.allSettled(tab1Tasks);
+          }
         }
       }
     },
@@ -998,6 +1108,7 @@ export async function initPopupApp({
     if (coverSheetSignBtn) {
       coverSheetSignBtn.disabled = !hasPatient || isCoverSheetBusy || display.allSigned;
       coverSheetSignBtn.textContent = display.buttonText;
+      setBusyAttr(coverSheetSignBtn, isCoverSheetBusy);
     }
   }
 
@@ -1026,9 +1137,13 @@ export async function initPopupApp({
 
   function syncMucAUI(precomputedReason) {
     const display = getMucADisplayState(precomputedReason);
+    mountMucASectionForTab(ariaTabs.getActiveTab());
 
     if (mucASectionEl) {
       mucASectionEl.hidden = isClinicConsultationRoute();
+      mucASectionEl.className = display.compactCard
+        ? "consultation-section muc-a-section is-signed-compact"
+        : "consultation-section muc-a-section";
     }
     if (mucABadgeEl) {
       mucABadgeEl.textContent = display.badgeText;
@@ -1088,6 +1203,7 @@ export async function initPopupApp({
       mucARunBtn.hidden = !display.showForm;
       mucARunBtn.disabled = !hasInpatient || !display.canSubmit;
       mucARunBtn.textContent = display.submitButtonText;
+      setBusyAttr(mucARunBtn, mucABusy);
     }
     if (mucAOpenBtn) {
       mucAOpenBtn.disabled = !hasInpatient;
@@ -1178,6 +1294,16 @@ export async function initPopupApp({
     }
     syncCoverSheetUI();
     syncMucAUI();
+    if (
+      isInpatientPatientContext() &&
+      mucANgoaiKhoaInput &&
+      coverSheetMucAData?.exists &&
+      !coverSheetMucAData?.signed &&
+      hydratedMucADraftPatientId !== activePatientId &&
+      mucADraftHydratingPatientId !== activePatientId
+    ) {
+      void hydrateMucADraft(activePatientId);
+    }
   }
 
   function syncPatientAddressUI() {
@@ -1191,10 +1317,6 @@ export async function initPopupApp({
     if (copyAddressBtn) {
       copyAddressBtn.disabled = !hasAddress || !activePatientId;
     }
-  }
-
-  function normalizeAddressText(raw) {
-    return typeof raw === "string" ? raw.replace(/[\s\u00a0]+/g, " ").trim() : "";
   }
 
   function getDirectorDisplayState() {
@@ -1215,11 +1337,26 @@ export async function initPopupApp({
     });
   }
 
+  function isActivePatientInDirectorQueue() {
+    if (!activePatientId || !Array.isArray(directorL2Queue)) {
+      return false;
+    }
+    const targetId = String(activePatientId).trim();
+    return Boolean(targetId && directorL2Queue.some((item) => String(item?.patientId ?? "") === targetId));
+  }
+
   function syncDirectorUI() {
     const directorDisplay = getDirectorDisplayState();
+    const hasQueueUi = hasDirectorL2QueueUiElements();
+    const hasInpatient = isInpatientPatientContext();
+    const isBatchLocked = Boolean(directorBatchBusy || directorL2BatchState.running);
+
+    if (directorQueueSignerEl) {
+      directorQueueSignerEl.textContent = `Người ký: ${directorDisplay.directorSignerLabel}`;
+    }
 
     if (directorSignGroupEl) {
-      directorSignGroupEl.hidden = false;
+      directorSignGroupEl.hidden = hasQueueUi && !hasInpatient;
     }
 
     if (directorSignInfoEl) {
@@ -1233,10 +1370,25 @@ export async function initPopupApp({
       directorSignInfoEl.className = `director-sign-info ${toneClass}`;
     }
 
+    if (directorQueueEnqueueBtn) {
+      const showEnqueue = Boolean(hasInpatient && directorDisplay.canEnqueue);
+      const isQueued = showEnqueue && isActivePatientInDirectorQueue();
+      directorQueueEnqueueBtn.hidden = !showEnqueue;
+      directorQueueEnqueueBtn.disabled =
+        !showEnqueue || isQueued || directorQueueLoading || isBatchLocked;
+      directorQueueEnqueueBtn.textContent = isQueued ? "✓ Đã lưu" : "+ Lưu DS";
+      directorQueueEnqueueBtn.className = isQueued
+        ? "btn-link director-queue-enqueue-btn is-queued"
+        : "btn-link director-queue-enqueue-btn";
+    }
+
     if (directorSignBtn) {
       directorSignBtn.hidden = false;
-      directorSignBtn.disabled = !isInpatientPatientContext() || directorDisplay.disabled;
-      directorSignBtn.textContent = directorDisplay.buttonText;
+      directorSignBtn.disabled = !hasInpatient || directorDisplay.disabled || isBatchLocked;
+      directorSignBtn.textContent = hasQueueUi
+        ? directorDisplay.inlineButtonText
+        : directorDisplay.buttonText;
+      setBusyAttr(directorSignBtn, directorBusy);
     }
   }
 
@@ -1355,11 +1507,13 @@ export async function initPopupApp({
       dischargeSignBtn.hidden = !isRaVien;
       dischargeSignBtn.disabled = signDisabled;
       dischargeSignBtn.textContent = isRaVien ? display.buttonText : "Gán kí 4 tờ ra viện";
+      setBusyAttr(dischargeSignBtn, referralState.busy);
     }
     if (referralSignBtn) {
       referralSignBtn.hidden = isRaVien;
       referralSignBtn.disabled = signDisabled;
       referralSignBtn.textContent = !isRaVien ? display.buttonText : "Gán kí 4 tờ chuyển tuyến";
+      setBusyAttr(referralSignBtn, referralState.busy);
     }
     syncDirectorUI();
   }
@@ -1438,6 +1592,14 @@ export async function initPopupApp({
         payload.directorTwoForms !== undefined
           ? payload.directorTwoForms
           : referralState.directorTwoForms,
+      patientName:
+        typeof payload.patientName === "string" && payload.patientName.trim() !== ""
+          ? payload.patientName.trim()
+          : referralState.patientName,
+      maHoSo:
+        typeof payload.maHoSo === "string" && payload.maHoSo.trim() !== ""
+          ? payload.maHoSo.trim()
+          : referralState.maHoSo,
     };
     if (payload.chuyenVienLoaded === false) {
       chuyenVienHydrated = Boolean(chuyenVienHydrated);
@@ -1454,6 +1616,7 @@ export async function initPopupApp({
       consultAutofillBtn.textContent = isConsultationAutofilling
         ? "Đang điền Hội chẩn..."
         : "Điền thông tin Hội chẩn";
+      setBusyAttr(consultAutofillBtn, isConsultationAutofilling);
     }
   }
 
@@ -1485,6 +1648,7 @@ export async function initPopupApp({
       consultExtractSignBtn.disabled = !hasContext || !display.canSign || display.busy;
       consultExtractSignBtn.textContent = display.buttonText;
       consultExtractSignBtn.title = display.buttonTitle;
+      setBusyAttr(consultExtractSignBtn, Boolean(consultationExtractState.busy));
     }
   }
 
@@ -1516,6 +1680,290 @@ export async function initPopupApp({
     const nextDisabled = Boolean(disabled);
     for (const btn of btns) {
       btn.disabled = nextDisabled;
+    }
+  }
+
+  function renderDirectorL2BatchStatus(type, message) {
+    const nextKey = `${type ?? ""}|${message ?? ""}`;
+    if (nextKey === lastDirectorBatchStatusKey) {
+      return;
+    }
+    lastDirectorBatchStatusKey = nextKey;
+    renderStatusBox(directorQueueBatchStatusEl, type, message);
+  }
+
+  function syncDirectorL2QueueRowControls(disabled) {
+    const btns = directorQueueListEl?.querySelectorAll?.(".director-queue-remove-btn");
+    if (!btns) {
+      return;
+    }
+    const nextDisabled = Boolean(disabled);
+    for (const btn of btns) {
+      btn.disabled = nextDisabled;
+    }
+  }
+
+  function captureDirectorListFocus() {
+    if (!directorQueueListEl || !doc?.activeElement) {
+      return null;
+    }
+    const activeEl = doc.activeElement;
+    if (typeof directorQueueListEl.contains === "function" && !directorQueueListEl.contains(activeEl)) {
+      return null;
+    }
+    const patientId = activeEl.getAttribute?.("data-patient-id");
+    if (!patientId) {
+      return null;
+    }
+    const cls = String(activeEl.className ?? "");
+    const role = cls.includes("director-queue-remove-btn")
+      ? "remove"
+      : cls.includes("director-queue-open-btn")
+        ? "open"
+        : null;
+    return role ? { patientId, role } : null;
+  }
+
+  function restoreDirectorListFocus(snapshot) {
+    if (!snapshot || !directorQueueListEl) {
+      return;
+    }
+    const selector =
+      snapshot.role === "remove" ? ".director-queue-remove-btn" : ".director-queue-open-btn";
+    const candidates = directorQueueListEl.querySelectorAll?.(selector);
+    if (!candidates) {
+      return;
+    }
+    for (const btn of candidates) {
+      if (btn.getAttribute?.("data-patient-id") === snapshot.patientId && !btn.disabled) {
+        btn.focus?.();
+        return;
+      }
+    }
+  }
+
+  function focusAfterDirectorRowRemoval(removedIndex) {
+    const remainingButtons = Array.from(
+      directorQueueListEl?.querySelectorAll?.(".director-queue-remove-btn") ?? []
+    ).filter((btn) => !btn.disabled);
+    if (remainingButtons.length > 0) {
+      const targetIdx = Math.min(Math.max(0, removedIndex), remainingButtons.length - 1);
+      remainingButtons[targetIdx]?.focus?.();
+      return;
+    }
+    if (directorQueueEnqueueBtn && !directorQueueEnqueueBtn.hidden && !directorQueueEnqueueBtn.disabled) {
+      directorQueueEnqueueBtn.focus?.();
+      return;
+    }
+    if (directorSignBtn && !directorSignBtn.hidden && !directorSignBtn.disabled) {
+      directorSignBtn.focus?.();
+      return;
+    }
+    directorQueueListEl?.focus?.();
+  }
+
+  function commitDirectorListContent(node) {
+    const prevScrollTop = directorQueueListEl.scrollTop;
+    const focusSnapshot = captureDirectorListFocus();
+    if (typeof directorQueueListEl.replaceChildren === "function") {
+      directorQueueListEl.replaceChildren(node);
+    } else {
+      clearElement(directorQueueListEl);
+      directorQueueListEl.appendChild(node);
+    }
+    if (typeof prevScrollTop === "number") {
+      directorQueueListEl.scrollTop = prevScrollTop;
+    }
+    restoreDirectorListFocus(focusSnapshot);
+  }
+
+  function renderDirectorL2QueueList(isLocked) {
+    if (!directorQueueListEl) {
+      return;
+    }
+    if (!Array.isArray(directorL2Queue) || directorL2Queue.length === 0) {
+      commitDirectorListContent(
+        createEl(
+          doc,
+          "div",
+          "director-queue-empty",
+          "Chưa có bệnh nhân chờ gán kí Thủ trưởng (tự lưu sau khi gán kí 4 tờ)"
+        )
+      );
+      return;
+    }
+
+    const fragment =
+      typeof doc.createDocumentFragment === "function" ? doc.createDocumentFragment() : null;
+    if (!fragment) {
+      clearElement(directorQueueListEl);
+    }
+    const parent = fragment ?? directorQueueListEl;
+
+    for (const item of directorL2Queue) {
+      const rowDisplay = computeDirectorL2QueueRowDisplay(item, {
+        activePatientId,
+        running: Boolean(directorL2BatchState.running || directorBatchBusy),
+        currentBatchPatientId: directorL2BatchState.currentPatientId,
+      });
+      const row = createEl(
+        doc,
+        "div",
+        rowDisplay.isCurrent ? "director-queue-row is-current-patient" : "director-queue-row"
+      );
+      row.setAttribute?.("role", "listitem");
+      row.setAttribute?.("data-patient-id", rowDisplay.patientId);
+
+      const body = createEl(doc, "div", "director-queue-row-body");
+      const titleRow = createEl(doc, "div", "director-queue-row-title");
+      const openBtn = createEl(doc, "button", "director-queue-open-btn", rowDisplay.displayName);
+      openBtn.type = "button";
+      openBtn.setAttribute?.("data-patient-id", rowDisplay.patientId);
+      openBtn.setAttribute?.("aria-label", rowDisplay.openAriaLabel);
+      openBtn.title = "Mở chi tiết bệnh nhân trên HIS";
+      titleRow.appendChild(openBtn);
+
+      const statusTag = createEl(
+        doc,
+        "span",
+        `director-queue-status-tag ${rowDisplay.statusTone}`,
+        rowDisplay.statusLabel
+      );
+      titleRow.appendChild(statusTag);
+      body.appendChild(titleRow);
+
+      if (rowDisplay.metaText) {
+        body.appendChild(createEl(doc, "div", "director-queue-row-meta", rowDisplay.metaText));
+      }
+
+      if (Array.isArray(rowDisplay.formPills) && rowDisplay.formPills.length > 0) {
+        const pillsWrap = createEl(doc, "div", "director-queue-pills");
+        for (const pill of rowDisplay.formPills) {
+          const pillEl = createEl(
+            doc,
+            "span",
+            `director-form-pill ${pill.tone}`,
+            pill.text
+          );
+          pillEl.title = pill.tooltip ?? "";
+          pillsWrap.appendChild(pillEl);
+        }
+        body.appendChild(pillsWrap);
+      }
+
+      if (rowDisplay.lastMessage) {
+        body.appendChild(
+          createEl(doc, "div", "director-queue-row-meta", rowDisplay.lastMessage)
+        );
+      }
+
+      row.appendChild(body);
+
+      const removeBtn = createEl(doc, "button", "director-queue-remove-btn", "×");
+      removeBtn.type = "button";
+      removeBtn.disabled = Boolean(isLocked || rowDisplay.removeDisabled);
+      removeBtn.setAttribute?.("data-patient-id", rowDisplay.patientId);
+      removeBtn.setAttribute?.("aria-label", rowDisplay.removeAriaLabel);
+      row.appendChild(removeBtn);
+
+      parent.appendChild(row);
+    }
+
+    if (fragment) {
+      commitDirectorListContent(fragment);
+    }
+  }
+
+  function syncDirectorL2QueueUI({ renderList = true } = {}) {
+    if (!hasDirectorL2QueueUiElements()) {
+      return null;
+    }
+    if (renderList) {
+      directorQueueListDirty = true;
+    }
+    if (!isDischargeTabActive()) {
+      directorQueueHeaderDirty = true;
+      return null;
+    }
+    directorQueueHeaderDirty = false;
+    const isBusy = directorBatchBusy || directorQueueLoading;
+    const display = computeDirectorL2QueueDisplay({
+      queue: directorL2Queue,
+      batchState: directorL2BatchState,
+      hasAuthToken,
+      loading: isBusy,
+      batchStateSanitized: true,
+      directorCode: savedSettings.hospitalDirectorCode,
+      directorName: savedSettings.hospitalDirectorName,
+    });
+    if (directorQueueBadgeEl) {
+      directorQueueBadgeEl.textContent = display.badgeText;
+      directorQueueBadgeEl.className = `badge ${display.badgeTone}`;
+    }
+    if (directorQueueSignerEl) {
+      directorQueueSignerEl.textContent = `Người ký: ${display.directorSignerLabel}`;
+    }
+    if (directorQueueClearBtn) {
+      directorQueueClearBtn.hidden = display.count === 0;
+      directorQueueClearBtn.disabled = !display.canClear || isBusy;
+    }
+    if (directorQueueProgressEl) {
+      directorQueueProgressEl.hidden = !display.progressVisible;
+      directorQueueProgressEl.setAttribute?.("aria-valuenow", String(display.progressPercent));
+      directorQueueProgressEl.setAttribute?.("aria-valuetext", display.progressValueText);
+    }
+    if (directorQueueProgressFillEl) {
+      if (directorQueueProgressFillEl.style) {
+        directorQueueProgressFillEl.style.width = `${display.progressPercent}%`;
+      }
+    }
+    if (directorQueueBatchBtn) {
+      directorQueueBatchBtn.disabled = !display.canRunBatch;
+      directorQueueBatchBtn.textContent = display.buttonText;
+      setBusyAttr(directorQueueBatchBtn, Boolean(directorBatchBusy || directorL2BatchState.running));
+    }
+    const isLocked = Boolean(display.running || isBusy);
+    if (directorQueueListDirty) {
+      directorQueueListDirty = false;
+      renderDirectorL2QueueList(isLocked);
+    } else {
+      syncDirectorL2QueueRowControls(isLocked);
+    }
+    syncDirectorUI();
+    return display;
+  }
+
+  function renderDirectorBatchSnapshotStatus({ recovered = false, display = null } = {}) {
+    const resolvedDisplay =
+      display ??
+      computeDirectorL2QueueDisplay({
+        queue: directorL2Queue,
+        batchState: directorL2BatchState,
+        hasAuthToken,
+        loading: directorBatchBusy || directorQueueLoading,
+        batchStateSanitized: true,
+        directorCode: savedSettings.hospitalDirectorCode,
+        directorName: savedSettings.hospitalDirectorName,
+      });
+    if (directorL2BatchState.running) {
+      renderDirectorL2BatchStatus("info", resolvedDisplay.summaryText);
+    } else if (recovered) {
+      renderDirectorL2BatchStatus(
+        "warning",
+        "Phiên chạy hàng loạt trước bị gián đoạn — các ca còn lại đã sẵn sàng chạy tiếp."
+      );
+    } else if (directorL2BatchState.authStopped) {
+      renderDirectorL2BatchStatus("error", resolvedDisplay.summaryText);
+    } else if (directorL2BatchState.finishedAt !== null && directorL2BatchState.total > 0) {
+      const tone =
+        directorL2BatchState.failedCount > 0 ||
+        directorL2BatchState.waitingL1Count > 0 ||
+        directorL2BatchState.partialCount > 0
+          ? "warning"
+          : "success";
+      renderDirectorL2BatchStatus(tone, resolvedDisplay.summaryText);
+    } else if (!hasAuthToken && directorL2Queue.length > 0) {
+      renderDirectorL2BatchStatus("info", resolvedDisplay.summaryText);
     }
   }
 
@@ -1628,6 +2076,7 @@ export async function initPopupApp({
     if (p205L2BatchBtn) {
       p205L2BatchBtn.disabled = !display.canRunBatch;
       p205L2BatchBtn.textContent = display.buttonText;
+      setBusyAttr(p205L2BatchBtn, Boolean(p205BatchBusy || p205L2BatchState.running));
     }
     const isLocked = Boolean(display.running || isBusy);
     if (p205QueueListDirty) {
@@ -1687,18 +2136,22 @@ export async function initPopupApp({
     if (preopCareBtn) {
       preopCareBtn.disabled = !display.careEnabled;
       preopCareBtn.textContent = display.careButtonText;
+      setBusyAttr(preopCareBtn, Boolean(preopBusy && preopBusyAction === "care"));
     }
     if (preopEnemaBtn) {
       preopEnemaBtn.disabled = !display.enemaEnabled;
       preopEnemaBtn.textContent = display.enemaButtonText;
+      setBusyAttr(preopEnemaBtn, Boolean(preopBusy && preopBusyAction === "enema"));
     }
     if (preopMedicineBtn) {
       preopMedicineBtn.disabled = !display.medicineEnabled;
       preopMedicineBtn.textContent = display.medicineButtonText;
+      setBusyAttr(preopMedicineBtn, Boolean(preopBusy && preopBusyAction === "medicine"));
     }
     if (preopCementBtn) {
       preopCementBtn.disabled = !display.cementEnabled;
       preopCementBtn.textContent = display.cementButtonText;
+      setBusyAttr(preopCementBtn, Boolean(preopBusy && preopBusyAction === "cement"));
     }
     if (preopMealDateSelectEl) {
       preopMealDateSelectEl.disabled = display.mealDateDisabled;
@@ -1706,6 +2159,7 @@ export async function initPopupApp({
     if (preopMealBtn) {
       preopMealBtn.disabled = !display.mealEnabled;
       preopMealBtn.textContent = display.mealButtonText;
+      setBusyAttr(preopMealBtn, Boolean(preopBusy && preopBusyAction === "meal"));
     }
   }
 
@@ -1741,6 +2195,7 @@ export async function initPopupApp({
     syncConsultationUI();
     syncConsultationExtractUI();
     syncP205L2QueueUI({ renderList: false });
+    syncDirectorL2QueueUI({ renderList: false });
     syncPreopUI();
   }
 
@@ -2132,6 +2587,27 @@ export async function initPopupApp({
     return Boolean(settingsSection?.hidden);
   }
 
+  function collectSettingsFromForm() {
+    return {
+      templateCase: savedSettings.templateCase,
+      dischargeMode: savedSettings.dischargeMode,
+      ...staffPickers.departmentHead.getValues(),
+      ...staffPickers.hospitalDirector.getValues(),
+      ...staffPickers.chair.getValues(),
+      ...staffPickers.surgeon.getValues(),
+      ...staffPickers.secretary.getValues(),
+    };
+  }
+
+  function syncSettingsDirtyUI() {
+    if (!settingsSaveBtn) {
+      return;
+    }
+    const hasUnsavedSettings = !areSettingsEqual(collectSettingsFromForm(), savedSettings);
+    settingsSaveBtn.className = hasUnsavedSettings ? "btn btn-primary is-dirty" : "btn btn-primary";
+    settingsSaveBtn.textContent = hasUnsavedSettings ? "Lưu cài đặt •" : "Lưu cài đặt";
+  }
+
   const staffPickers = {};
   for (const cfg of pickerConfigs) {
     staffPickers[cfg.key] = createStaffPickerController(cfg, {
@@ -2142,6 +2618,7 @@ export async function initPopupApp({
       maxUnfilteredOptions,
       onChange: () => {
         renderSettingsSaveFeedback(true, "");
+        syncSettingsDirtyUI();
       },
     });
   }
@@ -2152,8 +2629,8 @@ export async function initPopupApp({
     }
   }
 
-  function syncSettingsUI(settings, { deferSectionSync = false } = {}) {
-    if (hasSyncedSettingsOnce && areSettingsEqual(savedSettings, settings)) {
+  function syncSettingsUI(settings, { deferSectionSync = false, forceSyncPickers = false } = {}) {
+    if (!forceSyncPickers && hasSyncedSettingsOnce && areSettingsEqual(savedSettings, settings)) {
       return;
     }
     const hadPrev = hasSyncedSettingsOnce;
@@ -2181,6 +2658,7 @@ export async function initPopupApp({
     let anyPickerUpdated = false;
     for (const cfg of pickerConfigs) {
       if (
+        forceSyncPickers ||
         !hadPrev ||
         prevSettings[cfg.codeKey] !== settings[cfg.codeKey] ||
         prevSettings[cfg.nameKey] !== settings[cfg.nameKey]
@@ -2192,6 +2670,7 @@ export async function initPopupApp({
     if (deferRender && anyPickerUpdated) {
       settingsPickersDirty = true;
     }
+    syncSettingsDirtyUI();
   }
 
   function setSettingsOpen(open) {
@@ -2201,17 +2680,21 @@ export async function initPopupApp({
     settingsSection.hidden = !open;
     mainViewEl.hidden = open;
     settingsToggleBtn?.setAttribute?.("aria-pressed", open ? "true" : "false");
-    if (open && settingsPickersDirty) {
-      settingsPickersDirty = false;
-      renderAllStaffPickerOptions();
+    if (open) {
+      if (settingsPickersDirty) {
+        settingsPickersDirty = false;
+        renderAllStaffPickerOptions();
+      }
+      syncSettingsDirtyUI();
     }
   }
 
-  async function persistSettingsPatch(patch, immediate = false) {
+  async function persistSettingsPatch(patch, immediate = false, { forceSyncPickers = false } = {}) {
     const runSave = async () => {
       const res = await updateDischargeSettings(patch, { storage, runtime });
       if (res.ok) {
-        syncSettingsUI(res.settings);
+        syncSettingsUI(res.settings, { forceSyncPickers });
+        syncSettingsDirtyUI();
         renderSettingsSaveFeedback(true, "Đã lưu cài đặt.");
       } else {
         renderSettingsSaveFeedback(false, res.message || "Không thể lưu cài đặt.");
@@ -2452,6 +2935,7 @@ export async function initPopupApp({
           syncMucAUI();
           syncPatientAddressUI();
           syncReferralUI();
+          syncDirectorL2QueueUI({ renderList: true });
           syncConsultationUI();
           syncPreopUI();
           if (isConsultationTabActive()) {
@@ -2722,10 +3206,11 @@ export async function initPopupApp({
   });
 
   copyAddressBtn?.addEventListener("click", () => {
-    if (!patientAddress || !activePatientId) {
+    const promptText = buildPatientAddressLookupPrompt(patientAddress);
+    if (!promptText || !activePatientId) {
       return;
     }
-    Promise.resolve(copyTextToClipboard(patientAddress, { doc, nav, win }))
+    Promise.resolve(copyTextToClipboard(promptText, { doc, nav, win }))
       .then((ok) => {
         if (!ok || !copyAddressBtn) {
           return;
@@ -2734,10 +3219,18 @@ export async function initPopupApp({
           clearTimeout(copyAddressTimer);
           copyAddressTimer = null;
         }
-        copyAddressBtn.textContent = "Đã copy!";
+        copyAddressBtn.textContent = ADDRESS_COPY_FEEDBACK_LABEL;
+        copyAddressBtn.className = "address-copy-btn is-copied";
+        if (copyAddressLiveEl) {
+          copyAddressLiveEl.textContent = "Đã copy prompt tra cứu địa chỉ bệnh nhân";
+        }
         copyAddressTimer = setTimeout(() => {
           copyAddressTimer = null;
-          copyAddressBtn.textContent = "Copy";
+          copyAddressBtn.textContent = ADDRESS_COPY_BUTTON_LABEL;
+          copyAddressBtn.className = "address-copy-btn";
+          if (copyAddressLiveEl) {
+            copyAddressLiveEl.textContent = "";
+          }
         }, COPY_FEEDBACK_MS);
       })
       .catch(() => { });
@@ -2750,6 +3243,7 @@ export async function initPopupApp({
 
     isAutofilling = true;
     autofillBtn.disabled = true;
+    setBusyAttr(autofillBtn, true);
     renderAutofillStatus("info", "Đang chuẩn bị dữ liệu ra viện...");
 
     try {
@@ -2804,6 +3298,7 @@ export async function initPopupApp({
     } finally {
       isAutofilling = false;
       autofillBtn.disabled = !isInpatientPatientContext();
+      setBusyAttr(autofillBtn, false);
     }
   });
 
@@ -3135,6 +3630,8 @@ export async function initPopupApp({
     try {
       const response = await sendRuntimeRpc(rpcType, {
         nbDotDieuTriId: activePatientId,
+        ...(referralState.patientName ? { patientName: referralState.patientName } : {}),
+        ...(referralState.maHoSo ? { maHoSo: referralState.maHoSo } : {}),
       });
 
       if (reqSeq !== referralActionSeq) {
@@ -3144,6 +3641,9 @@ export async function initPopupApp({
       if (response?.ok) {
         const data = response.data ?? {};
         applyReferralPayload(data, { checked: true, failedForm: null, mode });
+        if (data.enqueuedDirectorL2 && hasDirectorL2QueueUiElements()) {
+          void hydrateDirectorL2QueueState();
+        }
         const isNoForms = response.status === "no_available_forms";
         const isAlreadySigned =
           response.status === "already_signed" || response.status === "already_signed_available";
@@ -3254,6 +3754,9 @@ export async function initPopupApp({
           directorTwoForms: response.data.directorTwoForms,
         };
         syncDirectorUI();
+        if (hasDirectorL2QueueUiElements()) {
+          void hydrateDirectorL2QueueState();
+        }
       }
 
       if (response?.ok) {
@@ -3789,6 +4292,236 @@ export async function initPopupApp({
     }
   });
 
+  async function hydrateDirectorL2QueueState() {
+    if (!hasDirectorL2QueueUiElements() || !runtime?.sendMessage || cleanedUp) {
+      return null;
+    }
+    const reqSeq = ++directorQueueActionSeq;
+    try {
+      const res = await sendRuntimeRpc(MESSAGE_TYPES.GET_DIRECTOR_L2_QUEUE_STATE);
+      if (reqSeq !== directorQueueActionSeq || cleanedUp) {
+        return null;
+      }
+      if (res?.ok && res.data) {
+        directorL2Queue = sanitizeDirectorL2Queue(res.data.queue);
+        directorL2BatchState = sanitizeDirectorL2BatchState(res.data.batchState);
+        const display = syncDirectorL2QueueUI({ renderList: true });
+        if (!isDischargeTabActive()) {
+          directorBatchStatusDirty = Boolean(
+            res.data.recovered ||
+              directorL2BatchState.running ||
+              directorL2BatchState.authStopped ||
+              (directorL2BatchState.finishedAt !== null && directorL2BatchState.total > 0) ||
+              (!hasAuthToken && directorL2Queue.length > 0)
+          );
+        } else {
+          directorBatchStatusDirty = false;
+          renderDirectorBatchSnapshotStatus({ recovered: Boolean(res.data.recovered), display });
+        }
+      }
+      return res;
+    } catch {
+      return null;
+    }
+  }
+
+  async function runDirectorQueueMutation(messageType, payload, fallbackErr, onOk) {
+    if (
+      directorBatchBusy ||
+      directorQueueLoading ||
+      directorL2BatchState.running ||
+      !runtime?.sendMessage
+    ) {
+      return null;
+    }
+    const reqSeq = ++directorQueueActionSeq;
+    let queueUpdated = false;
+    directorQueueLoading = true;
+    syncDirectorL2QueueUI({ renderList: false });
+    try {
+      const res = await sendRuntimeRpc(messageType, payload);
+      if (reqSeq !== directorQueueActionSeq || cleanedUp) {
+        return null;
+      }
+      if (res?.ok) {
+        onOk(res);
+        queueUpdated = true;
+      } else {
+        renderDirectorL2BatchStatus("error", res?.message || fallbackErr);
+      }
+      return res;
+    } catch (error) {
+      if (reqSeq === directorQueueActionSeq && !cleanedUp) {
+        renderDirectorL2BatchStatus("error", formatRuntimeError(error, fallbackErr));
+      }
+      return null;
+    } finally {
+      if (reqSeq === directorQueueActionSeq) {
+        directorQueueLoading = false;
+        syncDirectorL2QueueUI({ renderList: queueUpdated });
+      }
+    }
+  }
+
+  async function removeDirectorL2QueueEntry(patientId, removedIndex = 0) {
+    if (!patientId) {
+      return null;
+    }
+    let removedOk = false;
+    const res = await runDirectorQueueMutation(
+      MESSAGE_TYPES.REMOVE_DIRECTOR_L2_QUEUE_ITEM,
+      { patientId: String(patientId) },
+      "Không thể xóa bệnh nhân khỏi DS chờ gán kí Thủ trưởng.",
+      (okRes) => {
+        if (okRes.data) {
+          directorL2Queue = sanitizeDirectorL2Queue(okRes.data.queue);
+        }
+        removedOk = true;
+        renderDirectorL2BatchStatus(null, "");
+      }
+    );
+    if (removedOk && !cleanedUp) {
+      focusAfterDirectorRowRemoval(removedIndex);
+    }
+    return res;
+  }
+
+  directorQueueEnqueueBtn?.addEventListener("click", () => {
+    if (!isInpatientPatientContext() || directorQueueEnqueueBtn.disabled) {
+      return;
+    }
+    const targetPatientId = String(activePatientId);
+    const formsSnapshot = buildDirectorFormsSnapshot(referralState.directorTwoForms);
+    void runDirectorQueueMutation(
+      MESSAGE_TYPES.ADD_DIRECTOR_L2_QUEUE_ITEM,
+      {
+        nbDotDieuTriId: targetPatientId,
+        formsSnapshot,
+        patientName: referralState.patientName ?? null,
+        maHoSo: referralState.maHoSo ?? null,
+      },
+      "Không thể lưu bệnh nhân vào DS chờ gán kí Thủ trưởng.",
+      (res) => {
+        if (res.data) {
+          directorL2Queue = sanitizeDirectorL2Queue(res.data.queue);
+        }
+        renderDirectorL2BatchStatus(
+          "info",
+          `Đã lưu BN #${targetPatientId} vào DS chờ gán kí Thủ trưởng.`
+        );
+      }
+    );
+  });
+
+  directorQueueClearBtn?.addEventListener("click", () => {
+    if (directorL2Queue.length === 0) {
+      return;
+    }
+    void runDirectorQueueMutation(
+      MESSAGE_TYPES.CLEAR_DIRECTOR_L2_QUEUE,
+      {},
+      "Không thể xóa DS chờ gán kí Thủ trưởng.",
+      () => {
+        directorL2Queue = [];
+        directorL2BatchState = sanitizeDirectorL2BatchState(null);
+        renderDirectorL2BatchStatus(null, "");
+      }
+    );
+  });
+
+  directorQueueBatchBtn?.addEventListener("click", async () => {
+    const display = computeDirectorL2QueueDisplay({
+      queue: directorL2Queue,
+      batchState: directorL2BatchState,
+      hasAuthToken,
+      loading: directorBatchBusy || directorQueueLoading,
+      batchStateSanitized: true,
+      directorCode: savedSettings.hospitalDirectorCode,
+      directorName: savedSettings.hospitalDirectorName,
+    });
+    if (!display.canRunBatch || !runtime?.sendMessage) {
+      return;
+    }
+    const reqSeq = ++directorQueueActionSeq;
+    const activeIdInSnapshot =
+      activePatientId &&
+      directorL2Queue.some((item) => String(item?.patientId ?? "") === String(activePatientId));
+    let queueUpdated = false;
+    directorBatchBusy = true;
+    syncDirectorL2QueueUI({ renderList: false });
+    renderDirectorL2BatchStatus("info", "Đang gán kí Thủ trưởng hàng loạt...");
+    try {
+      const res = await sendRuntimeRpc(MESSAGE_TYPES.RUN_DIRECTOR_L2_BATCH_SIGN, {
+        settings: { ...savedSettings },
+      });
+      if (reqSeq !== directorQueueActionSeq || cleanedUp) {
+        return;
+      }
+      if (Array.isArray(res?.data?.queue)) {
+        directorL2Queue = sanitizeDirectorL2Queue(res.data.queue);
+        queueUpdated = true;
+      }
+      if (res?.data?.batchState) {
+        directorL2BatchState = sanitizeDirectorL2BatchState(res.data.batchState);
+      }
+      if (res?.authStopped || isAuthFailureCode(res?.code)) {
+        markAuthDisconnected();
+        renderDirectorL2BatchStatus(
+          "error",
+          appendReconnectGuidance(
+            res?.message ||
+              directorL2BatchState.lastMessage ||
+              "Phiên đăng nhập HIS đã hết hạn.",
+            res?.code
+          )
+        );
+        return;
+      }
+      if (res?.ok) {
+        const nextDisplay = computeDirectorL2QueueDisplay({
+          queue: directorL2Queue,
+          batchState: directorL2BatchState,
+          hasAuthToken,
+          batchStateSanitized: true,
+          directorCode: savedSettings.hospitalDirectorCode,
+          directorName: savedSettings.hospitalDirectorName,
+        });
+        const tone =
+          res.data?.failedCount > 0 ||
+          res.data?.waitingL1Count > 0 ||
+          res.data?.partialCount > 0
+            ? "warning"
+            : res.status === "empty"
+              ? "info"
+              : "success";
+        renderDirectorL2BatchStatus(tone, res.message || nextDisplay.summaryText);
+        if (activeIdInSnapshot && hasAuthToken) {
+          void hydrateReferralStatus();
+        }
+        return;
+      }
+      renderDirectorL2BatchStatus(
+        "error",
+        appendReconnectGuidance(
+          res?.message || "Không thể gán kí Thủ trưởng hàng loạt.",
+          res?.code
+        )
+      );
+    } catch (error) {
+      if (reqSeq === directorQueueActionSeq && !cleanedUp) {
+        renderDirectorL2BatchStatus(
+          "error",
+          formatRuntimeError(error, "Lỗi giao tiếp với Service Worker.")
+        );
+      }
+    } finally {
+      if (reqSeq === directorQueueActionSeq) {
+        directorBatchBusy = false;
+        syncDirectorL2QueueUI({ renderList: queueUpdated });
+      }
+    }
+  });
+
   function selectPopupPreopCase(nextCase, { focusBtn = null } = {}) {
     if (preopCaseLungBtn?.disabled || preopCaseCoBtn?.disabled) {
       return;
@@ -3950,20 +4683,11 @@ export async function initPopupApp({
   });
 
   settingsSaveBtn?.addEventListener("click", () => {
-    const patch = {
-      templateCase: savedSettings.templateCase,
-      dischargeMode: savedSettings.dischargeMode,
-      ...staffPickers.departmentHead.getValues(),
-      ...staffPickers.hospitalDirector.getValues(),
-      ...staffPickers.chair.getValues(),
-      ...staffPickers.surgeon.getValues(),
-      ...staffPickers.secretary.getValues(),
-    };
-    persistSettingsPatch(patch, true);
+    persistSettingsPatch(collectSettingsFromForm(), true);
   });
 
   settingsResetBtn?.addEventListener("click", () => {
-    persistSettingsPatch({ ...DEFAULT_DISCHARGE_SETTINGS }, true);
+    persistSettingsPatch({ ...DEFAULT_DISCHARGE_SETTINGS }, true, { forceSyncPickers: true });
   });
 
   async function queryActiveTabInfo() {
@@ -3989,6 +4713,7 @@ export async function initPopupApp({
 
   let stopObservingSettings = () => {};
   let stopObservingLegend = () => {};
+  let stopObservingGuideHint = () => {};
   let stopObservingP205Queue = () => {};
   let preopMessageListener = null;
   let mucAProgressMessageListener = null;
@@ -4087,6 +4812,62 @@ export async function initPopupApp({
     p205L2QueueListEl.addEventListener?.("click", p205QueueListClickListener);
   }
 
+  function findDelegatedAncestor(container, target, className) {
+    if (!target) {
+      return null;
+    }
+    if (typeof target.closest === "function") {
+      return target.closest(`.${className}`);
+    }
+    let node = target;
+    while (node && node !== container) {
+      if (String(node.className ?? "").split(/\s+/).includes(className)) {
+        return node;
+      }
+      node = node.parentNode ?? null;
+    }
+    return null;
+  }
+
+  if (directorQueueListEl) {
+    directorQueueListClickListener = (event) => {
+      const rawTarget = event?.target;
+      const openBtn = findDelegatedAncestor(
+        directorQueueListEl,
+        rawTarget,
+        "director-queue-open-btn"
+      );
+      if (openBtn) {
+        const patientId = openBtn.getAttribute?.("data-patient-id");
+        const url = buildPatientDetailWebUrl(
+          patientId,
+          activeWebOrigin || capturedWebOrigin || HIS_WEB_ORIGIN
+        );
+        if (url && tabs?.create) {
+          Promise.resolve(tabs.create({ url })).catch(() => {});
+        }
+        return;
+      }
+      const removeBtn = findDelegatedAncestor(
+        directorQueueListEl,
+        rawTarget,
+        "director-queue-remove-btn"
+      );
+      if (!removeBtn || removeBtn.disabled) {
+        return;
+      }
+      const patientId = removeBtn.getAttribute?.("data-patient-id");
+      if (!patientId) {
+        return;
+      }
+      const removedIndex = directorL2Queue.findIndex(
+        (item) => String(item?.patientId ?? "") === String(patientId)
+      );
+      void removeDirectorL2QueueEntry(patientId, removedIndex >= 0 ? removedIndex : 0);
+    };
+    directorQueueListEl.addEventListener?.("click", directorQueueListClickListener);
+  }
+
   function cleanupPopupResources() {
     if (cleanedUp) {
       return;
@@ -4097,6 +4878,9 @@ export async function initPopupApp({
     if (copyAddressTimer) {
       clearTimeout(copyAddressTimer);
       copyAddressTimer = null;
+    }
+    if (copyAddressLiveEl) {
+      copyAddressLiveEl.textContent = "";
     }
     if (saveTimer) {
       clearTimeout(saveTimer);
@@ -4112,6 +4896,10 @@ export async function initPopupApp({
     if (p205QueueListClickListener && p205L2QueueListEl) {
       p205L2QueueListEl.removeEventListener?.("click", p205QueueListClickListener);
       p205QueueListClickListener = null;
+    }
+    if (directorQueueListClickListener && directorQueueListEl) {
+      directorQueueListEl.removeEventListener?.("click", directorQueueListClickListener);
+      directorQueueListClickListener = null;
     }
     if (mucAVisibilityChangeListener) {
       doc?.removeEventListener?.("visibilitychange", mucAVisibilityChangeListener);
@@ -4135,6 +4923,7 @@ export async function initPopupApp({
     }
     stopObservingSettings();
     stopObservingLegend();
+    stopObservingGuideHint();
     stopObservingP205Queue();
   }
 
@@ -4143,6 +4932,7 @@ export async function initPopupApp({
     setActiveTab: (tabName, options) => ariaTabs.activate(normalizeWidgetTab(tabName), options),
     getStaffPickers: () => staffPickers,
     setDefaultPreopTemplateCase,
+    getMucAMountSlot: () => mucASectionEl?.parentNode?.id ?? null,
   });
 
   win?.addEventListener?.("pagehide", cleanupPopupResources);
@@ -4154,6 +4944,7 @@ export async function initPopupApp({
   ]);
   const loadedSettings = localPrefs?.settings ?? { ...DEFAULT_DISCHARGE_SETTINGS };
   const initialFormLegendOpen = Boolean(localPrefs?.formLegendOpen);
+  const initialGuideHintDismissed = Boolean(localPrefs?.guideHintDismissed);
   if (cleanedUp) {
     return getPopupApi();
   }
@@ -4181,6 +4972,7 @@ export async function initPopupApp({
 
   if (
     (hasP205L2QueueUiElements() ||
+      hasDirectorL2QueueUiElements() ||
       mucANgoaiKhoaInput ||
       consultExtractBadgeEl ||
       consultExtractSignBtn) &&
@@ -4230,6 +5022,35 @@ export async function initPopupApp({
               },
             };
             syncConsultationExtractUI();
+          }
+        }
+      }
+      if (hasDirectorL2QueueUiElements()) {
+        const dQueueKey = getDirectorL2QueueStorageKey(apiOrigin);
+        const dBatchKey = getDirectorL2BatchStateStorageKey(apiOrigin);
+        const dQueueChanged = Object.hasOwn(changes, dQueueKey);
+        const dBatchChanged = Object.hasOwn(changes, dBatchKey);
+        if (dQueueChanged) {
+          directorL2Queue = sanitizeDirectorL2Queue(changes[dQueueKey]?.newValue);
+        }
+        if (dBatchChanged) {
+          directorL2BatchState = sanitizeDirectorL2BatchState(changes[dBatchKey]?.newValue);
+        }
+        if (dQueueChanged || dBatchChanged) {
+          if (!isDischargeTabActive()) {
+            if (dQueueChanged) {
+              directorQueueListDirty = true;
+            }
+            directorQueueHeaderDirty = true;
+            if (dBatchChanged) {
+              directorBatchStatusDirty = true;
+            }
+          } else {
+            const dDisplay = syncDirectorL2QueueUI({ renderList: dQueueChanged });
+            if (dBatchChanged) {
+              directorBatchStatusDirty = false;
+              renderDirectorBatchSnapshotStatus({ display: dDisplay });
+            }
           }
         }
       }
@@ -4304,6 +5125,47 @@ export async function initPopupApp({
     applyFormLegendOpen(initialFormLegendOpen);
   }
 
+  const applyGuideHintDismissed = (dismissed) => {
+    if (guideOnboardingBannerEl) {
+      guideOnboardingBannerEl.hidden = Boolean(dismissed);
+    }
+  };
+  const dismissGuideOnboardingHint = () => {
+    applyGuideHintDismissed(true);
+    void saveGuideHintDismissed(true, { storage, runtime });
+  };
+  const openGuidePage = (sectionHash = null, { dismissHint = false } = {}) => {
+    const url = buildGuidePageUrl(runtime?.getURL?.(GUIDE_PAGE_PATH), sectionHash);
+    if (url && tabs?.create) {
+      Promise.resolve(tabs.create({ url })).catch(() => {});
+    }
+    if (dismissHint) {
+      dismissGuideOnboardingHint();
+    }
+  };
+  applyGuideHintDismissed(initialGuideHintDismissed);
+  stopObservingGuideHint = subscribeGuideHintDismissed(
+    (nextDismissed) => {
+      applyGuideHintDismissed(nextDismissed);
+    },
+    { storageOnChanged, runtime }
+  );
+  guideOpenBtn?.addEventListener?.("click", () => {
+    openGuidePage(null, { dismissHint: true });
+  });
+  guideOnboardingOpenBtn?.addEventListener?.("click", () => {
+    openGuidePage(GUIDE_SECTION_IDS.QUICKSTART, { dismissHint: true });
+  });
+  guideOnboardingDismissBtn?.addEventListener?.("click", () => {
+    dismissGuideOnboardingHint();
+  });
+  authErrorGuideBtn?.addEventListener?.("click", () => {
+    openGuidePage(GUIDE_SECTION_IDS.TROUBLESHOOT_SESSION);
+  });
+  formLegendGuideBtn?.addEventListener?.("click", () => {
+    openGuidePage(GUIDE_SECTION_IDS.FORM_CODES);
+  });
+
   syncOriginChipUI();
   if (
     !userPinnedTab &&
@@ -4374,6 +5236,7 @@ export async function initPopupApp({
   syncConsultationUI();
   syncConsultationExtractUI();
   syncP205L2QueueUI();
+  syncDirectorL2QueueUI();
   syncPreopUI();
 
   async function hydrateCoverSheetStatus() {
@@ -4608,7 +5471,12 @@ export async function initPopupApp({
   } else {
     dischargeLazyLoaded = true;
     startupComplete = true;
-    await Promise.allSettled([hydrateCoverSheetStatus(), hydrateReferralStatus()]);
+    const tab1Tasks = [hydrateCoverSheetStatus(), hydrateReferralStatus()];
+    if (hasDirectorL2QueueUiElements() && runtime?.sendMessage) {
+      directorQueueLazyLoaded = true;
+      tab1Tasks.push(hydrateDirectorL2QueueState());
+    }
+    await Promise.allSettled(tab1Tasks);
   }
 
   return getPopupApi();

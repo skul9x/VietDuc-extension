@@ -744,7 +744,7 @@ describe("v5.13 Phase 01: Shared Constants, Pure Mục A Domain & Upgraded compu
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/\/\/.*$/gm, "");
       assert.equal(
-        /\b(window|document|chrome)\b/.test(codeOnly),
+        /\b(window|document|chrome(?!-extension:))\b/.test(codeOnly),
         false,
         `${fileName} must remain pure without window/document/chrome`
       );

@@ -15,42 +15,62 @@
         <h1 class="popup-title">HIS Phẫu thuật &amp; Chẩn đoán</h1>
         <span id="origin-chip" class="origin-chip" hidden></span>
       </div>
-      <button id="settings-toggle-btn" type="button" class="header-settings-btn" aria-pressed="false"
-        aria-label="Cài đặt" title="Cài đặt">
-        ⚙️ Cài đặt
-      </button>
+      <div class="header-actions">
+        <button id="guide-open-btn" type="button" class="header-guide-btn"
+          aria-label="Mở hướng dẫn sử dụng" title="Hướng dẫn sử dụng">
+          ?
+        </button>
+        <button id="settings-toggle-btn" type="button" class="header-settings-btn" aria-pressed="false"
+          aria-label="Cài đặt" title="Cài đặt">
+          ⚙️ Cài đặt
+        </button>
+      </div>
     </header>
 
     <div id="main-view" class="view-panel">
-      <div id="auth-error-banner" class="auth-error-banner" role="alert" hidden>
-        <span class="auth-error-icon" aria-hidden="true">⚠️</span>
-        <span id="auth-error-text" class="auth-error-text"></span>
-      </div>
+      <div class="popup-chrome">
+        <div id="guide-onboarding-banner" class="guide-onboarding-banner" hidden>
+          <span class="guide-onboarding-text">Mới dùng? Xem hướng dẫn nhanh 2 phút</span>
+          <button id="guide-onboarding-open-btn" type="button" class="btn-link guide-onboarding-open-btn">Xem</button>
+          <button id="guide-onboarding-dismiss-btn" type="button" class="guide-onboarding-dismiss-btn"
+            aria-label="Ẩn gợi ý hướng dẫn" title="Ẩn gợi ý">×</button>
+        </div>
 
-      <section id="patient-address-section" class="patient-address-section">
-        <div class="field-header">
-          <span class="status-label">Địa chỉ bệnh nhân</span>
-          <button id="copy-address-btn" type="button" class="address-copy-btn" disabled>
-            Copy
+        <div id="auth-error-banner" class="auth-error-banner" role="alert" hidden>
+          <span class="auth-error-icon" aria-hidden="true">⚠️</span>
+          <span id="auth-error-text" class="auth-error-text"></span>
+          <button id="auth-error-guide-btn" type="button" class="btn-link auth-error-guide-btn">Xem cách khắc phục →</button>
+        </div>
+
+        <section id="patient-address-section" class="patient-address-section">
+          <div class="field-header">
+            <span class="status-label address-label"><span class="address-pin-icon" aria-hidden="true">📍</span>Địa chỉ bệnh nhân</span>
+            <button id="copy-address-btn" type="button" class="address-copy-btn"
+              title="Copy prompt tra cứu 63 tỉnh/TP cũ (trước sáp nhập 2025) kèm địa chỉ bệnh nhân"
+              aria-label="Copy prompt tra cứu tỉnh/thành phố cũ kèm địa chỉ bệnh nhân" disabled>
+              Copy prompt
+            </button>
+          </div>
+          <div id="patient-address-value" class="patient-address-value field-muted">
+            Chưa tải địa chỉ
+          </div>
+          <span id="copy-address-live" class="sr-only" role="status" aria-live="polite"></span>
+        </section>
+
+        <div class="tab-list" role="tablist" aria-label="Chức năng hỗ trợ HIS">
+          <button id="tab-discharge" type="button" role="tab" class="tab-btn tab-btn-active"
+            aria-controls="panel-discharge" aria-selected="true" tabindex="0">
+            Ra viện + Chuyển tuyến
+          </button>
+          <button id="tab-consultation" type="button" role="tab" class="tab-btn" aria-controls="panel-consultation"
+            aria-selected="false" tabindex="-1">
+            Làm Hội chẩn
           </button>
         </div>
-        <div id="patient-address-value" class="patient-address-value field-muted">
-          Chưa tải địa chỉ
-        </div>
-      </section>
-
-      <div class="tab-list" role="tablist" aria-label="Chức năng hỗ trợ HIS">
-        <button id="tab-discharge" type="button" role="tab" class="tab-btn tab-btn-active"
-          aria-controls="panel-discharge" aria-selected="true" tabindex="0">
-          Ra viện + Chuyển tuyến
-        </button>
-        <button id="tab-consultation" type="button" role="tab" class="tab-btn" aria-controls="panel-consultation"
-          aria-selected="false" tabindex="-1">
-          Làm Hội chẩn
-        </button>
       </div>
 
-      <section id="panel-discharge" role="tabpanel" class="tab-panel" aria-labelledby="tab-discharge">
+      <div class="popup-panels">
+        <section id="panel-discharge" role="tabpanel" class="tab-panel" aria-labelledby="tab-discharge">
         <section id="discharge-section" class="discharge-section">
           <div class="discharge-row">
             <span class="status-label">Chế độ:</span>
@@ -90,8 +110,8 @@
             <span id="cover-sheet-badge" class="badge badge-muted">Chưa kiểm tra</span>
           </div>
           <div class="cover-sheet-subbadges">
-            <span id="cover-sheet-p478-badge" class="badge badge-muted">P478: Chưa kiểm tra</span>
-            <span id="cover-sheet-mucb-badge" class="badge badge-muted">Mục B (P116): Chưa kiểm tra</span>
+            <span id="cover-sheet-p478-badge" class="badge badge-muted" title="Tờ bìa bệnh án (P478): Chưa kiểm tra">P478: Chưa kiểm tra</span>
+            <span id="cover-sheet-mucb-badge" class="badge badge-muted" title="Mục B bệnh án ngoại khoa (P116): Chưa kiểm tra">Mục B (P116): Chưa kiểm tra</span>
           </div>
           <div id="cover-sheet-signer" class="cover-sheet-signer">Người ký: Chưa xác định</div>
           <div class="cover-sheet-actions">
@@ -102,17 +122,19 @@
           <div id="cover-sheet-status" class="status-slot" hidden aria-live="polite"></div>
         </section>
 
+        <div id="muc-a-slot-discharge" class="muc-a-slot"></div>
+
         <section id="referral-section" class="referral-section">
           <div class="referral-header">
             <span id="referral-title" class="status-label">4 tờ Ra viện</span>
             <span id="referral-badge" class="badge badge-muted">Chưa kiểm tra</span>
           </div>
           <div class="referral-subbadges">
-            <span id="referral-p036-badge" class="badge badge-muted">P036: Chưa kiểm tra</span>
-            <span id="referral-p060-badge" class="badge badge-muted">P060: Chưa kiểm tra</span>
-            <span id="referral-p1324-badge" class="badge badge-muted">P1324: Chưa kiểm tra</span>
-            <span id="referral-p025-badge" class="badge badge-muted">P025: Chưa kiểm tra</span>
-            <span id="referral-p054-badge" class="badge badge-muted" hidden>P054: Chưa kiểm tra</span>
+            <span id="referral-p036-badge" class="badge badge-muted" title="Giấy ra viện (P036): Chưa kiểm tra">P036: Chưa kiểm tra</span>
+            <span id="referral-p060-badge" class="badge badge-muted" title="Giấy chứng nhận PT (P060): Chưa kiểm tra">P060: Chưa kiểm tra</span>
+            <span id="referral-p1324-badge" class="badge badge-muted" title="Giấy hẹn khám (P1324): Chưa kiểm tra">P1324: Chưa kiểm tra</span>
+            <span id="referral-p025-badge" class="badge badge-muted" title="Đơn thuốc (P025): Chưa kiểm tra">P025: Chưa kiểm tra</span>
+            <span id="referral-p054-badge" class="badge badge-muted" title="Giấy chuyển tuyến (P054): Chưa kiểm tra" hidden>P054: Chưa kiểm tra</span>
           </div>
           <div id="referral-info" class="referral-info">Chưa có thông tin 4 tờ ra viện</div>
           <button id="discharge-sign-btn" type="button" class="btn btn-referral" disabled>
@@ -121,21 +143,58 @@
           <button id="referral-sign-btn" type="button" class="btn btn-referral" hidden disabled>
             Gán kí 4 tờ chuyển tuyến
           </button>
-          <div id="director-sign-group" class="director-sign-group">
-            <div id="director-sign-info" class="director-sign-info">
-              Thủ trưởng (P036, P060): Chưa kiểm tra
+          <div id="referral-status" class="status-slot" hidden aria-live="polite"></div>
+        </section>
+
+        <section id="director-queue-section" class="director-queue-section">
+          <div class="director-queue-header">
+            <span class="status-label">Thủ trưởng (P036, P060)</span>
+            <div class="header-badge-group">
+              <span id="director-queue-badge" class="badge badge-muted">0 BN</span>
+              <button id="director-queue-clear-btn" type="button" class="btn-link" hidden>
+                Xóa DS
+              </button>
             </div>
-            <button id="director-sign-btn" type="button" class="btn btn-director" disabled>
-              Gán kí thủ trưởng
-            </button>
+          </div>
+          <div id="director-queue-signer" class="director-queue-signer">
+            Người ký: VD01207 - Vũ Văn Cường
+          </div>
+          <div id="director-sign-group" class="director-sign-group">
+            <div class="director-sign-row">
+              <div id="director-sign-info" class="director-sign-info">
+                Thủ trưởng (P036, P060): Chưa kiểm tra
+              </div>
+              <div class="director-queue-inline-actions">
+                <button id="director-queue-enqueue-btn" type="button" class="btn-link director-queue-enqueue-btn" hidden>
+                  + Lưu DS
+                </button>
+                <button id="director-sign-btn" type="button" class="btn btn-director director-inline-sign-btn"
+                  title="Gán kí thủ trưởng (P036, P060)"
+                  aria-label="Gán kí thủ trưởng (P036, P060)" disabled>
+                  Gán ngay
+                </button>
+              </div>
+            </div>
             <div id="director-sign-status" class="status-slot" hidden aria-live="polite"></div>
           </div>
-          <div id="referral-status" class="status-slot" hidden aria-live="polite"></div>
+          <div id="director-queue-progress" class="director-queue-progress" role="progressbar"
+            aria-label="Tiến độ gán kí Thủ trưởng" aria-valuemin="0" aria-valuemax="100"
+            aria-valuenow="0" aria-valuetext="0/0 bệnh nhân (0%)" hidden>
+            <div id="director-queue-progress-fill" class="director-queue-progress-fill"></div>
+          </div>
+          <div id="director-queue-list" class="director-queue-list" role="list" tabindex="-1"></div>
+          <button id="director-queue-batch-btn" type="button" class="btn btn-director director-queue-batch-btn" disabled>
+            Gán kí Thủ trưởng tất cả (0)
+          </button>
+          <div id="director-queue-batch-status" class="status-slot" role="status" aria-live="polite" aria-atomic="true" hidden></div>
         </section>
 
         <details id="form-legend" class="form-legend">
           <summary class="form-legend-summary">Chú thích mã phiếu (P036, P060, P1324, P025, P054)</summary>
           <div id="form-legend-list" class="form-legend-list"></div>
+          <div class="form-legend-footer">
+            <button id="form-legend-guide-btn" type="button" class="btn-link form-legend-guide-btn">Xem hướng dẫn đầy đủ &amp; 11 mã phiếu →</button>
+          </div>
         </details>
       </section>
 
@@ -160,15 +219,15 @@
                 Mổ cổ
               </button>
             </div>
-            <button id="preop-care-btn" type="button" class="btn btn-primary preop-btn preop-care-btn" disabled>
+            <button id="preop-care-btn" type="button" class="btn btn-primary preop-btn preop-care-btn" data-step="1" disabled>
               Chăm sóc cấp 2
             </button>
           </div>
           <div class="preop-pair-actions">
-            <button id="preop-enema-btn" type="button" class="btn btn-secondary preop-btn preop-enema-btn" disabled>
+            <button id="preop-enema-btn" type="button" class="btn btn-secondary preop-btn preop-enema-btn" data-step="2" disabled>
               Thụt tháo
             </button>
-            <button id="preop-medicine-btn" type="button" class="btn btn-secondary preop-btn preop-medicine-btn" disabled>
+            <button id="preop-medicine-btn" type="button" class="btn btn-secondary preop-btn preop-medicine-btn" data-step="3" disabled>
               Thuốc cbm cs
             </button>
           </div>
@@ -203,54 +262,56 @@
           <div id="consult-autofill-status" class="status-slot" hidden aria-live="polite"></div>
         </section>
 
-        <section id="muc-a-section" class="consultation-section muc-a-section">
-          <div class="consultation-header">
-            <span class="status-label">Mục A [HC]</span>
-            <div class="header-badge-group">
-              <span id="muc-a-badge" class="badge badge-muted">Chưa kiểm tra</span>
-              <button id="muc-a-check-btn" type="button" class="btn-link" disabled>
-                Kiểm tra
-              </button>
-            </div>
-          </div>
-          <div id="muc-a-info" class="muc-a-info">Chưa kiểm tra Mục A [HC] (P123)</div>
-          <div id="muc-a-form-body" class="muc-a-form-body" hidden>
-            <div class="muc-a-label-row">
-              <label for="muc-a-ngoai-khoa-input" class="muc-a-field-label">2. Bệnh ngoại khoa:</label>
-              <div class="muc-a-label-meta">
-                <span id="muc-a-draft-status" class="muc-a-micro-status" hidden>Đã lưu nháp</span>
-                <button id="muc-a-clear-btn" type="button" class="btn-link muc-a-inline-btn" hidden>
-                  Xóa
+        <div id="muc-a-slot-consultation" class="muc-a-slot">
+          <section id="muc-a-section" class="consultation-section muc-a-section">
+            <div class="consultation-header">
+              <span class="status-label">Mục A [HC]</span>
+              <div class="header-badge-group">
+                <span id="muc-a-badge" class="badge badge-muted">Chưa kiểm tra</span>
+                <button id="muc-a-check-btn" type="button" class="btn-link" disabled>
+                  Kiểm tra
                 </button>
               </div>
             </div>
-            <textarea id="muc-a-ngoai-khoa-input" class="muc-a-textarea" rows="3"
-              placeholder="Nhập khám bệnh ngoại khoa (vd: Đau vùng cổ gáy, đau tăng khi vận động...)"></textarea>
-            <div id="muc-a-reason-group" class="muc-a-reason-group" hidden>
+            <div id="muc-a-info" class="muc-a-info">Chưa kiểm tra Mục A [HC] (P123)</div>
+            <div id="muc-a-form-body" class="muc-a-form-body" hidden>
               <div class="muc-a-label-row">
-                <label for="muc-a-reason-input" class="muc-a-field-label">I. Lý do vào viện:</label>
+                <label for="muc-a-ngoai-khoa-input" class="muc-a-field-label">2. Bệnh ngoại khoa:</label>
                 <div class="muc-a-label-meta">
-                  <span id="muc-a-reason-mode" class="muc-a-micro-status">(Tự tách)</span>
-                  <button id="muc-a-reason-reset-btn" type="button" class="btn-link muc-a-inline-btn" hidden>
-                    ↺ Tự tách
+                  <span id="muc-a-draft-status" class="muc-a-micro-status" hidden>Đã lưu nháp</span>
+                  <button id="muc-a-clear-btn" type="button" class="btn-link muc-a-inline-btn" hidden>
+                    Xóa
                   </button>
-                  <span id="muc-a-reason-counter" class="muc-a-reason-counter" hidden>0/100</span>
                 </div>
               </div>
-              <input id="muc-a-reason-input" type="text" class="text-input muc-a-reason-input" />
+              <textarea id="muc-a-ngoai-khoa-input" class="muc-a-textarea" rows="3"
+                placeholder="Nhập khám bệnh ngoại khoa (vd: Đau vùng cổ gáy, đau tăng khi vận động...)"></textarea>
+              <div id="muc-a-reason-group" class="muc-a-reason-group" hidden>
+                <div class="muc-a-label-row">
+                  <label for="muc-a-reason-input" class="muc-a-field-label">I. Lý do vào viện:</label>
+                  <div class="muc-a-label-meta">
+                    <span id="muc-a-reason-mode" class="muc-a-micro-status">(Tự tách)</span>
+                    <button id="muc-a-reason-reset-btn" type="button" class="btn-link muc-a-inline-btn" hidden>
+                      ↺ Tự tách
+                    </button>
+                    <span id="muc-a-reason-counter" class="muc-a-reason-counter" hidden>0/100</span>
+                  </div>
+                </div>
+                <input id="muc-a-reason-input" type="text" class="text-input muc-a-reason-input" />
+              </div>
+              <div class="helper-label">Sẽ tự điền sinh hiệu &amp; mặc định rồi gán ký P123</div>
             </div>
-            <div class="helper-label">Sẽ tự điền sinh hiệu &amp; mặc định rồi gán ký P123</div>
-          </div>
-          <div id="muc-a-actions" class="muc-a-actions">
-            <button id="muc-a-run-btn" type="button" class="btn btn-cover muc-a-run-btn" hidden disabled>
-              Làm mục A
-            </button>
-            <button id="muc-a-open-btn" type="button" class="btn btn-secondary muc-a-open-btn" disabled>
-              Mở Mục A [HC]
-            </button>
-          </div>
-          <div id="muc-a-action-status" class="status-slot" role="status" aria-live="polite" hidden></div>
-        </section>
+            <div id="muc-a-actions" class="muc-a-actions">
+              <button id="muc-a-run-btn" type="button" class="btn btn-cover muc-a-run-btn" hidden disabled>
+                Làm mục A
+              </button>
+              <button id="muc-a-open-btn" type="button" class="btn btn-secondary muc-a-open-btn" disabled>
+                Mở Mục A [HC]
+              </button>
+            </div>
+            <div id="muc-a-action-status" class="status-slot" role="status" aria-live="polite" hidden></div>
+          </section>
+        </div>
 
         <section id="consultation-extract-section" class="consultation-section">
           <div class="consultation-header">
@@ -292,6 +353,7 @@
           </div>
         </section>
       </section>
+      </div>
     </div>
 
     <section id="settings-section" class="settings-section" hidden>

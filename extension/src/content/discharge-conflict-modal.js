@@ -17,6 +17,17 @@ const CONFLICT_MODAL_STYLES = `
     justify-content: center !important;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
     color: #0f172a !important;
+    --his-primary: #0284c7;
+    --his-primary-hover: #0369a1;
+    --his-danger: #dc2626;
+    --his-danger-hover: #b91c1c;
+    --his-border: #e2e8f0;
+    --his-border-strong: #cbd5e1;
+    --his-surface: #f8fafc;
+    --his-card-bg: #ffffff;
+    --his-text: #0f172a;
+    --his-text-secondary: #334155;
+    --his-text-muted: #475569;
   }
 
   *, *::before, *::after {
@@ -37,8 +48,8 @@ const CONFLICT_MODAL_STYLES = `
     width: 460px;
     max-width: calc(100vw - 32px);
     max-height: calc(100vh - 40px);
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
+    background: var(--his-card-bg);
+    border: 1px solid var(--his-border-strong);
     border-radius: 12px;
     box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28);
     display: flex;
@@ -48,7 +59,28 @@ const CONFLICT_MODAL_STYLES = `
     line-height: 1.45;
   }
 
+  @keyframes conflictDialogEnter {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .conflict-dialog {
+      animation: conflictDialogEnter 140ms ease-out;
+    }
+  }
+
   .conflict-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     padding: 12px 16px;
     background: #fffbeb;
     border-bottom: 1px solid #fde68a;
@@ -59,6 +91,31 @@ const CONFLICT_MODAL_STYLES = `
     font-size: 14px;
     font-weight: 700;
     color: #92400e;
+    min-width: 0;
+  }
+
+  .conflict-close-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #92400e;
+    border-radius: 6px;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .conflict-close-btn:hover {
+    background: rgba(146, 64, 14, 0.12);
+    color: #78350f;
   }
 
   .conflict-body {
@@ -71,7 +128,7 @@ const CONFLICT_MODAL_STYLES = `
 
   .conflict-desc {
     margin: 0;
-    color: #334155;
+    color: var(--his-text-secondary);
     font-size: 13px;
   }
 
@@ -88,8 +145,8 @@ const CONFLICT_MODAL_STYLES = `
 
   .conflict-item {
     padding: 8px 10px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--his-surface);
+    border: 1px solid var(--his-border);
     border-radius: 8px;
     display: flex;
     flex-direction: column;
@@ -99,22 +156,23 @@ const CONFLICT_MODAL_STYLES = `
   .conflict-item-label {
     font-size: 12px;
     font-weight: 600;
-    color: #0f172a;
+    color: var(--his-text);
   }
 
   .conflict-item-value {
     font-size: 12px;
-    color: #475569;
+    color: var(--his-text-muted);
     word-break: break-word;
   }
 
   .conflict-actions {
     padding: 12px 16px;
-    background: #f8fafc;
-    border-top: 1px solid #e2e8f0;
+    background: var(--his-surface);
+    border-top: 1px solid var(--his-border);
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    align-items: center;
     justify-content: flex-end;
   }
 
@@ -128,28 +186,35 @@ const CONFLICT_MODAL_STYLES = `
     border: 1px solid transparent;
   }
 
+  .conflict-btn:focus-visible,
+  .conflict-close-btn:focus-visible {
+    outline: 2px solid var(--his-primary);
+    outline-offset: 2px;
+  }
+
   .conflict-btn-empty {
-    background: #0284c7;
+    background: var(--his-primary);
     color: #ffffff;
   }
 
   .conflict-btn-empty:hover {
-    background: #0369a1;
+    background: var(--his-primary-hover);
   }
 
   .conflict-btn-overwrite {
-    background: #dc2626;
+    background: var(--his-danger);
     color: #ffffff;
+    margin-right: auto;
   }
 
   .conflict-btn-overwrite:hover {
-    background: #b91c1c;
+    background: var(--his-danger-hover);
   }
 
   .conflict-btn-cancel {
-    background: #ffffff;
-    color: #334155;
-    border-color: #cbd5e1;
+    background: var(--his-card-bg);
+    color: var(--his-text-secondary);
+    border-color: var(--his-border-strong);
   }
 
   .conflict-btn-cancel:hover {
@@ -248,6 +313,12 @@ export function showDischargeConflictModal({
   title.id = "conflict-modal-title";
   header.appendChild(title);
 
+  const closeBtn = createEl(doc, "button", "conflict-close-btn", "×");
+  closeBtn.type = "button";
+  closeBtn.setAttribute?.("aria-label", "Đóng");
+  closeBtn.setAttribute?.("title", "Đóng");
+  header.appendChild(closeBtn);
+
   const body = createEl(doc, "div", "conflict-body");
   const fields = Array.isArray(occupiedFields) ? occupiedFields : [];
   const desc = createEl(
@@ -275,15 +346,6 @@ export function showDischargeConflictModal({
 
   const actions = createEl(doc, "div", "conflict-actions");
 
-  const fillEmptyBtn = createEl(
-    doc,
-    "button",
-    "conflict-btn conflict-btn-empty",
-    confirmEmptyOnlyLabel || "Chỉ điền vào ô đang trống"
-  );
-  fillEmptyBtn.type = "button";
-  fillEmptyBtn.setAttribute?.("data-choice", CONFLICT_CHOICES.FILL_EMPTY_ONLY);
-
   const overwriteBtn = createEl(
     doc,
     "button",
@@ -302,8 +364,17 @@ export function showDischargeConflictModal({
   cancelBtn.type = "button";
   cancelBtn.setAttribute?.("data-choice", CONFLICT_CHOICES.CANCEL);
 
-  actions.appendChild(cancelBtn);
+  const fillEmptyBtn = createEl(
+    doc,
+    "button",
+    "conflict-btn conflict-btn-empty",
+    confirmEmptyOnlyLabel || "Chỉ điền vào ô đang trống"
+  );
+  fillEmptyBtn.type = "button";
+  fillEmptyBtn.setAttribute?.("data-choice", CONFLICT_CHOICES.FILL_EMPTY_ONLY);
+
   actions.appendChild(overwriteBtn);
+  actions.appendChild(cancelBtn);
   actions.appendChild(fillEmptyBtn);
 
   dialog.appendChild(header);
@@ -314,6 +385,8 @@ export function showDischargeConflictModal({
 
   const container = doc.body ?? doc.documentElement;
   container.appendChild(host);
+
+  const focusableButtons = [closeBtn, overwriteBtn, cancelBtn, fillEmptyBtn];
 
   let settled = false;
   let resolvePromise;
@@ -326,6 +399,22 @@ export function showDischargeConflictModal({
       event.preventDefault?.();
       event.stopPropagation?.();
       close(CONFLICT_CHOICES.CANCEL);
+      return;
+    }
+
+    if (event?.key === "Tab") {
+      event.preventDefault?.();
+      const activeEl = shadowRoot.activeElement ?? doc.activeElement ?? null;
+      const currentIndex = focusableButtons.indexOf(activeEl);
+      let nextIndex;
+      if (event.shiftKey) {
+        nextIndex = currentIndex <= 0 ? focusableButtons.length - 1 : currentIndex - 1;
+      } else {
+        nextIndex = currentIndex === -1 || currentIndex >= focusableButtons.length - 1
+          ? 0
+          : currentIndex + 1;
+      }
+      focusableButtons[nextIndex]?.focus?.();
     }
   };
 
@@ -360,6 +449,7 @@ export function showDischargeConflictModal({
     activeCloseByDoc.set(doc, close);
   }
 
+  closeBtn.addEventListener("click", () => close(CONFLICT_CHOICES.CANCEL));
   fillEmptyBtn.addEventListener("click", () => close(CONFLICT_CHOICES.FILL_EMPTY_ONLY));
   overwriteBtn.addEventListener("click", () => close(CONFLICT_CHOICES.OVERWRITE_ALL));
   cancelBtn.addEventListener("click", () => close(CONFLICT_CHOICES.CANCEL));

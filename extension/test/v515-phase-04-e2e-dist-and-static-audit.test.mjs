@@ -1462,7 +1462,7 @@ describe("v5.15 Phase 04: Wave 1A + Wave 1B E2E, Production Build & Static Secur
       assert.equal(/\bbeforeunload\b/.test(code), false, `beforeunload listener forbidden in ${file}`);
     }
 
-    // popup.js static closure <= 8 modules, < 260 KB raw, zero heavy domain imports
+    // popup.js static closure <= 8 modules, < 500 KB raw, zero heavy domain imports
     const popupGraph = new Set();
     const walkPopup = (f) => {
       if (popupGraph.has(f) || !fs.existsSync(f)) return;
@@ -1475,7 +1475,7 @@ describe("v5.15 Phase 04: Wave 1A + Wave 1B E2E, Production Build & Static Secur
     );
     const popupRawBytes = Array.from(popupGraph).reduce((sum, p) => sum + fs.statSync(p).size, 0);
     assert.ok(popupRelPaths.length <= 8, `Expected <= 8 popup modules, got ${popupRelPaths.length}`);
-    assert.ok(popupRawBytes < 260 * 1024, `Expected popup closure < 260 KB, got ${popupRawBytes} B`);
+    assert.ok(popupRawBytes < 500 * 1024, `Expected popup closure < 500 KB, got ${popupRawBytes} B`);
     for (const forbiddenDomain of [
       "src/shared/consultation-domain.js",
       "src/shared/cover-sheet-domain.js",

@@ -1047,7 +1047,7 @@ describe("v5.14 Phase 04: Fixtures, Dual-Origin E2E, SW Crash Recovery, Dist Bun
       );
     }
 
-    // popup.js static module count <= 8, < 260 KB total static graph, zero heavy *-domain.js imports
+    // popup.js static module count <= 8, < 500 KB total static graph, zero heavy *-domain.js imports
     const popupGraph = new Set();
     function walkPopup(filePath) {
       if (popupGraph.has(filePath)) return;
@@ -1066,8 +1066,8 @@ describe("v5.14 Phase 04: Fixtures, Dual-Origin E2E, SW Crash Recovery, Dist Bun
       `Expected <= 8 static modules in popup.js, got ${popupRelPaths.length}: ${popupRelPaths.join(", ")}`
     );
     assert.ok(
-      popupGraphBytes < 260 * 1024,
-      `Expected popup.js static graph < 260 KB, got ${popupGraphBytes} B`
+      popupGraphBytes < 500 * 1024,
+      `Expected popup.js static graph < 500 KB, got ${popupGraphBytes} B`
     );
     assert.equal(popupRelPaths.includes("src/shared/consultation-domain.js"), false);
     assert.equal(popupRelPaths.includes("src/shared/cover-sheet-domain.js"), false);

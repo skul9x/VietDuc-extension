@@ -862,22 +862,32 @@ describe("v5.12 Phase 03 — Popup 2-Level P478 Display & Gán kí thủ trưở
     assert.match(els["cover-sheet-status"].children[0].className, /status-success/);
   });
 
-  it("3. places #director-sign-group inside #referral-section, hydrates with 0 extra RPCs, stays active in both modes, and locks on allAssigned", async () => {
+  it("3. places #director-sign-group inside #director-queue-section after #referral-section, hydrates with 0 extra RPCs, stays active in both modes, and locks on allAssigned", async () => {
     const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
     const referralSectionMatch = popupHtml.match(
       /<section id="referral-section"[\s\S]*?<\/section>/
     );
     assert.ok(referralSectionMatch, "popup.html must define #referral-section");
+    const directorQueueMatch = popupHtml.match(
+      /<section id="director-queue-section"[\s\S]*?<\/section>/
+    );
+    assert.ok(directorQueueMatch, "popup.html must define #director-queue-section");
+    const idxReferralSection = popupHtml.indexOf('id="referral-section"');
+    const idxDirectorQueueSection = popupHtml.indexOf('id="director-queue-section"');
+    assert.ok(idxReferralSection >= 0 && idxDirectorQueueSection > idxReferralSection);
+
     const referralBlock = referralSectionMatch[0];
-    const idxSignBtn = referralBlock.indexOf('id="referral-sign-btn"');
-    const idxDirectorGroup = referralBlock.indexOf('id="director-sign-group"');
-    const idxDirectorInfo = referralBlock.indexOf('id="director-sign-info"');
-    const idxDirectorBtn = referralBlock.indexOf('id="director-sign-btn"');
-    const idxDirectorStatus = referralBlock.indexOf('id="director-sign-status"');
-    const idxReferralStatus = referralBlock.indexOf('id="referral-status"');
-    assert.ok(idxSignBtn >= 0 && idxDirectorGroup > idxSignBtn);
+    assert.ok(referralBlock.indexOf('id="referral-sign-btn"') >= 0);
+    assert.ok(referralBlock.indexOf('id="referral-status"') >= 0);
+
+    const directorQueueBlock = directorQueueMatch[0];
+    const idxDirectorGroup = directorQueueBlock.indexOf('id="director-sign-group"');
+    const idxDirectorInfo = directorQueueBlock.indexOf('id="director-sign-info"');
+    const idxDirectorBtn = directorQueueBlock.indexOf('id="director-sign-btn"');
+    const idxDirectorStatus = directorQueueBlock.indexOf('id="director-sign-status"');
+    assert.ok(idxDirectorGroup >= 0);
     assert.ok(idxDirectorInfo > idxDirectorGroup && idxDirectorBtn > idxDirectorInfo);
-    assert.ok(idxDirectorStatus > idxDirectorBtn && idxReferralStatus > idxDirectorStatus);
+    assert.ok(idxDirectorStatus > idxDirectorBtn);
     assert.match(popupHtml, /id="director-sign-status"[^>]*hidden/);
     assert.match(popupHtml, /id="director-sign-status"[^>]*aria-live="polite"/);
 

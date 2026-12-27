@@ -839,7 +839,7 @@ describe("v5.1 Phase 03: UI/UX Cleanup, Permanent Tab 1 Autofill & 4-Badge Signi
     t.mock.timers.tick(1499);
     assert.equal(popCopyBtn.textContent, "Đã copy!");
     t.mock.timers.tick(1);
-    assert.equal(popCopyBtn.textContent, "Copy");
+    assert.equal(popCopyBtn.textContent, "Copy prompt");
 
     // Re-click then trigger pagehide -> timer cleared cleanly without mutating back asynchronously
     popCopyBtn.click();

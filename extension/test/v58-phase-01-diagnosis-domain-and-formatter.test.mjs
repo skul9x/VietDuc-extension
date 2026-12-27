@@ -596,7 +596,7 @@ describe("v5.8 Phase 01: Pre-Op Diagnosis Domain & Outcome Formatting", () => {
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/\/\/.*$/gm, "");
       assert.equal(
-        /\b(window|document|chrome)\b/.test(codeOnly),
+        /\b(window|document|chrome(?!-extension:))\b/.test(codeOnly),
         false,
         `${fileName} must not reference window, document, or chrome`
       );

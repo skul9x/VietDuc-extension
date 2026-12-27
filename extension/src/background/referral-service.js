@@ -1,11 +1,14 @@
 import {
   APPOINTMENT_FORM_CODE,
+  DIRECTOR_L2_BATCH_STAGGER_MS,
+  DIRECTOR_L2_ITEM_STATUSES,
   DIRECTOR_SIGN_PERMISSION_ID,
   DISCHARGE_CERT_FORM_CODE,
   DISCHARGE_FOUR_FORM_SPECS,
   DISCHARGE_MODES,
   FOUR_FORM_PHIEU_IN_QUERY,
   HIS_API_ORIGIN,
+  HIS_SHARED_WORKFLOW_SCOPE,
   HIS_WEB_ORIGIN,
   LOGIN_SIGN_PERMISSION_ID,
   PRESCRIPTION_FORM_CODE,
@@ -14,18 +17,30 @@ import {
   REFERRAL_SIGN_PERMISSION_ID,
   SURGERY_CERT_FORM_CODE,
 } from "../shared/constants.js";
-import { resolveHisOriginContext } from "../shared/url-parser.js";
+import {
+  resolveHisOriginContext,
+  resolveHisSharedWorkflowScope,
+} from "../shared/url-parser.js";
 import { isPlainObject } from "../shared/cover-sheet-domain.js";
 import { normalizeDischargeMode } from "../shared/discharge-domain.js";
 import { loadDischargeSettings, sanitizeDischargeSettings } from "../shared/discharge-settings.js";
 import {
+  buildDirectorFormsSnapshot,
   buildDirectorLevel2TrinhKyPayload,
   buildReferralTrinhKyPayload,
+  deriveDirectorQueueItemStatus,
   extractFourFormStatuses,
   extractPatientAddress,
   extractPrintReportId,
+  getDirectorL2BatchStateStorageKey,
+  getDirectorL2QueueStorageKey,
+  removeDirectorL2QueueItem,
   resolveLoggedInSignerFromPermissionCatalog,
   resolveReferralSignerFromCatalog,
+  sanitizeDirectorFormsSnapshot,
+  sanitizeDirectorL2BatchState,
+  sanitizeDirectorL2Queue,
+  upsertDirectorL2Queue,
 } from "../shared/referral-domain.js";
 import {
   fetchPermissionCatalogWithCache,
@@ -35,7 +50,12 @@ import {
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const defaultInFlightMap = new Map();
+const defaultDirectorBatchInFlightMap = new Map();
+const directorQueueMutexByScope = new Map();
 const AUTH_ERROR_CODES = new Set(["UNAUTHORIZED", "NO_TOKEN", "INVALID_TOKEN"]);
+const DIRECTOR_BATCH_ACTIVE_MESSAGE =
+  "Đang chạy gán kí Thủ trưởng hàng loạt — vui lòng chờ hoàn tất.";
+const DIRECTOR_FORM_ORDER = Object.freeze([DISCHARGE_CERT_FORM_CODE, SURGERY_CERT_FORM_CODE]);
 
 const MODE_PIPELINE_CONFIG = Object.freeze({
   [DISCHARGE_MODES.RA_VIEN]: Object.freeze({
@@ -74,7 +94,358 @@ function normalizeOptionalText(value) {
 
 function normalizePatientId(nbDotDieuTriId) {
   const patientId = String(nbDotDieuTriId ?? "").trim();
-  return /^\d+$/.test(patientId) ? patientId : null;
+  if (!/^\d+$/.test(patientId)) {
+    return null;
+  }
+  const parsed = Number(patientId);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? patientId : null;
+}
+
+function resolveNowMs(nowMs) {
+  return typeof nowMs === "number" && Number.isFinite(nowMs) && nowMs >= 0 ? nowMs : Date.now();
+}
+
+function defaultDelay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function resolveLocalStorage(deps = {}) {
+  return deps.localStorage !== undefined
+    ? deps.localStorage
+    : (globalThis.chrome?.storage?.local ?? null);
+}
+
+function resolveWorkflowScope(apiOriginOrScope) {
+  return resolveHisSharedWorkflowScope(apiOriginOrScope) || HIS_SHARED_WORKFLOW_SCOPE;
+}
+
+async function safeLocalStorageSet(localStorage, patch) {
+  if (!localStorage || typeof localStorage.set !== "function") {
+    return {
+      ok: false,
+      code: "STORAGE_UNAVAILABLE",
+      message: "Không truy cập được chrome.storage.local.",
+    };
+  }
+  try {
+    await localStorage.set(patch);
+    return { ok: true };
+  } catch (error) {
+    const rawMessage = error?.message || "Không thể lưu dữ liệu vào bộ nhớ cục bộ.";
+    return {
+      ok: false,
+      code: /QUOTA_BYTES/i.test(rawMessage) ? "STORAGE_QUOTA_EXCEEDED" : "STORAGE_ERROR",
+      message: rawMessage,
+    };
+  }
+}
+
+function runInScopePromiseMutex(mutexMap, scopeKey, task) {
+  const previous = mutexMap.get(scopeKey) ?? Promise.resolve();
+  const execution = previous.catch(() => {}).then(() => task());
+  const tail = execution.catch(() => {});
+  mutexMap.set(scopeKey, tail);
+  tail.finally(() => {
+    if (mutexMap.get(scopeKey) === tail) {
+      mutexMap.delete(scopeKey);
+    }
+  });
+  return execution;
+}
+
+/**
+ * Serializes short `chrome.storage.local` read-modify-write mutations per `workflowScope`
+ * using `navigator.locks.request(..., { mode: "exclusive" })` when available with a
+ * per-scope Promise mutex fallback. Never hold across network `fetch()` calls.
+ */
+function enqueueDirectorQueueMutation(apiOriginOrScope, task, deps = {}) {
+  const workflowScope = resolveWorkflowScope(apiOriginOrScope);
+  const lockName = `his-director-l2-queue::${workflowScope}`;
+  const webLocks = deps.locks !== undefined ? deps.locks : globalThis.navigator?.locks;
+
+  return runInScopePromiseMutex(directorQueueMutexByScope, workflowScope, async () => {
+    if (typeof webLocks?.request === "function") {
+      try {
+        return await webLocks.request(lockName, { mode: "exclusive" }, async () => task());
+      } catch (error) {
+        if (error?.name === "SecurityError" || error?.name === "NotSupportedError") {
+          return await task();
+        }
+        throw error;
+      }
+    }
+    return await task();
+  });
+}
+
+function normalizeInputObject(input) {
+  if (isPlainObject(input)) {
+    return input;
+  }
+  if (typeof input === "string" || typeof input === "number") {
+    return { patientId: input };
+  }
+  return {};
+}
+
+function directorBatchInProgressResult() {
+  return {
+    ok: false,
+    code: "BATCH_IN_PROGRESS",
+    message: DIRECTOR_BATCH_ACTIVE_MESSAGE,
+  };
+}
+
+function extractPatientMetadata(record) {
+  if (!isPlainObject(record)) {
+    return { patientName: null, maHoSo: null };
+  }
+  return {
+    patientName: normalizeOptionalText(record.tenNb),
+    maHoSo: normalizeOptionalText(record.maHoSo),
+  };
+}
+
+function areDirectorFormsSnapshotsEqual(a, b) {
+  const left = sanitizeDirectorFormsSnapshot(a);
+  const right = sanitizeDirectorFormsSnapshot(b);
+  if (!left && !right) {
+    return true;
+  }
+  if (!left || !right) {
+    return false;
+  }
+  for (const code of DIRECTOR_FORM_ORDER) {
+    const lf = left[code] ?? null;
+    const rf = right[code] ?? null;
+    if (!lf && !rf) {
+      continue;
+    }
+    if (!lf || !rf) {
+      return false;
+    }
+    if (
+      lf.total !== rf.total ||
+      lf.assigned !== rf.assigned ||
+      lf.ready !== rf.ready ||
+      lf.waitingL1 !== rf.waitingL1 ||
+      lf.error !== rf.error
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function buildDotDieuTriUrl(patientId, apiOrigin = HIS_API_ORIGIN) {
+  return `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/${encodeURIComponent(patientId)}`;
+}
+
+async function fetchPatientMetadataOutsideLock({
+  patientId,
+  fetchImpl,
+  storage,
+  bearerToken,
+  apiOrigin,
+  timeoutMs,
+}) {
+  try {
+    const noiTruRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: buildNoiTruUrl(patientId, apiOrigin),
+      method: "GET",
+      timeoutMs,
+      errorLabel: "Lỗi tải thông tin bệnh nhân nội trú",
+    });
+    if (noiTruRes.ok) {
+      const meta = extractPatientMetadata(noiTruRes.data);
+      if (meta.patientName && meta.maHoSo) {
+        return meta;
+      }
+      const fallbackRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: buildDotDieuTriUrl(patientId, apiOrigin),
+        method: "GET",
+        timeoutMs,
+        errorLabel: "Lỗi tải thông tin đợt điều trị",
+      });
+      if (fallbackRes.ok) {
+        const fbMeta = extractPatientMetadata(fallbackRes.data);
+        return {
+          patientName: meta.patientName ?? fbMeta.patientName,
+          maHoSo: meta.maHoSo ?? fbMeta.maHoSo,
+        };
+      }
+      return meta;
+    }
+
+    if (AUTH_ERROR_CODES.has(noiTruRes.code)) {
+      return { patientName: null, maHoSo: null };
+    }
+
+    const fallbackRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: buildDotDieuTriUrl(patientId, apiOrigin),
+      method: "GET",
+      timeoutMs,
+      errorLabel: "Lỗi tải thông tin đợt điều trị",
+    });
+    return fallbackRes.ok ? extractPatientMetadata(fallbackRes.data) : { patientName: null, maHoSo: null };
+  } catch {
+    return { patientName: null, maHoSo: null };
+  }
+}
+
+async function reconcileDirectorQueueFromStatus({
+  localStorage,
+  workflowScope,
+  patientId,
+  directorTwoForms,
+  patientName = null,
+  maHoSo = null,
+  nowMs,
+  deps = {},
+}) {
+  if (
+    !localStorage ||
+    typeof localStorage.get !== "function" ||
+    typeof localStorage.set !== "function" ||
+    !patientId ||
+    !isPlainObject(directorTwoForms)
+  ) {
+    return;
+  }
+
+  const batchInFlightMap =
+    deps.batchInFlightMap instanceof Map
+      ? deps.batchInFlightMap
+      : deps.inFlightMap instanceof Map
+        ? deps.inFlightMap
+        : defaultDirectorBatchInFlightMap;
+
+  if (batchInFlightMap.has(workflowScope)) {
+    return;
+  }
+
+  const queueKey = getDirectorL2QueueStorageKey(workflowScope);
+  const now = resolveNowMs(nowMs);
+  const incomingName = normalizeOptionalText(patientName);
+  const incomingMaHoSo = normalizeOptionalText(maHoSo);
+
+  try {
+    const fastStored = await localStorage.get(queueKey);
+    const fastQueue = sanitizeDirectorL2Queue(fastStored?.[queueKey], now);
+    if (!fastQueue.some((entry) => entry.patientId === patientId)) {
+      return;
+    }
+
+    await enqueueDirectorQueueMutation(
+      workflowScope,
+      async () => {
+        if (batchInFlightMap.has(workflowScope)) {
+          return;
+        }
+        const latestStored = await localStorage.get(queueKey);
+        const latestQueue = sanitizeDirectorL2Queue(latestStored?.[queueKey], now);
+        const existing = latestQueue.find((entry) => entry.patientId === patientId);
+        if (!existing) {
+          return;
+        }
+
+        if (directorTwoForms.allAssigned === true) {
+          const nextQueue = removeDirectorL2QueueItem(latestQueue, patientId, now);
+          await safeLocalStorageSet(localStorage, { [queueKey]: nextQueue });
+          return;
+        }
+
+        const nextSnapshot = buildDirectorFormsSnapshot(directorTwoForms);
+        const nextStatus = deriveDirectorQueueItemStatus(nextSnapshot);
+        const mergedName = existing.patientName ?? incomingName;
+        const mergedMaHoSo = existing.maHoSo ?? incomingMaHoSo;
+        const snapshotChanged = !areDirectorFormsSnapshotsEqual(existing.formsSnapshot, nextSnapshot);
+        const statusChanged = existing.status !== nextStatus;
+        const metadataChanged =
+          mergedName !== existing.patientName || mergedMaHoSo !== existing.maHoSo;
+
+        if (!snapshotChanged && !statusChanged && !metadataChanged) {
+          return;
+        }
+
+        const nextQueue = upsertDirectorL2Queue(
+          latestQueue,
+          {
+            patientId,
+            patientName: mergedName,
+            maHoSo: mergedMaHoSo,
+            formsSnapshot: nextSnapshot,
+            status: nextStatus,
+            lastMessage: existing.lastMessage,
+          },
+          now
+        );
+        await safeLocalStorageSet(localStorage, { [queueKey]: nextQueue });
+      },
+      deps
+    );
+  } catch {
+    // Best-effort passive reconciliation must never fail status or sign responses.
+  }
+}
+
+async function tryAutoEnqueueDirectorL2({
+  patientId,
+  directorTwoForms,
+  patientName = null,
+  maHoSo = null,
+  localStorage,
+  apiOrigin,
+  webOrigin,
+  deps = {},
+}) {
+  if (
+    !localStorage ||
+    typeof localStorage.get !== "function" ||
+    typeof localStorage.set !== "function" ||
+    !patientId ||
+    !isPlainObject(directorTwoForms) ||
+    !(directorTwoForms.existingCount > 0) ||
+    directorTwoForms.allAssigned === true
+  ) {
+    return false;
+  }
+
+  try {
+    const formsSnapshot = buildDirectorFormsSnapshot(directorTwoForms);
+    const status = deriveDirectorQueueItemStatus(formsSnapshot);
+    const enqueueRes = await addDirectorL2QueueItem(
+      {
+        patientId,
+        patientName: normalizeOptionalText(patientName),
+        maHoSo: normalizeOptionalText(maHoSo),
+        formsSnapshot,
+        status,
+      },
+      {
+        ...deps,
+        localStorage,
+        apiOrigin,
+        webOrigin,
+        skipEnrichment: true,
+      }
+    );
+    return Boolean(enqueueRes?.ok);
+  } catch {
+    return false;
+  }
 }
 
 function invalidPatientIdResult() {
@@ -229,6 +600,9 @@ async function fetchFourFormContext({
   }
 
   const patientAddress = noiTruRes ? extractPatientAddress(noiTruRes.data) : null;
+  const { patientName, maHoSo } = noiTruRes
+    ? extractPatientMetadata(noiTruRes.data)
+    : { patientName: null, maHoSo: null };
   const status = extractFourFormStatuses({
     phieuInPayload: phieuInRes.json,
     referralList: chuyenVienRes ? chuyenVienRes.data : null,
@@ -238,6 +612,8 @@ async function fetchFourFormContext({
   return {
     ok: true,
     patientAddress,
+    patientName,
+    maHoSo,
     status,
   };
 }
@@ -706,6 +1082,18 @@ export async function getReferralStatus(nbDotDieuTriId, deps = {}) {
     return context.error;
   }
 
+  const localStorage = resolveLocalStorage(deps);
+  await reconcileDirectorQueueFromStatus({
+    localStorage,
+    workflowScope: resolveWorkflowScope(apiOrigin),
+    patientId,
+    directorTwoForms: context.status?.directorTwoForms,
+    patientName: context.patientName,
+    maHoSo: context.maHoSo,
+    nowMs,
+    deps,
+  });
+
   return {
     ok: true,
     data: {
@@ -721,15 +1109,18 @@ export async function getReferralStatus(nbDotDieuTriId, deps = {}) {
 async function executeSignFourFormsPipeline(patientId, options, deps) {
   const {
     fetchImpl = globalThis.fetch,
-    storage = chrome?.storage?.session,
-    settingsStorage = chrome?.storage?.local,
-    runtime = chrome?.runtime,
+    storage = globalThis.chrome?.storage?.session,
+    settingsStorage = globalThis.chrome?.storage?.local,
+    runtime = globalThis.chrome?.runtime,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     nowMs,
     clockSkewMs,
   } = deps;
+  const localStorage = resolveLocalStorage(deps);
   const { apiOrigin, webOrigin } = resolveReferralOrigins(deps);
   const safeOptions = isPlainObject(options) ? options : {};
+  const forwardedPatientName = normalizeOptionalText(safeOptions.patientName);
+  const forwardedMaHoSo = normalizeOptionalText(safeOptions.maHoSo);
   const mode = normalizeDischargeMode(safeOptions.mode ?? DISCHARGE_MODES.CHUYEN_TUYEN);
   const modeConfig = MODE_PIPELINE_CONFIG[mode] ?? MODE_PIPELINE_CONFIG[DISCHARGE_MODES.CHUYEN_TUYEN];
 
@@ -767,21 +1158,34 @@ async function executeSignFourFormsPipeline(patientId, options, deps) {
   let currentStatus = context.status;
 
   if (currentStatus.allFourSigned === true) {
+    const enqueuedDirectorL2 = await tryAutoEnqueueDirectorL2({
+      patientId,
+      directorTwoForms: currentStatus?.directorTwoForms,
+      patientName: forwardedPatientName,
+      maHoSo: forwardedMaHoSo,
+      localStorage,
+      apiOrigin,
+      webOrigin,
+      deps,
+    });
     return {
       ok: true,
       status: "already_signed",
       verified: true,
-      data: buildResultData({
-        mode,
-        patientId,
-        patientAddress,
-        status: currentStatus,
-        completedForms: [],
-        alreadySignedForms: modeConfig.specs.map((spec) => spec.formCode),
-        skippedMissingForms: [],
-        assignedDirectorSigner: null,
-        loggedInSigner: jwtSigner,
-      }),
+      data: {
+        ...buildResultData({
+          mode,
+          patientId,
+          patientAddress,
+          status: currentStatus,
+          completedForms: [],
+          alreadySignedForms: modeConfig.specs.map((spec) => spec.formCode),
+          skippedMissingForms: [],
+          assignedDirectorSigner: null,
+          loggedInSigner: jwtSigner,
+        }),
+        enqueuedDirectorL2,
+      },
       message: buildFourFormSuccessMessage({
         modeConfig,
         status: "already_signed",
@@ -825,7 +1229,21 @@ async function executeSignFourFormsPipeline(patientId, options, deps) {
         })
       : { status: currentStatus };
 
-    return buildFailureResponse({
+    const enqueuedDirectorL2 =
+      completedForms.length > 0 && !AUTH_ERROR_CODES.has(code)
+        ? await tryAutoEnqueueDirectorL2({
+            patientId,
+            directorTwoForms: refreshed.status?.directorTwoForms,
+            patientName: forwardedPatientName,
+            maHoSo: forwardedMaHoSo,
+            localStorage,
+            apiOrigin,
+            webOrigin,
+            deps,
+          })
+        : false;
+
+    const failureRes = buildFailureResponse({
       mode,
       code,
       hisCode,
@@ -841,6 +1259,13 @@ async function executeSignFourFormsPipeline(patientId, options, deps) {
       assignedDirectorSigner,
       loggedInSigner: jwtSigner,
     });
+    return {
+      ...failureRes,
+      data: {
+        ...failureRes.data,
+        enqueuedDirectorL2,
+      },
+    };
   };
 
   for (const spec of modeConfig.specs) {
@@ -1066,21 +1491,34 @@ async function executeSignFourFormsPipeline(patientId, options, deps) {
   }
 
   if (completedForms.length === 0) {
+    const enqueuedDirectorL2 = await tryAutoEnqueueDirectorL2({
+      patientId,
+      directorTwoForms: currentStatus?.directorTwoForms,
+      patientName: forwardedPatientName,
+      maHoSo: forwardedMaHoSo,
+      localStorage,
+      apiOrigin,
+      webOrigin,
+      deps,
+    });
     return {
       ok: true,
       status: "already_signed_available",
       verified: true,
-      data: buildResultData({
-        mode,
-        patientId,
-        patientAddress,
-        status: currentStatus,
-        completedForms,
-        alreadySignedForms,
-        skippedMissingForms,
-        assignedDirectorSigner: null,
-        loggedInSigner: jwtSigner,
-      }),
+      data: {
+        ...buildResultData({
+          mode,
+          patientId,
+          patientAddress,
+          status: currentStatus,
+          completedForms,
+          alreadySignedForms,
+          skippedMissingForms,
+          assignedDirectorSigner: null,
+          loggedInSigner: jwtSigner,
+        }),
+        enqueuedDirectorL2,
+      },
       message: buildFourFormSuccessMessage({
         modeConfig,
         status: "already_signed_available",
@@ -1106,22 +1544,35 @@ async function executeSignFourFormsPipeline(patientId, options, deps) {
   });
 
   const finalStatus = skippedMissingForms.length > 0 ? "signed_available" : "signed_all";
+  const enqueuedDirectorL2 = await tryAutoEnqueueDirectorL2({
+    patientId,
+    directorTwoForms: refreshed.status?.directorTwoForms,
+    patientName: forwardedPatientName,
+    maHoSo: forwardedMaHoSo,
+    localStorage,
+    apiOrigin,
+    webOrigin,
+    deps,
+  });
 
   return {
     ok: true,
     status: finalStatus,
     verified: refreshed.verified,
-    data: buildResultData({
-      mode,
-      patientId,
-      patientAddress,
-      status: refreshed.status,
-      completedForms,
-      alreadySignedForms,
-      skippedMissingForms,
-      assignedDirectorSigner: kcvSigner,
-      loggedInSigner: jwtSigner,
-    }),
+    data: {
+      ...buildResultData({
+        mode,
+        patientId,
+        patientAddress,
+        status: refreshed.status,
+        completedForms,
+        alreadySignedForms,
+        skippedMissingForms,
+        assignedDirectorSigner: kcvSigner,
+        loggedInSigner: jwtSigner,
+      }),
+      enqueuedDirectorL2,
+    },
     message: buildFourFormSuccessMessage({
       modeConfig,
       status: finalStatus,
@@ -1362,17 +1813,256 @@ function buildDirectorFailureMessage({ completedItems, alreadyAssignedItems, fai
   return parts.join(". ");
 }
 
+function buildDirectorBatchItemMessage(directorTwoForms, failedItems) {
+  const attemptedFailures = Array.isArray(failedItems)
+    ? failedItems.filter((entry) => entry?.attempted === true)
+    : [];
+  if (attemptedFailures.length > 0) {
+    return attemptedFailures[0].message || "Lỗi gán kí thủ trưởng.";
+  }
+
+  const parts = [];
+  for (const code of DIRECTOR_FORM_ORDER) {
+    const form = directorTwoForms?.forms?.[code];
+    if (!form || !form.exists) {
+      continue;
+    }
+    const total = Number(form.totalCount ?? (Array.isArray(form.items) ? form.items.length : 0));
+    if (total <= 0) {
+      continue;
+    }
+    const assigned = Number(form.assignedCount ?? 0);
+    const blocked = Number(form.blockedCount ?? 0);
+    if (assigned >= total) {
+      parts.push(`${code} ✓`);
+    } else if (blocked > 0 && assigned === 0) {
+      parts.push(`${code} chờ ký số C1`);
+    } else if (blocked > 0) {
+      parts.push(`${code} ${assigned}/${total} · chờ C1`);
+    } else {
+      parts.push(`${code} ${assigned}/${total}`);
+    }
+  }
+  return parts.length > 0 ? parts.join(" · ") : "Chờ gán kí thủ trưởng.";
+}
+
+async function assignDirectorFormsForPatient({
+  patientId,
+  directorTwoForms: initialDirectorTwoForms,
+  directorSigner,
+  fetchImpl,
+  storage,
+  bearerToken,
+  apiOrigin,
+  webOrigin,
+  timeoutMs,
+}) {
+  let directorTwoForms = initialDirectorTwoForms;
+  const completedItems = [];
+  const alreadyAssignedItems = [];
+  const failedItems = [];
+  const patientDetailUrl = buildPatientDetailUrl(patientId, webOrigin);
+
+  for (const item of directorTwoForms.items) {
+    if (item.level2Assigned === true) {
+      alreadyAssignedItems.push({
+        formCode: item.formCode,
+        label: item.label,
+        soPhieu: item.soPhieu,
+        lichSuKyId: item.lichSuKyId,
+        level2SignerName: item.level2SignerName,
+        level2SignerId: item.level2SignerId,
+      });
+      continue;
+    }
+
+    const itemLabel = formatDirectorItemTarget(item);
+
+    // Gate 3B: block upfront unless Level 1 is digitally signed with a positive lichSuKyId
+    if (!item.level1DigitallySigned || item.lichSuKyId == null) {
+      const blockedCode =
+        item.blockedReason ||
+        (item.lichSuKyId == null ? "MISSING_LICH_SU_KY_ID" : "LEVEL1_NOT_DIGITALLY_SIGNED");
+      const blockedMessage =
+        item.lichSuKyId == null
+          ? `${itemLabel} chưa có lịch sử ký cấp 1 — cần gán và ký số cấp 1 trước khi gán kí thủ trưởng.`
+          : `${itemLabel} chưa ký số cấp 1 — cần ký số cấp 1 trước khi gán kí thủ trưởng.`;
+
+      failedItems.push({
+        formCode: item.formCode,
+        label: item.label,
+        soPhieu: item.soPhieu,
+        lichSuKyId: item.lichSuKyId,
+        code: blockedCode,
+        message: blockedMessage,
+        attempted: false,
+      });
+      continue;
+    }
+
+    const trinhKyPayload = buildDirectorLevel2TrinhKyPayload({
+      lichSuKyId: item.lichSuKyId,
+      nguoiKyId: directorSigner.id,
+    });
+
+    const trinhKyRes = await requestHisApi({
+      fetchImpl,
+      storage,
+      bearerToken,
+      apiOrigin,
+      url: buildTrinhKyUrl(apiOrigin),
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        uri: patientDetailUrl,
+      },
+      body: JSON.stringify(trinhKyPayload),
+      timeoutMs,
+      errorLabel: `Lỗi gán kí thủ trưởng ${itemLabel} (${item.label})`,
+      defaultPermissionMessage: `Bác sĩ ${directorSigner.display || directorSigner.ma} chưa có quyền Ký Chuyển viện (KCV).`,
+    });
+
+    if (!trinhKyRes.ok) {
+      if (AUTH_ERROR_CODES.has(trinhKyRes.code)) {
+        return {
+          authStopped: true,
+          authError: trinhKyRes,
+          verified: false,
+          directorTwoForms,
+          completedItems,
+          alreadyAssignedItems,
+          failedItems,
+        };
+      }
+      failedItems.push({
+        formCode: item.formCode,
+        label: item.label,
+        soPhieu: item.soPhieu,
+        lichSuKyId: item.lichSuKyId,
+        code: trinhKyRes.code || "API_ERROR",
+        ...(trinhKyRes.hisCode !== undefined ? { hisCode: trinhKyRes.hisCode } : {}),
+        message: trinhKyRes.message,
+        attempted: true,
+      });
+      continue;
+    }
+
+    completedItems.push({
+      formCode: item.formCode,
+      label: item.label,
+      soPhieu: item.soPhieu,
+      lichSuKyId: item.lichSuKyId,
+      nguoiKyId: directorSigner.id,
+      trinhKyId: trinhKyRes.data?.id ?? item.lichSuKyId,
+    });
+  }
+
+  // Post-check phieu-in & timeout reconciliation
+  const hasDispatched =
+    completedItems.length > 0 || failedItems.some((entry) => entry.attempted === true);
+  let verified = !hasDispatched;
+
+  if (hasDispatched) {
+    try {
+      const postRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: buildPhieuInUrl(patientId, apiOrigin),
+        method: "GET",
+        timeoutMs,
+        errorLabel: "Lỗi kiểm tra lại trạng thái gán kí thủ trưởng",
+      });
+
+      if (!postRes.ok && AUTH_ERROR_CODES.has(postRes.code)) {
+        return {
+          authStopped: true,
+          authError: postRes,
+          verified: false,
+          directorTwoForms,
+          completedItems,
+          alreadyAssignedItems,
+          failedItems,
+        };
+      }
+
+      if (postRes.ok) {
+        const postDirector = extractFourFormStatuses({
+          phieuInPayload: postRes.json,
+          mode: DISCHARGE_MODES.RA_VIEN,
+        }).directorTwoForms;
+
+        const remainingFailures = [];
+        for (const failedEntry of failedItems) {
+          if (failedEntry.attempted === true) {
+            const matchedPost = findMatchingDirectorItem(postDirector.items, failedEntry);
+            if (matchedPost?.level2Assigned) {
+              completedItems.push({
+                formCode: failedEntry.formCode,
+                label: failedEntry.label,
+                soPhieu: failedEntry.soPhieu,
+                lichSuKyId: failedEntry.lichSuKyId,
+                nguoiKyId: directorSigner.id,
+                trinhKyId: failedEntry.lichSuKyId,
+                reconciled: true,
+              });
+              continue;
+            }
+          }
+          remainingFailures.push(failedEntry);
+        }
+        failedItems.length = 0;
+        failedItems.push(...remainingFailures);
+
+        verified =
+          completedItems.length === 0 ||
+          completedItems.every((done) =>
+            Boolean(findMatchingDirectorItem(postDirector.items, done)?.level2Assigned)
+          );
+        directorTwoForms = postDirector;
+      } else {
+        verified = false;
+        directorTwoForms = applyOptimisticDirectorTwoFormsFallback(
+          directorTwoForms,
+          completedItems,
+          directorSigner
+        );
+      }
+    } catch {
+      verified = false;
+      directorTwoForms = applyOptimisticDirectorTwoFormsFallback(
+        directorTwoForms,
+        completedItems,
+        directorSigner
+      );
+    }
+  }
+
+  return {
+    authStopped: false,
+    authError: null,
+    verified,
+    directorTwoForms,
+    completedItems,
+    alreadyAssignedItems,
+    failedItems,
+  };
+}
+
 async function executeSignDirectorTwoForms(patientId, payload = {}, deps = {}) {
   const {
     fetchImpl = globalThis.fetch,
-    storage = chrome?.storage?.session,
-    settingsStorage = chrome?.storage?.local,
-    runtime = chrome?.runtime,
+    storage = globalThis.chrome?.storage?.session,
+    settingsStorage = globalThis.chrome?.storage?.local,
+    runtime = globalThis.chrome?.runtime,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     nowMs,
     clockSkewMs,
   } = deps;
+  const localStorage = resolveLocalStorage(deps);
   const { apiOrigin, webOrigin } = resolveReferralOrigins(deps);
+  const workflowScope = resolveWorkflowScope(apiOrigin);
   const safePayload = isPlainObject(payload) ? payload : {};
 
   // Step 1: Validate auth & JWT signer
@@ -1458,6 +2148,14 @@ async function executeSignDirectorTwoForms(patientId, payload = {}, deps = {}) {
   }
 
   if (directorTwoForms.allAssigned) {
+    await reconcileDirectorQueueFromStatus({
+      localStorage,
+      workflowScope,
+      patientId,
+      directorTwoForms,
+      nowMs,
+      deps,
+    });
     return {
       ok: true,
       status: "already_signed",
@@ -1470,167 +2168,34 @@ async function executeSignDirectorTwoForms(patientId, payload = {}, deps = {}) {
     };
   }
 
-  // Step 4: Per-item non-blocking Level-2 assignment across [...P036, ...P060]
-  const completedItems = [];
-  const alreadyAssignedItems = [];
-  const failedItems = [];
-  const patientDetailUrl = buildPatientDetailUrl(patientId, webOrigin);
+  // Step 4 & 5: Shared per-item Gate 3B assignment + post-check reconciliation
+  const assignRes = await assignDirectorFormsForPatient({
+    patientId,
+    directorTwoForms,
+    directorSigner,
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    webOrigin,
+    timeoutMs,
+  });
 
-  for (const item of directorTwoForms.items) {
-    if (item.level2Assigned === true) {
-      alreadyAssignedItems.push({
-        formCode: item.formCode,
-        label: item.label,
-        soPhieu: item.soPhieu,
-        lichSuKyId: item.lichSuKyId,
-        level2SignerName: item.level2SignerName,
-        level2SignerId: item.level2SignerId,
-      });
-      continue;
-    }
-
-    const itemLabel = formatDirectorItemTarget(item);
-
-    // Gate 3B: block upfront unless Level 1 is digitally signed with a positive lichSuKyId
-    if (!item.level1DigitallySigned || item.lichSuKyId == null) {
-      const blockedCode =
-        item.blockedReason ||
-        (item.lichSuKyId == null ? "MISSING_LICH_SU_KY_ID" : "LEVEL1_NOT_DIGITALLY_SIGNED");
-      const blockedMessage =
-        item.lichSuKyId == null
-          ? `${itemLabel} chưa có lịch sử ký cấp 1 — cần gán và ký số cấp 1 trước khi gán kí thủ trưởng.`
-          : `${itemLabel} chưa ký số cấp 1 — cần ký số cấp 1 trước khi gán kí thủ trưởng.`;
-
-      failedItems.push({
-        formCode: item.formCode,
-        label: item.label,
-        soPhieu: item.soPhieu,
-        lichSuKyId: item.lichSuKyId,
-        code: blockedCode,
-        message: blockedMessage,
-        attempted: false,
-      });
-      continue;
-    }
-
-    const trinhKyPayload = buildDirectorLevel2TrinhKyPayload({
-      lichSuKyId: item.lichSuKyId,
-      nguoiKyId: directorSigner.id,
-    });
-
-    const trinhKyRes = await requestHisApi({
-      fetchImpl,
-      storage,
-      bearerToken,
-      apiOrigin,
-      url: buildTrinhKyUrl(apiOrigin),
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        uri: patientDetailUrl,
-      },
-      body: JSON.stringify(trinhKyPayload),
-      timeoutMs,
-      errorLabel: `Lỗi gán kí thủ trưởng ${itemLabel} (${item.label})`,
-      defaultPermissionMessage: `Bác sĩ ${directorSigner.display || directorSigner.ma} chưa có quyền Ký Chuyển viện (KCV).`,
-    });
-
-    if (!trinhKyRes.ok) {
-      if (AUTH_ERROR_CODES.has(trinhKyRes.code)) {
-        return trinhKyRes;
-      }
-      failedItems.push({
-        formCode: item.formCode,
-        label: item.label,
-        soPhieu: item.soPhieu,
-        lichSuKyId: item.lichSuKyId,
-        code: trinhKyRes.code || "API_ERROR",
-        ...(trinhKyRes.hisCode !== undefined ? { hisCode: trinhKyRes.hisCode } : {}),
-        message: trinhKyRes.message,
-        attempted: true,
-      });
-      continue;
-    }
-
-    completedItems.push({
-      formCode: item.formCode,
-      label: item.label,
-      soPhieu: item.soPhieu,
-      lichSuKyId: item.lichSuKyId,
-      nguoiKyId: directorSigner.id,
-      trinhKyId: trinhKyRes.data?.id ?? item.lichSuKyId,
-    });
+  if (assignRes.authStopped) {
+    return assignRes.authError;
   }
 
-  // Step 5: Post-check phieu-in & timeout reconciliation
-  const hasDispatched =
-    completedItems.length > 0 || failedItems.some((entry) => entry.attempted === true);
-  let verified = !hasDispatched;
+  directorTwoForms = assignRes.directorTwoForms;
+  const { verified, completedItems, alreadyAssignedItems, failedItems } = assignRes;
 
-  if (hasDispatched) {
-    try {
-      const postRes = await requestHisApi({
-        fetchImpl,
-        storage,
-        bearerToken,
-        apiOrigin,
-        url: buildPhieuInUrl(patientId, apiOrigin),
-        method: "GET",
-        timeoutMs,
-        errorLabel: "Lỗi kiểm tra lại trạng thái gán kí thủ trưởng",
-      });
-
-      if (postRes.ok) {
-        const postDirector = extractFourFormStatuses({
-          phieuInPayload: postRes.json,
-          mode: DISCHARGE_MODES.RA_VIEN,
-        }).directorTwoForms;
-
-        const remainingFailures = [];
-        for (const failedEntry of failedItems) {
-          if (failedEntry.attempted === true) {
-            const matchedPost = findMatchingDirectorItem(postDirector.items, failedEntry);
-            if (matchedPost?.level2Assigned) {
-              completedItems.push({
-                formCode: failedEntry.formCode,
-                label: failedEntry.label,
-                soPhieu: failedEntry.soPhieu,
-                lichSuKyId: failedEntry.lichSuKyId,
-                nguoiKyId: directorSigner.id,
-                trinhKyId: failedEntry.lichSuKyId,
-                reconciled: true,
-              });
-              continue;
-            }
-          }
-          remainingFailures.push(failedEntry);
-        }
-        failedItems.length = 0;
-        failedItems.push(...remainingFailures);
-
-        verified =
-          completedItems.length === 0 ||
-          completedItems.every((done) =>
-            Boolean(findMatchingDirectorItem(postDirector.items, done)?.level2Assigned)
-          );
-        directorTwoForms = postDirector;
-      } else {
-        verified = false;
-        directorTwoForms = applyOptimisticDirectorTwoFormsFallback(
-          directorTwoForms,
-          completedItems,
-          directorSigner
-        );
-      }
-    } catch {
-      verified = false;
-      directorTwoForms = applyOptimisticDirectorTwoFormsFallback(
-        directorTwoForms,
-        completedItems,
-        directorSigner
-      );
-    }
-  }
+  await reconcileDirectorQueueFromStatus({
+    localStorage,
+    workflowScope,
+    patientId,
+    directorTwoForms,
+    nowMs,
+    deps,
+  });
 
   if (failedItems.length > 0) {
     const primaryFailure = failedItems[0];
@@ -1687,13 +2252,15 @@ async function executeSignDirectorTwoForms(patientId, payload = {}, deps = {}) {
  *   fetchImpl?: typeof fetch,
  *   storage?: chrome.storage.StorageArea,
  *   settingsStorage?: chrome.storage.StorageArea,
+ *   localStorage?: chrome.storage.StorageArea,
  *   runtime?: typeof chrome.runtime,
  *   timeoutMs?: number,
  *   nowMs?: number,
  *   clockSkewMs?: number,
  *   apiOrigin?: string,
  *   webOrigin?: string,
- *   inFlightMap?: Map<string, Promise<object>>
+ *   inFlightMap?: Map<string, Promise<object>>,
+ *   batchInFlightMap?: Map<string, Promise<object>>
  * }} [deps]
  * @returns {Promise<object>}
  */
@@ -1725,5 +2292,845 @@ export function signDirectorTwoForms(nbDotDieuTriId, payload = {}, deps = {}) {
   })();
 
   lockMap.set(lockKey, executionPromise);
+  return executionPromise;
+}
+
+/**
+ * Reads the shared Director Level-2 queue & batch progress snapshot from `chrome.storage.local`,
+ * recovering any orphaned `"running"` state left behind by Service Worker termination.
+ *
+ * @param {object} [input]
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export async function getDirectorL2QueueState(input = {}, deps = {}) {
+  const normalizedInput = normalizeInputObject(input);
+  const { apiOrigin } = resolveReferralOrigins({
+    apiOrigin: normalizedInput.apiOrigin ?? deps.apiOrigin,
+    webOrigin: normalizedInput.webOrigin ?? deps.webOrigin,
+  });
+  const workflowScope = resolveWorkflowScope(apiOrigin);
+  const localStorage = resolveLocalStorage(deps);
+  if (!localStorage || typeof localStorage.get !== "function") {
+    return {
+      ok: false,
+      code: "STORAGE_UNAVAILABLE",
+      message: "Không truy cập được chrome.storage.local.",
+    };
+  }
+
+  const inFlightMap =
+    deps.inFlightMap instanceof Map ? deps.inFlightMap : defaultDirectorBatchInFlightMap;
+  const now = resolveNowMs(deps.nowMs);
+  const queueKey = getDirectorL2QueueStorageKey(workflowScope);
+  const batchKey = getDirectorL2BatchStateStorageKey(workflowScope);
+
+  return enqueueDirectorQueueMutation(
+    workflowScope,
+    async () => {
+      const stored = await localStorage.get([queueKey, batchKey]);
+      let queue = sanitizeDirectorL2Queue(stored?.[queueKey], now);
+      let batchState = sanitizeDirectorL2BatchState(stored?.[batchKey]);
+
+      const hasOrphanedRunningRows = queue.some(
+        (item) => item.status === DIRECTOR_L2_ITEM_STATUSES.RUNNING
+      );
+      const needsRecovery =
+        !inFlightMap.has(workflowScope) && (batchState.running === true || hasOrphanedRunningRows);
+
+      let recovered = false;
+      if (needsRecovery) {
+        recovered = true;
+        queue = sanitizeDirectorL2Queue(
+          queue.map((item) =>
+            item.status === DIRECTOR_L2_ITEM_STATUSES.RUNNING
+              ? { ...item, status: DIRECTOR_L2_ITEM_STATUSES.PENDING }
+              : item
+          ),
+          now
+        );
+        batchState = sanitizeDirectorL2BatchState({
+          ...batchState,
+          running: false,
+          currentPatientId: null,
+          currentPatientName: null,
+          finishedAt: batchState.finishedAt ?? now,
+        });
+        await safeLocalStorageSet(localStorage, {
+          [queueKey]: queue,
+          [batchKey]: batchState,
+        });
+      }
+
+      return {
+        ok: true,
+        data: {
+          apiOrigin,
+          sharedScope: workflowScope,
+          queue,
+          batchState,
+          recovered,
+        },
+      };
+    },
+    deps
+  );
+}
+
+/**
+ * Adds or updates a patient in the shared Director Level-2 queue.
+ * When `deps.skipEnrichment !== true` and metadata (`patientName`/`maHoSo`) is missing,
+ * enriches outside the queue mutex via `GET /noi-tru/{id}` with fallback to `GET /nb-dot-dieu-tri/{id}`.
+ *
+ * @param {object | string | number} [input]
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export async function addDirectorL2QueueItem(input = {}, deps = {}) {
+  const itemInput = normalizeInputObject(input);
+  const patientId = normalizePatientId(itemInput.patientId ?? itemInput.nbDotDieuTriId);
+  if (!patientId) {
+    return invalidPatientIdResult();
+  }
+
+  const { apiOrigin } = resolveReferralOrigins({
+    apiOrigin: itemInput.apiOrigin ?? deps.apiOrigin,
+    webOrigin: itemInput.webOrigin ?? deps.webOrigin,
+  });
+  const workflowScope = resolveWorkflowScope(apiOrigin);
+  const localStorage = resolveLocalStorage(deps);
+  if (
+    !localStorage ||
+    typeof localStorage.get !== "function" ||
+    typeof localStorage.set !== "function"
+  ) {
+    return {
+      ok: false,
+      code: "STORAGE_UNAVAILABLE",
+      message: "Không truy cập được chrome.storage.local.",
+    };
+  }
+
+  let patientName = normalizeOptionalText(itemInput.patientName);
+  let maHoSo = normalizeOptionalText(itemInput.maHoSo);
+
+  if (deps.skipEnrichment !== true && (!patientName || !maHoSo)) {
+    const {
+      fetchImpl = globalThis.fetch,
+      storage = chrome?.storage?.session,
+      timeoutMs = DEFAULT_TIMEOUT_MS,
+      nowMs,
+      clockSkewMs,
+    } = deps;
+    let bearerToken =
+      typeof deps.bearerToken === "string" && deps.bearerToken.trim() !== ""
+        ? deps.bearerToken.trim()
+        : null;
+    if (!bearerToken && storage && typeof storage.get === "function") {
+      try {
+        const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
+        if (auth.ok) {
+          bearerToken = auth.bearerToken;
+        }
+      } catch {
+        // Non-fatal metadata enrichment.
+      }
+    }
+    if (bearerToken) {
+      const enriched = await fetchPatientMetadataOutsideLock({
+        patientId,
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        timeoutMs,
+      });
+      patientName = patientName ?? enriched.patientName;
+      maHoSo = maHoSo ?? enriched.maHoSo;
+    }
+  }
+
+  const now = resolveNowMs(deps.nowMs);
+  const queueKey = getDirectorL2QueueStorageKey(workflowScope);
+  const candidateItem = {
+    patientId,
+    maHoSo,
+    patientName,
+    ...(itemInput.formsSnapshot !== undefined ? { formsSnapshot: itemInput.formsSnapshot } : {}),
+    ...(itemInput.status !== undefined ? { status: itemInput.status } : {}),
+    ...(Object.hasOwn(itemInput, "lastMessage") ? { lastMessage: itemInput.lastMessage } : {}),
+  };
+
+  return enqueueDirectorQueueMutation(
+    workflowScope,
+    async () => {
+      const stored = await localStorage.get(queueKey);
+      const nextQueue = upsertDirectorL2Queue(stored?.[queueKey], candidateItem, now);
+      const writeRes = await safeLocalStorageSet(localStorage, { [queueKey]: nextQueue });
+      if (!writeRes.ok) {
+        return writeRes;
+      }
+      const addedItem = nextQueue.find((entry) => entry.patientId === patientId) ?? null;
+      return {
+        ok: true,
+        data: {
+          apiOrigin,
+          sharedScope: workflowScope,
+          queue: nextQueue,
+          addedItem,
+        },
+      };
+    },
+    deps
+  );
+}
+
+/**
+ * Removes a single patient from the shared Director Level-2 queue.
+ * Blocked with `BATCH_IN_PROGRESS` (checked both before and inside the lock) while a batch is active.
+ *
+ * @param {object | string | number} [input]
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export async function removeDirectorL2QueueItemFromStorage(input = {}, deps = {}) {
+  const normalizedInput = normalizeInputObject(input);
+  const patientId = normalizePatientId(normalizedInput.patientId ?? normalizedInput.nbDotDieuTriId);
+  if (!patientId) {
+    return invalidPatientIdResult();
+  }
+
+  const { apiOrigin } = resolveReferralOrigins({
+    apiOrigin: normalizedInput.apiOrigin ?? deps.apiOrigin,
+    webOrigin: normalizedInput.webOrigin ?? deps.webOrigin,
+  });
+  const workflowScope = resolveWorkflowScope(apiOrigin);
+  const inFlightMap =
+    deps.inFlightMap instanceof Map ? deps.inFlightMap : defaultDirectorBatchInFlightMap;
+
+  if (inFlightMap.has(workflowScope)) {
+    return directorBatchInProgressResult();
+  }
+
+  const localStorage = resolveLocalStorage(deps);
+  if (
+    !localStorage ||
+    typeof localStorage.get !== "function" ||
+    typeof localStorage.set !== "function"
+  ) {
+    return {
+      ok: false,
+      code: "STORAGE_UNAVAILABLE",
+      message: "Không truy cập được chrome.storage.local.",
+    };
+  }
+
+  const now = resolveNowMs(deps.nowMs);
+  const queueKey = getDirectorL2QueueStorageKey(workflowScope);
+
+  return enqueueDirectorQueueMutation(
+    workflowScope,
+    async () => {
+      if (inFlightMap.has(workflowScope)) {
+        return directorBatchInProgressResult();
+      }
+      const stored = await localStorage.get(queueKey);
+      const nextQueue = removeDirectorL2QueueItem(stored?.[queueKey], patientId, now);
+      const writeRes = await safeLocalStorageSet(localStorage, { [queueKey]: nextQueue });
+      if (!writeRes.ok) {
+        return writeRes;
+      }
+      return {
+        ok: true,
+        data: {
+          apiOrigin,
+          sharedScope: workflowScope,
+          patientId,
+          queue: nextQueue,
+        },
+      };
+    },
+    deps
+  );
+}
+
+/**
+ * Clears all queued patients and resets batch state for the shared Director Level-2 queue.
+ * Blocked with `BATCH_IN_PROGRESS` (checked both before and inside the lock) while a batch is active.
+ *
+ * @param {object} [input]
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export async function clearDirectorL2Queue(input = {}, deps = {}) {
+  const normalizedInput = normalizeInputObject(input);
+  const { apiOrigin } = resolveReferralOrigins({
+    apiOrigin: normalizedInput.apiOrigin ?? deps.apiOrigin,
+    webOrigin: normalizedInput.webOrigin ?? deps.webOrigin,
+  });
+  const workflowScope = resolveWorkflowScope(apiOrigin);
+  const inFlightMap =
+    deps.inFlightMap instanceof Map ? deps.inFlightMap : defaultDirectorBatchInFlightMap;
+
+  if (inFlightMap.has(workflowScope)) {
+    return directorBatchInProgressResult();
+  }
+
+  const localStorage = resolveLocalStorage(deps);
+  if (!localStorage || typeof localStorage.set !== "function") {
+    return {
+      ok: false,
+      code: "STORAGE_UNAVAILABLE",
+      message: "Không truy cập được chrome.storage.local.",
+    };
+  }
+
+  const queueKey = getDirectorL2QueueStorageKey(workflowScope);
+  const batchKey = getDirectorL2BatchStateStorageKey(workflowScope);
+  const resetBatchState = sanitizeDirectorL2BatchState(null);
+
+  return enqueueDirectorQueueMutation(
+    workflowScope,
+    async () => {
+      if (inFlightMap.has(workflowScope)) {
+        return directorBatchInProgressResult();
+      }
+      const writeRes = await safeLocalStorageSet(localStorage, {
+        [queueKey]: [],
+        [batchKey]: resetBatchState,
+      });
+      if (!writeRes.ok) {
+        return writeRes;
+      }
+      return {
+        ok: true,
+        data: {
+          apiOrigin,
+          sharedScope: workflowScope,
+          queue: [],
+          batchState: resetBatchState,
+        },
+      };
+    },
+    deps
+  );
+}
+
+async function executeRunDirectorL2BatchSign(normalizedInput, deps) {
+  const {
+    fetchImpl = globalThis.fetch,
+    storage = globalThis.chrome?.storage?.session,
+    runtime = globalThis.chrome?.runtime,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    nowMs,
+    clockSkewMs,
+    staggerMs = DIRECTOR_L2_BATCH_STAGGER_MS,
+    delayImpl = defaultDelay,
+  } = deps;
+  const localStorage = resolveLocalStorage(deps);
+  const settingsStorage = deps.settingsStorage ?? localStorage;
+  const { apiOrigin, webOrigin } = resolveReferralOrigins({
+    apiOrigin: normalizedInput.apiOrigin ?? deps.apiOrigin,
+    webOrigin: normalizedInput.webOrigin ?? deps.webOrigin,
+  });
+  const workflowScope = resolveWorkflowScope(apiOrigin);
+  const queueKey = getDirectorL2QueueStorageKey(workflowScope);
+  const batchKey = getDirectorL2BatchStateStorageKey(workflowScope);
+
+  // Step 1: Validate auth & JWT signer
+  const auth = await readValidatedSigner(storage, { nowMs, clockSkewMs, apiOrigin });
+  if (!auth.ok) {
+    return auth;
+  }
+  const { bearerToken } = auth;
+
+  // Step 2: Load settings & read queue inside lock (recovering orphaned "running" state if needed)
+  const startNow = resolveNowMs(nowMs);
+  const settingsPromise = isPlainObject(normalizedInput.settings)
+    ? Promise.resolve(sanitizeDischargeSettings(normalizedInput.settings))
+    : loadDischargeSettings({ storage: settingsStorage, runtime });
+
+  const snapshotPromise =
+    localStorage && typeof localStorage.get === "function"
+      ? enqueueDirectorQueueMutation(
+          workflowScope,
+          async () => {
+            const stored = await localStorage.get([queueKey, batchKey]);
+            let queue = sanitizeDirectorL2Queue(stored?.[queueKey], startNow);
+            const hasRunningRow = queue.some(
+              (item) => item.status === DIRECTOR_L2_ITEM_STATUSES.RUNNING
+            );
+            if (hasRunningRow) {
+              queue = sanitizeDirectorL2Queue(
+                queue.map((item) =>
+                  item.status === DIRECTOR_L2_ITEM_STATUSES.RUNNING
+                    ? { ...item, status: DIRECTOR_L2_ITEM_STATUSES.PENDING }
+                    : item
+                ),
+                startNow
+              );
+              await safeLocalStorageSet(localStorage, { [queueKey]: queue });
+            }
+            return queue;
+          },
+          deps
+        )
+      : Promise.resolve([]);
+
+  const [settings, snapshot] = await Promise.all([settingsPromise, snapshotPromise]);
+
+  if (snapshot.length === 0) {
+    const emptyBatchState = sanitizeDirectorL2BatchState({
+      running: false,
+      total: 0,
+      completed: 0,
+      assignedCount: 0,
+      alreadySignedCount: 0,
+      partialCount: 0,
+      waitingL1Count: 0,
+      failedCount: 0,
+      authStopped: false,
+      currentPatientId: null,
+      currentPatientName: null,
+      lastMessage: "Danh sách chờ gán kí Thủ trưởng đang trống.",
+      startedAt: startNow,
+      finishedAt: startNow,
+    });
+    if (localStorage && typeof localStorage.set === "function") {
+      await enqueueDirectorQueueMutation(
+        workflowScope,
+        () => safeLocalStorageSet(localStorage, { [batchKey]: emptyBatchState }),
+        deps
+      );
+    }
+    return {
+      ok: true,
+      status: "empty",
+      data: {
+        apiOrigin,
+        sharedScope: workflowScope,
+        processed: 0,
+        total: 0,
+        assignedCount: 0,
+        alreadySignedCount: 0,
+        partialCount: 0,
+        waitingL1Count: 0,
+        failedCount: 0,
+        authStopped: false,
+        queue: [],
+        batchState: emptyBatchState,
+        results: [],
+      },
+      message: "Danh sách chờ gán kí Thủ trưởng đang trống.",
+    };
+  }
+
+  // Step 3: Fetch KCV (2202) catalog EXACTLY ONCE before the loop & verify hospitalDirectorCode
+  const kcvRes = await fetchPermissionCatalogWithCache({
+    permissionId: DIRECTOR_SIGN_PERMISSION_ID,
+    errorLabel: "Lỗi kiểm tra danh sách bác sĩ có quyền gán kí thủ trưởng (KCV)",
+    fetchImpl,
+    storage,
+    bearerToken,
+    apiOrigin,
+    timeoutMs,
+    nowMs: startNow,
+  });
+  if (!kcvRes.ok) {
+    return {
+      ...kcvRes,
+      ...(AUTH_ERROR_CODES.has(kcvRes.code) ? { authStopped: true } : {}),
+    };
+  }
+
+  const directorLookup = resolveReferralSignerFromCatalog(kcvRes.data, settings);
+  if (!directorLookup.ok) {
+    return {
+      ok: false,
+      code: directorLookup.code,
+      message: directorLookup.message,
+    };
+  }
+  const directorSigner = directorLookup.signer;
+
+  let assignedCount = 0;
+  let alreadySignedCount = 0;
+  let partialCount = 0;
+  let waitingL1Count = 0;
+  let failedCount = 0;
+  let completed = 0;
+  let authStopped = false;
+  let authError = null;
+  let finalized = false;
+  const results = [];
+
+  let batchState = sanitizeDirectorL2BatchState({
+    running: true,
+    total: snapshot.length,
+    completed: 0,
+    assignedCount: 0,
+    alreadySignedCount: 0,
+    partialCount: 0,
+    waitingL1Count: 0,
+    failedCount: 0,
+    authStopped: false,
+    currentPatientId: snapshot[0].patientId,
+    currentPatientName: snapshot[0].patientName ?? null,
+    lastMessage: null,
+    startedAt: startNow,
+    finishedAt: null,
+  });
+
+  try {
+    // Step 4: Write ONLY batchState (no upfront row mutation to "running")
+    if (localStorage && typeof localStorage.set === "function") {
+      await enqueueDirectorQueueMutation(
+        workflowScope,
+        () => safeLocalStorageSet(localStorage, { [batchKey]: batchState }),
+        deps
+      );
+    }
+
+    // Step 5: Sequential loop over snapshot
+    for (let i = 0; i < snapshot.length; i += 1) {
+      const item = snapshot[i];
+      if (i > 0 && staggerMs > 0) {
+        await delayImpl(staggerMs);
+      }
+
+      let removeItem = false;
+      let nextStatus = item.status;
+      let nextMessage = null;
+      let nextSnapshot = item.formsSnapshot;
+      let itemOutcome = "error";
+
+      const preRes = await requestHisApi({
+        fetchImpl,
+        storage,
+        bearerToken,
+        apiOrigin,
+        url: buildPhieuInUrl(item.patientId, apiOrigin),
+        method: "GET",
+        timeoutMs,
+        errorLabel: "Lỗi tải danh sách phiếu in P036, P060",
+      });
+
+      if (!preRes.ok) {
+        if (AUTH_ERROR_CODES.has(preRes.code)) {
+          authStopped = true;
+          authError = preRes;
+          break;
+        }
+        failedCount += 1;
+        nextStatus = DIRECTOR_L2_ITEM_STATUSES.ERROR;
+        nextMessage = preRes.message || "Lỗi tải danh sách phiếu in P036, P060.";
+        itemOutcome = "error";
+      } else {
+        const preStatus = extractFourFormStatuses({
+          phieuInPayload: preRes.json,
+          mode: DISCHARGE_MODES.RA_VIEN,
+        });
+        const preDirector = preStatus.directorTwoForms;
+
+        if (!preDirector || preDirector.existingCount === 0) {
+          failedCount += 1;
+          nextStatus = DIRECTOR_L2_ITEM_STATUSES.ERROR;
+          nextMessage = "Chưa có phiếu P036/P060 trên HIS";
+          itemOutcome = "error";
+        } else if (preDirector.allAssigned === true) {
+          alreadySignedCount += 1;
+          removeItem = true;
+          itemOutcome = "already_signed";
+          nextMessage = "Đã gán kí Thủ trưởng trước đó.";
+        } else {
+          const assignRes = await assignDirectorFormsForPatient({
+            patientId: item.patientId,
+            directorTwoForms: preDirector,
+            directorSigner,
+            fetchImpl,
+            storage,
+            bearerToken,
+            apiOrigin,
+            webOrigin,
+            timeoutMs,
+          });
+
+          if (assignRes.authStopped) {
+            authStopped = true;
+            authError = assignRes.authError;
+            break;
+          }
+
+          const postDirector = assignRes.directorTwoForms;
+          if (postDirector?.allAssigned === true) {
+            assignedCount += 1;
+            removeItem = true;
+            itemOutcome = "assigned";
+            nextMessage = "Đã gán kí Thủ trưởng thành công.";
+          } else {
+            const attemptedFailures = assignRes.failedItems.filter(
+              (entry) => entry?.attempted === true
+            );
+            nextSnapshot = buildDirectorFormsSnapshot(postDirector, assignRes.failedItems);
+            nextStatus = deriveDirectorQueueItemStatus(nextSnapshot, {
+              failedCount: attemptedFailures.length,
+            });
+            nextMessage = buildDirectorBatchItemMessage(postDirector, assignRes.failedItems);
+
+            if (attemptedFailures.length > 0) {
+              failedCount += 1;
+              itemOutcome = "error";
+            } else if ((postDirector?.assignedCount ?? 0) > 0) {
+              partialCount += 1;
+              itemOutcome = "partial";
+            } else {
+              waitingL1Count += 1;
+              itemOutcome = "waiting_l1_digital";
+            }
+          }
+        }
+      }
+
+      completed += 1;
+      results.push({
+        patientId: item.patientId,
+        outcome: itemOutcome,
+        message: nextMessage,
+        formsSnapshot: removeItem ? null : nextSnapshot,
+      });
+
+      const nextItem = snapshot[i + 1] ?? null;
+      const itemNow = resolveNowMs(nowMs);
+      batchState = sanitizeDirectorL2BatchState({
+        ...batchState,
+        running: true,
+        total: snapshot.length,
+        completed,
+        assignedCount,
+        alreadySignedCount,
+        partialCount,
+        waitingL1Count,
+        failedCount,
+        authStopped: false,
+        currentPatientId: nextItem ? nextItem.patientId : null,
+        currentPatientName: nextItem ? (nextItem.patientName ?? null) : null,
+      });
+
+      if (
+        localStorage &&
+        typeof localStorage.get === "function" &&
+        typeof localStorage.set === "function"
+      ) {
+        await enqueueDirectorQueueMutation(
+          workflowScope,
+          async () => {
+            const latestStored = await localStorage.get(queueKey);
+            const latestQueue = sanitizeDirectorL2Queue(latestStored?.[queueKey], itemNow);
+            const updatedQueue = removeItem
+              ? removeDirectorL2QueueItem(latestQueue, item.patientId, itemNow)
+              : upsertDirectorL2Queue(
+                  latestQueue,
+                  {
+                    patientId: item.patientId,
+                    maHoSo: item.maHoSo,
+                    patientName: item.patientName,
+                    formsSnapshot: nextSnapshot,
+                    status: nextStatus,
+                    lastMessage: nextMessage,
+                  },
+                  itemNow
+                );
+            await safeLocalStorageSet(localStorage, {
+              [queueKey]: updatedQueue,
+              [batchKey]: batchState,
+            });
+          },
+          deps
+        );
+      }
+    }
+
+    // Step 6: Finalize batch state
+    const finishNow = resolveNowMs(nowMs);
+    const summaryText = authStopped
+      ? `Đã dừng do hết phiên đăng nhập HIS (${completed}/${snapshot.length}) — các bệnh nhân còn lại vẫn được giữ trong DS.`
+      : `Hoàn tất: ${assignedCount} đã gán · ${alreadySignedCount} ký sẵn · ${partialCount} còn 1 phần · ${waitingL1Count} chờ C1 · ${failedCount} lỗi`;
+
+    const finalBatchState = sanitizeDirectorL2BatchState({
+      ...batchState,
+      running: false,
+      completed,
+      assignedCount,
+      alreadySignedCount,
+      partialCount,
+      waitingL1Count,
+      failedCount,
+      authStopped,
+      currentPatientId: null,
+      currentPatientName: null,
+      lastMessage: summaryText,
+      finishedAt: finishNow,
+    });
+
+    let finalQueue = snapshot;
+    if (
+      localStorage &&
+      typeof localStorage.get === "function" &&
+      typeof localStorage.set === "function"
+    ) {
+      finalQueue = await enqueueDirectorQueueMutation(
+        workflowScope,
+        async () => {
+          const latestStored = await localStorage.get(queueKey);
+          let latestQueue = sanitizeDirectorL2Queue(latestStored?.[queueKey], finishNow);
+          if (authStopped) {
+            latestQueue = sanitizeDirectorL2Queue(
+              latestQueue.map((entry) =>
+                entry.status === DIRECTOR_L2_ITEM_STATUSES.RUNNING
+                  ? { ...entry, status: DIRECTOR_L2_ITEM_STATUSES.PENDING }
+                  : entry
+              ),
+              finishNow
+            );
+            await safeLocalStorageSet(localStorage, {
+              [queueKey]: latestQueue,
+              [batchKey]: finalBatchState,
+            });
+          } else {
+            await safeLocalStorageSet(localStorage, {
+              [batchKey]: finalBatchState,
+            });
+          }
+          return latestQueue;
+        },
+        deps
+      );
+    }
+    finalized = true;
+
+    if (authStopped) {
+      return {
+        ok: false,
+        code: authError?.code || "UNAUTHORIZED",
+        authStopped: true,
+        message: authError?.message || summaryText,
+        data: {
+          apiOrigin,
+          sharedScope: workflowScope,
+          processed: completed,
+          total: snapshot.length,
+          assignedCount,
+          alreadySignedCount,
+          partialCount,
+          waitingL1Count,
+          failedCount,
+          authStopped: true,
+          queue: finalQueue,
+          batchState: finalBatchState,
+          results,
+        },
+      };
+    }
+
+    return {
+      ok: true,
+      status:
+        failedCount > 0 || partialCount > 0 || waitingL1Count > 0 ? "partial" : "completed",
+      message: summaryText,
+      data: {
+        apiOrigin,
+        sharedScope: workflowScope,
+        processed: completed,
+        total: snapshot.length,
+        assignedCount,
+        alreadySignedCount,
+        partialCount,
+        waitingL1Count,
+        failedCount,
+        authStopped: false,
+        queue: finalQueue,
+        batchState: finalBatchState,
+        results,
+      },
+    };
+  } finally {
+    if (
+      !finalized &&
+      localStorage &&
+      typeof localStorage.get === "function" &&
+      typeof localStorage.set === "function"
+    ) {
+      try {
+        const abortNow = resolveNowMs(nowMs);
+        await enqueueDirectorQueueMutation(
+          workflowScope,
+          async () => {
+            const latestStored = await localStorage.get(queueKey);
+            const recoveredQueue = sanitizeDirectorL2Queue(
+              sanitizeDirectorL2Queue(latestStored?.[queueKey], abortNow).map((entry) =>
+                entry.status === DIRECTOR_L2_ITEM_STATUSES.RUNNING
+                  ? { ...entry, status: DIRECTOR_L2_ITEM_STATUSES.PENDING }
+                  : entry
+              ),
+              abortNow
+            );
+            const abortedBatchState = sanitizeDirectorL2BatchState({
+              ...batchState,
+              running: false,
+              currentPatientId: null,
+              currentPatientName: null,
+              lastMessage: "Quá trình gán kí Thủ trưởng bị gián đoạn ngoài dự kiến.",
+              finishedAt: abortNow,
+            });
+            await safeLocalStorageSet(localStorage, {
+              [queueKey]: recoveredQueue,
+              [batchKey]: abortedBatchState,
+            });
+          },
+          deps
+        );
+      } catch {
+        // Best-effort cleanup so batchState.running never stays stuck.
+      }
+    }
+  }
+}
+
+/**
+ * Runs sequential Director Level-2 (`P036, P060`) batch signing across all queued patients
+ * for `workflowScope` (using the active tab's `apiOrigin` & isolated `bearerToken`) with a
+ * single upfront `KCV (2202)` catalog fetch, Gate 3B checks, partial per-form retention,
+ * timeout reconciliation, `<= 1` storage write per patient, and `try/finally` recovery.
+ *
+ * @param {object} [input]
+ * @param {object} [deps]
+ * @returns {Promise<object>}
+ */
+export function runDirectorL2BatchSign(input = {}, deps = {}) {
+  const normalizedInput = normalizeInputObject(input);
+  const { apiOrigin } = resolveReferralOrigins({
+    apiOrigin: normalizedInput.apiOrigin ?? deps.apiOrigin,
+    webOrigin: normalizedInput.webOrigin ?? deps.webOrigin,
+  });
+  const workflowScope = resolveWorkflowScope(apiOrigin);
+  const lockMap =
+    deps.inFlightMap instanceof Map ? deps.inFlightMap : defaultDirectorBatchInFlightMap;
+
+  if (lockMap.has(workflowScope)) {
+    return lockMap.get(workflowScope);
+  }
+
+  const executionPromise = (async () => {
+    await Promise.resolve();
+    try {
+      return await executeRunDirectorL2BatchSign(normalizedInput, deps);
+    } finally {
+      if (lockMap.get(workflowScope) === executionPromise) {
+        lockMap.delete(workflowScope);
+      }
+    }
+  })();
+
+  lockMap.set(workflowScope, executionPromise);
   return executionPromise;
 }

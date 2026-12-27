@@ -443,7 +443,7 @@ describe("v5.7 Phase 01: Stiprol Substitution Domain, Uniform Builder & Shared F
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/\/\/.*$/gm, "");
       assert.equal(
-        /\b(window|document|chrome)\b/.test(codeOnly),
+        /\b(window|document|chrome(?!-extension:))\b/.test(codeOnly),
         false,
         `${fileName} must not contain window, document, or chrome references`
       );

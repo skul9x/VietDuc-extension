@@ -579,7 +579,7 @@ describe("v5.9 Phase 01: Cement Pre-Op Domain & View-Model", () => {
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/\/\/.*$/gm, "");
       assert.equal(
-        /\b(window|document|chrome)\b/.test(codeOnly),
+        /\b(window|document|chrome(?!-extension:))\b/.test(codeOnly),
         false,
         `${fileName} must not contain window, document, or chrome references`
       );

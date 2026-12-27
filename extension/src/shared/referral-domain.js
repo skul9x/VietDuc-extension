@@ -27,9 +27,41 @@ import {
   REFERRAL_ADVICE_TEXT,
   wrapBoldHtml,
 } from "./discharge-domain.js";
-import { computeFourFormsDisplay, getFourFormLegendEntries } from "./ui-helpers.js";
+import {
+  buildDirectorFormsSnapshot,
+  buildPatientDetailWebUrl,
+  computeDirectorL2QueueDisplay,
+  computeDirectorL2QueueRowDisplay,
+  computeFourFormsDisplay,
+  deriveDirectorQueueItemStatus,
+  getDirectorL2BatchStateStorageKey,
+  getDirectorL2QueueStorageKey,
+  getFourFormLegendEntries,
+  removeDirectorL2QueueItem,
+  sanitizeDirectorFormsSnapshot,
+  sanitizeDirectorL2BatchState,
+  sanitizeDirectorL2Queue,
+  sanitizeDirectorL2QueueItem,
+  upsertDirectorL2Queue,
+} from "./ui-helpers.js";
 
-export { computeFourFormsDisplay, getFourFormLegendEntries };
+export {
+  buildDirectorFormsSnapshot,
+  buildPatientDetailWebUrl,
+  computeDirectorL2QueueDisplay,
+  computeDirectorL2QueueRowDisplay,
+  computeFourFormsDisplay,
+  deriveDirectorQueueItemStatus,
+  getDirectorL2BatchStateStorageKey,
+  getDirectorL2QueueStorageKey,
+  getFourFormLegendEntries,
+  removeDirectorL2QueueItem,
+  sanitizeDirectorFormsSnapshot,
+  sanitizeDirectorL2BatchState,
+  sanitizeDirectorL2Queue,
+  sanitizeDirectorL2QueueItem,
+  upsertDirectorL2Queue,
+};
 
 const VIETNAM_TIMEZONE = "Asia/Bangkok";
 const VIETNAM_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {

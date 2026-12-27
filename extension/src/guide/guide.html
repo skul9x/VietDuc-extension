@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hướng dẫn sử dụng — HIS Phẫu thuật &amp; Chẩn đoán (v5.19)</title>
+  <link rel="stylesheet" href="guide.css" />
+</head>
+
+<body>
+  <a class="skip-link" href="#guide-main">Chuyển đến nội dung chính</a>
+
+  <header class="guide-topbar">
+    <div class="guide-topbar-inner">
+      <div class="guide-brand">
+        <div class="guide-brand-text">
+          <h1 class="guide-title">Hướng dẫn sử dụng HIS Phẫu thuật &amp; Chẩn đoán</h1>
+          <span class="guide-version-badge">v5.19</span>
+        </div>
+        <p class="guide-subtitle">Tài liệu nội bộ cho bác sĩ lâm sàng — song song với HIS LAN &amp; his.vduh.org</p>
+      </div>
+
+      <div class="guide-topbar-controls">
+        <div class="guide-search-wrap">
+          <label for="guide-search-input" class="sr-only">Tìm kiếm trong hướng dẫn</label>
+          <input
+            id="guide-search-input"
+            type="search"
+            class="guide-search-input"
+            placeholder="Tìm không dấu (vd: bom xi mang, p036, mat phien)...  [/]"
+            autocomplete="off"
+          />
+          <button
+            id="guide-search-clear-btn"
+            type="button"
+            class="guide-search-clear-btn"
+            aria-label="Xóa từ khóa tìm kiếm"
+            hidden
+          >
+            ×
+          </button>
+        </div>
+
+        <button id="guide-print-btn" type="button" class="guide-btn guide-btn-secondary">
+          In / Lưu PDF
+        </button>
+      </div>
+    </div>
+    <div class="guide-search-meta-bar">
+      <div id="guide-search-status" class="guide-search-status" role="status" aria-live="polite"></div>
+    </div>
+  </header>
+
+  <div class="guide-shell">
+    <aside class="guide-sidebar">
+      <div class="guide-mobile-toc-wrap">
+        <label for="guide-mobile-toc" class="guide-mobile-toc-label">Đi tới mục:</label>
+        <select id="guide-mobile-toc" class="guide-mobile-toc" aria-label="Chọn mục hướng dẫn">
+          <option value="quickstart">1. Bắt đầu nhanh (2 phút)</option>
+          <option value="overview">2. Bản đồ giao diện &amp; URL</option>
+          <option value="tab-discharge">3. Tab 1: Ra viện + Chuyển tuyến</option>
+          <option value="tab-consultation">4. Tab 2: Hội chẩn &amp; Chuẩn bị mổ</option>
+          <option value="settings">5. Cài đặt nhân sự ký</option>
+          <option value="form-codes">6. Tra cứu 11 mã phiếu HIS</option>
+          <option value="troubleshoot">7. Xử lý lỗi &amp; Câu hỏi thường gặp</option>
+        </select>
+      </div>
+
+      <nav class="guide-toc" aria-label="Mục lục hướng dẫn">
+        <div class="guide-toc-title">Mục lục</div>
+        <ul class="guide-toc-list">
+          <li><a class="guide-toc-link" href="#quickstart" data-section-id="quickstart">1. Bắt đầu nhanh trong 2 phút</a></li>
+          <li><a class="guide-toc-link" href="#overview" data-section-id="overview">2. Bản đồ giao diện &amp; Môi trường</a></li>
+          <li><a class="guide-toc-link" href="#tab-discharge" data-section-id="tab-discharge">3. Tab 1: Ra viện + Chuyển tuyến</a></li>
+          <li><a class="guide-toc-link" href="#tab-consultation" data-section-id="tab-consultation">4. Tab 2: Hội chẩn &amp; Chuẩn bị mổ</a></li>
+          <li><a class="guide-toc-link" href="#settings" data-section-id="settings">5. Cài đặt nhân sự ký</a></li>
+          <li><a class="guide-toc-link" href="#form-codes" data-section-id="form-codes">6. Tra cứu 11 mã phiếu HIS</a></li>
+          <li><a class="guide-toc-link" href="#troubleshoot" data-section-id="troubleshoot">7. Xử lý lỗi &amp; FAQ</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main id="guide-main" class="guide-main">
+      <div id="guide-search-empty" class="guide-empty-state" hidden>
+        <p class="guide-empty-title">Không tìm thấy nội dung phù hợp</p>
+        <p class="guide-empty-text">Hãy thử từ khóa ngắn hơn, không dấu hoặc mã phiếu như <code>P036</code>, <code>P205</code>, <code>P088</code>, <code>mat phien</code>.</p>
+        <button id="guide-search-reset-btn" type="button" class="guide-btn guide-btn-primary">
+          Xóa bộ lọc
+        </button>
+      </div>
+
+      <!-- SECTION 1: QUICKSTART -->
+      <section id="quickstart" class="guide-section" data-guide-section="quickstart">
+        <div class="guide-section-header">
+          <span class="guide-section-kicker">Mục 1</span>
+          <h2 class="guide-section-title">Bắt đầu nhanh trong 2 phút</h2>
+        </div>
+
+        <div class="guide-card" data-guide-searchable data-search-keywords="bat dau nhanh cai dat 3 buoc dang nhap lan vduh">
+          <h3 class="guide-card-title">Thiết lập 3 bước lần đầu</h3>
+          <ol class="guide-steps">
+            <li>
+              <strong>Đăng nhập HIS:</strong> mở bản mạng nội bộ LAN (<code>http://10.212.1.100:2320</code>) hoặc bản ngoài mạng (<code>https://his.vduh.org</code>). Sau khi đăng nhập hoặc cập nhật extension, nhấn <strong>F5</strong> tải lại trang để extension bắt token phiên làm việc.
+            </li>
+            <li>
+              <strong>Kiểm tra 5 vai trò nhân sự:</strong> bấm icon Extension trên thanh công cụ Chrome → chọn nút <strong>⚙️ Cài đặt</strong> để xác nhận <em>Tên trưởng khoa*</em>, <em>Thủ trưởng đơn vị*</em>, <em>Chủ trì</em>, <em>PTV chính</em> và <em>Thư ký</em>.
+            </li>
+            <li>
+              <strong>Mở đúng hồ sơ bệnh nhân:</strong> truy cập trang chi tiết người bệnh nội trú, biên bản hội chẩn hoặc phòng khám hội chẩn, rồi mở Popup để thao tác nhanh theo từng tab.
+            </li>
+          </ol>
+        </div>
+
+        <div class="guide-card" data-guide-searchable data-search-keywords="tinh huong nhanh kich ban ra vien chuyen tuyen chuan bi mo hoi chan thu truong">
+          <h3 class="guide-card-title">5 tình huống sử dụng phổ biến</h3>
+          <div class="guide-scenario-grid">
+            <a class="guide-scenario-card" href="#discharge-autofill-block">
+              <span class="guide-scenario-tag">Tab 1</span>
+              <strong>Điền &amp; ký hồ sơ Ra viện</strong>
+              <span>Điền 14 trường, ký P478 + P116, P123 và 4 tờ Ra viện.</span>
+            </a>
+            <a class="guide-scenario-card" href="#four-form-comparison">
+              <span class="guide-scenario-tag">Tab 1</span>
+              <strong>Gán kí 4 tờ Chuyển tuyến</strong>
+              <span>Ký nối tiếp P036, P060, P1324 và P054 (tự tạo P054 trước).</span>
+            </a>
+            <a class="guide-scenario-card" href="#preop-block">
+              <span class="guide-scenario-tag">Tab 2</span>
+              <strong>Chuẩn bị mổ cột sống</strong>
+              <span>Chăm sóc cấp 2 → Thụt tháo → Thuốc 21605 hoặc Bơm xi măng.</span>
+            </a>
+            <a class="guide-scenario-card" href="#consultation-autofill-block">
+              <span class="guide-scenario-tag">Tab 2</span>
+              <strong>Làm biên bản Hội chẩn</strong>
+              <span>Tự điền hội chẩn thông qua mổ (nội trú &amp; phòng khám PTCS).</span>
+            </a>
+            <a class="guide-scenario-card" href="#director-queue-block">
+              <span class="guide-scenario-tag">Cuối ca</span>
+              <strong>Ký hàng loạt Thủ trưởng</strong>
+              <span>Sau khi ký số C1 USB token, gán kí Thủ trưởng P036, P060 cả DS.</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="guide-callout guide-callout-safety" data-guide-searchable data-search-keywords="quy tac vang an toan lam sang khong tu bam luu bao mat token dong bo lan vduh">
+          <h3 class="guide-callout-title">Quy tắc vàng an toàn lâm sàng</h3>
+          <ul class="guide-list">
+            <li><strong>Extension không bao giờ tự bấm Lưu:</strong> trên cả modal <em>Thông tin ra viện</em> và biểu mẫu <em>Biên bản hội chẩn</em>, bác sĩ luôn xem lại nội dung trước khi bấm Lưu / <code>[F4]</code>.</li>
+            <li><strong>Cách ly token theo từng domain:</strong> Bearer token đăng nhập của <code>http://10.212.1.100:2320</code> và <code>https://his.vduh.org</code> được tách biệt hoàn toàn, không dùng chéo giữa 2 nguồn.</li>
+            <li><strong>Đồng bộ hàng đợi &amp; tiến độ chéo nguồn:</strong> danh sách chờ ký <code>P036/P060</code> (Thủ trưởng), <code>P205</code> (Chủ tọa) và trạng thái <em>Chuẩn bị mổ</em> tự động đồng bộ giữa LAN và <code>his.vduh.org</code>.</li>
+            <li><strong>Có thể mở tab hướng dẫn song song:</strong> giữ tab này cạnh tab HIS để tra cứu mà không bị đóng Popup khi nhấp chuột ra ngoài.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- SECTION 2: OVERVIEW -->
+      <section id="overview" class="guide-section" data-guide-section="overview">
+        <div class="guide-section-header">
+          <span class="guide-section-kicker">Mục 2</span>
+          <h2 class="guide-section-title">Bản đồ giao diện &amp; Môi trường hỗ trợ</h2>
+        </div>
+
+        <div class="guide-card" data-guide-searchable data-search-keywords="ban do giao dien popup mockup header origin chip auth banner dia chi copy prompt 63 tinh cu">
+          <h3 class="guide-card-title">Bản đồ Popup (minh họa trực quan)</h3>
+          <p class="guide-muted-text">Mọi thao tác chính tập trung trong khung Popup 396px gọn nhẹ, không chèn nút nổi che nội dung HIS.</p>
+
+          <div class="mockup-layout">
+            <div class="popup-mockup" aria-label="Minh họa giao diện Popup extension">
+              <div class="pm-header">
+                <div class="pm-title-wrap">
+                  <span class="pm-title">HIS Phẫu thuật &amp; Chẩn đoán</span>
+                  <span class="pm-chip">LAN</span>
+                </div>
+                <div class="pm-header-actions">
+                  <span class="pm-icon-btn" title="Mở hướng dẫn">?</span>
+                  <span class="pm-icon-btn">⚙️ Cài đặt</span>
+                </div>
+              </div>
+              <div class="pm-banner">
+                <span>⚠️ Chưa bắt được phiên đăng nhập HIS. Hãy nhấn F5 tải lại trang.</span>
+                <span class="pm-banner-link">Xem cách khắc phục →</span>
+              </div>
+              <div class="pm-address">
+                <div class="pm-row-between">
+                  <span class="pm-label">📍 Địa chỉ bệnh nhân</span>
+                  <span class="pm-copy-btn">Copy prompt</span>
+                </div>
+                <div class="pm-address-val">Phường Hàng Bông, Quận Hoàn Kiếm, TP Hà Nội</div>
+              </div>
+              <div class="pm-tabs">
+                <span class="pm-tab pm-tab-active">Ra viện + Chuyển tuyến</span>
+                <span class="pm-tab">Làm Hội chẩn</span>
+              </div>
+              <div class="pm-body-hint">Nội dung theo từng tab (xem Mục 3 &amp; Mục 4)</div>
+            </div>
+
+            <ol class="guide-annotations">
+              <li><strong>Header (<code>origin-chip</code>, <code>?</code>, <code>⚙️</code>):</strong> hiển thị đang ở <code>LAN</code> hay <code>vduh</code>, nút <code>?</code> mở nhanh trang hướng dẫn này, nút <code>⚙️ Cài đặt</code> chọn 5 vai trò bác sĩ ký.</li>
+              <li><strong>Thanh cảnh báo phiên (Auth Error Banner):</strong> chỉ hiện khi mất phiên/lỗi token <code>401</code>; kèm liên kết nhảy thẳng tới cách xử lý.</li>
+              <li><strong><code>Địa chỉ bệnh nhân</code> &amp; <code>Copy prompt</code>:</strong> bấm <code>Copy prompt</code> để sao chép câu lệnh tra cứu địa chỉ thuộc <strong>63 tỉnh thành cũ (trước sáp nhập năm 2025)</strong>. Đoạn chữ địa chỉ vẫn có thể bôi đen để copy địa chỉ gốc.</li>
+              <li><strong>2 Tab chức năng:</strong> tách bạch quy trình <em>Ra viện + Chuyển tuyến</em> và <em>Làm Hội chẩn</em>; thẻ <em>Mục A [HC]</em> được đồng bộ dùng chung trên cả hai tab.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="guide-card" data-guide-searchable data-search-keywords="duong dan url his ho tro noi tru bien ban hoi chan kham benh ptcs route">
+          <h3 class="guide-card-title">4 đường dẫn HIS được hỗ trợ</h3>
+          <div class="guide-table-wrap">
+            <table class="guide-table">
+              <thead>
+                <tr>
+                  <th>Màn hình HIS</th>
+                  <th>Mẫu đường dẫn (URL)</th>
+                  <th>Tab &amp; chức năng khả dụng</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Chi tiết người bệnh nội trú</td>
+                  <td><code>/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/{id}</code></td>
+                  <td>Mở đầy đủ cả 2 Tab: điền ra viện, ký P478/P116, P123, 4 tờ, Thủ trưởng, Chuẩn bị mổ, Hội chẩn, P205.</td>
+                </tr>
+                <tr>
+                  <td>Tạo mới Biên bản hội chẩn</td>
+                  <td><code>.../bien-ban-hoi-chan/them-moi</code></td>
+                  <td>Tự chuyển ngữ cảnh Tab 2 để điền thông tin hội chẩn thông qua mổ và theo dõi/ký P205.</td>
+                </tr>
+                <tr>
+                  <td>Chi tiết Biên bản hội chẩn</td>
+                  <td><code>.../bien-ban-hoi-chan/chi-tiet/...</code></td>
+                  <td>Tự lấy mã đợt điều trị từ hồ sơ hội chẩn, hỗ trợ điền lại biểu mẫu &amp; ký/lưu DS P205.</td>
+                </tr>
+                <tr>
+                  <td>Hội chẩn Phòng khám ngoại trú</td>
+                  <td><code>/kham-benh/...</code></td>
+                  <td>Tự mở Tab 2, bỏ qua API nội trú không phù hợp, mặc định khoa mời là <strong>PTCS</strong> (Trung tâm Phẫu thuật Cột sống).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: TAB 1 DISCHARGE -->
+      <section id="tab-discharge" class="guide-section" data-guide-section="tab-discharge">
+        <div class="guide-section-header">
+          <span class="guide-section-kicker">Mục 3</span>
+          <h2 class="guide-section-title">Tab 1: Ra viện + Chuyển tuyến</h2>
+        </div>
+
+        <article id="discharge-autofill-block" class="guide-card" data-guide-searchable data-search-keywords="dien thong tin ra vien 14 truong 11:00:00 icon but chi ket thuc dieu tri lung co xml gz p114 conflict modal ghi de">
+          <h3 class="guide-card-title">Bước 1: Điền thông tin ra viện (14 trường)</h3>
+          <ul class="guide-list">
+            <li><strong>Mở đúng modal trên HIS:</strong> bấm biểu tượng <strong>bút chì <em>"Thông tin ra viện"</em></strong> ở khu vực Thông tin chung — <strong>không</strong> nhầm với nút <em>"Kết thúc điều trị"</em>.</li>
+            <li><strong>Chọn Chế độ &amp; Mẫu diễn biến:</strong> gạt giữa <em>Ra viện</em> / <em>Chuyển tuyến</em> và mẫu lâm sàng <em>Lưng</em> / <em>Cổ</em>. Extension tự điền 14 trường (bao gồm giờ ra viện <code>11:00:00</code>) và in đậm các mục quan trọng.</li>
+            <li><strong>Hỗ trợ cả P114 đã ký và chưa ký:</strong> đọc chẩn đoán từ XML đã ký hoặc tự động giải nén tệp <code>.gz</code> của phiếu <code>P114</code> chưa ký; nếu vẫn thiếu chẩn đoán, extension sẽ dừng an toàn thay vì ghi đè dữ liệu rỗng.</li>
+            <li><strong>Không tự bấm Lưu:</strong> bác sĩ kiểm tra lại nội dung và tự bấm Lưu trên HIS.</li>
+          </ul>
+
+          <div class="conflict-mockup" aria-label="Minh họa hộp thoại xử lý ô đã có dữ liệu">
+            <div class="cm-header">
+              <span>Một số ô đã có dữ liệu — chọn cách điền</span>
+              <span class="cm-close">×</span>
+            </div>
+            <div class="cm-body">
+              <div class="cm-field"><strong>Quá trình bệnh lý:</strong> Đang có nội dung cũ...</div>
+              <div class="cm-field"><strong>Hướng điều trị:</strong> Đang có nội dung cũ...</div>
+            </div>
+            <div class="cm-actions">
+              <span class="cm-btn cm-btn-danger">Ghi đè tất cả</span>
+              <span class="cm-btn cm-btn-muted">Hủy</span>
+              <span class="cm-btn cm-btn-primary">Chỉ điền vào ô đang trống</span>
+            </div>
+          </div>
+          <p class="guide-muted-text">
+            <strong>3 lựa chọn khi xung đột dữ liệu:</strong> (1) <em>Chỉ điền vào ô đang trống</em> — giữ nguyên phần bác sĩ đã sửa tay; (2) <em>Ghi đè tất cả</em> — thay toàn bộ 14 trường theo mẫu; (3) <em>Hủy</em> — không thay đổi bất kỳ ô nào.
+          </p>
+        </article>
+
+        <article class="guide-card" data-guide-searchable data-search-keywords="to bia benh an p478 muc b p116 kcv 2202 2 cap chan doan">
+          <h3 class="guide-card-title">Bước 2: Tờ bìa BA (<code>P478</code>) &amp; Mục B (<code>P116</code>)</h3>
+          <ul class="guide-list">
+            <li>Bấm <strong>Gán ký Tờ bìa BA + Mục B</strong> để chạy nối tiếp <code>P478</code> (2 cấp ký) rồi tới <code>P116</code>.</li>
+            <li><strong><code>P478</code> 2 cấp:</strong> Cấp 1 là tài khoản bác sĩ đang đăng nhập; Cấp 2 là <em>Thủ trưởng đơn vị*</em> (cần quyền <code>KCV / 2202</code>). Nếu chỉ có 1 cấp ký hoặc C1 đã gán trước đó, extension tự bỏ qua bước dư.</li>
+            <li><strong><code>P116</code> (Mục B):</strong> tự động bổ sung chẩn đoán trước/sau phẫu thuật nếu còn trống trước khi gán ký Cấp 1.</li>
+          </ul>
+        </article>
+
+        <article class="guide-card" data-guide-searchable data-search-keywords="muc a hc p123 luu nhap lru 50 ly do vao vien 100 ky tu sinh hieu 14 truong mac dinh mo muc a">
+          <h3 class="guide-card-title">Bước 3: Mục A [HC] (<code>P123</code>)</h3>
+          <ul class="guide-list">
+            <li><strong>Một thẻ duy nhất đồng bộ cả 2 tab:</strong> dùng chung trạng thái giữa Tab 1 và Tab 2, không gọi trùng API.</li>
+            <li><strong>Lưu nháp tự động (LRU-50):</strong> nội dung ô <em>2. Bệnh ngoại khoa</em> được lưu nháp tối đa 50 bệnh nhân gần nhất ngay khi bác sĩ nhập.</li>
+            <li><strong>Tự tách <em>I. Lý do vào viện</em> (≤ 100 ký tự):</strong> extension tự trích lý do ngắn gọn từ bệnh ngoại khoa (có thể sửa tay hoặc bấm <code>↺ Tự tách</code>), đồng thời điền sinh hiệu chuẩn và 14 trường lâm sàng mặc định trước khi gán ký C1.</li>
+            <li><strong>Tiện ích sau khi ký:</strong> nút <strong>Mở Mục A [HC]</strong> mở thẳng trình soạn phiếu trên HIS; khi đã ký xong, thẻ tự thu gọn thành 1 dòng để tiết kiệm không gian.</li>
+          </ul>
+        </article>
+
+        <article id="four-form-comparison" class="guide-card" data-guide-searchable data-search-keywords="4 to ra vien 4 to chuyen tuyen p036 p060 p1324 p025 p054 khong tu tao">
+          <h3 class="guide-card-title">Bước 4: So sánh 4 tờ Ra viện &amp; 4 tờ Chuyển tuyến</h3>
+          <div class="guide-table-wrap">
+            <table class="guide-table">
+              <thead>
+                <tr>
+                  <th>Tiêu chí</th>
+                  <th>4 tờ Ra viện</th>
+                  <th>4 tờ Chuyển tuyến</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Danh sách mã phiếu</td>
+                  <td><code>P036</code>, <code>P060</code>, <code>P1324</code>, <strong><code>P025</code></strong> (Đơn thuốc)</td>
+                  <td><code>P036</code>, <code>P060</code>, <code>P1324</code>, <strong><code>P054</code></strong> (Giấy chuyển tuyến)</td>
+                </tr>
+                <tr>
+                  <td>Người ký &amp; Quyền</td>
+                  <td>Tài khoản đang đăng nhập (quyền ký <code>3</code>)</td>
+                  <td><code>P036, P060, P1324</code>: tài khoản đăng nhập; <code>P054</code>: Thủ trưởng (<code>KCV / 2202</code>)</td>
+                </tr>
+                <tr>
+                  <td>Khi thiếu phiếu</td>
+                  <td>Tự bỏ qua phiếu không có; cảnh báo vàng <em>Thiếu P025</em> nếu chưa kê đơn ra viện</td>
+                  <td>Bắt buộc bác sĩ <strong>tự tạo phiếu <code>P054</code> trên HIS trước</strong> — extension <strong>không tự tạo</strong> <code>P054</code></td>
+                </tr>
+                <tr>
+                  <td>Liên kết Thủ trưởng</td>
+                  <td>Tự động lưu BN vào DS chờ ký <code>P036, P060</code> (C2)</td>
+                  <td>Tự động lưu BN vào DS chờ ký <code>P036, P060</code> (C2)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article id="director-queue-block" class="guide-card" data-guide-searchable data-search-keywords="thu truong p036 p060 c2 hang doi batch queue luu ds gan ngay cho c1 partial 14 ngay 100 benh nhan">
+          <h3 class="guide-card-title">Bước 5: Hàng đợi ký Thủ trưởng 2 pha (<code>P036, P060</code> C2)</h3>
+          <ol class="guide-steps">
+            <li><strong>Pha 1 (Trong ca):</strong> sau khi bấm <strong>Gán kí 4 tờ</strong>, bệnh nhân được tự động đưa vào thẻ <em>Thủ trưởng (P036, P060)</em>. Bác sĩ cũng có thể bấm <strong>+ Lưu DS</strong> để gom thủ công hoặc <strong>Gán ngay</strong> cho riêng bệnh nhân đang mở.</li>
+            <li><strong>Ký số C1 bằng USB token:</strong> hoàn tất ký số Cấp 1 trên HIS cho <code>P036</code> và <code>P060</code>.</li>
+            <li><strong>Pha 2 (Cuối ca):</strong> bấm <strong>Gán kí Thủ trưởng tất cả</strong> để hệ thống chạy tuần tự, hiển thị thanh tiến độ và thẻ trạng thái từng phiếu:
+              <span class="guide-pill guide-pill-ok">P036 ✓</span>
+              <span class="guide-pill guide-pill-warn">P060 chờ C1</span>
+              <span class="guide-pill guide-pill-err">Lỗi</span>.
+            </li>
+          </ol>
+          <ul class="guide-list">
+            <li><strong>Giữ lại từng phần (Partial retention):</strong> nếu <code>P036</code> đã xong nhưng <code>P060</code> đang chờ C1, hệ thống chỉ giữ lại phần chưa hoàn tất để chạy lại lần sau.</li>
+            <li><strong>Mở nhanh hồ sơ:</strong> bấm trực tiếp vào tên bệnh nhân trong danh sách để mở tab chi tiết bệnh nhân đó trên HIS.</li>
+            <li><strong>Lưu bền vững:</strong> giữ tối đa <strong>100 bệnh nhân trong 14 ngày</strong> và tự đồng bộ giữa LAN ↔ <code>his.vduh.org</code>.</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- SECTION 4: TAB 2 CONSULTATION -->
+      <section id="tab-consultation" class="guide-section" data-guide-section="tab-consultation">
+        <div class="guide-section-header">
+          <span class="guide-section-kicker">Mục 4</span>
+          <h2 class="guide-section-title">Tab 2: Làm Hội chẩn &amp; Chuẩn bị mổ</h2>
+        </div>
+
+        <article id="preop-block" class="guide-card" data-guide-searchable data-search-keywords="chuan bi mo cot song cham soc cap 2 mo lung mo co thut thao thuoc cbm cs 21605 agatop stiprol p088 bom xi mang suat an pt00 trua">
+          <h3 class="guide-card-title">Chuẩn bị mổ cột sống (1 → 2 → 3), Bơm xi măng &amp; Suất ăn</h3>
+          <ol class="guide-steps">
+            <li><strong>1. Chăm sóc cấp 2:</strong> chọn <em>Mổ lưng</em> (áo nẹp cột sống thắt lưng cứng) hoặc <em>Mổ cổ</em> (collier cổ). Extension tự tra cứu chẩn đoán đa tầng trước khi tạo tờ điều trị.</li>
+            <li><strong>2. Thụt tháo:</strong> chỉ định dịch vụ thụt tháo theo ngày y lệnh đã chọn (mặc định hôm nay).</li>
+            <li><strong>3. Thuốc cbm cs:</strong> kê bộ chỉ định <code>21605</code>; tự động thay thế <strong><code>Agatop → Stiprol</code></strong> nếu hết tồn kho, rồi gán ký tờ điều trị <strong><code>P088</code></strong>.</li>
+          </ol>
+
+          <div class="guide-callout guide-callout-info">
+            <h3 class="guide-callout-title">Lối tắt <code>CBM Bơm xi măng</code></h3>
+            <p>Thực hiện gộp: <strong>Chăm sóc cấp 2 + Thuốc bộ <code>21605</code> + Ký <code>P088</code></strong> với quy tắc riêng: <strong>Không thụt tháo · Không Agatop/Stiprol</strong>.</p>
+          </div>
+
+          <p class="guide-muted-text">
+            <strong><code>Suất ăn</code>:</strong> chỉ định dịch vụ <code>PT00.Trưa</code>, ngày ăn mặc định là <strong>ngày mai</strong> (bác sĩ có thể đổi trong danh sách 6 ngày tới).
+          </p>
+        </article>
+
+        <article id="consultation-autofill-block" class="guide-card" data-guide-searchable data-search-keywords="tu dong dien hoi chan thong qua mo hoi chan khoa nang ptcs luu f4">
+          <h3 class="guide-card-title">Tự động điền Biên bản Hội chẩn</h3>
+          <ul class="guide-list">
+            <li>Hỗ trợ cả hồ sơ nội trú và <strong>phòng khám ngoại trú (<code>/kham-benh/...</code>)</strong> — ở phòng khám, khoa mời mặc định là <strong>PTCS</strong> (Trung tâm Phẫu thuật Cột sống).</li>
+            <li>Tự động chọn tuần tự: <strong><code>Hội chẩn khoa → Nặng → Hội chẩn thông qua mổ</code></strong>, chờ HIS đổi sang biểu mẫu 2 cột rồi mới điền nhân sự và các trường phẫu thuật.</li>
+            <li><strong>Không tự bấm Lưu <code>[F4]</code>:</strong> bác sĩ rà soát lại thông tin trước khi lưu chính thức.</li>
+          </ul>
+        </article>
+
+        <article class="guide-card" data-guide-searchable data-search-keywords="trich bbhc p205 chu toa c2 batch queue hang doi 14 ngay 100 benh nhan">
+          <h3 class="guide-card-title">Trích biên bản hội chẩn (<code>P205</code>) &amp; Hàng đợi Chủ tọa (<code>P205 C2</code>)</h3>
+          <ul class="guide-list">
+            <li>Bấm <strong>Gán ký</strong> ngay trên dòng tiêu đề <code>P205</code> để gán Cấp 1 (Thư ký) — bệnh nhân được tự động lưu vào <em>DS chờ ký Chủ tọa (P205 C2)</em>.</li>
+            <li>Sau khi hoàn tất ký số C1, bấm <strong>Gán ký Chủ tọa tất cả</strong> để chạy hàng loạt cho các biên bản đủ điều kiện.</li>
+            <li>Người ký C2 ưu tiên lấy <strong>Chủ trì trên biên bản hội chẩn</strong>; nếu thiếu sẽ tự lùi về <em>Chủ trì</em> trong <code>⚙️ Cài đặt</code>.</li>
+            <li>Danh sách chờ lưu bền vững tối đa <strong>100 bệnh nhân trong 14 ngày</strong> và đồng bộ giữa LAN ↔ <code>his.vduh.org</code>.</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- SECTION 5: SETTINGS -->
+      <section id="settings" class="guide-section" data-guide-section="settings">
+        <div class="guide-section-header">
+          <span class="guide-section-kicker">Mục 5</span>
+          <h2 class="guide-section-title">Cài đặt nhân sự ký</h2>
+        </div>
+
+        <div class="guide-card" data-guide-searchable data-search-keywords="cai dat nhan su ky 5 vai tro truong khoa thu truong chu tri ptv chinh thu ky kcv 2202 tai lai ds">
+          <h3 class="guide-card-title">5 vai trò nhân sự trong <code>⚙️ Cài đặt</code></h3>
+          <div class="guide-table-wrap">
+            <table class="guide-table">
+              <thead>
+                <tr>
+                  <th>Vai trò</th>
+                  <th>Yêu cầu quyền</th>
+                  <th>Áp dụng cho luồng nào</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Tên trưởng khoa*</strong></td>
+                  <td>Tài khoản HIS hợp lệ</td>
+                  <td>Điền modal ra viện</td>
+                </tr>
+                <tr>
+                  <td><strong>Thủ trưởng đơn vị*</strong></td>
+                  <td>Bắt buộc quyền <strong><code>KCV / 2202</code></strong></td>
+                  <td>Điền modal ra viện, ký C2 <code>P478</code>, <code>P054</code>, hàng đợi <code>P036, P060</code> C2</td>
+                </tr>
+                <tr>
+                  <td><strong>Chủ trì</strong></td>
+                  <td>Ưu tiên từ biên bản; cài đặt làm dự phòng</td>
+                  <td>Điền Biên bản hội chẩn &amp; ký C2 <code>P205</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Phẫu thuật viên chính (PTV chính)</strong></td>
+                  <td>Tài khoản HIS hợp lệ</td>
+                  <td>Điền mục <em>13. Phẫu thuật viên chính</em> trong Hội chẩn</td>
+                </tr>
+                <tr>
+                  <td><strong>Thư ký</strong></td>
+                  <td>Để trống = dùng tài khoản đăng nhập</td>
+                  <td>Điền Biên bản hội chẩn</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="guide-list">
+            <li><strong>Hai cách nhập:</strong> gõ mã/tên để tìm trong danh mục HIS hoặc nhập tay Mã NV + Họ tên khi cần.</li>
+            <li><strong>Tiện ích nhanh:</strong> dùng nút <em>Dùng giống Trưởng khoa</em> cho Thủ trưởng đơn vị, <em>Tải lại DS</em> để làm mới danh mục HIS. Khi có thay đổi chưa lưu, nút <em>Lưu cài đặt</em> sẽ nổi bật để nhắc bác sĩ.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- SECTION 6: FORM CODES -->
+      <section id="form-codes" class="guide-section" data-guide-section="form-codes">
+        <div class="guide-section-header">
+          <span class="guide-section-kicker">Mục 6</span>
+          <h2 class="guide-section-title">Tra cứu đầy đủ 11 mã phiếu HIS</h2>
+        </div>
+
+        <div class="guide-card" data-guide-searchable data-search-keywords="11 ma phieu tra cuu p114 p478 p116 p123 p036 p060 p1324 p025 p054 p205 p088">
+          <div class="guide-table-wrap">
+            <table class="guide-table">
+              <thead>
+                <tr>
+                  <th>Mã phiếu</th>
+                  <th>Tên phiếu</th>
+                  <th>Tab / Luồng</th>
+                  <th>Cấp ký &amp; Người ký</th>
+                  <th>Lưu ý đặc biệt</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>P114</code></td>
+                  <td>Phiếu phẫu thuật</td>
+                  <td>Tab 1 (nguồn dữ liệu)</td>
+                  <td>Chỉ đọc dữ liệu</td>
+                  <td>Đọc XML đã ký hoặc tự giải nén <code>.gz</code> nếu chưa ký</td>
+                </tr>
+                <tr>
+                  <td><code>P478</code></td>
+                  <td>Tờ bìa bệnh án</td>
+                  <td>Tab 1 (Bìa BA &amp; Mục B)</td>
+                  <td>C1: BS đăng nhập · C2: Thủ trưởng (<code>KCV / 2202</code>)</td>
+                  <td>Tự bỏ qua C2 nếu biểu mẫu chỉ có 1 cấp ký</td>
+                </tr>
+                <tr>
+                  <td><code>P116</code></td>
+                  <td>Mục B bệnh án ngoại khoa</td>
+                  <td>Tab 1 (Bìa BA &amp; Mục B)</td>
+                  <td>C1: BS đăng nhập</td>
+                  <td>Tự bổ sung chẩn đoán trống trước khi gán ký</td>
+                </tr>
+                <tr>
+                  <td><code>P123</code></td>
+                  <td>Mục A bệnh án ngoại khoa [HC]</td>
+                  <td>Cả 2 Tab (đồng bộ)</td>
+                  <td>C1: BS đăng nhập</td>
+                  <td>Lưu nháp LRU-50; lý do ≤ 100 ký tự; tự thu gọn khi đã ký</td>
+                </tr>
+                <tr>
+                  <td><code>P036</code></td>
+                  <td>Giấy ra viện</td>
+                  <td>Tab 1 (4 tờ &amp; Thủ trưởng)</td>
+                  <td>C1: BS đăng nhập (<code>3</code>) · C2: Thủ trưởng (<code>KCV / 2202</code>)</td>
+                  <td>Tự vào DS chờ ký C2; giữ lại riêng nếu chưa đủ C1</td>
+                </tr>
+                <tr>
+                  <td><code>P060</code></td>
+                  <td>Giấy chứng nhận phẫu thuật</td>
+                  <td>Tab 1 (4 tờ &amp; Thủ trưởng)</td>
+                  <td>C1: BS đăng nhập (<code>3</code>) · C2: Thủ trưởng (<code>KCV / 2202</code>)</td>
+                  <td>Hỗ trợ nhiều phiếu; tự vào DS chờ ký C2</td>
+                </tr>
+                <tr>
+                  <td><code>P1324</code></td>
+                  <td>Giấy hẹn khám nội trú</td>
+                  <td>Tab 1 (4 tờ)</td>
+                  <td>C1: BS đăng nhập (<code>3</code>)</td>
+                  <td>Tự bỏ qua gọn nếu bệnh nhân không có phiếu</td>
+                </tr>
+                <tr>
+                  <td><code>P025</code></td>
+                  <td>Đơn thuốc ra viện</td>
+                  <td>Tab 1 (4 tờ Ra viện)</td>
+                  <td>C1: BS đăng nhập (<code>3</code>)</td>
+                  <td>Cảnh báo vàng <em>Thiếu P025</em> nếu chưa kê đơn</td>
+                </tr>
+                <tr>
+                  <td><code>P054</code></td>
+                  <td>Giấy chuyển tuyến</td>
+                  <td>Tab 1 (4 tờ Chuyển tuyến)</td>
+                  <td>Thủ trưởng (<code>KCV / 2202</code>)</td>
+                  <td>Không tự tạo — bác sĩ phải tạo phiếu trên HIS trước</td>
+                </tr>
+                <tr>
+                  <td><code>P205</code></td>
+                  <td>Trích biên bản hội chẩn</td>
+                  <td>Tab 2 (Hội chẩn)</td>
+                  <td>C1: Thư ký / BS · C2: Chủ tọa (<code>KCV / 2202</code>)</td>
+                  <td>Tự vào DS chờ ký C2; ưu tiên Chủ trì từ biên bản</td>
+                </tr>
+                <tr>
+                  <td><code>P088</code></td>
+                  <td>Tờ điều trị</td>
+                  <td>Tab 2 (Chuẩn bị mổ)</td>
+                  <td>C1: BS đăng nhập</td>
+                  <td>Tự ký sau bước thuốc <code>21605</code> hoặc <em>CBM Bơm xi măng</em></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 7: TROUBLESHOOT -->
+      <section id="troubleshoot" class="guide-section" data-guide-section="troubleshoot">
+        <div class="guide-section-header">
+          <span class="guide-section-kicker">Mục 7</span>
+          <h2 class="guide-section-title">Xử lý lỗi &amp; Câu hỏi thường gặp</h2>
+        </div>
+
+        <div class="faq-list">
+          <details id="troubleshoot-session" class="faq-item" data-guide-searchable data-search-keywords="mat phien 401 chua bat duoc token dang nhap f5 tai lai trang his">
+            <summary class="faq-summary">1. Mất phiên / lỗi <code>401</code> / chưa bắt được token đăng nhập</summary>
+            <div class="faq-body">
+              Nhấn <strong>F5 tải lại trang HIS</strong> hiện tại (LAN hoặc <code>his.vduh.org</code>) để trình duyệt gửi lại yêu cầu xác thực và extension bắt token mới. Nếu vẫn lỗi, hãy đăng xuất rồi đăng nhập lại HIS.
+            </div>
+          </details>
+
+          <details id="troubleshoot-wait-c1" class="faq-item" data-guide-searchable data-search-keywords="cho c1 thu truong p036 p060 chu toa p205 usb token ky so">
+            <summary class="faq-summary">2. Báo <em>Chờ C1</em> khi chạy Thủ trưởng (<code>P036/P060</code>) hoặc Chủ tọa (<code>P205</code>)</summary>
+            <div class="faq-body">
+              Phiếu đã được gán người ký Cấp 1 nhưng chưa hoàn tất ký số điện tử. Bác sĩ hãy ký số Cấp 1 bằng <strong>USB token</strong> trên HIS, sau đó quay lại bấm chạy hàng loạt — các mục chưa xong vẫn được giữ nguyên trong danh sách chờ.
+            </div>
+          </details>
+
+          <details id="troubleshoot-discharge-modal" class="faq-item" data-guide-searchable data-search-keywords="khong thay modal thong tin ra vien icon but chi ket thuc dieu tri">
+            <summary class="faq-summary">3. Không thấy modal <em>"Thông tin ra viện"</em> khi bấm điền</summary>
+            <div class="faq-body">
+              Đảm bảo bạn đang mở đúng popup bằng <strong>biểu tượng bút chì ở mục Thông tin chung</strong> (<em>"Thông tin ra viện"</em>), không phải cửa sổ <em>"Kết thúc điều trị"</em>. Giữ modal mở rồi bấm lại nút điền trong Popup.
+            </div>
+          </details>
+
+          <details id="troubleshoot-kcv" class="faq-item" data-guide-searchable data-search-keywords="thieu quyen kcv 2202 khong thay ten thu truong ma nhan vien tai lai ds">
+            <summary class="faq-summary">4. Báo thiếu quyền <code>KCV (2202)</code> hoặc không thấy tên Thủ trưởng</summary>
+            <div class="faq-body">
+              Mở <code>⚙️ Cài đặt</code>, kiểm tra lại Mã nhân viên của <em>Thủ trưởng đơn vị*</em> và bấm <strong>Tải lại DS</strong> để đồng bộ danh mục mới nhất từ HIS. Nếu vẫn báo thiếu quyền, xác nhận tài khoản đó đã được cấp quyền ký <code>KCV (2202)</code> trên HIS.
+            </div>
+          </details>
+
+          <details id="troubleshoot-p054" class="faq-item" data-guide-searchable data-search-keywords="p054 khong tu tao giay chuyen tuyen 4 to chuyen tuyen">
+            <summary class="faq-summary">5. Vì sao <code>P054</code> không tự tạo khi ký 4 tờ Chuyển tuyến?</summary>
+            <div class="faq-body">
+              Để đảm bảo đúng thông tin tuyến chuyển và chẩn đoán, extension không tự tạo phiếu chuyển tuyến. Bác sĩ vui lòng <strong>tự tạo phiếu <code>P054</code> trên HIS trước</strong>, sau đó bấm <em>Gán kí 4 tờ chuyển tuyến</em>.
+            </div>
+          </details>
+
+          <details id="troubleshoot-diagnosis" class="faq-item" data-guide-searchable data-search-keywords="chua co chan doan nao tren his chuan bi mo to dieu tri">
+            <summary class="faq-summary">6. Báo <em>"Chưa có chẩn đoán nào trên HIS"</em> khi chạy Chuẩn bị mổ</summary>
+            <div class="faq-body">
+              Hồ sơ chưa có cả chẩn đoán vào viện lẫn chẩn đoán trên tờ điều trị. Hãy nhập chẩn đoán vào viện hoặc tạo 1 tờ điều trị có chẩn đoán trước khi bấm lại các bước Chuẩn bị mổ.
+            </div>
+          </details>
+
+          <details id="troubleshoot-ext-updated" class="faq-item" data-guide-searchable data-search-keywords="extension vua duoc cap nhat context invalidated f5">
+            <summary class="faq-summary">7. Báo <em>"Extension vừa được cập nhật"</em></summary>
+            <div class="faq-body">
+              Khi Chrome cập nhật hoặc nạp lại extension, kết nối với tab HIS đang mở cũ sẽ bị ngắt. Chỉ cần nhấn <strong>F5 tải lại trang HIS</strong> là mọi nút sẽ hoạt động bình thường trở lại.
+            </div>
+          </details>
+
+          <details id="troubleshoot-sync" class="faq-item" data-guide-searchable data-search-keywords="dong trinh duyet doi lan vduh co mat danh sach cho ky dong bo 14 ngay">
+            <summary class="faq-summary">8. Đóng trình duyệt hoặc đổi LAN ↔ <code>his.vduh.org</code> có mất DS chờ ký không?</summary>
+            <div class="faq-body">
+              <strong>Không.</strong> Cả hai danh sách chờ ký (<code>P036/P060</code> Thủ trưởng và <code>P205</code> Chủ tọa) đều lưu bền vững tối đa <strong>14 ngày / 100 bệnh nhân</strong> trong trình duyệt và tự động đồng bộ khi chuyển giữa LAN và <code>his.vduh.org</code>. Chỉ phiên đăng nhập (Bearer token) là tách riêng theo từng domain.
+            </div>
+          </details>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="guide.js"></script>
+</body>
+
+</html>

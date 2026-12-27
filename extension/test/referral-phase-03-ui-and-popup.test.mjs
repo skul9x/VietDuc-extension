@@ -21,6 +21,7 @@ import {
   REFERRAL_DISCHARGE_STATUS_TEXT,
   TREATMENT_RESULT_TEXT,
 } from "../src/shared/discharge-domain.js";
+import { buildPatientAddressLookupPrompt } from "../src/shared/ui-helpers.js";
 import { autofillDischargeModal } from "../src/content/discharge-autofill-engine.js";
 import { initContentApp } from "../src/content/content-main.js";
 import { initPopupApp } from "../src/popup/popup.js";
@@ -976,10 +977,13 @@ describe("Referral Phase 03: Unified Referral UI, Selectable Address & Discharge
     assert.equal(referralSignBtn.disabled, false);
     assert.ok(referralInfo.textContent.includes("25733/2026/GCT"));
 
-    // Copy address in popup
+    // Copy address prompt in popup (v5.17 D2)
     copyAddressBtn.click();
     await flushMicrotasks();
-    assert.equal(execCalls[0].value, "Xã Nguyễn Văn Linh, <script>alert(1)</script>Hưng Yên");
+    assert.equal(
+      execCalls[0].value,
+      buildPatientAddressLookupPrompt("Xã Nguyễn Văn Linh, <script>alert(1)</script>Hưng Yên")
+    );
     assert.equal(copyAddressBtn.textContent, "Đã copy!");
 
     // Trigger autofill in Chuyển tuyến mode (silently fetches P114)

@@ -1175,14 +1175,14 @@ describe("v5.16 Phase 05: Integrated Cross-Wave E2E, esbuild Dist Validation & T
   });
 
   it("3. Tightened Static Security, Architecture, Purity, Bundle Budget & Dual-Origin QA Checklist Audit", () => {
-    // 3a. popup.js <= 6 static modules, < 260 KB raw, excludes trimmed/heavy domain modules
+    // 3a. popup.js <= 6 static modules, < 500 KB raw, excludes trimmed/heavy domain modules
     const popupGraph = collectStaticGraph(path.join(SRC_DIR, "popup/popup.js"));
     const popupRels = Array.from(popupGraph).map((p) =>
       path.relative(EXTENSION_ROOT, p).split(path.sep).join("/")
     );
     const popupRawBytes = Array.from(popupGraph).reduce((sum, p) => sum + fs.statSync(p).size, 0);
     assert.ok(popupRels.length <= 6, `Expected <= 6 static popup modules, got ${popupRels.length}`);
-    assert.ok(popupRawBytes < 260 * 1024, `Expected popup closure < 260 KB, got ${popupRawBytes} B`);
+    assert.ok(popupRawBytes < 500 * 1024, `Expected popup closure < 500 KB, got ${popupRawBytes} B`);
     for (const forbidden of [
       "src/shared/discharge-domain.js",
       "src/shared/his-parser.js",

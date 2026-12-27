@@ -886,7 +886,7 @@ describe("v5.12 Phase 01: Shared Constants, Pure 2-Level P478 + Director Domain 
       const codeOnly = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
       assert.doesNotMatch(
         codeOnly,
-        /\b(window|document|chrome)\b/,
+        /\b(window|document|chrome(?!-extension:))\b/,
         `Shared module ${filename} must not reference window, document, or chrome`
       );
     }

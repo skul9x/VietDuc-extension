@@ -246,7 +246,7 @@ describe("v5.3 Phase 01: Mode-Driven Domain (P025), Mục A View-Model & Dual-Mo
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/\/\/.*$/gm, "");
       assert.equal(
-        /\b(window|document|chrome)\b/.test(codeOnly),
+        /\b(window|document|chrome(?!-extension:))\b/.test(codeOnly),
         false,
         `${fileName} must not contain window/document/chrome tokens`
       );

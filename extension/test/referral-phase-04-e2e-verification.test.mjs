@@ -32,6 +32,7 @@ import {
   buildClinicalCourseText,
   wrapBoldHtml,
 } from "../src/shared/discharge-domain.js";
+import { buildPatientAddressLookupPrompt } from "../src/shared/ui-helpers.js";
 import {
   captureBearerFromHeaders,
   createMessageHandler,
@@ -1371,7 +1372,7 @@ describe("Referral Phase 04: Real-Fixture E2E Verification, Hardening & Manifest
     assert.equal(popupSim.doc.getElementById("copy-address-btn").disabled, false);
     popupSim.doc.getElementById("copy-address-btn").click();
     await flushMicrotasks();
-    assert.equal(popupSim.execCalls[0].value, expectedAddress);
+    assert.equal(popupSim.execCalls[0].value, buildPatientAddressLookupPrompt(expectedAddress));
     assert.equal(popupSim.doc.getElementById("copy-address-btn").textContent, "Đã copy!");
 
     popupSim.doc.getElementById("mode-chuyentuyen-btn").click();

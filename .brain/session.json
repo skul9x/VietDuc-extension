@@ -1,18 +1,21 @@
 {
-  "updated_at": "2026-12-16T20:11:43+07:00",
+  "updated_at": "2026-12-26T13:15:00+07:00",
   "working_on": {
-    "feature": "Consultation Autofill Text Templates",
-    "task": "Updated ketQuaXqClvtNguc prefill to \"MRI:\" and lowercased gender prefix (nam/nữ) in truocPt pre-op summary",
+    "feature": "v5.19 — Detailed User Guide & UX Optimization",
+    "task": "Completed Phase 04 (Build Pipeline, Legacy Reconciliation & QA)",
     "status": "completed",
     "files": [
-      "extension/src/shared/consultation-autofill-domain.js",
-      "extension/test/v5-phase-03-consultation-and-extract-signing.test.mjs",
-      "extension/test/v5-phase-04-consultation-autofill-and-content-wiring.test.mjs",
-      "extension/test/v5-phase-06-e2e-verification.test.mjs",
-      "extension/dist/"
+      "extension/scripts/build.mjs",
+      "extension/test/v510-phase-02-popup-lazy-hydration-and-splitting.test.mjs",
+      "extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs",
+      "extension/dist/",
+      "docs/CHECKLIST-v519-user-guide-and-ux.md",
+      "extension/test/v519-phase-04-e2e-dist-and-static-audit.test.mjs",
+      "plans/261226-1235-v519-user-guide-and-ux/phase-04-build-pipeline-reconciliation-and-qa.md",
+      "plans/261226-1235-v519-user-guide-and-ux/plan.md"
     ],
     "blockers": [],
-    "notes": "Rebuilt extension/dist/ (SW 266.35 KB, Popup 105.42 KB, content-main 12.93 KB) and verified 461/461 tests across 102 suites (0 failures, 0 skipped)."
+    "notes": "v5.19 complete: 519/519 tests passing across 113 suites (0 failures, 0 skipped). extension/dist/ rebuilt and validated."
   },
   "pending_tasks": [
     {
@@ -22,6 +25,183 @@
     }
   ],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-26T13:15:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.19 Phase 04 (Build Pipeline, Legacy Reconciliation & QA): extended extension/scripts/build.mjs to bundle src/guide/guide.js (6.30 KB ESM) and src/guide/guide.css (13.58 KB minified), copy src/guide/guide.html, record guideJs/guideCss metafiles & sizes, and validate src/guide/* in validateDistBundle(); reconciled v510-phase-02 Test 3 (3-key batched loadPopupLocalPreferences + guideHintDismissed + 4 storageOnChanged listeners), v514-phase-03 (4 storageOnChanged listeners), and 10 legacy shared-module purity tests for the chrome-extension: URL scheme literal without weakening chrome.* checks; rebuilt extension/dist/ (SW 289.12 KB, Popup 127.31 KB, Popup CSS 30.22 KB, Guide JS 6.30 KB, Guide CSS 13.58 KB, content-main 12.93 KB, 9 manifest targets, 17 content JS files, 22 JS/HTML files validated); published docs/CHECKLIST-v519-user-guide-and-ux.md covering both origins and A4 Print/PDF QA; created & verified 3/3 passing in extension/test/v519-phase-04-e2e-dist-and-static-audit.test.mjs; verified full npm --prefix extension test 519/519 across 113 suites (0 failures, 0 skipped); marked phase-04 and v5.19 plan completed.",
+      "files": [
+        "extension/scripts/build.mjs",
+        "extension/test/v510-phase-02-popup-lazy-hydration-and-splitting.test.mjs",
+        "extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs",
+        "extension/test/v512-phase-01-p478-two-level-domain-and-viewmodel.test.mjs",
+        "extension/test/v513-phase-01-muc-a-domain-and-viewmodel.test.mjs",
+        "extension/test/v514-phase-01-routes-p205-l2-domain-and-viewmodel.test.mjs",
+        "extension/test/v52-phase-03-ui-lazy-and-muc-a.test.mjs",
+        "extension/test/v53-phase-01-mode-domain-and-view-models.test.mjs",
+        "extension/test/v53-phase-04-e2e-verification.test.mjs",
+        "extension/test/v56-phase-01-preop-domain-and-viewmodel.test.mjs",
+        "extension/test/v57-phase-01-stiprol-substitution-domain.test.mjs",
+        "extension/test/v58-phase-01-diagnosis-domain-and-formatter.test.mjs",
+        "extension/test/v59-phase-01-cement-preop-domain-and-viewmodel.test.mjs",
+        "extension/dist/",
+        "docs/CHECKLIST-v519-user-guide-and-ux.md",
+        "extension/test/v519-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "plans/261226-1235-v519-user-guide-and-ux/phase-04-build-pipeline-reconciliation-and-qa.md",
+        "plans/261226-1235-v519-user-guide-and-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T13:05:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.19 Phase 03 (Popup Guide Entry Points & Onboarding): added .header-actions with #guide-open-btn (?) beside #settings-toggle-btn, hidden-by-default #guide-onboarding-banner with #guide-onboarding-open-btn (Xem) & #guide-onboarding-dismiss-btn (×), #auth-error-guide-btn inside #auth-error-banner, and .form-legend-footer with #form-legend-guide-btn inside #form-legend in extension/src/popup/popup.html; added Light-Mode-only styles with standalone .guide-onboarding-banner[hidden] rule and :focus-visible outlines in extension/src/popup/popup.css; wired optional-safe openGuidePage(), applyGuideHintDismissed(), dismissGuideOnboardingHint(), initialGuideHintDismissed from batched loadPopupLocalPreferences() (0 extra storage reads), subscribeGuideHintDismissed() live sync, and pagehide teardown in extension/src/popup/popup.js (preserving <=6 static modules, <500 KB, zero classList/innerHTML, zero guide-search.js refs); verified 5/5 passing (0 failures, 0 skipped) in extension/test/v519-phase-03-popup-guide-entry-and-onboarding.test.mjs; marked phase-03 completed in plan.md.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/test/v519-phase-03-popup-guide-entry-and-onboarding.test.mjs",
+        "plans/261226-1235-v519-user-guide-and-ux/phase-03-popup-guide-entry-points-and-onboarding.md",
+        "plans/261226-1235-v519-user-guide-and-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T12:55:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.19 Phase 02 (Standalone Guide Page UI & Interactions): created extension/src/guide/guide.html (strict MV3 CSP, 7 Vietnamese sections covering v5.18 workflows, pure-CSS Popup & Conflict Modal mockups, 4-route HIS table, side-by-side 4-form table, 5-role Settings table, 11-form reference table, 8 native <details> FAQs including #troubleshoot-session), extension/src/guide/guide.css (Light-Mode-only tokens matching popup.css, sticky topbar/TOC, <900px responsive collapse, scroll-margin-top, :focus-visible, prefers-reduced-motion, standalone [hidden], and @media print A4 pagination), and extension/src/guide/guide.js (testable initGuidePage with zero innerHTML/eval, Vietnamese diacritic-insensitive search, / & Esc shortcuts, IntersectionObserver scroll-spy with aria-current=location, #hash auto-reveal & highlight, beforeprint/afterprint <details> expand/restore, and pagehide cleanup); verified 4/4 passing (0 failures, 0 skipped) in extension/test/v519-phase-02-standalone-guide-page-and-interactions.test.mjs; marked phase-02 completed in plan.md.",
+      "files": [
+        "extension/src/guide/guide.html",
+        "extension/src/guide/guide.css",
+        "extension/src/guide/guide.js",
+        "extension/test/v519-phase-02-standalone-guide-page-and-interactions.test.mjs",
+        "plans/261226-1235-v519-user-guide-and-ux/phase-02-standalone-guide-page-ui-and-interactions.md",
+        "plans/261226-1235-v519-user-guide-and-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T12:51:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.19 Phase 01 (Guide Constants, Preferences & Pure Search Helpers): added GUIDE_PAGE_PATH, frozen GUIDE_SECTION_IDS (8 IDs), and STORAGE_KEYS.GUIDE_HINT_DISMISSED in extension/src/shared/constants.js; added protocol-validated buildGuidePageUrl(baseUrl, sectionHash = null) in extension/src/shared/ui-helpers.js preserving ./constants.js + ./url-parser.js import boundary; extended loadPopupLocalPreferences() to batch 3 keys in 1 storage.get() IPC and added loadGuideHintDismissed(), saveGuideHintDismissed(), and subscribeGuideHintDismissed() in extension/src/shared/discharge-settings.js; created pure zero-dep Vietnamese diacritic-insensitive search module extension/src/guide/guide-search.js (normalizeGuideSearchText, tokenizeGuideQuery, matchesGuideQuery, filterGuideEntries, normalizeGuideHash) with 0 bytes added to popup.js; verified 6/6 passing (0 failures, 0 skipped) in extension/test/v519-phase-01-guide-constants-prefs-and-search.test.mjs; marked phase-01 completed and plan.md in progress.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/discharge-settings.js",
+        "extension/src/guide/guide-search.js",
+        "extension/test/v519-phase-01-guide-constants-prefs-and-search.test.mjs",
+        "plans/261226-1235-v519-user-guide-and-ux/phase-01-guide-constants-preferences-and-search-helpers.md",
+        "plans/261226-1235-v519-user-guide-and-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T11:08:40+07:00",
+      "type": "feature",
+      "description": "Completed v5.18 Phase 03 (Dedicated Tab 1 Popup Card, Progressbar & Light-Mode UX): extracted #director-sign-group into dedicated #director-queue-section card below #referral-section in popup.html preserving legacy IDs, title/aria-label, determinate role=progressbar (aria-valuenow/aria-valuetext), role=list tabindex=-1, and aria-live=polite aria-atomic=true status slot; added Light-Mode-only CSS in popup.css with .badge-info and two-declaration ::before markers across ok/warn/error/info, scrollable .director-queue-list (max-height 168px, overscroll-behavior contain, webkit scrollbar rules), .is-current-patient highlight, :focus-visible rings, standalone [hidden] rules, and reduced-motion progressbar override; wired popup.js with zero new static imports, NON_AUTH_RPC_TYPES, minimal-DOM parity guard hasDirectorL2QueueUiElements(), unauthenticated/cross-route hydration and Tab 2->Tab 1 lazy sync, storage.onChanged dirty deferral independent of P205 UI, batch-only row-control updates preserving scrollTop & focus, delegated open-patient/remove clicks with exact focus fallback chain, + Luu DS -> Da luu forwarding patientName/maHoSo, Gan ngay inline sign with aria-busy, Settings director signer live sync, and pagehide teardown; verified 7/7 passing in extension/test/v518-phase-03-popup-director-queue-ui.test.mjs.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/test/v518-phase-03-popup-director-queue-ui.test.mjs",
+        "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/phase-03-popup-director-queue-card-and-ux-overhaul.md",
+        "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T11:02:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.18 Phase 01 (Shared Constants, Domain Snapshot & Queue View-Models): added DIRECTOR_L2_QUEUE_MAX_ENTRIES (100), DIRECTOR_L2_QUEUE_TTL_MS (14d), DIRECTOR_L2_BATCH_STAGGER_MS (200), frozen DIRECTOR_L2_ITEM_STATUSES, STORAGE_KEYS prefixes, and 5 MESSAGE_TYPES in extension/src/shared/constants.js; added getDirectorL2QueueStorageKey, getDirectorL2BatchStateStorageKey, HTTP(S)-validated buildPatientDetailWebUrl, prototype-safe buildDirectorFormsSnapshot/sanitizeDirectorFormsSnapshot/deriveDirectorQueueItemStatus, queue/batch sanitizers & CRUD helpers (sanitizeDirectorL2QueueItem, sanitizeDirectorL2Queue, upsertDirectorL2Queue, removeDirectorL2QueueItem, sanitizeDirectorL2BatchState), additive inlineButtonText/canEnqueue/directorSignerLabel on computeDirectorTwoFormsDisplay(), and computeDirectorL2QueueRowDisplay/computeDirectorL2QueueDisplay (dynamic running, glyph-free formPills, progressPercent/progressValueText) in extension/src/shared/ui-helpers.js; re-exported all 13 helpers with strict === identity from extension/src/shared/referral-domain.js; verified 7/7 passing (0 failures, 0 skipped) in extension/test/v518-phase-01-director-queue-domain-and-viewmodel.test.mjs; marked phase-01 completed and plan.md in progress.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/src/shared/referral-domain.js",
+        "extension/test/v518-phase-01-director-queue-domain-and-viewmodel.test.mjs",
+        "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/phase-01-director-queue-constants-domain-and-viewmodel.md",
+        "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T10:57:24+07:00",
+      "type": "plan",
+      "description": "Reviewed and refined all 5 v5.18 plan docs (plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/) against BRIEF-v518, real codebase (ui-helpers.js, referral-service.js, consultation-service.js, his-api-service.js, popup.html/css/js), legacy test suites, and MV3/WAI-ARIA best practices. Fixed non-existent helper name (resolveWorkflowScopeOrOrigin -> normalizeWorkflowScopeForStorage) and wrong import citation (cover-sheet-service.js); aligned safeLocalStorageSet error codes (STORAGE_UNAVAILABLE, STORAGE_QUOTA_EXCEEDED, STORAGE_ERROR); added skipEnrichment: true + forwarded patientName/maHoSo on auto-enqueue (covering success & partial failure paths), TOCTOU double-checks on remove/clear, try/finally batch cleanup, post-check 401 authStopped, and Step 4 batchState-only writes with dynamic currentBatchPatientId; kept #director-queue-section visible across Tab 1 routes while hiding only #director-sign-group when !isInpatientPatientContext(); preserved title/aria-label='Gán kí thủ trưởng (P036, P060)' on #director-sign-btn; guarded hydration/sync/storage.onChanged with hasDirectorL2QueueUiElements(); fixed empty-list focus fallback (adjacent row -> #director-queue-enqueue-btn -> #director-sign-btn -> #director-queue-list[tabindex='-1'], never disabled batch btn); added aria-valuetext/progressValueText, aria-atomic='true', .badge-info with two-declaration ::before marker, glyph-free formPills, HTTP(S) origin validation in buildPatientDetailWebUrl(), scrollbar & :focus-visible rules, and updated Phase 04 legacy test impact/QA checklist. Plan-only; no extension/ source code edited.",
+      "files": [
+        "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/plan.md",
+        "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/phase-01-director-queue-constants-domain-and-viewmodel.md",
+        "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/phase-02-director-queue-background-service-and-batch-orchestrator.md",
+        "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/phase-03-popup-director-queue-card-and-ux-overhaul.md",
+        "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/phase-04-legacy-reconciliation-bundle-and-qa.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:45:08.859Z",
+      "type": "feature",
+      "description": "Installed locked esbuild ^0.25.12 via npm --prefix extension ci; raised popup.js raw source budget from 260 KB to 500 KB (D4) across 9 legacy suites while preserving <=6/<=8 static modules; reconciled address-copy tests (D2 verbatim 2025 63-province prompt & Copy prompt reset) and v515-phase-01 test 1a (D1 smart unsigned Tab 1 MUC_A_DRAFTS hydration); rebuilt extension/dist/ via npm --prefix extension run build (SW 266.42 KB, Popup 107.55 KB, Popup CSS 23.95 KB, content-main 12.93 KB, 9 manifest targets, 17 content JS files, 20 JS/HTML files validated); created docs/CHECKLIST-v517-muc-a-both-tabs-address-prompt-and-ui-ux.md; created and verified 3/3 in v517-phase-04-e2e-dist-and-static-audit.test.mjs; verified full npm --prefix extension test 479/479 across 106 suites (0 fail, 0 skipped).",
+      "files": [
+        "extension/test/v510-phase-02-popup-lazy-hydration-and-splitting.test.mjs",
+        "extension/test/v514-phase-01-routes-p205-l2-domain-and-viewmodel.test.mjs",
+        "extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs",
+        "extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "extension/test/v515-phase-01-popup-hydration-drafts-p205-list-and-sort.test.mjs",
+        "extension/test/v515-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "extension/test/v516-phase-03-popup-slimming-drafts-and-cloning.test.mjs",
+        "extension/test/v516-phase-04-cross-origin-workflow-sync.test.mjs",
+        "extension/test/v516-phase-05-e2e-dist-and-static-audit.test.mjs",
+        "extension/test/referral-phase-03-ui-and-popup.test.mjs",
+        "extension/test/referral-phase-04-e2e-verification.test.mjs",
+        "extension/test/v51-phase-03-ui-ux-and-four-form-ui.test.mjs",
+        "extension/test/v51-phase-04-e2e-verification.test.mjs",
+        "docs/CHECKLIST-v517-muc-a-both-tabs-address-prompt-and-ui-ux.md",
+        "extension/dist/",
+        "extension/test/v517-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/phase-04-legacy-reconciliation-bundle-and-qa.md",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:45:00.000Z",
+      "type": "feature",
+      "description": "Completed v5.17 Phase 03 (Light-Mode Clinical UI/UX Overhaul & Conflict Modal Sync): grouped header/auth/address/tabs inside .popup-chrome and panels inside .popup-panels with decorative pin icon and data-step=1|2|3 on Pre-op buttons in popup.html; refreshed Light-Mode-only design tokens, Flexbox min-height: 0 independent scrolling (396x580px) with WCAG 2.2 SC 2.4.11 scroll-padding and thin scrollbars, 3-tier button hierarchy, legible :disabled overrides (#e2e8f0/#64748b/opacity:1), .address-copy-btn.is-copied alt-suppressed check prefix, .btn-primary.is-dirty highlight, segmented pill .template-toggle, two-declaration .badge-*::before markers, compact grid .muc-a-section.is-signed-compact, 2-line clamped selectable .patient-address-value, Pre-op CSS step pills and left-accented Cement callout (preserving dashed border regex), standalone [hidden] rules, .sr-only, :focus-visible, and prefers-reduced-motion in popup.css; synchronized Light-Mode :host tokens, added top-right × close button, moved destructive Ghi đè tất cả left (margin-right: auto), added Tab/Shift+Tab Shadow DOM focus trap across [closeBtn, overwriteBtn, cancelBtn, fillEmptyBtn], :focus-visible outlines, and reduced-motion entrance animation in discharge-conflict-modal.js; verified 3/3 passing in extension/test/v517-phase-03-light-mode-ui-ux-and-conflict-modal.test.mjs; marked phase-03 completed.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/content/discharge-conflict-modal.js",
+        "extension/test/v517-phase-03-light-mode-ui-ux-and-conflict-modal.test.mjs",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/phase-03-light-mode-clinical-ui-ux-overhaul-and-conflict-modal.md",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:39:12.432Z",
+      "type": "feature",
+      "description": "Completed v5.17 Phase 02 (Dual-Tab Mục A Reparenting & Address Prompt Popup Wiring): added #muc-a-slot-discharge after #cover-sheet-section, wrapped #muc-a-section in #muc-a-slot-consultation, updated #copy-address-btn to \"Copy prompt\" with #copy-address-live role=status aria-live=polite, added static initial title tooltips on 7 sub-badges in popup.html; wired hoisted mountMucASectionForTab() (moveBefore + try/catch appendChild fallback, guarded by activeRouteType !== null inside onSelect so clinic routes never prematurely reparent), smart one-shot Tab 1 unsigned Mục A draft hydration, is-signed-compact toggle, exact 2025 63-province prompt copy with 1500ms reset and pagehide timer cleanup (without mutating button text), aria-busy toggles on all async action buttons, collectSettingsFromForm() + syncSettingsDirtyUI() with forceSyncPickers reset fix, and getMucAMountSlot() on getPopupApi() in popup.js; verified 6/6 passing in extension/test/v517-phase-02-dual-tab-muc-a-and-address-prompt-popup.test.mjs; marked phase-02 completed.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.js",
+        "extension/test/v517-phase-02-dual-tab-muc-a-and-address-prompt-popup.test.mjs",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/phase-02-dual-tab-muc-a-reparenting-and-address-prompt-wiring.md",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T09:36:27+07:00",
+      "type": "feature",
+      "description": "Completed v5.17 Phase 01 (Shared Address Prompt & Mục A View-Model Helpers): exported verbatim PATIENT_ADDRESS_LOOKUP_PROMPT_PREFIX, ADDRESS_COPY_BUTTON_LABEL, ADDRESS_COPY_FEEDBACK_LABEL, and frozen MUC_A_MOUNT_SLOTS in constants.js; exported pure normalizeAddressText(), buildPatientAddressLookupPrompt(), and resolveMucAMountTarget(), and added compactCard: Boolean(signed) to computeMucADisplay() in ui-helpers.js (strictly constants.js + url-parser.js imports, zero DOM/chrome/.toISOString()); verified 6/6 passing in extension/test/v517-phase-01-address-prompt-and-muc-a-helpers.test.mjs; marked phase-01 completed and plan.md in progress.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/test/v517-phase-01-address-prompt-and-muc-a-helpers.test.mjs",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/phase-01-shared-address-prompt-and-muc-a-viewmodel.md",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T09:33:11+07:00",
+      "type": "plan",
+      "description": "Audited and refined v5.17 4-phase plan (plan.md + phase-01..04) against docs/BRIEF-v517-muc-a-both-tabs-address-prompt-and-ui-ux-overhaul.md, actual popup.js/popup.css/popup.html/discharge-conflict-modal.js, legacy test regexes, and 2025-2026 best practices: clarified CSS alt-suppressed '✓ ' prefix keeping ADDRESS_COPY_FEEDBACK_LABEL='Đã copy!'; added try/catch HierarchyRequestError fallback and hoisting guard for mountMucASectionForTab above setupAriaTabs; added static initial sub-badge Vietnamese tooltips; fixed non-existent collectSettingsFromForm() & documented immediate-save toggles vs 5 staffPickers + reset edge case; mapped exact aria-busy flags; added pagehide timer guard preserving v51-phase-03; added WCAG 2.2 SC 2.4.11 scroll-padding and flex height on .settings-section; added two-declaration CSS content fallbacks, segmented pill .template-toggle, and compact .is-signed-compact grid/flex layout; documented Legacy CSS Regex Preservation Contract (.preop-cement-group dashed border, standalone [hidden] blocks, etc.); added WAI-ARIA Tab/Shift+Tab focus trap to discharge-conflict-modal.js; refined Phase 04 legacy test classification & multi-chunk dist/src/content/ scan.",
+      "files": [
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/plan.md",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/phase-01-shared-address-prompt-and-muc-a-viewmodel.md",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/phase-02-dual-tab-muc-a-reparenting-and-address-prompt-wiring.md",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/phase-03-light-mode-clinical-ui-ux-overhaul-and-conflict-modal.md",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/phase-04-legacy-reconciliation-bundle-and-qa.md"
+      ]
+    },
     {
       "timestamp": "2026-12-16T19:45:00+07:00",
       "type": "feature",
@@ -1206,6 +1386,21 @@
         "extension/test/v5-phase-06-e2e-verification.test.mjs",
         "extension/dist/"
       ]
+    },
+    {
+      "timestamp": "2026-12-26T04:11:59.660Z",
+      "type": "feature",
+      "description": "Completed v5.18 Phase 04: fixed resolveLocalStorage explicit null handling in referral-service.js, reconciled v512-phase-03/04 legacy tests, rebuilt and validated extension/dist/ via esbuild, created docs/CHECKLIST-v518-director-p036-p060-batch-queue-and-ux.md, added v518-phase-04-e2e-dist-and-static-audit.test.mjs (3/3 pass), and verified 501/501 full regression suite.",
+      "files": [
+        "extension/src/background/referral-service.js",
+        "extension/test/v512-phase-03-popup-two-level-ui.test.mjs",
+        "extension/test/v512-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "extension/test/v518-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "docs/CHECKLIST-v518-director-p036-p060-batch-queue-and-ux.md",
+        "extension/dist/",
+        "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/phase-04-legacy-reconciliation-bundle-and-qa.md",
+        "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/plan.md"
+      ]
     }
   ],
   "errors_encountered": [
@@ -1238,6 +1433,11 @@
         "extension/test/unsigned-surgery-gz-fallback.test.mjs",
         "extension/test/v5-phase-06-e2e-verification.test.mjs"
       ]
+    },
+    {
+      "error": "v518-phase-02 failed 2 assertions (STORAGE_UNAVAILABLE and missing localStorage) when run with full suite setup.mjs",
+      "solution": "Updated resolveLocalStorage() in referral-service.js to check deps.localStorage !== undefined instead of ?? so explicit null is honored.",
+      "resolved": true
     }
   ],
   "decisions_made": [
@@ -1359,6 +1559,16 @@
       "timestamp": "2026-12-16T20:06:00+07:00",
       "decision": "Decode unsigned P114 fileDuLieu (.gz) in Service Worker using native DecompressionStream('gzip') and walk chiDinhTuDichVuId parent surgery links while keeping parseSurgeryXmlPayload() 4-key shape and popup.js untouched.",
       "reason": "Preserves popup.js <= 6 static modules (<260 KB) budget, avoids third-party dependencies, and resolves supplementary ACCF -> primary ACDF surgeries automatically."
+    },
+    {
+      "timestamp": "2026-12-26T09:33:11+07:00",
+      "decision": "v5.17 Plan Guardrails (D1-D4 confirmed): Keep ADDRESS_COPY_FEEDBACK_LABEL='Đã copy!' with CSS alt-suppressed '✓ ' prefix; wrap moveBefore() in try/catch with appendChild() fallback and hoist mountMucASectionForTab above setupAriaTabs; track dirty state on the 5 staffPickers only (with reset edge-case resync); preserve legacy CSS regex contracts (.preop-cement-group dashed border, standalone [hidden] blocks); add WCAG 2.2 SC 2.4.11 scroll-padding and WAI-ARIA Tab/Shift+Tab focus trap in discharge-conflict-modal.js.",
+      "reason": "Prevents runtime TDZ/HierarchyRequestError crashes, avoids breaking v51/v53/v54/v55/v59/v512/v513 legacy test suites, and guarantees keyboard accessibility across sticky Chrome extension popup chrome and Shadow DOM modal."
+    },
+    {
+      "timestamp": "2026-12-26T10:57:24+07:00",
+      "decision": "v5.18 Plan Guardrails (D1-D4 refined): Use normalizeWorkflowScopeForStorage (real helper) and cover-sheet-service.js imports; pass skipEnrichment: true + forwarded patientName/maHoSo on auto-enqueue inside 4-form signing (0 extra HTTP calls); double-check BATCH_IN_PROGRESS before & inside lock; wrap batch runner in try/finally and handle 401 on post-check; write only batchState in Step 4 and derive active row via currentBatchPatientId; keep #director-queue-section visible across Tab 1 routes (hiding only #director-sign-group when !isInpatientPatientContext()); preserve title/aria-label='Gán kí thủ trưởng (P036, P060)' on #director-sign-btn; guard queue UI/RPC/onChanged with hasDirectorL2QueueUiElements(); use non-disabled empty-list focus fallback ending at #director-queue-list[tabindex='-1']; define .badge-info with two-declaration ::before marker and glyph-free formPills; validate HTTP(S) origins in buildPatientDetailWebUrl().",
+      "reason": "Eliminates stale/broken helper citations, prevents unexpected HTTP calls and TOCTOU races in MV3 SW, ensures crash-safe batch state, preserves v512/v515/v517 legacy tests without weakening invariants, and meets WAI-ARIA progressbar/focus/contrast requirements."
     }
   ],
   "last_audit": {

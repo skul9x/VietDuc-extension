@@ -30,8 +30,13 @@ import {
   signConsultationExtract,
 } from "./consultation-service.js";
 import {
+  addDirectorL2QueueItem,
+  clearDirectorL2Queue,
+  getDirectorL2QueueState,
   getPatientAddress,
   getReferralStatus,
+  removeDirectorL2QueueItemFromStorage,
+  runDirectorL2BatchSign,
   signDirectorTwoForms,
   signDischargeFourForms,
   signReferralFourForms,
@@ -1125,6 +1130,7 @@ export function createMessageHandler(deps = {}) {
   const localStorage = deps.localStorage ?? chrome?.storage?.local;
   const coverSheetInFlightMap = deps.coverSheetInFlightMap ?? deps.inFlightMap ?? new Map();
   const referralInFlightMap = deps.referralInFlightMap ?? new Map();
+  const directorBatchInFlightMap = deps.directorBatchInFlightMap ?? new Map();
   const consultationInFlightMap = deps.consultationInFlightMap ?? new Map();
   const p205BatchInFlightMap = deps.p205BatchInFlightMap ?? new Map();
   const preopInFlightMap = deps.preopInFlightMap ?? new Map();
@@ -1207,8 +1213,10 @@ export function createMessageHandler(deps = {}) {
         getReferralStatus(message.nbDotDieuTriId, {
           ...deps,
           storage,
+          localStorage,
           apiOrigin,
           webOrigin,
+          batchInFlightMap: directorBatchInFlightMap,
           ...(message.mode !== undefined ? { mode: message.mode } : {}),
         }),
         sendResponse
@@ -1236,13 +1244,17 @@ export function createMessageHandler(deps = {}) {
           message.nbDotDieuTriId,
           {
             settings: message.settings,
+            ...(message.patientName !== undefined ? { patientName: message.patientName } : {}),
+            ...(message.maHoSo !== undefined ? { maHoSo: message.maHoSo } : {}),
           },
           {
             ...deps,
             storage,
+            localStorage,
             apiOrigin,
             webOrigin,
             inFlightMap: referralInFlightMap,
+            batchInFlightMap: directorBatchInFlightMap,
           }
         ),
         sendResponse
@@ -1255,13 +1267,17 @@ export function createMessageHandler(deps = {}) {
           message.nbDotDieuTriId,
           {
             settings: message.settings,
+            ...(message.patientName !== undefined ? { patientName: message.patientName } : {}),
+            ...(message.maHoSo !== undefined ? { maHoSo: message.maHoSo } : {}),
           },
           {
             ...deps,
             storage,
+            localStorage,
             apiOrigin,
             webOrigin,
             inFlightMap: referralInFlightMap,
+            batchInFlightMap: directorBatchInFlightMap,
           }
         ),
         sendResponse
@@ -1278,9 +1294,112 @@ export function createMessageHandler(deps = {}) {
           {
             ...deps,
             storage,
+            localStorage,
             apiOrigin,
             webOrigin,
             inFlightMap: referralInFlightMap,
+            batchInFlightMap: directorBatchInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.GET_DIRECTOR_L2_QUEUE_STATE) {
+      return respondWithPromise(
+        getDirectorL2QueueState(
+          { apiOrigin },
+          {
+            ...deps,
+            storage,
+            localStorage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: directorBatchInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.ADD_DIRECTOR_L2_QUEUE_ITEM) {
+      const itemPayload =
+        message.item && typeof message.item === "object" && !Array.isArray(message.item)
+          ? message.item
+          : message;
+      return respondWithPromise(
+        addDirectorL2QueueItem(
+          {
+            nbDotDieuTriId: itemPayload.nbDotDieuTriId,
+            patientId: itemPayload.patientId,
+            maHoSo: itemPayload.maHoSo,
+            patientName: itemPayload.patientName,
+            formsSnapshot: itemPayload.formsSnapshot,
+            status: itemPayload.status,
+            lastMessage: itemPayload.lastMessage,
+          },
+          {
+            ...deps,
+            storage,
+            localStorage,
+            apiOrigin,
+            webOrigin,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.REMOVE_DIRECTOR_L2_QUEUE_ITEM) {
+      return respondWithPromise(
+        removeDirectorL2QueueItemFromStorage(
+          {
+            nbDotDieuTriId: message.nbDotDieuTriId,
+            patientId: message.patientId,
+          },
+          {
+            ...deps,
+            storage,
+            localStorage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: directorBatchInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.CLEAR_DIRECTOR_L2_QUEUE) {
+      return respondWithPromise(
+        clearDirectorL2Queue(
+          { apiOrigin },
+          {
+            ...deps,
+            storage,
+            localStorage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: directorBatchInFlightMap,
+          }
+        ),
+        sendResponse
+      );
+    }
+
+    if (message.type === MESSAGE_TYPES.RUN_DIRECTOR_L2_BATCH_SIGN) {
+      return respondWithPromise(
+        runDirectorL2BatchSign(
+          {
+            ...(message.settings !== undefined ? { settings: message.settings } : {}),
+          },
+          {
+            ...deps,
+            storage,
+            localStorage,
+            apiOrigin,
+            webOrigin,
+            inFlightMap: directorBatchInFlightMap,
           }
         ),
         sendResponse

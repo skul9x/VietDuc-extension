@@ -115,6 +115,27 @@ export const MUC_A_DEFAULT_FIELDS = Object.freeze({
   huongDieuTriMoTa: "CHUYÊN KHOA",
 });
 
+export const PATIENT_ADDRESS_LOOKUP_PROMPT_PREFIX =
+  "Tra cứu online địa chỉ dưới đây trước sáp nhập năm 2025 thuộc tỉnh/thành phố nào trong hệ thống 63 tỉnh thành cũ. Chỉ trả lời tên tỉnh/thành phố cũ, đối chiếu nguồn chính thức, không suy đoán. Địa chỉ: ";
+export const ADDRESS_COPY_BUTTON_LABEL = "Copy prompt";
+export const ADDRESS_COPY_FEEDBACK_LABEL = "Đã copy!";
+export const MUC_A_MOUNT_SLOTS = Object.freeze({
+  DISCHARGE: "discharge",
+  CONSULTATION: "consultation",
+});
+
+export const GUIDE_PAGE_PATH = "src/guide/guide.html";
+export const GUIDE_SECTION_IDS = Object.freeze({
+  QUICKSTART: "quickstart",
+  OVERVIEW: "overview",
+  TAB_DISCHARGE: "tab-discharge",
+  TAB_CONSULTATION: "tab-consultation",
+  SETTINGS: "settings",
+  FORM_CODES: "form-codes",
+  TROUBLESHOOT: "troubleshoot",
+  TROUBLESHOOT_SESSION: "troubleshoot-session",
+});
+
 export const CONFLICT_CHOICES = Object.freeze({
   FILL_EMPTY_ONLY: "fill_empty_only",
   OVERWRITE_ALL: "overwrite_all",
@@ -285,6 +306,18 @@ export const DIRECTOR_SIGN_FORM_SPECS = Object.freeze([
   SURGERY_CERT_FORM_SPEC,
 ]);
 
+export const DIRECTOR_L2_QUEUE_MAX_ENTRIES = 100;
+export const DIRECTOR_L2_QUEUE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+export const DIRECTOR_L2_BATCH_STAGGER_MS = 200;
+
+export const DIRECTOR_L2_ITEM_STATUSES = Object.freeze({
+  PENDING: "pending",
+  RUNNING: "running",
+  PARTIAL: "partial",
+  WAITING_L1_DIGITAL: "waiting_l1_digital",
+  ERROR: "error",
+});
+
 export const EXTRACT_LEVEL2_SIGN_LEVEL = 2;
 export const EXTRACT_LEVEL2_PERMISSION_ID = REFERRAL_SIGN_PERMISSION_ID;
 export const EXTRACT_LEVEL1_DIGITAL_SIGNED_STATE = 50;
@@ -337,10 +370,13 @@ export const STORAGE_KEYS = Object.freeze({
   PREOP_PIPELINE_PREFIX: "hisPreopPipeline::",
   P205_L2_QUEUE_ORIGIN_PREFIX: "hisP205L2Queue::",
   P205_L2_BATCH_ORIGIN_PREFIX: "hisP205L2Batch::",
+  DIRECTOR_L2_QUEUE_ORIGIN_PREFIX: "hisDirectorL2Queue::",
+  DIRECTOR_L2_BATCH_ORIGIN_PREFIX: "hisDirectorL2Batch::",
   P205_L2_QUEUE_SCHEMA_VERSION: "hisP205L2SchemaVersion",
   P205_SIGNED_CACHE: "hisP205SignedCache",
   DISCHARGE_SETTINGS: "dischargeSettings",
   FORM_LEGEND_OPEN: "formLegendOpen",
+  GUIDE_HINT_DISMISSED: "guideHintDismissed",
   MUC_A_DRAFTS: "hisMucADrafts",
 });
 
@@ -372,6 +408,11 @@ export const MESSAGE_TYPES = Object.freeze({
   SIGN_REFERRAL_FOUR_FORMS: "SIGN_REFERRAL_FOUR_FORMS",
   SIGN_DISCHARGE_FOUR_FORMS: "SIGN_DISCHARGE_FOUR_FORMS",
   SIGN_DIRECTOR_TWO_FORMS: "SIGN_DIRECTOR_TWO_FORMS",
+  GET_DIRECTOR_L2_QUEUE_STATE: "GET_DIRECTOR_L2_QUEUE_STATE",
+  ADD_DIRECTOR_L2_QUEUE_ITEM: "ADD_DIRECTOR_L2_QUEUE_ITEM",
+  REMOVE_DIRECTOR_L2_QUEUE_ITEM: "REMOVE_DIRECTOR_L2_QUEUE_ITEM",
+  CLEAR_DIRECTOR_L2_QUEUE: "CLEAR_DIRECTOR_L2_QUEUE",
+  RUN_DIRECTOR_L2_BATCH_SIGN: "RUN_DIRECTOR_L2_BATCH_SIGN",
   GET_CONSULTATION_CONTEXT: "GET_CONSULTATION_CONTEXT",
   GET_CONSULTATION_STATUS: "GET_CONSULTATION_STATUS",
   SIGN_CONSULTATION_EXTRACT: "SIGN_CONSULTATION_EXTRACT",

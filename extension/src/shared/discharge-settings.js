@@ -149,11 +149,11 @@ export function sanitizeDischargeSettings(rawSettings) {
 }
 
 /**
- * Loads persisted Popup local preferences (`DISCHARGE_SETTINGS` and `FORM_LEGEND_OPEN`)
- * in a single batched `chrome.storage.local.get` IPC call.
+ * Loads persisted Popup local preferences (`DISCHARGE_SETTINGS`, `FORM_LEGEND_OPEN`,
+ * and `GUIDE_HINT_DISMISSED`) in a single batched `chrome.storage.local.get` IPC call.
  *
  * @param {{ storage?: chrome.storage.StorageArea, runtime?: typeof chrome.runtime }} [deps]
- * @returns {Promise<{ settings: ReturnType<typeof sanitizeDischargeSettings>, formLegendOpen: boolean }>}
+ * @returns {Promise<{ settings: ReturnType<typeof sanitizeDischargeSettings>, formLegendOpen: boolean, guideHintDismissed: boolean }>}
  */
 export async function loadPopupLocalPreferences(deps = {}) {
   const {
@@ -165,6 +165,7 @@ export async function loadPopupLocalPreferences(deps = {}) {
     return {
       settings: { ...DEFAULT_DISCHARGE_SETTINGS },
       formLegendOpen: false,
+      guideHintDismissed: false,
     };
   }
 
@@ -172,15 +173,18 @@ export async function loadPopupLocalPreferences(deps = {}) {
     const stored = await storage.get([
       STORAGE_KEYS.DISCHARGE_SETTINGS,
       STORAGE_KEYS.FORM_LEGEND_OPEN,
+      STORAGE_KEYS.GUIDE_HINT_DISMISSED,
     ]);
     return {
       settings: sanitizeDischargeSettings(stored?.[STORAGE_KEYS.DISCHARGE_SETTINGS]),
       formLegendOpen: Boolean(stored?.[STORAGE_KEYS.FORM_LEGEND_OPEN]),
+      guideHintDismissed: Boolean(stored?.[STORAGE_KEYS.GUIDE_HINT_DISMISSED]),
     };
   } catch {
     return {
       settings: { ...DEFAULT_DISCHARGE_SETTINGS },
       formLegendOpen: false,
+      guideHintDismissed: false,
     };
   }
 }
@@ -440,6 +444,107 @@ export function subscribeFormLegendOpen(onChange, deps = {}) {
       return;
     }
     const change = changes[STORAGE_KEYS.FORM_LEGEND_OPEN];
+    onChange(Boolean(change?.newValue));
+  };
+
+  try {
+    storageOnChanged.addListener(listener);
+  } catch {
+    return () => {};
+  }
+
+  return () => {
+    try {
+      storageOnChanged.removeListener?.(listener);
+    } catch {
+      // Ignore cleanup errors when extension context is invalidated.
+    }
+  };
+}
+
+/**
+ * Loads the persisted first-run guide onboarding dismissal flag from `chrome.storage.local`.
+ * Defaults to `false` when unset, unavailable, or when the extension context is invalidated.
+ *
+ * @param {{ storage?: chrome.storage.StorageArea, runtime?: typeof chrome.runtime }} [deps]
+ * @returns {Promise<boolean>}
+ */
+export async function loadGuideHintDismissed(deps = {}) {
+  const {
+    storage = globalThis.chrome?.storage?.local,
+    runtime = globalThis.chrome?.runtime,
+  } = deps;
+
+  if (!isExtensionContextValid(runtime) || !storage || typeof storage.get !== "function") {
+    return false;
+  }
+
+  try {
+    const stored = await storage.get(STORAGE_KEYS.GUIDE_HINT_DISMISSED);
+    return Boolean(stored?.[STORAGE_KEYS.GUIDE_HINT_DISMISSED]);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Persists the first-run guide onboarding dismissal flag to `chrome.storage.local`
+ * and returns the normalized boolean.
+ *
+ * @param {unknown} dismissed
+ * @param {{ storage?: chrome.storage.StorageArea, runtime?: typeof chrome.runtime }} [deps]
+ * @returns {Promise<boolean>}
+ */
+export async function saveGuideHintDismissed(dismissed, deps = {}) {
+  const {
+    storage = globalThis.chrome?.storage?.local,
+    runtime = globalThis.chrome?.runtime,
+  } = deps;
+
+  const normalized = Boolean(dismissed);
+  if (!isExtensionContextValid(runtime) || !storage || typeof storage.set !== "function") {
+    return normalized;
+  }
+
+  try {
+    await storage.set({
+      [STORAGE_KEYS.GUIDE_HINT_DISMISSED]: normalized,
+    });
+  } catch {
+    // Ignore storage write failures when extension context is invalidated.
+  }
+
+  return normalized;
+}
+
+/**
+ * Subscribes to `chrome.storage.onChanged` for `local` changes to `STORAGE_KEYS.GUIDE_HINT_DISMISSED`.
+ * Returns an unsubscribe function safe to call even after extension context invalidation.
+ *
+ * @param {(dismissed: boolean) => void} onChange
+ * @param {{ storageOnChanged?: chrome.storage.StorageChangedEvent, runtime?: typeof chrome.runtime }} [deps]
+ * @returns {() => void}
+ */
+export function subscribeGuideHintDismissed(onChange, deps = {}) {
+  const {
+    storageOnChanged = globalThis.chrome?.storage?.onChanged,
+    runtime = globalThis.chrome?.runtime,
+  } = deps;
+
+  if (
+    typeof onChange !== "function" ||
+    !isExtensionContextValid(runtime) ||
+    !storageOnChanged ||
+    typeof storageOnChanged.addListener !== "function"
+  ) {
+    return () => {};
+  }
+
+  const listener = (changes, areaName) => {
+    if (areaName !== "local" || !changes || !(STORAGE_KEYS.GUIDE_HINT_DISMISSED in changes)) {
+      return;
+    }
+    const change = changes[STORAGE_KEYS.GUIDE_HINT_DISMISSED];
     onChange(Boolean(change?.newValue));
   };
 

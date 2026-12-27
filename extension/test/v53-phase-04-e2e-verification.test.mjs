@@ -1031,7 +1031,7 @@ describe("v5.3 Phase 04: ganki-donthuoc E2E Replay, Dual-Origin Mục A Tab 2 Fl
       if (relPath.startsWith("src/shared/")) {
         assert.equal(/\b(window|document)\b/.test(stripped), false, `DOM global leaked in ${relPath}`);
         if (relPath !== "src/shared/discharge-settings.js") {
-          assert.equal(/\bchrome\b/.test(stripped), false, `chrome.* leaked in ${relPath}`);
+          assert.equal(/\bchrome(?!-extension:)\b/.test(stripped), false, `chrome.* leaked in ${relPath}`);
         }
       }
     }

@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "v5_16_completed"
+    "status": "v5_18_completed"
   },
   "tech_stack": {
     "extension": {
@@ -547,6 +547,47 @@
         "extension/test/v5-phase-06-e2e-verification.test.mjs"
       ],
       "summary": "Added fallback in fetchLatestSurgery() for unsigned P114 (trangThai === 0) via GET /nb-dv-cdha-tdcn-pt-tt/pt-tt/phieu-pt-tt/{soPhieu} -> /files/{fileDuLieu} (.gz decompressed with native DecompressionStream('gzip')), plus chiDinhTuDichVuId parent-surgery walking and multi-report fallback; rebuilt extension/dist/ and verified 461/461 tests across 102 suites."
+    },
+    {
+      "name": "v5.17 Phase 01: Shared Address Prompt & Mục A View-Model Helpers",
+      "status": "completed",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/test/v517-phase-01-address-prompt-and-muc-a-helpers.test.mjs"
+      ],
+      "summary": "Added verbatim PATIENT_ADDRESS_LOOKUP_PROMPT_PREFIX, ADDRESS_COPY_BUTTON_LABEL (\"Copy prompt\"), ADDRESS_COPY_FEEDBACK_LABEL (\"Đã copy!\"), and frozen MUC_A_MOUNT_SLOTS in constants.js; added pure normalizeAddressText(), buildPatientAddressLookupPrompt(), resolveMucAMountTarget(), and additive compactCard: Boolean(signed) on computeMucADisplay() in ui-helpers.js; verified 6/6 passing (0 failures, 0 skipped)."
+    },
+    {
+      "name": "v5.17 Phase 04: Legacy Reconciliation, esbuild Bundle & Dual-Origin QA",
+      "status": "completed",
+      "files": [
+        "extension/test/v510-phase-02-popup-lazy-hydration-and-splitting.test.mjs",
+        "extension/test/v514-phase-01-routes-p205-l2-domain-and-viewmodel.test.mjs",
+        "extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs",
+        "extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "extension/test/v515-phase-01-popup-hydration-drafts-p205-list-and-sort.test.mjs",
+        "extension/test/v515-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "extension/test/v516-phase-03-popup-slimming-drafts-and-cloning.test.mjs",
+        "extension/test/v516-phase-04-cross-origin-workflow-sync.test.mjs",
+        "extension/test/v516-phase-05-e2e-dist-and-static-audit.test.mjs",
+        "extension/test/referral-phase-03-ui-and-popup.test.mjs",
+        "extension/test/referral-phase-04-e2e-verification.test.mjs",
+        "extension/test/v51-phase-03-ui-ux-and-four-form-ui.test.mjs",
+        "extension/test/v51-phase-04-e2e-verification.test.mjs",
+        "docs/CHECKLIST-v517-muc-a-both-tabs-address-prompt-and-ui-ux.md",
+        "extension/dist/",
+        "extension/test/v517-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/phase-04-legacy-reconciliation-bundle-and-qa.md",
+        "plans/261226-0922-v517-muc-a-both-tabs-address-prompt-and-ui-ux/plan.md"
+      ],
+      "summary": "Installed locked esbuild ^0.25.12 via npm --prefix extension ci; raised popup.js raw source budget from 260 KB to 500 KB (D4) across 9 legacy suites while preserving <=6/<=8 static modules; reconciled address-copy tests (D2 verbatim 2025 63-province prompt & Copy prompt reset) and v515-phase-01 test 1a (D1 smart unsigned Tab 1 MUC_A_DRAFTS hydration); rebuilt extension/dist/ via npm --prefix extension run build (SW 266.42 KB, Popup 107.55 KB, Popup CSS 23.95 KB, content-main 12.93 KB, 9 manifest targets, 17 content JS files, 20 JS/HTML files validated); created docs/CHECKLIST-v517-muc-a-both-tabs-address-prompt-and-ui-ux.md; created and verified 3/3 in v517-phase-04-e2e-dist-and-static-audit.test.mjs; verified full npm --prefix extension test 479/479 across 106 suites (0 fail, 0 skipped)."
+    },
+    {
+      "id": "v5.18-director-l2-batch-queue",
+      "name": "Persistent Director Level-2 (P036, P060) Batch Queue & Light-Mode UX",
+      "status": "completed",
+      "summary": "Durable cross-origin hisDirectorL2Queue::vduh-his / hisDirectorL2Batch::vduh-his queue with auto-enqueue on 4-form signing, partial per-form retention, Web Locks + crash recovery, dedicated #director-queue-section card, 1-click patient open, and rebuilt extension/dist/ MV3 bundle."
     }
   ],
   "knowledge_items": {
@@ -672,6 +713,10 @@
       {
         "issue": "Unsigned P114 (trangThai === 0) has no dsDuongDan/dsChuKy XML in phieu-in, and supplementary surgeries (e.g., ACCF) can have newer thoiGianThucHien than the primary surgery (e.g., ACDF)",
         "solution": "Fallback to GET /pt-tt/phieu-pt-tt/{soPhieu} -> /files/{fileDuLieu} (.gz raw gzipped JSON with identical <duLieuKy> schema) and walk chiDinhTuDichVuId parent links across P114 reports."
+      },
+      {
+        "issue": "resolveLocalStorage used nullish coalescing (??) and masked explicit localStorage: null",
+        "solution": "referral-service.js resolveLocalStorage must check deps.localStorage !== undefined (not ??) so explicit localStorage: null returns STORAGE_UNAVAILABLE instead of falling back to globalThis.chrome.storage.local."
       }
     ],
     "conventions": [
@@ -679,5 +724,5 @@
       "Least-privilege manifest permissions (activeTab, storage, webRequest, clipboardWrite) and scoped host_permissions."
     ]
   },
-  "updated_at": "2026-12-16T20:06:00+07:00"
+  "updated_at": "2026-12-26T04:11:59.660Z"
 }

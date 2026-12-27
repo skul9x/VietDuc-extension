@@ -9,6 +9,9 @@ import {
   APPOINTMENT_FORM_CODE,
   COVER_SHEET_EDITOR_QUERY_DEFAULTS,
   DEFAULT_DISCHARGE_SETTINGS,
+  DIRECTOR_L2_ITEM_STATUSES,
+  DIRECTOR_L2_QUEUE_MAX_ENTRIES,
+  DIRECTOR_L2_QUEUE_TTL_MS,
   DISCHARGE_CERT_FORM_CODE,
   DISCHARGE_FOUR_FORM_SPECS,
   DISCHARGE_MODES,
@@ -18,6 +21,7 @@ import {
   HIS_WEB_ORIGIN,
   MUC_A_DRAFT_MAX_ENTRIES,
   MUC_A_FORM_CODE,
+  MUC_A_MOUNT_SLOTS,
   MUC_A_PHASES,
   MUC_A_REASON_MAX_LENGTH,
   MUC_A_REASON_WARN_THRESHOLD,
@@ -28,6 +32,7 @@ import {
   P205_L2_QUEUE_TTL_MS,
   P205_SIGNED_CACHE_MAX_ENTRIES,
   P205_SIGNED_CACHE_TTL_MS,
+  PATIENT_ADDRESS_LOOKUP_PROMPT_PREFIX,
   PREOP_DATE_MAX_OFFSET,
   PREOP_STAGES,
   PRESCRIPTION_FORM_CODE,
@@ -40,6 +45,15 @@ import { resolveHisSharedWorkflowScope } from "./url-parser.js";
 
 const VALID_STAGE_SET = new Set(Object.values(PREOP_STAGES));
 const VALID_P205_L2_STATUS_SET = new Set(Object.values(P205_L2_ITEM_STATUSES));
+const VALID_DIRECTOR_L2_STATUS_SET = new Set(Object.values(DIRECTOR_L2_ITEM_STATUSES));
+const DIRECTOR_FORM_ORDER = Object.freeze([
+  DISCHARGE_CERT_FORM_CODE,
+  SURGERY_CERT_FORM_CODE,
+]);
+const DIRECTOR_FORM_LABELS = Object.freeze({
+  [DISCHARGE_CERT_FORM_CODE]: "Giấy ra viện",
+  [SURGERY_CERT_FORM_CODE]: "Giấy chứng nhận PT",
+});
 const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const STRICT_DATE_KEY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const INTEGER_STRING_REGEX = /^-?\d+$/;
@@ -163,6 +177,51 @@ export function normalizeDiagnosis(rawDiagnosis) {
     return "";
   }
   return rawDiagnosis.replace(/[\s\u00a0]+/g, " ").trim();
+}
+
+/**
+ * Normalizes a raw patient address string by collapsing whitespace and NBSP runs
+ * into single ASCII spaces and trimming leading/trailing whitespace.
+ *
+ * @param {unknown} raw
+ * @returns {string}
+ */
+export function normalizeAddressText(raw) {
+  if (typeof raw !== "string") {
+    return "";
+  }
+  return raw.replace(/[\s\u00a0]+/g, " ").trim();
+}
+
+/**
+ * Builds the verbatim plain-text 2025 pre-merger 63-province address lookup prompt
+ * without HTML escaping or character stripping. Returns `""` when normalized address is empty.
+ *
+ * @param {unknown} rawAddress
+ * @returns {string}
+ */
+export function buildPatientAddressLookupPrompt(rawAddress) {
+  const normalized = normalizeAddressText(rawAddress);
+  if (!normalized) {
+    return "";
+  }
+  return `${PATIENT_ADDRESS_LOOKUP_PROMPT_PREFIX}${normalized}`;
+}
+
+/**
+ * Resolves the mount slot for the single-instance `#muc-a-section` card.
+ * Returns `null` on clinic consultation routes.
+ *
+ * @param {{ activeTab?: unknown, isClinicRoute?: boolean }} [params]
+ * @returns {"discharge" | "consultation" | null}
+ */
+export function resolveMucAMountTarget({ activeTab, isClinicRoute = false } = {}) {
+  if (isClinicRoute === true) {
+    return null;
+  }
+  return normalizeWidgetTab(activeTab) === "consultation"
+    ? MUC_A_MOUNT_SLOTS.CONSULTATION
+    : MUC_A_MOUNT_SLOTS.DISCHARGE;
 }
 
 /**
@@ -1010,6 +1069,15 @@ export function computeDirectorTwoFormsDisplay(state = {}) {
     disabled = isBusy || (readyCount === 0 && blockedCount === 0);
   }
 
+  const inlineButtonText = isBusy
+    ? "Đang gán..."
+    : allAssigned
+      ? "Đã gán"
+      : "Gán ngay";
+  const canEnqueue = Boolean(isChecked && existingCount > 0 && !allAssigned);
+  const directorSignerLabel =
+    formatDirectorDisplayLabel(source.directorCode, source.directorName) ?? "Chưa cấu hình";
+
   return {
     statusText,
     statusTone,
@@ -1020,6 +1088,9 @@ export function computeDirectorTwoFormsDisplay(state = {}) {
     assignedCount,
     readyCount,
     blockedCount,
+    inlineButtonText,
+    canEnqueue,
+    directorSignerLabel,
   };
 }
 
@@ -1235,6 +1306,7 @@ const MUC_A_SUBMIT_TEXT_BY_PHASE = Object.freeze({
  *   openButtonText: string,
  *   openButtonCompact: boolean,
  *   collapsed: boolean,
+ *   compactCard: boolean,
  *   showForm: boolean,
  *   submitButtonText: string,
  *   reasonVisible: boolean,
@@ -1331,6 +1403,7 @@ export function computeMucADisplay(state = {}) {
     openButtonText: openButtonCompact ? "Mở ↗" : "Mở Mục A [HC]",
     openButtonCompact,
     collapsed: Boolean(signed),
+    compactCard: Boolean(signed),
     showForm: Boolean(checked && exists && !signed),
     submitButtonText,
     reasonVisible: trimmedNgoaiKhoa.length > 0,
@@ -2087,6 +2160,635 @@ export function computeP205L2QueueDisplay({
     canClear,
     buttonText,
     summaryText,
+  };
+}
+
+/**
+ * Returns the workflow-scoped `chrome.storage.local` key for the Director Level-2 queue.
+ *
+ * @param {string} [apiOriginOrScope]
+ * @returns {string}
+ */
+export function getDirectorL2QueueStorageKey(apiOriginOrScope) {
+  return `${STORAGE_KEYS.DIRECTOR_L2_QUEUE_ORIGIN_PREFIX}${normalizeWorkflowScopeForStorage(apiOriginOrScope)}`;
+}
+
+/**
+ * Returns the workflow-scoped `chrome.storage.local` key for the Director Level-2 batch snapshot.
+ *
+ * @param {string} [apiOriginOrScope]
+ * @returns {string}
+ */
+export function getDirectorL2BatchStateStorageKey(apiOriginOrScope) {
+  return `${STORAGE_KEYS.DIRECTOR_L2_BATCH_ORIGIN_PREFIX}${normalizeWorkflowScopeForStorage(apiOriginOrScope)}`;
+}
+
+/**
+ * Builds a validated HIS inpatient detail URL for a positive integer `patientId`.
+ * Rejects non-HTTP(S) schemes (e.g. `javascript:`), credentials, and malformed origins by returning `null`.
+ *
+ * @param {string | number} patientId
+ * @param {string} [webOrigin]
+ * @returns {string | null}
+ */
+export function buildPatientDetailWebUrl(patientId, webOrigin = HIS_WEB_ORIGIN) {
+  const id = parsePositiveIdString(patientId);
+  if (!id || typeof webOrigin !== "string") {
+    return null;
+  }
+  const trimmed = webOrigin.trim();
+  if (!trimmed) {
+    return null;
+  }
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (
+    (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+    parsed.username ||
+    parsed.password
+  ) {
+    return null;
+  }
+  const normalizedOrigin = parsed.origin.replace(/\/+$/, "");
+  return `${normalizedOrigin}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/${encodeURIComponent(id)}`;
+}
+
+const GUIDE_ALLOWED_PROTOCOLS = new Set(["chrome-extension:", "http:", "https:"]);
+const GUIDE_SAFE_HASH_REGEX = /^[a-z0-9-]+$/i;
+
+/**
+ * Builds a validated standalone User Guide URL with an optional sanitized `#section` fragment.
+ * Only `chrome-extension:`, `http:`, and `https:` base URLs are accepted; any existing fragment
+ * is stripped and invalid/unsafe `sectionHash` values are omitted.
+ *
+ * @param {unknown} baseUrl
+ * @param {unknown} [sectionHash=null]
+ * @returns {string | null}
+ */
+export function buildGuidePageUrl(baseUrl, sectionHash = null) {
+  if (typeof baseUrl !== "string") {
+    return null;
+  }
+  const trimmedBase = baseUrl.trim();
+  if (!trimmedBase) {
+    return null;
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(trimmedBase);
+  } catch {
+    return null;
+  }
+
+  if (!GUIDE_ALLOWED_PROTOCOLS.has(parsed.protocol)) {
+    return null;
+  }
+
+  parsed.hash = "";
+  const cleanBase = parsed.href;
+
+  if (typeof sectionHash !== "string") {
+    return cleanBase;
+  }
+  const cleanHash = sectionHash.trim().replace(/^#+/, "").trim();
+  if (!cleanHash || !GUIDE_SAFE_HASH_REGEX.test(cleanHash)) {
+    return cleanBase;
+  }
+  return `${cleanBase}#${cleanHash}`;
+}
+
+/**
+ * Builds a prototype-safe per-form snapshot keyed strictly by `"P036"` and `"P060"`
+ * from `extractDirectorTwoFormStatus()` output and optional attempted API failure records.
+ *
+ * @param {unknown} directorTwoForms
+ * @param {Array<{ formCode?: string, attempted?: boolean }>} [failedItems]
+ * @returns {Record<string, { total: number, assigned: number, ready: number, waitingL1: number, error: number }> | null}
+ */
+export function buildDirectorFormsSnapshot(directorTwoForms, failedItems = []) {
+  if (!isPlainObject(directorTwoForms)) {
+    return null;
+  }
+  const forms = isPlainObject(readOwn(directorTwoForms, "forms"))
+    ? readOwn(directorTwoForms, "forms")
+    : null;
+  if (!forms) {
+    return null;
+  }
+
+  const errorCounts = new Map();
+  if (Array.isArray(failedItems)) {
+    for (const item of failedItems) {
+      if (!isPlainObject(item) || readOwn(item, "attempted") !== true) {
+        continue;
+      }
+      const code = readOwn(item, "formCode");
+      if (DIRECTOR_FORM_ORDER.includes(code)) {
+        errorCounts.set(code, (errorCounts.get(code) ?? 0) + 1);
+      }
+    }
+  }
+
+  const snapshot = {};
+  for (const code of DIRECTOR_FORM_ORDER) {
+    const form = readOwn(forms, code);
+    if (!isPlainObject(form)) {
+      continue;
+    }
+    const rawItems = readOwn(form, "items");
+    const total = toNonNegativeInt(
+      readOwn(form, "totalCount") ?? (Array.isArray(rawItems) ? rawItems.length : 0)
+    );
+    if (total === 0) {
+      continue;
+    }
+    const assigned = Math.min(total, toNonNegativeInt(readOwn(form, "assignedCount")));
+    const remaining = total - assigned;
+    const error = Math.min(remaining, errorCounts.get(code) ?? 0);
+    const waitingL1 = Math.min(remaining - error, toNonNegativeInt(readOwn(form, "blockedCount")));
+    const ready = Math.min(
+      remaining - error - waitingL1,
+      toNonNegativeInt(readOwn(form, "readyCount"))
+    );
+    snapshot[code] = { total, assigned, ready, waitingL1, error };
+  }
+
+  return Object.keys(snapshot).length > 0 ? snapshot : null;
+}
+
+/**
+ * Strictly sanitizes a Director `formsSnapshot` accepting only own keys `"P036"` and `"P060"`
+ * and non-negative integer counts with `total > 0`.
+ *
+ * @param {unknown} rawSnapshot
+ * @returns {Record<string, { total: number, assigned: number, ready: number, waitingL1: number, error: number }> | null}
+ */
+export function sanitizeDirectorFormsSnapshot(rawSnapshot) {
+  if (!isPlainObject(rawSnapshot)) {
+    return null;
+  }
+  const out = {};
+  for (const code of DIRECTOR_FORM_ORDER) {
+    const entry = readOwn(rawSnapshot, code);
+    if (!isPlainObject(entry)) {
+      continue;
+    }
+    const total = toNonNegativeInt(readOwn(entry, "total"));
+    if (total === 0) {
+      continue;
+    }
+    const assigned = Math.min(total, toNonNegativeInt(readOwn(entry, "assigned")));
+    const error = Math.min(total - assigned, toNonNegativeInt(readOwn(entry, "error")));
+    const waitingL1 = Math.min(
+      total - assigned - error,
+      toNonNegativeInt(readOwn(entry, "waitingL1"))
+    );
+    const ready = Math.min(
+      total - assigned - error - waitingL1,
+      toNonNegativeInt(readOwn(entry, "ready"))
+    );
+    out[code] = { total, assigned, ready, waitingL1, error };
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/**
+ * Derives queue item status from a sanitized per-form snapshot and optional `failedCount`.
+ *
+ * @param {unknown} formsSnapshot
+ * @param {{ failedCount?: number }} [options]
+ * @returns {"pending" | "partial" | "waiting_l1_digital" | "error"}
+ */
+export function deriveDirectorQueueItemStatus(formsSnapshot, { failedCount = 0 } = {}) {
+  const snapshot = sanitizeDirectorFormsSnapshot(formsSnapshot);
+  let total = 0;
+  let assigned = 0;
+  let ready = 0;
+  let waitingL1 = 0;
+  let error = 0;
+
+  if (snapshot) {
+    for (const code of DIRECTOR_FORM_ORDER) {
+      const form = readOwn(snapshot, code);
+      if (!form) {
+        continue;
+      }
+      total += form.total;
+      assigned += form.assigned;
+      ready += form.ready;
+      waitingL1 += form.waitingL1;
+      error += form.error;
+    }
+  }
+
+  if (toNonNegativeInt(failedCount) > 0 || error > 0) {
+    return DIRECTOR_L2_ITEM_STATUSES.ERROR;
+  }
+  if (assigned > 0 && assigned < total) {
+    return DIRECTOR_L2_ITEM_STATUSES.PARTIAL;
+  }
+  if (assigned === 0 && ready === 0 && waitingL1 > 0) {
+    return DIRECTOR_L2_ITEM_STATUSES.WAITING_L1_DIGITAL;
+  }
+  return DIRECTOR_L2_ITEM_STATUSES.PENDING;
+}
+
+/**
+ * Sanitizes a single Director Level-2 queue item, returning `null` when invalid or TTL-expired.
+ *
+ * @param {unknown} rawItem
+ * @param {number} [nowMs]
+ */
+export function sanitizeDirectorL2QueueItem(rawItem, nowMs = Date.now()) {
+  if (!isPlainObject(rawItem)) {
+    return null;
+  }
+  const patientId = parsePositiveIdString(readOwn(rawItem, "patientId"));
+  if (!patientId) {
+    return null;
+  }
+
+  const now = resolveNowMs(nowMs);
+  const addedAt = parseFiniteTimestamp(readOwn(rawItem, "addedAt"), now);
+  const updatedAt = parseFiniteTimestamp(readOwn(rawItem, "updatedAt"), addedAt);
+  if (now - updatedAt > DIRECTOR_L2_QUEUE_TTL_MS) {
+    return null;
+  }
+
+  const rawStatus = readOwn(rawItem, "status");
+  const status =
+    typeof rawStatus === "string" && VALID_DIRECTOR_L2_STATUS_SET.has(rawStatus)
+      ? rawStatus
+      : DIRECTOR_L2_ITEM_STATUSES.PENDING;
+
+  return {
+    patientId,
+    maHoSo: normalizeOptionalText(readOwn(rawItem, "maHoSo")),
+    patientName: normalizeOptionalText(readOwn(rawItem, "patientName")),
+    formsSnapshot: sanitizeDirectorFormsSnapshot(readOwn(rawItem, "formsSnapshot")),
+    status,
+    lastMessage: normalizeOptionalText(readOwn(rawItem, "lastMessage")),
+    addedAt,
+    updatedAt,
+  };
+}
+
+/**
+ * Sanitizes, deduplicates by `patientId`, sorts newest-first, prunes TTL-expired entries,
+ * and caps the Director Level-2 queue at `DIRECTOR_L2_QUEUE_MAX_ENTRIES`.
+ *
+ * @param {unknown} rawQueue
+ * @param {number} [nowMs]
+ */
+export function sanitizeDirectorL2Queue(rawQueue, nowMs = Date.now()) {
+  if (!Array.isArray(rawQueue)) {
+    return [];
+  }
+  const now = resolveNowMs(nowMs);
+  const byId = new Map();
+  for (const rawItem of rawQueue) {
+    const item = sanitizeDirectorL2QueueItem(rawItem, now);
+    if (!item) {
+      continue;
+    }
+    const existing = byId.get(item.patientId);
+    if (!existing || item.updatedAt >= existing.updatedAt) {
+      byId.set(item.patientId, item);
+    }
+  }
+
+  return Array.from(byId.values())
+    .sort((a, b) => {
+      if (b.updatedAt !== a.updatedAt) {
+        return b.updatedAt - a.updatedAt;
+      }
+      return Number(b.patientId) - Number(a.patientId);
+    })
+    .slice(0, DIRECTOR_L2_QUEUE_MAX_ENTRIES);
+}
+
+/**
+ * Immutably upserts a Director Level-2 queue item, merging optional metadata,
+ * preserving original `addedAt`, and resetting stale status unless explicitly supplied.
+ *
+ * @param {unknown} queue
+ * @param {unknown} rawItem
+ * @param {number} [nowMs]
+ */
+export function upsertDirectorL2Queue(queue, rawItem, nowMs = Date.now()) {
+  const now = resolveNowMs(nowMs);
+  const baseQueue = sanitizeDirectorL2Queue(queue, now);
+  if (!isPlainObject(rawItem)) {
+    return baseQueue;
+  }
+
+  const patientId = parsePositiveIdString(readOwn(rawItem, "patientId"));
+  if (!patientId) {
+    return baseQueue;
+  }
+
+  const existing = baseQueue.find((entry) => entry.patientId === patientId) ?? null;
+  const rawStatus = readOwn(rawItem, "status");
+  const hasExplicitStatus =
+    typeof rawStatus === "string" && VALID_DIRECTOR_L2_STATUS_SET.has(rawStatus);
+  const rawLastMessage = readOwn(rawItem, "lastMessage");
+  const hasExplicitLastMessage =
+    Object.hasOwn(rawItem, "lastMessage") && rawLastMessage !== undefined;
+
+  const status = hasExplicitStatus ? rawStatus : DIRECTOR_L2_ITEM_STATUSES.PENDING;
+  const lastMessage = hasExplicitStatus
+    ? hasExplicitLastMessage
+      ? normalizeOptionalText(rawLastMessage)
+      : (existing?.lastMessage ?? null)
+    : hasExplicitLastMessage
+      ? normalizeOptionalText(rawLastMessage)
+      : null;
+
+  const nextSnapshot = hasDefinedOwn(rawItem, "formsSnapshot")
+    ? sanitizeDirectorFormsSnapshot(rawItem.formsSnapshot) ?? existing?.formsSnapshot ?? null
+    : (existing?.formsSnapshot ?? null);
+
+  const merged = {
+    patientId,
+    maHoSo: normalizeOptionalText(readOwn(rawItem, "maHoSo")) ?? existing?.maHoSo ?? null,
+    patientName: normalizeOptionalText(readOwn(rawItem, "patientName")) ?? existing?.patientName ?? null,
+    formsSnapshot: nextSnapshot,
+    status,
+    lastMessage,
+    addedAt: existing?.addedAt ?? parseFiniteTimestamp(readOwn(rawItem, "addedAt"), now),
+    updatedAt: now,
+  };
+
+  return sanitizeDirectorL2Queue(
+    [...baseQueue.filter((entry) => entry.patientId !== patientId), merged],
+    now
+  );
+}
+
+/**
+ * Immutably removes an entry matching `patientId` from the Director Level-2 queue.
+ *
+ * @param {unknown} queue
+ * @param {string | number} patientId
+ * @param {number} [nowMs]
+ */
+export function removeDirectorL2QueueItem(queue, patientId, nowMs = Date.now()) {
+  const now = resolveNowMs(nowMs);
+  const baseQueue = sanitizeDirectorL2Queue(queue, now);
+  const target = patientId == null ? "" : String(patientId).trim();
+  if (!target) {
+    return baseQueue;
+  }
+  const normalizedTarget = parsePositiveIdString(target) ?? target;
+  return sanitizeDirectorL2Queue(
+    baseQueue.filter(
+      (entry) => entry.patientId !== target && entry.patientId !== normalizedTarget
+    ),
+    now
+  );
+}
+
+/**
+ * Sanitizes a raw Director Level-2 batch execution state object.
+ *
+ * @param {unknown} rawState
+ */
+export function sanitizeDirectorL2BatchState(rawState) {
+  const source = isPlainObject(rawState) ? rawState : {};
+  return {
+    running: Boolean(readOwn(source, "running")),
+    total: toNonNegativeInt(readOwn(source, "total")),
+    completed: toNonNegativeInt(readOwn(source, "completed")),
+    assignedCount: toNonNegativeInt(readOwn(source, "assignedCount")),
+    alreadySignedCount: toNonNegativeInt(readOwn(source, "alreadySignedCount")),
+    partialCount: toNonNegativeInt(readOwn(source, "partialCount")),
+    waitingL1Count: toNonNegativeInt(readOwn(source, "waitingL1Count")),
+    failedCount: toNonNegativeInt(readOwn(source, "failedCount")),
+    authStopped: Boolean(readOwn(source, "authStopped")),
+    currentPatientId: parsePositiveIdString(readOwn(source, "currentPatientId")),
+    currentPatientName: normalizeOptionalText(readOwn(source, "currentPatientName")),
+    lastMessage: normalizeOptionalText(readOwn(source, "lastMessage")),
+    startedAt: parseFiniteTimestamp(readOwn(source, "startedAt"), null),
+    finishedAt: parseFiniteTimestamp(readOwn(source, "finishedAt"), null),
+  };
+}
+
+const DIRECTOR_ROW_STATUS_META = Object.freeze({
+  [DIRECTOR_L2_ITEM_STATUSES.PENDING]: Object.freeze({ label: "Chờ gán C2", tone: "badge-muted" }),
+  [DIRECTOR_L2_ITEM_STATUSES.RUNNING]: Object.freeze({ label: "Đang xử lý", tone: "badge-info" }),
+  [DIRECTOR_L2_ITEM_STATUSES.PARTIAL]: Object.freeze({ label: "Chờ 1 phần", tone: "badge-warn" }),
+  [DIRECTOR_L2_ITEM_STATUSES.WAITING_L1_DIGITAL]: Object.freeze({
+    label: "Chờ ký số C1",
+    tone: "badge-warn",
+  }),
+  [DIRECTOR_L2_ITEM_STATUSES.ERROR]: Object.freeze({ label: "Lỗi gán ký", tone: "badge-error" }),
+});
+
+function buildDirectorFormPills(formsSnapshot) {
+  const snapshot = sanitizeDirectorFormsSnapshot(formsSnapshot);
+  if (!snapshot) {
+    return [];
+  }
+  const pills = [];
+  for (const code of DIRECTOR_FORM_ORDER) {
+    const form = readOwn(snapshot, code);
+    if (!form) {
+      continue;
+    }
+    const label = DIRECTOR_FORM_LABELS[code] ?? code;
+    if (form.assigned === form.total) {
+      pills.push({
+        code,
+        text: code,
+        tone: "badge-ok",
+        tooltip: `${code} — ${label}: Đã gán Thủ trưởng`,
+      });
+    } else if (form.error > 0) {
+      pills.push({
+        code,
+        text: `${code} lỗi`,
+        tone: "badge-error",
+        tooltip: `${code} — ${label}: Lỗi gán Thủ trưởng (${form.error}/${form.total})`,
+      });
+    } else if (form.assigned > 0 && form.assigned < form.total) {
+      pills.push({
+        code,
+        text: `${code} ${form.assigned}/${form.total}`,
+        tone: "badge-warn",
+        tooltip: `${code} — ${label}: Đã gán ${form.assigned}/${form.total} phiếu`,
+      });
+    } else if (form.ready === 0 && form.waitingL1 > 0) {
+      pills.push({
+        code,
+        text: `${code} chờ C1`,
+        tone: "badge-warn",
+        tooltip: `${code} — ${label}: Chờ ký số Cấp 1`,
+      });
+    } else if (form.ready > 0) {
+      pills.push({
+        code,
+        text: `${code} sẵn sàng`,
+        tone: "badge-info",
+        tooltip: `${code} — ${label}: Sẵn sàng gán Thủ trưởng`,
+      });
+    } else {
+      pills.push({
+        code,
+        text: code,
+        tone: "badge-muted",
+        tooltip: `${code} — ${label}: Chờ xử lý`,
+      });
+    }
+  }
+  return pills;
+}
+
+/**
+ * Computes pure row display descriptors for one entry in `#director-queue-list`.
+ * Renders `"Đang xử lý"` dynamically when `running` matches `currentBatchPatientId`.
+ *
+ * @param {object} item
+ * @param {{ activePatientId?: string | number | null, running?: boolean, currentBatchPatientId?: string | number | null }} [options]
+ */
+export function computeDirectorL2QueueRowDisplay(
+  item,
+  { activePatientId = null, running = false, currentBatchPatientId = null } = {}
+) {
+  const source = isPlainObject(item) ? item : {};
+  const patientId = parsePositiveIdString(readOwn(source, "patientId")) ?? "";
+  const patientName = normalizeOptionalText(readOwn(source, "patientName"));
+  const maHoSo = normalizeOptionalText(readOwn(source, "maHoSo"));
+  const displayName = patientName || (patientId ? `BN #${patientId}` : "Bệnh nhân");
+  const metaText = [maHoSo, patientId ? `ID ${patientId}` : null].filter(Boolean).join(" · ");
+
+  const activeId = parsePositiveIdString(activePatientId);
+  const batchId = parsePositiveIdString(currentBatchPatientId);
+  const isCurrent = Boolean(patientId && activeId && patientId === activeId);
+  const isBatchCurrent = Boolean(running && patientId && batchId && patientId === batchId);
+
+  const rawStatus = readOwn(source, "status");
+  const status = isBatchCurrent
+    ? DIRECTOR_L2_ITEM_STATUSES.RUNNING
+    : typeof rawStatus === "string" && VALID_DIRECTOR_L2_STATUS_SET.has(rawStatus)
+      ? rawStatus
+      : DIRECTOR_L2_ITEM_STATUSES.PENDING;
+  const statusMeta =
+    DIRECTOR_ROW_STATUS_META[status] ??
+    DIRECTOR_ROW_STATUS_META[DIRECTOR_L2_ITEM_STATUSES.PENDING];
+
+  return {
+    patientId,
+    displayName,
+    metaText,
+    isCurrent,
+    status,
+    statusLabel: statusMeta.label,
+    statusTone: statusMeta.tone,
+    formPills: buildDirectorFormPills(readOwn(source, "formsSnapshot")),
+    lastMessage: normalizeOptionalText(readOwn(source, "lastMessage")),
+    openAriaLabel: `Mở bệnh nhân ${displayName}${patientId ? ` (${patientId})` : ""}`,
+    removeAriaLabel: `Xóa bệnh nhân ${displayName} khỏi danh sách`,
+    removeDisabled: Boolean(running),
+  };
+}
+
+/**
+ * Computes pure Popup UI descriptors for the Director Level-2 (`P036, P060`) queue card & batch button.
+ *
+ * @param {{
+ *   queue?: Array<object>,
+ *   batchState?: object | null,
+ *   hasAuthToken?: boolean,
+ *   loading?: boolean,
+ *   batchStateSanitized?: boolean,
+ *   directorCode?: string | null,
+ *   directorName?: string | null
+ * }} [input]
+ */
+export function computeDirectorL2QueueDisplay({
+  queue = [],
+  batchState = null,
+  hasAuthToken = false,
+  loading = false,
+  batchStateSanitized = false,
+  directorCode = null,
+  directorName = null,
+} = {}) {
+  const count = Array.isArray(queue) ? queue.length : 0;
+  const batch =
+    batchStateSanitized && isPlainObject(batchState)
+      ? batchState
+      : sanitizeDirectorL2BatchState(batchState);
+  const running = Boolean(batch.running);
+  const progressTotal = batch.total || count;
+  const progressPercent =
+    progressTotal > 0 ? Math.min(100, Math.round((batch.completed / progressTotal) * 100)) : 0;
+  const progressValueText =
+    progressTotal > 0
+      ? `${batch.completed}/${progressTotal} bệnh nhân (${progressPercent}%)`
+      : "0/0 bệnh nhân (0%)";
+  const hasAuth = Boolean(hasAuthToken);
+  const isLoading = Boolean(loading);
+
+  let badgeText;
+  let badgeTone;
+  if (running) {
+    badgeText = `Đang chạy ${batch.completed}/${progressTotal}`;
+    badgeTone = "badge-warn";
+  } else if (count === 0) {
+    badgeText = "0 BN";
+    badgeTone = "badge-muted";
+  } else {
+    badgeText = `Chờ gán: ${count}`;
+    badgeTone = "badge-warn";
+  }
+
+  const canRunBatch = Boolean(!running && !isLoading && hasAuth && count > 0);
+  const canClear = Boolean(!running && count > 0);
+  const buttonText = running
+    ? `Đang gán Thủ trưởng (${batch.completed}/${progressTotal})...`
+    : `Gán kí Thủ trưởng tất cả (${count})`;
+
+  let summaryText;
+  if (running) {
+    const currentLabel =
+      batch.currentPatientName || (batch.currentPatientId ? `BN #${batch.currentPatientId}` : null);
+    summaryText = currentLabel
+      ? `Đang xử lý ${currentLabel} (${batch.completed}/${progressTotal})...`
+      : `Đang gán kí Thủ trưởng (${batch.completed}/${progressTotal})...`;
+  } else if (batch.lastMessage) {
+    summaryText = batch.lastMessage;
+  } else if (batch.authStopped) {
+    summaryText = "Đã dừng do hết phiên đăng nhập HIS — các ca còn lại vẫn được giữ trong DS.";
+  } else if (batch.finishedAt !== null && batch.total > 0) {
+    summaryText = `Đã gán: ${batch.assignedCount} · Đã ký sẵn: ${batch.alreadySignedCount} · 1 phần: ${batch.partialCount} · Chờ C1: ${batch.waitingL1Count} · Lỗi: ${batch.failedCount}`;
+  } else if (count === 0) {
+    summaryText = "Chưa có bệnh nhân chờ gán kí Thủ trưởng (P036, P060)";
+  } else if (!hasAuth) {
+    summaryText = "Chưa kết nối phiên đăng nhập HIS để gán kí Thủ trưởng.";
+  } else {
+    summaryText = `Sẵn sàng gán kí Thủ trưởng cho ${count} bệnh nhân`;
+  }
+
+  return {
+    count,
+    running,
+    badgeText,
+    badgeTone,
+    canRunBatch,
+    canClear,
+    buttonText,
+    summaryText,
+    progressPercent,
+    progressValueText,
+    progressVisible: running,
+    progressLabel: "Tiến độ gán kí Thủ trưởng hàng loạt",
+    directorSignerLabel: formatDirectorDisplayLabel(directorCode, directorName) ?? "Chưa cấu hình",
   };
 }
 

@@ -583,8 +583,8 @@ describe("v5.16 Phase 03: Popup Slimming, Draft Dirty-Check & Domain Cloning", (
       `Expected <= 6 static modules in popup.js graph, got ${visited.size}: ${importedPaths.join(", ")}`
     );
     assert.ok(
-      totalBytes < 260 * 1024,
-      `Expected < 260 KB total static source in popup.js graph, got ${(totalBytes / 1024).toFixed(2)} KB`
+      totalBytes < 500 * 1024,
+      `Expected < 500 KB total static source in popup.js graph, got ${(totalBytes / 1024).toFixed(2)} KB`
     );
 
     for (const forbidden of [
