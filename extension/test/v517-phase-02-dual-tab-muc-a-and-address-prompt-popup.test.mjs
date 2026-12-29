@@ -341,7 +341,6 @@ function createPopupEnv({
     ["preop-case-lung-btn", "button"],
     ["preop-case-co-btn", "button"],
     ["preop-care-btn", "button"],
-    ["preop-enema-btn", "button"],
     ["preop-medicine-btn", "button"],
     ["preop-cement-btn", "button"],
     ["preop-meal-date-select", "select"],

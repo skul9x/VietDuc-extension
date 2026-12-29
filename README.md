@@ -28,8 +28,8 @@ Extension hoạt động song song và cô lập hoàn toàn giữa **2 môi tr�
 
 ### 3. Tab 2 — `Làm Hội chẩn`
 - **Chuẩn bị mổ cột sống (`Mổ lưng` / `Mổ cổ`):**
-  - Chuỗi y lệnh tuần tự theo ngày chọn: **Chăm sóc cấp 2** → **Thụt tháo** → **Thuốc chuẩn bị mổ** (tự động thay thế `Agatop` → `Stiprol` khi cần) → **Suất ăn**.
-  - Luồng riêng **CBM Bơm xi măng** (bỏ qua Thụt tháo và tự loại `Agatop`/`Stiprol`).
+  - Chuỗi y lệnh 2 bước theo ngày chọn: **Chăm sóc cấp 2** → **Thuốc chuẩn bị mổ** (gói `21605`, tự động thay thế `Agatop` → `Stiprol` khi cần + ký `P088`); nút **Suất ăn** (`PT00.Trưa`) hoạt động độc lập theo ngày.
+  - Luồng riêng **CBM Bơm xi măng** (1-click, tự loại `Agatop`/`Stiprol`).
   - Tự động giải quyết chẩn đoán theo chuỗi fallback nhiều tầng (`P088` cùng khoa → hồ sơ nội trú → `P088` khoa khác → nhập viện → tờ bìa → tổng kết).
 - **Tự động điền Biên bản hội chẩn:** Điền thông tin hội chẩn trên DOM trang tạo mới/chi tiết (không tự bấm Lưu).
 - **Mục A [HC] (`P123` / `EMR_BA012`) & Trích biên bản hội chẩn (`P205`):**
@@ -74,7 +74,7 @@ Extension hoạt động song song và cô lập hoàn toàn giữa **2 môi tr�
 ### 3. Tầng Lưu trữ & Caching (`chrome.storage`)
 | Storage Area | Cơ chế & Mục đích sử dụng |
 |---|---|
-| **`chrome.storage.session`** | • Lưu Bearer JWT & capture timestamp cô lập theo `apiOrigin`.<br>• **2-tier TTL Cache 15 phút** (`session-catalog-cache.js`: Tier-1 `WeakMap` trên RAM + Tier-2 `chrome.storage.session` với lazy TTL eviction) cho danh mục nhân viên & quyền ký `KCV / 2202`.<br>• Trạng thái pipeline chuẩn bị mổ (`hisPreopPipeline::`) và reception counter. Tự động xóa cache khi gặp `401`. |
+| **`chrome.storage.session`** | • Lưu Bearer JWT & capture timestamp cô lập theo `apiOrigin`.<br>• **2-tier TTL Cache 15 phút** (`session-catalog-cache.js`: Tier-1 `WeakMap` trên RAM + Tier-2 `chrome.storage.session` với lazy TTL eviction) cho danh mục nhân viên & quyền ký `KCV / 2202`.<br>• Trạng thái pipeline chuẩn bị mổ (`hisPreopPipeline::`). Tự động xóa cache theo origin (kể cả khóa legacy `hisReceptionCounter::`) khi gặp `401`. |
 | **`chrome.storage.local`** | • Lưu cài đặt chức danh (`dischargeSettings`) và trạng thái UI (`formLegendOpen`).<br>• Hàng đợi ký số P205 Level-2 (`p205L2Queue`) có `BATCH_IN_PROGRESS` guard.<br>• Bản nháp Mục A [HC] theo cơ chế **LRU-50**, ghi tuần tự qua `mucADraftWriteQueue` (debounce `400ms`, flush khi `visibilitychange` / `pagehide`). |
 
 ### 4. Tầng Pure Domain & Parsing (`extension/src/shared/` — 12 Pure ES Modules)

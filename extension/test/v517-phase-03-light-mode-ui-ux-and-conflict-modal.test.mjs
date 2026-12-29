@@ -331,7 +331,7 @@ describe("v5.17 Phase 03 — Light-Mode Clinical UI/UX Overhaul & Conflict Modal
     assert.match(css, /\.muc-a-open-btn\.is-compact\s*\{/);
   });
 
-  it("popup.html keeps unique IDs, exact section boundaries, chrome/panels wrappers, pin icon, and data-step=1|2|3", async () => {
+  it("popup.html keeps unique IDs, exact section boundaries, chrome/panels wrappers, pin icon, and data-step=1|2", async () => {
     const html = await readFile(path.join(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
 
     // Unique IDs
@@ -354,10 +354,10 @@ describe("v5.17 Phase 03 — Light-Mode Clinical UI/UX Overhaul & Conflict Modal
     assert.match(html, /id="consultation-autofill-section"[\s\S]*?<\/section>\s*<div id="muc-a-slot-consultation"[^>]*>\s*<section id="muc-a-section"/);
     assert.match(html, /class="address-pin-icon" aria-hidden="true"/);
 
-    // Pre-op stepper data-step attributes
+    // Pre-op stepper data-step attributes (2-step FSM)
     assert.match(html, /id="preop-care-btn"[^>]*data-step="1"/);
-    assert.match(html, /id="preop-enema-btn"[^>]*data-step="2"/);
-    assert.match(html, /id="preop-medicine-btn"[^>]*data-step="3"/);
+    assert.match(html, /id="preop-medicine-btn"[^>]*data-step="2"/);
+    assert.doesNotMatch(html, /id="preop-enema-btn"/);
   });
 
   it("discharge-conflict-modal.js syncs Light-Mode tokens, separates destructive button, traps Tab/Shift+Tab, blocks XSS, and cancels re-entrant dialogs", async () => {

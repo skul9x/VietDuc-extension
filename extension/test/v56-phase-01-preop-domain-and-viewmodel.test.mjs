@@ -13,8 +13,6 @@ import {
   PREOP_DATE_MAX_OFFSET,
   PREOP_DRUG_ACTIVE_REFUND_STATES,
   PREOP_DRUG_ORDER_TYPE,
-  PREOP_ENEMA_FALLBACK_ID,
-  PREOP_ENEMA_SERVICE_CODE,
   PREOP_FALLBACK_PHARMACY_ID,
   PREOP_MEAL_DEFAULT_DATE_OFFSET,
   PREOP_MEAL_FALLBACK_ID,
@@ -36,8 +34,6 @@ import {
 import {
   buildDeptHeadAgreePatchPayload,
   buildDrugSttHienThiPayload,
-  buildEnemaCreatePayload,
-  buildEnemaTinhTienPayload,
   buildMealCreatePayload,
   buildMealTinhTienPayload,
   buildMedicineCreatePayload,
@@ -54,23 +50,18 @@ import {
   extractHisBatchItemError,
   extractIsoDatePrefix,
   extractP088SignStatus,
-  hasExistingEnemaOrder,
   hasExistingMealOrder,
   isDeptHeadAgreed,
   mergeP088PatchedSheet,
   normalizeDateOffset,
   partitionOrderSet21605Items,
-  resolvePreferredPaymentTypeId,
   resolveSelectedDateKey,
   sanitizePreopSessionState,
-  selectEnemaServiceItem,
   selectInpatientPharmacy,
   selectLatestTreatmentSheet,
   selectLatestVitalSigns,
-  selectPreferredPaymentType,
   selectPreopMealServiceItem,
   selectTreatmentSheetP088Entry,
-  selectWardExecutionRoom,
   validatePreopStageTransition,
 } from "../src/shared/preop-domain.js";
 import { computePreopPanelDisplay } from "../src/shared/ui-helpers.js";
@@ -84,7 +75,6 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
     assert.deepEqual(PREOP_STAGES, {
       IDLE: "IDLE",
       CARE_CREATED: "CARE_CREATED",
-      ENEMA_ORDERED: "ENEMA_ORDERED",
       COMPLETED: "COMPLETED",
     });
     assert.equal(Object.isFrozen(PREOP_CARE_PROGRESS_BY_CASE), true);
@@ -99,8 +89,6 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
     assert.equal(PREOP_MEAL_PROGRESS_TEXT, "suất ăn");
     assert.equal(PREOP_CARE_LEVEL_ID, 2);
     assert.equal(PREOP_TREATMENT_SHEET_TYPE, 10);
-    assert.equal(PREOP_ENEMA_SERVICE_CODE, "09090090");
-    assert.equal(PREOP_ENEMA_FALLBACK_ID, 17891);
     assert.equal(PREOP_ORDER_SET_ID, 21605);
     assert.equal(PREOP_PHARMACY_CODE, "KL");
     assert.equal(PREOP_FALLBACK_PHARMACY_ID, 402);
@@ -123,7 +111,6 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
     assert.equal(STORAGE_KEYS.PREOP_PIPELINE_PREFIX, "hisPreopPipeline::");
     assert.equal(MESSAGE_TYPES.GET_PREOP_PIPELINE_STATE, "GET_PREOP_PIPELINE_STATE");
     assert.equal(MESSAGE_TYPES.RUN_PREOP_CARE_LEVEL2, "RUN_PREOP_CARE_LEVEL2");
-    assert.equal(MESSAGE_TYPES.RUN_PREOP_ENEMA, "RUN_PREOP_ENEMA");
     assert.equal(MESSAGE_TYPES.RUN_PREOP_MEDICINE, "RUN_PREOP_MEDICINE");
     assert.equal(MESSAGE_TYPES.RUN_PREOP_MEAL, "RUN_PREOP_MEAL");
     assert.equal(MESSAGE_TYPES.PREOP_PIPELINE_UPDATED, "PREOP_PIPELINE_UPDATED");
@@ -222,13 +209,6 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
     assert.equal(healedCare.thoiGianYLenh, null);
     assert.equal(healedCare.templateCase, TEMPLATE_CASES.CO);
 
-    const healedEnema = sanitizePreopSessionState({
-      stage: PREOP_STAGES.ENEMA_ORDERED,
-      toDieuTriId: "invalid",
-    });
-    assert.equal(healedEnema.stage, PREOP_STAGES.IDLE);
-    assert.equal(healedEnema.toDieuTriId, null);
-
     // pendingMealsByDate sanitization, mealOrderedDates deduplication, and unsafe key filtering
     const dirtyPending = Object.create(null);
     dirtyPending["2026-12-04"] = { toDieuTriId: 1281923, thoiGianYLenh: "2026-12-04 06:00:00", mealOrdered: true };
@@ -261,37 +241,27 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
       },
     });
 
-    // Matrix: PREOP_STAGES x actions
+    // Matrix: PREOP_STAGES x actions (2-step FSM)
     const idle = { stage: PREOP_STAGES.IDLE };
     assert.equal(validatePreopStageTransition(idle, "care").valid, true);
-    assert.equal(validatePreopStageTransition(idle, "enema").valid, false);
-    assert.equal(validatePreopStageTransition(idle, "enema").code, "STAGE_VIOLATION");
     assert.equal(validatePreopStageTransition(idle, "medicine").valid, false);
     assert.equal(validatePreopStageTransition(idle, "medicine").code, "STAGE_VIOLATION");
     assert.equal(validatePreopStageTransition(idle, "meal").valid, true);
 
     const careCreated = { stage: PREOP_STAGES.CARE_CREATED, toDieuTriId: 1281905 };
     assert.equal(validatePreopStageTransition(careCreated, "care").valid, false);
-    assert.equal(validatePreopStageTransition(careCreated, "enema").valid, true);
-    assert.equal(validatePreopStageTransition(careCreated, "medicine").valid, false);
+    assert.equal(validatePreopStageTransition(careCreated, "medicine").valid, true);
     assert.equal(validatePreopStageTransition(careCreated, "meal").valid, true);
-
-    const enemaOrdered = { stage: PREOP_STAGES.ENEMA_ORDERED, toDieuTriId: 1281905 };
-    assert.equal(validatePreopStageTransition(enemaOrdered, "care").valid, false);
-    assert.equal(validatePreopStageTransition(enemaOrdered, "enema").valid, false);
-    assert.equal(validatePreopStageTransition(enemaOrdered, "medicine").valid, true);
-    assert.equal(validatePreopStageTransition(enemaOrdered, "meal").valid, true);
 
     const completed = { stage: PREOP_STAGES.COMPLETED, toDieuTriId: 1281905 };
     assert.equal(validatePreopStageTransition(completed, "care").valid, false);
-    assert.equal(validatePreopStageTransition(completed, "enema").valid, false);
     assert.equal(validatePreopStageTransition(completed, "medicine").valid, false);
     assert.equal(validatePreopStageTransition(completed, "meal").valid, true);
 
     assert.equal(validatePreopStageTransition(idle, "unknown").code, "INVALID_ACTION");
   });
 
-  it("3. verifies HIS selectors and payload builders for Care, Enema, Medicine 21605, Meal PT00.Trưa, and P088 signing", () => {
+  it("3. verifies HIS selectors and payload builders for Care, Medicine 21605, Meal PT00.Trưa, and P088 signing", () => {
     // Unsorted vitals where index 1 is newer than index 0 (matches real capture)
     const vitals = [
       { id: 3381334, thoiGianThucHien: "2026-12-03T10:24:08+07:00", mach: 78 },
@@ -386,88 +356,6 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
       }),
       { code: 7902, message: "Thiếu thông tin phòng thực hiện" }
     );
-
-    // Enema selectors & payloads
-    const enemaService = selectEnemaServiceItem([
-      { dichVuId: 99999, ma: "OTHER" },
-      {
-        dichVuId: 17891,
-        ma: "09090090",
-        ten: "Thụt tháo",
-        loaiDichVu: 40,
-        maNhomDichVuCap1: "TT",
-        phanLoaiPtTt: 30,
-        dsPhongThucHien: [
-          { ma: "B14.TTPT", phongId: 2716 },
-          { ma: "B015.TTPT", phongId: 2706 },
-        ],
-        dsLoaiHinhThanhToan: [
-          { id: "2401-73982", loaiDoiTuongId: 104, loaiHinhThanhToanId: 1, uuTien: 1 },
-          { id: "2407-93852", loaiDoiTuongId: 104, loaiHinhThanhToanId: 2, uuTien: 50 },
-        ],
-      },
-    ]);
-    assert.equal(enemaService.dichVuId, 17891);
-    assert.equal(
-      selectWardExecutionRoom(enemaService.dsPhongThucHien, "B015").phongId,
-      2706
-    );
-    assert.equal(
-      selectWardExecutionRoom(enemaService.dsPhongThucHien, "UNKNOWN").phongId,
-      2716
-    );
-    const preferredPayment = selectPreferredPaymentType(enemaService.dsLoaiHinhThanhToan, 104);
-    assert.equal(preferredPayment.loaiHinhThanhToanId, 2);
-    assert.equal(resolvePreferredPaymentTypeId(preferredPayment), 2);
-    assert.equal(resolvePreferredPaymentTypeId({ id: 2, loaiDoiTuongId: 104 }), 2);
-    assert.equal(resolvePreferredPaymentTypeId({ id: "2407-93852", loaiDoiTuongId: 104 }), null);
-    assert.equal(hasExistingEnemaOrder([{ maDichVu: "09090090", dichVuId: 17891 }]), true);
-    assert.equal(hasExistingEnemaOrder([{ maDichVu: "OTHER", dichVuId: 1 }]), false);
-
-    const enemaTinhTien = buildEnemaTinhTienPayload({
-      patientId: "597314",
-      toDieuTriId: "1281905",
-      khoaChiDinhId: 180,
-      thoiGianThucHien: "2026-12-03 19:44:08",
-      serviceItem: enemaService,
-      phongThucHienId: 2706,
-      loaiHinhThanhToanId: 2,
-    });
-    assert.equal(enemaTinhTien[0].nbDotDieuTriId, 597314);
-    assert.equal(enemaTinhTien[0].nbDichVu.chiDinhTuDichVuId, 1281905);
-    assert.equal(enemaTinhTien[0].nbDichVu.loaiHinhThanhToanId, 2);
-    assert.equal(enemaTinhTien[0].nbDvKyThuat.phongThucHienId, 2706);
-
-    const sanitizedInvalidPayment = buildEnemaTinhTienPayload({
-      patientId: "597314",
-      toDieuTriId: "1281905",
-      khoaChiDinhId: 180,
-      thoiGianThucHien: "2026-12-03 19:44:08",
-      serviceItem: enemaService,
-      phongThucHienId: 2706,
-      loaiHinhThanhToanId: "2407-93852",
-    });
-    assert.equal(sanitizedInvalidPayment[0].nbDichVu.loaiHinhThanhToanId, null);
-
-    const enemaCreate = buildEnemaCreatePayload({
-      patientId: "597314",
-      toDieuTriId: "1281905",
-      khoaChiDinhId: 180,
-      thoiGianThucHien: "2026-12-03 19:44:08",
-      serviceItem: enemaService,
-      tinhTienItem: { nbDichVu: { giaBaoHiem: 96100, giaKhongBaoHiem: 96100, loaiHinhThanhToanId: 2 } },
-      phongThucHienId: 2706,
-      loaiHinhThanhToanId: 2,
-      quayTiepDonId: 193,
-    });
-    assert.equal(enemaCreate[0].nbDichVu.giaBaoHiem, 96100);
-    assert.equal(enemaCreate[0].nbDichVu.giaKhongBaoHiem, 96100);
-    assert.equal(enemaCreate[0].nbDichVu.loaiHinhThanhToanId, 2);
-    assert.equal(enemaCreate[0].nbDichVu.thanhTien, 0);
-    assert.equal(enemaCreate[0].nguoiThucHienId, null);
-    assert.equal(enemaCreate[0].nbDvKyThuat.quayTiepDonId, 193);
-    assert.deepEqual(enemaCreate[0].nbChanDoan, { cdSoBo: "" });
-    assert.equal(enemaCreate[0].thoiGianThucHien, "2026-12-03 19:44:08");
 
     // Medicine 21605
     const pharmacy = selectInpatientPharmacy([
@@ -682,7 +570,7 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
               { id: 20629993, dichVuId: 46074, sttHienThi: 1, thuocChiDinhNgoai: false },
               { id: 20629994, dichVuId: 46119, sttHienThi: 2, thuocChiDinhNgoai: false },
             ],
-            dsPtTt: [{ id: 9901, tenDichVu: "Thụt tháo" }],
+            dsPtTt: [{ id: 9901, tenDichVu: "Dịch vụ kỹ thuật" }],
             dsSuatAn: [],
           },
         ],
@@ -718,7 +606,6 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
     const noPatient = computePreopPanelDisplay({ hasPatient: false });
     assert.equal(noPatient.stageBadgeText, "Chưa chọn BN");
     assert.equal(noPatient.careEnabled, false);
-    assert.equal(noPatient.enemaEnabled, false);
     assert.equal(noPatient.medicineEnabled, false);
     assert.equal(noPatient.mealEnabled, false);
     assert.equal(noPatient.careToggleDisabled, true);
@@ -729,9 +616,8 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
       hasPatient: true,
       stage: PREOP_STAGES.IDLE,
     });
-    assert.equal(idle.stageBadgeText, "Bước 1/3: Chờ CS cấp 2");
+    assert.equal(idle.stageBadgeText, "Bước 1/2: Chờ CS cấp 2");
     assert.equal(idle.careEnabled, true);
-    assert.equal(idle.enemaEnabled, false);
     assert.equal(idle.medicineEnabled, false);
     assert.equal(idle.mealEnabled, true);
     assert.equal(idle.careToggleDisabled, false);
@@ -741,36 +627,25 @@ describe("v5.6 Phase 01: Pre-Op Domain, Local Date/Time Helpers & Stepper View-M
       hasPatient: true,
       stage: PREOP_STAGES.CARE_CREATED,
     });
-    assert.equal(careCreated.stageBadgeText, "Bước 2/3: Chờ Thụt tháo");
+    assert.equal(careCreated.stageBadgeText, "Bước 2/2: Chờ Thuốc & ký");
     assert.equal(careCreated.careEnabled, false);
-    assert.equal(careCreated.enemaEnabled, true);
-    assert.equal(careCreated.medicineEnabled, false);
+    assert.equal(careCreated.medicineEnabled, true);
     assert.equal(careCreated.careToggleDisabled, true);
     assert.equal(careCreated.careDateDisabled, true);
-
-    const enemaOrdered = computePreopPanelDisplay({
-      hasPatient: true,
-      stage: PREOP_STAGES.ENEMA_ORDERED,
-    });
-    assert.equal(enemaOrdered.stageBadgeText, "Bước 3/3: Chờ Thuốc & ký");
-    assert.equal(enemaOrdered.careEnabled, false);
-    assert.equal(enemaOrdered.enemaEnabled, false);
-    assert.equal(enemaOrdered.medicineEnabled, true);
 
     const completed = computePreopPanelDisplay({
       hasPatient: true,
       stage: PREOP_STAGES.COMPLETED,
     });
-    assert.equal(completed.stageBadgeText, "Đã xong 3 bước CBM");
+    assert.equal(completed.stageBadgeText, "Đã xong 2 bước CBM");
     assert.equal(completed.stageBadgeTone, "badge-ok");
     assert.equal(completed.careEnabled, false);
-    assert.equal(completed.enemaEnabled, false);
     assert.equal(completed.medicineEnabled, false);
     assert.equal(completed.mealEnabled, true);
 
     const busyMed = computePreopPanelDisplay({
       hasPatient: true,
-      stage: PREOP_STAGES.ENEMA_ORDERED,
+      stage: PREOP_STAGES.CARE_CREATED,
       busy: true,
       busyAction: "medicine",
     });

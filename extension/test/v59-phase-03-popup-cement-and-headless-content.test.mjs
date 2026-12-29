@@ -513,22 +513,16 @@ function createPopupDomFixture({ includePreop = true } = {}) {
     careActionRow.appendChild(caseToggle);
     careActionRow.appendChild(careBtn);
 
-    const pairRow = addEl("div", "", "preop-pair-actions");
-    const enemaBtn = addEl("button", "preop-enema-btn", "btn btn-secondary preop-btn preop-enema-btn", "Thụt tháo", {
-      disabled: true,
-    });
     const medicineBtn = addEl("button", "preop-medicine-btn", "btn btn-secondary preop-btn preop-medicine-btn", "Thuốc cbm cs", {
       disabled: true,
     });
-    pairRow.appendChild(enemaBtn);
-    pairRow.appendChild(medicineBtn);
 
     const cementGroup = addEl("div", "", "preop-cement-group");
     const cementBtn = addEl("button", "preop-cement-btn", "btn btn-cement preop-btn preop-cement-btn", "CBM Bơm xi măng", {
       disabled: true,
       attrs: { "aria-describedby": "preop-cement-note" },
     });
-    const cementNote = addEl("div", "preop-cement-note", "helper-label preop-cement-note", "Không thụt tháo · Không Agatop/Stiprol");
+    const cementNote = addEl("div", "preop-cement-note", "helper-label preop-cement-note", "Không Agatop/Stiprol");
     cementGroup.appendChild(cementBtn);
     cementGroup.appendChild(cementNote);
 
@@ -552,7 +546,7 @@ function createPopupDomFixture({ includePreop = true } = {}) {
     preopSection.appendChild(preopHeader);
     preopSection.appendChild(careDateRow);
     preopSection.appendChild(careActionRow);
-    preopSection.appendChild(pairRow);
+    preopSection.appendChild(medicineBtn);
     preopSection.appendChild(cementGroup);
     preopSection.appendChild(mealRow);
     preopSection.appendChild(preopStatus);
@@ -663,7 +657,7 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
     const popupCss = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.css"), "utf8");
 
     const preopStart = popupHtml.indexOf('id="preop-prep-section"');
-    const pairEnd = popupHtml.indexOf('class="preop-pair-actions"');
+    const medicineBtnIdx = popupHtml.indexOf('id="preop-medicine-btn"');
     const cementGroupIdx = popupHtml.indexOf('class="preop-cement-group"');
     const cementBtnIdx = popupHtml.indexOf('id="preop-cement-btn"');
     const cementNoteIdx = popupHtml.indexOf('id="preop-cement-note"');
@@ -672,15 +666,17 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
     const mucAIdx = popupHtml.indexOf('id="muc-a-section"');
     const p205Idx = popupHtml.indexOf('id="consultation-extract-section"');
 
-    assert.ok(preopStart >= 0 && pairEnd > preopStart);
-    assert.ok(cementGroupIdx > pairEnd && cementBtnIdx > cementGroupIdx && cementNoteIdx > cementBtnIdx);
+    assert.ok(preopStart >= 0 && medicineBtnIdx > preopStart);
+    assert.ok(cementGroupIdx > medicineBtnIdx && cementBtnIdx > cementGroupIdx && cementNoteIdx > cementBtnIdx);
     assert.ok(mealRowIdx > cementNoteIdx && consultAutofillIdx > mealRowIdx);
     assert.ok(mucAIdx > consultAutofillIdx && p205Idx > mucAIdx);
 
     assert.match(popupHtml, /id="preop-cement-btn"[^>]*aria-describedby="preop-cement-note"/);
     assert.match(popupHtml, /id="preop-cement-btn"[^>]*disabled/);
     assert.ok(popupHtml.includes("CBM Bơm xi măng"));
-    assert.ok(popupHtml.includes("Không thụt tháo · Không Agatop/Stiprol"));
+    assert.ok(popupHtml.includes("Không Agatop/Stiprol"));
+    assert.equal(popupHtml.includes("preop-enema-btn"), false);
+    assert.equal(popupHtml.includes("preop-pair-actions"), false);
 
     // Preserved controls in Tab 2, Tab 1, and Settings
     for (const id of [
@@ -688,7 +684,6 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
       "preop-case-lung-btn",
       "preop-case-co-btn",
       "preop-care-btn",
-      "preop-enema-btn",
       "preop-medicine-btn",
       "preop-meal-date-select",
       "preop-meal-btn",
@@ -789,7 +784,7 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
             return {
               ok: true,
               message:
-                "Đã hoàn tất CBM Bơm xi măng (Tờ #1281990): đã kê Seduxen & ký P088 (đã bỏ qua Thụt tháo & Agatop/Stiprol — có lưu ý).",
+                "Đã hoàn tất CBM Bơm xi măng (Tờ #1281990): đã kê Seduxen & ký P088 (đã bỏ qua Agatop/Stiprol — có lưu ý).",
               warnings: [
                 "Phát hiện Agatop - 133ml đã kê sẵn trên tờ điều trị — vui lòng kiểm tra và điều chỉnh thủ công.",
                 "Đã dùng chẩn đoán từ Bệnh án nội trú chính (lần 1).",
@@ -806,7 +801,7 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
           };
           return {
             ok: true,
-            data: { toDieuTriId: 1281991, skippedEnema: true },
+            data: { toDieuTriId: 1281991 },
             pipelineState: structuredClone(sessionState),
           };
         case MESSAGE_TYPES.RUN_PREOP_MEAL: {
@@ -883,21 +878,20 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
     };
     deferredCementResolve({
       ok: true,
-      data: { toDieuTriId: 1281991, skippedEnema: true },
+      data: { toDieuTriId: 1281991 },
       pipelineState: structuredClone(sessionState),
     });
     await flushMicrotasks();
 
-    // COMPLETED locks all 4 CBM buttons, keeps Suất ăn active, renders explicit exclusion
+    // COMPLETED locks all 3 CBM buttons, keeps Suất ăn active, renders explicit exclusion
     assert.equal(fixtureA.els["preop-care-btn"].disabled, true);
-    assert.equal(fixtureA.els["preop-enema-btn"].disabled, true);
     assert.equal(fixtureA.els["preop-medicine-btn"].disabled, true);
     assert.equal(fixtureA.els["preop-cement-btn"].disabled, true);
     assert.equal(fixtureA.els["preop-cement-btn"].textContent, "CBM Bơm xi măng");
     assert.equal(fixtureA.els["preop-meal-btn"].disabled, false);
-    assert.match(fixtureA.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
+    assert.match(fixtureA.els["preop-stage-badge"].textContent, /Đã xong 2 bước CBM/);
     assert.match(fixtureA.els["preop-status"].children[0].className, /status-success/);
-    assert.match(fixtureA.els["preop-status"].textContent, /đã bỏ qua Thụt tháo & Agatop\/Stiprol/);
+    assert.match(fixtureA.els["preop-status"].textContent, /đã bỏ qua Agatop\/Stiprol/);
 
     // Suất ăn remains independent per date
     fixtureA.els["preop-meal-btn"].click();
@@ -908,17 +902,17 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
     fixtureA.els["preop-meal-date-select"].dispatchEvent({ type: "change" });
     assert.equal(fixtureA.els["preop-meal-btn"].disabled, false);
 
-    // ENEMA_ORDERED disables CBM Bơm xi măng via PREOP_PIPELINE_UPDATED
+    // CARE_CREATED keeps CBM Bơm xi măng and Thuốc cbm cs enabled via PREOP_PIPELINE_UPDATED
     hub.emitRuntimeMessage({
       type: MESSAGE_TYPES.PREOP_PIPELINE_UPDATED,
       apiOrigin: HIS_API_ORIGIN,
       patientId: "597314",
       pipelineState: {
         ...sessionState,
-        stage: PREOP_STAGES.ENEMA_ORDERED,
+        stage: PREOP_STAGES.CARE_CREATED,
       },
     });
-    assert.equal(fixtureA.els["preop-cement-btn"].disabled, true);
+    assert.equal(fixtureA.els["preop-cement-btn"].disabled, false);
     assert.equal(fixtureA.els["preop-medicine-btn"].disabled, false);
 
     // Mismatched non-Viet-Duc scope or patient is ignored (LAN & VDUH share vduh-his)
@@ -926,9 +920,9 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
       type: MESSAGE_TYPES.PREOP_PIPELINE_UPDATED,
       apiOrigin: "https://other-his.example",
       patientId: "597314",
-      pipelineState: { ...sessionState, stage: PREOP_STAGES.IDLE },
+      pipelineState: { ...sessionState, stage: PREOP_STAGES.COMPLETED },
     });
-    assert.equal(fixtureA.els["preop-cement-btn"].disabled, true);
+    assert.equal(fixtureA.els["preop-cement-btn"].disabled, false);
     fixtureA.win.dispatchEvent({ type: "pagehide" });
 
     // Part B: consultation_detail on his.vduh.org + CARE_CREATED -> OUT_OF_STOCK_ALL -> UNAUTHORIZED -> Warning success
@@ -988,7 +982,7 @@ describe("v5.9 Phase 03: Popup Cement UI & Headless Content Bridge", () => {
           return {
             ok: true,
             message:
-              "Đã hoàn tất CBM Bơm xi măng (Tờ #1281990) & ký P088 (đã bỏ qua Thụt tháo & Agatop/Stiprol).",
+              "Đã hoàn tất CBM Bơm xi măng (Tờ #1281990) & ký P088 (đã bỏ qua Agatop/Stiprol).",
             warnings: [
               "Phát hiện Agatop - 133ml đã kê sẵn trên tờ điều trị — vui lòng kiểm tra và điều chỉnh thủ công.",
             ],

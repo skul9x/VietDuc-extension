@@ -60,7 +60,7 @@ const EXTENSION_ROOT = path.resolve(__dirname, "..");
 const REPO_ROOT = path.resolve(EXTENSION_ROOT, "..");
 const SRC_DIR = path.join(EXTENSION_ROOT, "src");
 
-const VALID_NOW_MS = Date.UTC(2026, 11, 14, 15, 0, 0);
+const VALID_NOW_MS = Date.now();
 const VALID_EXP_SEC = Math.floor(VALID_NOW_MS / 1000) + 7200;
 
 function createSyntheticJwt({ nhanVienId = 4586, ma = "VD9001", ten = "BS Kiem Thu", exp = VALID_EXP_SEC } = {}) {
@@ -1079,8 +1079,8 @@ describe("v5.15 Phase 04: Wave 1A + Wave 1B E2E, Production Build & Static Secur
       nowMs,
     });
 
-    const receptionLan = `${STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX}${HIS_API_ORIGIN}::4586`;
-    const receptionVduh = `${STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX}${HIS_VDUH_API_ORIGIN}::9001`;
+    const receptionLan = `hisReceptionCounter::${HIS_API_ORIGIN}::4586`;
+    const receptionVduh = `hisReceptionCounter::${HIS_VDUH_API_ORIGIN}::9001`;
     const preopLan = buildPreopSessionKey(HIS_API_ORIGIN, "597314", 4586);
     const preopVduh = buildPreopSessionKey(HIS_VDUH_API_ORIGIN, "597314", 9001);
     await warm.storage.set({

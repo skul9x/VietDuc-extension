@@ -152,8 +152,6 @@ function createStiprolReplayFetch({
   const fNoiTru = loadJsonFixture(PREOP_FIXTURE_DIR, "nb-dot-dieu-tri-noi-tru-597314.json");
   const fVitals = loadJsonFixture(PREOP_FIXTURE_DIR, "nb-chi-so-song-597314.json");
   const fCreateSheet = loadJsonFixture(PREOP_FIXTURE_DIR, "nb-to-dieu-tri-create-1281905.json");
-  const fEnemaCat = loadJsonFixture(PREOP_FIXTURE_DIR, "dm-dv-ky-thuat-thut-thao.json");
-  const fQuay = loadJsonFixture(PREOP_FIXTURE_DIR, "dm-quay-tiep-don.json");
   const fKho = loadJsonFixture(PREOP_FIXTURE_DIR, "kho-thiet-lap-chon-kho.json");
   const fEditor = loadJsonFixture(PREOP_FIXTURE_DIR, "nb-to-dieu-tri-editor-1281905.json");
   const fPhieuBefore = loadJsonFixture(PREOP_FIXTURE_DIR, "phieu-in-597314-007-before.json");
@@ -248,43 +246,11 @@ function createStiprolReplayFetch({
       cloned.data.thoiGianYLenh = body?.thoiGianYLenh ?? cloned.data.thoiGianYLenh;
       return createJsonResponse(cloned);
     }
-    if (method === "GET" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tong-hop") {
-      return createJsonResponse({
-        code: 0,
-        data: state.orderedEnema ? [{ id: 901, maDichVu: "09090090", dichVuId: 17891 }] : [],
-      });
-    }
     if (method === "GET" && pathname === "/api/his/v1/dm-dv-ky-thuat/tong-hop") {
       const timKiem = parsedUrl.searchParams.get("timKiem");
-      if (timKiem === "09090090") {
-        return createJsonResponse(fEnemaCat);
-      }
       if (timKiem === "pt00") {
         return createJsonResponse(fMealCat);
       }
-    }
-    if (method === "GET" && pathname === "/api/his/v1/dm-quay-tiep-don/theo-tai-khoan") {
-      return createJsonResponse(fQuay);
-    }
-    if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tinh-tien") {
-      return createJsonResponse({
-        code: 0,
-        data: [
-          {
-            code: 0,
-            nbDichVu: {
-              dichVuId: 17891,
-              giaBaoHiem: 96100,
-              giaKhongBaoHiem: 96100,
-              loaiHinhThanhToanId: 2,
-            },
-          },
-        ],
-      });
-    }
-    if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt") {
-      state.orderedEnema = true;
-      return createJsonResponse({ code: 0, data: [{ code: 0, id: 9901 }] });
     }
     if (method === "GET" && pathname === "/api/his/v1/kho-thiet-lap-chon-kho/theo-tai-khoan") {
       return createJsonResponse(fKho);
@@ -769,9 +735,7 @@ function createPopupDomFixture(
   careActionRow.appendChild(caseToggle);
   careActionRow.appendChild(addEl("button", "preop-care-btn", "btn btn-primary preop-btn preop-care-btn", "Chăm sóc cấp 2", { disabled: true }));
 
-  const pairRow = addEl("div", "", "preop-pair-actions");
-  pairRow.appendChild(addEl("button", "preop-enema-btn", "btn btn-secondary preop-btn preop-enema-btn", "Thụt tháo", { disabled: true }));
-  pairRow.appendChild(addEl("button", "preop-medicine-btn", "btn btn-secondary preop-btn preop-medicine-btn", "Thuốc cbm cs", { disabled: true }));
+  const medicineBtn = addEl("button", "preop-medicine-btn", "btn btn-secondary preop-btn preop-medicine-btn", "Thuốc cbm cs", { disabled: true });
 
   const mealRow = addEl("div", "", "preop-row preop-meal-row");
   mealRow.appendChild(addEl("label", "", "preop-label", "Ngày ăn:", { attrs: { for: "preop-meal-date-select" } }));
@@ -786,7 +750,7 @@ function createPopupDomFixture(
   preopSection.appendChild(preopHeader);
   preopSection.appendChild(careDateRow);
   preopSection.appendChild(careActionRow);
-  preopSection.appendChild(pairRow);
+  preopSection.appendChild(medicineBtn);
   preopSection.appendChild(mealRow);
   preopSection.appendChild(preopStatus);
   panelConsultation.appendChild(preopSection);
@@ -958,18 +922,10 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       assert.ok(carePost);
       assert.equal(carePost.body.dienBienBenh, PREOP_CARE_PROGRESS_BY_CASE[TEMPLATE_CASES.LUNG]);
       assert.equal(popupDom2.els["preop-care-btn"].disabled, true);
-      assert.equal(popupDom2.els["preop-enema-btn"].disabled, false);
-
-      // Step 2: Thụt tháo from Popup 2
-      popupDom2.els["preop-enema-btn"].click();
-      await flushMicrotasks();
-
-      assert.equal(popupDom.els["preop-enema-btn"].disabled, true);
       assert.equal(popupDom.els["preop-medicine-btn"].disabled, false);
-      assert.equal(popupDom2.els["preop-enema-btn"].disabled, true);
       assert.equal(popupDom2.els["preop-medicine-btn"].disabled, false);
 
-      // Step 3: Thuốc cbm cs from Popup (Agatop: 0 -> Stiprol 46119 fallback)
+      // Step 2: Thuốc cbm cs from Popup (Agatop: 0 -> Stiprol 46119 fallback)
       const reqStartMed = replay.requests.length;
       popupDom.els["preop-medicine-btn"].click();
       await flushMicrotasks();
@@ -1061,9 +1017,9 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       assert.ok(pStatusBox.className.includes("status-warning"));
       assert.match(pStatusBox.textContent, /Đã kê thuốc thay thế \(Agatop hết kho → Stiprol\) & ký P088:/);
       assert.match(pStatusBox.textContent, /Agatop - 133ml hết tồn kho — đã thay thế bằng Stiprol - 6\.75g\/9g/);
-      assert.match(popupDom.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
+      assert.match(popupDom.els["preop-stage-badge"].textContent, /Đã xong 2 bước CBM/);
       assert.equal(popupDom2.els["preop-medicine-btn"].disabled, true);
-      assert.match(popupDom2.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
+      assert.match(popupDom2.els["preop-stage-badge"].textContent, /Đã xong 2 bước CBM/);
 
       assert.ok(bus.broadcasts.some((b) => b.type === MESSAGE_TYPES.PREOP_PIPELINE_UPDATED));
       for (const b of bus.broadcasts) {
@@ -1135,8 +1091,6 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
 
       vduhPopup.els["preop-care-btn"].click();
       await flushMicrotasks();
-      vduhPopup.els["preop-enema-btn"].click();
-      await flushMicrotasks();
       vduhPopup.els["preop-medicine-btn"].click();
       await flushMicrotasks();
 
@@ -1187,8 +1141,6 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
       await flushMicrotasks();
 
       popupDom.els["preop-care-btn"].click();
-      await flushMicrotasks();
-      popupDom.els["preop-enema-btn"].click();
       await flushMicrotasks();
 
       const medStartIdx = replay.requests.length;
@@ -1241,10 +1193,8 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
 
       popupDom.els["preop-care-btn"].click();
       await flushMicrotasks();
-      popupDom.els["preop-enema-btn"].click();
-      await flushMicrotasks();
 
-      // First Thuốc cbm cs attempt -> orders [46074, 46119], fails 502 at trinh-ky, stays ENEMA_ORDERED
+      // First Thuốc cbm cs attempt -> orders [46074, 46119], fails 502 at trinh-ky, stays CARE_CREATED
       popupDom.els["preop-medicine-btn"].click();
       await flushMicrotasks();
       assert.match(popupDom.els["preop-status"].querySelector(".status-box").className, /status-error/);
@@ -1276,7 +1226,7 @@ describe("v5.7 Phase 03: Anonymized Stiprol Fixtures, E2E Replay & Static Audit"
         true
       );
       assert.equal(popupDom.els["preop-medicine-btn"].disabled, true);
-      assert.match(popupDom.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
+      assert.match(popupDom.els["preop-stage-badge"].textContent, /Đã xong 2 bước CBM/);
       popupDom.win.dispatchEvent({ type: "pagehide" });
     }
   });

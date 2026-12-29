@@ -745,7 +745,6 @@ export async function initPopupApp({
   const preopCaseLungBtn = $("preop-case-lung-btn");
   const preopCaseCoBtn = $("preop-case-co-btn");
   const preopCareBtn = $("preop-care-btn");
-  const preopEnemaBtn = $("preop-enema-btn");
   const preopMedicineBtn = $("preop-medicine-btn");
   const preopCementBtn = $("preop-cement-btn");
   const preopMealDateSelectEl = $("preop-meal-date-select");
@@ -926,7 +925,6 @@ export async function initPopupApp({
     return Boolean(
       preopStageBadgeEl ||
         preopCareBtn ||
-        preopEnemaBtn ||
         preopMedicineBtn ||
         preopCementBtn ||
         preopMealBtn
@@ -2137,11 +2135,6 @@ export async function initPopupApp({
       preopCareBtn.disabled = !display.careEnabled;
       preopCareBtn.textContent = display.careButtonText;
       setBusyAttr(preopCareBtn, Boolean(preopBusy && preopBusyAction === "care"));
-    }
-    if (preopEnemaBtn) {
-      preopEnemaBtn.disabled = !display.enemaEnabled;
-      preopEnemaBtn.textContent = display.enemaButtonText;
-      setBusyAttr(preopEnemaBtn, Boolean(preopBusy && preopBusyAction === "enema"));
     }
     if (preopMedicineBtn) {
       preopMedicineBtn.disabled = !display.medicineEnabled;
@@ -4587,13 +4580,6 @@ export async function initPopupApp({
       dateKey: findPreopDateKey(preopCareDateOffset),
       templateCase: activePreopTemplateCase,
     });
-  });
-
-  preopEnemaBtn?.addEventListener("click", () => {
-    if (preopEnemaBtn.disabled) {
-      return;
-    }
-    runPreopAction("enema", MESSAGE_TYPES.RUN_PREOP_ENEMA, "Đang đặt Thụt tháo...");
   });
 
   preopMedicineBtn?.addEventListener("click", () => {

@@ -463,15 +463,9 @@ function createPopupDomFixture({ includePreop = true } = {}) {
     careActionRow.appendChild(caseToggle);
     careActionRow.appendChild(careBtn);
 
-    const pairRow = addEl("div", "", "preop-pair-actions");
-    const enemaBtn = addEl("button", "preop-enema-btn", "btn btn-secondary preop-btn preop-enema-btn", "Thụt tháo", {
-      disabled: true,
-    });
     const medicineBtn = addEl("button", "preop-medicine-btn", "btn btn-secondary preop-btn preop-medicine-btn", "Thuốc cbm cs", {
       disabled: true,
     });
-    pairRow.appendChild(enemaBtn);
-    pairRow.appendChild(medicineBtn);
 
     const mealRow = addEl("div", "", "preop-row preop-meal-row");
     const mealDateLabel = addEl("label", "", "preop-label", "Ngày ăn:", {
@@ -493,7 +487,7 @@ function createPopupDomFixture({ includePreop = true } = {}) {
     preopSection.appendChild(preopHeader);
     preopSection.appendChild(careDateRow);
     preopSection.appendChild(careActionRow);
-    preopSection.appendChild(pairRow);
+    preopSection.appendChild(medicineBtn);
     preopSection.appendChild(mealRow);
     preopSection.appendChild(preopStatus);
     panelConsultation.appendChild(preopSection);
@@ -571,7 +565,7 @@ function createRuntimeHub() {
 }
 
 describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", () => {
-  it("1. Popup layout, defaults, ArrowLeft/ArrowRight segmented control, sequential progression, partial-stock & duplicate-enema warnings, live sync, auth error banner & null-safe fallback", async () => {
+  it("1. Popup layout, defaults, ArrowLeft/ArrowRight segmented control, 2-step sequential progression, partial-stock warnings, live sync, auth error banner & null-safe fallback", async () => {
     const popupHtml = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.html"), "utf8");
     const popupCss = readFileSync(resolve(EXTENSION_ROOT, "src/popup/popup.css"), "utf8");
 
@@ -605,8 +599,7 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
       updatedAt: 1,
     };
 
-    let triggerUnauthorizedOnNextEnema = false;
-    let triggerDuplicateEnema = false;
+    let triggerUnauthorizedOnNextMedicine = false;
 
     hub.setHandler(async (msg) => {
       switch (msg.type) {
@@ -636,9 +629,9 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
             data: { toDieuTriId: 1281905 },
             pipelineState: structuredClone(sessionState),
           };
-        case MESSAGE_TYPES.RUN_PREOP_ENEMA:
-          if (triggerUnauthorizedOnNextEnema) {
-            triggerUnauthorizedOnNextEnema = false;
+        case MESSAGE_TYPES.RUN_PREOP_MEDICINE:
+          if (triggerUnauthorizedOnNextMedicine) {
+            triggerUnauthorizedOnNextMedicine = false;
             return {
               ok: false,
               code: "UNAUTHORIZED",
@@ -646,20 +639,6 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
               pipelineState: structuredClone(sessionState),
             };
           }
-          sessionState = { ...sessionState, stage: PREOP_STAGES.ENEMA_ORDERED };
-          if (triggerDuplicateEnema) {
-            triggerDuplicateEnema = false;
-            return {
-              ok: true,
-              status: "already_ordered",
-              warning: true,
-              code: "DUPLICATE_ENEMA",
-              message: "Đã có Thụt tháo trên tờ điều trị này — chuyển sang bước Thuốc cbm cs.",
-              pipelineState: structuredClone(sessionState),
-            };
-          }
-          return { ok: true, status: "ordered", pipelineState: structuredClone(sessionState) };
-        case MESSAGE_TYPES.RUN_PREOP_MEDICINE:
           sessionState = { ...sessionState, stage: PREOP_STAGES.COMPLETED };
           return {
             ok: true,
@@ -713,7 +692,6 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
     assert.equal(fixture.els["preop-case-lung-btn"].getAttribute("aria-pressed"), "true");
     assert.equal(fixture.els["preop-case-co-btn"].getAttribute("aria-pressed"), "false");
     assert.equal(fixture.els["preop-care-btn"].disabled, false);
-    assert.equal(fixture.els["preop-enema-btn"].disabled, true);
     assert.equal(fixture.els["preop-medicine-btn"].disabled, true);
     assert.equal(fixture.els["preop-meal-btn"].disabled, false);
 
@@ -749,37 +727,28 @@ describe("v5.6 Phase 03: Tab 2 Pre-Op UI (Popup & Shadow DOM Floating Widget)", 
     assert.equal(fixture.els["preop-care-btn"].disabled, true);
     assert.equal(fixture.els["preop-case-lung-btn"].disabled, true);
     assert.equal(fixture.els["preop-care-date-select"].disabled, true);
-    assert.equal(fixture.els["preop-enema-btn"].disabled, false);
-    assert.equal(fixture.els["preop-medicine-btn"].disabled, true);
-    assert.match(fixture.els["preop-stage-badge"].textContent, /Bước 2\/3/);
+    assert.equal(fixture.els["preop-medicine-btn"].disabled, false);
+    assert.match(fixture.els["preop-stage-badge"].textContent, /Bước 2\/2/);
+    assert.match(fixture.els["preop-status"].textContent, /tiếp theo: Thuốc cbm cs/);
 
     // Verify clear-then-set was used on preop-status
     assert.ok(fixture.els["preop-status"]._textWriteLog.includes(""));
     assert.equal(fixture.els["preop-status"].hidden, false);
 
     // Step 2 auth error test -> triggers auth banner, then clears on next { ok: true }
-    triggerUnauthorizedOnNextEnema = true;
-    fixture.els["preop-enema-btn"].click();
+    triggerUnauthorizedOnNextMedicine = true;
+    fixture.els["preop-medicine-btn"].click();
     await flushMicrotasks();
     assert.equal(fixture.els["auth-error-banner"].hidden, false);
     assert.match(fixture.els["preop-status"].textContent, /F5/);
 
-    // Step 2 with DUPLICATE_ENEMA warning -> unlocks Step 3 & clears auth banner
-    triggerDuplicateEnema = true;
-    fixture.els["preop-enema-btn"].click();
-    await flushMicrotasks();
-    assert.equal(fixture.els["auth-error-banner"].hidden, true);
-    assert.equal(fixture.els["preop-enema-btn"].disabled, true);
-    assert.equal(fixture.els["preop-medicine-btn"].disabled, false);
-    assert.match(fixture.els["preop-status"].children[0].className, /status-warning/);
-
-    // Step 3: Medicine with partial stock warning -> COMPLETED
+    // Step 2: Medicine with partial stock warning -> COMPLETED & clears auth banner
     fixture.els["preop-medicine-btn"].click();
     await flushMicrotasks();
+    assert.equal(fixture.els["auth-error-banner"].hidden, true);
     assert.equal(fixture.els["preop-care-btn"].disabled, true);
-    assert.equal(fixture.els["preop-enema-btn"].disabled, true);
     assert.equal(fixture.els["preop-medicine-btn"].disabled, true);
-    assert.match(fixture.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
+    assert.match(fixture.els["preop-stage-badge"].textContent, /Đã xong 2 bước CBM/);
     assert.match(fixture.els["preop-status"].children[0].className, /status-warning/);
     assert.match(fixture.els["preop-status"].textContent, /Agatop - 133ml hết tồn kho/);
 

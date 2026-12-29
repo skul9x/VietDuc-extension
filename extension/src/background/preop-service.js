@@ -30,8 +30,6 @@ import { isPlainObject } from "../shared/cover-sheet-domain.js";
 import {
   buildDeptHeadAgreePatchPayload,
   buildDrugSttHienThiPayload,
-  buildEnemaCreatePayload,
-  buildEnemaTinhTienPayload,
   buildMealCreatePayload,
   buildMealTinhTienPayload,
   buildMedicineCreatePayload,
@@ -52,7 +50,6 @@ import {
   findDrugSubstitutionRule,
   formatPreopDiagnosisFallbackWarning,
   getNeededPreopSubstitutions,
-  hasExistingEnemaOrder,
   hasExistingMealOrder,
   hasTreatmentSheetDiagnosis,
   isDeptHeadAgreed,
@@ -63,17 +60,13 @@ import {
   partitionOrderSet21605ItemsForCement,
   resolvePreopDiagnosis,
   sanitizePreopSessionState,
-  selectEnemaServiceItem,
   selectInpatientPharmacy,
   selectLatestTreatmentSheet,
   selectLatestTreatmentSheetWithDiagnosis,
   selectLatestVitalSigns,
-  selectPreferredPaymentType,
-  resolvePreferredPaymentTypeId,
   selectPreopMealServiceItem,
   selectPreopSessionKeysToPrune,
   selectReplacementDrugStockItem,
-  selectWardExecutionRoom,
   validatePreopStageTransition,
 } from "../shared/preop-domain.js";
 import {
@@ -81,7 +74,7 @@ import {
   resolveHisSharedWorkflowScope,
 } from "../shared/url-parser.js";
 import { readValidatedSigner, requestHisApi } from "./cover-sheet-service.js";
-import { fetchWithTwoTierCache, listStorageKeys } from "./session-catalog-cache.js";
+import { listStorageKeys } from "./session-catalog-cache.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_PREOP_LOCK_KEY = "__default__";
@@ -271,23 +264,6 @@ function extractArrayData(res) {
     return res.json.data;
   }
   return [];
-}
-
-function projectReceptionCounters(rawData) {
-  const rows = Array.isArray(rawData)
-    ? rawData
-    : Array.isArray(rawData?.data)
-      ? rawData.data
-      : null;
-  if (!rows) {
-    return rawData;
-  }
-  return rows
-    .filter((item) => isPlainObject(item) && item.id != null)
-    .map((item) => ({
-      id: item.id,
-      active: item.active !== false,
-    }));
 }
 
 function buildP088EditorUri(patientId, toDieuTriId, webOrigin = HIS_WEB_ORIGIN) {
@@ -1843,334 +1819,6 @@ export async function runPreopCareLevel2(rawInput, deps = {}) {
 }
 
 /**
- * Flow 2 (`CARE_CREATED -> ENEMA_ORDERED`): Orders Enema (`09090090`) on the active treatment
- * sheet with check-before-act duplicate guarding and zero form signing.
- *
- * @param {unknown} rawInput
- * @param {object} [deps]
- * @returns {Promise<object>}
- */
-export async function runPreopEnema(rawInput, deps = {}) {
-  const storage = deps.storage ?? globalThis.chrome?.storage?.session;
-  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
-  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-
-  return runWithPatientPreopLock(rawInput, { ...deps, storage }, async (ctx) => {
-    const { patientId, apiOrigin, webOrigin, bearerToken, signer } = ctx;
-    const nowDate = resolveNowDate(deps.nowDate, deps.nowMs);
-    const nowMs = resolveNowMs(deps.nowMs, nowDate);
-    const state = await readPreopSessionState(
-      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
-      storage
-    );
-
-    const transition = validatePreopStageTransition(state, "enema");
-    if (!transition.valid) {
-      return {
-        ok: false,
-        code: transition.code || "STAGE_VIOLATION",
-        message: transition.message,
-        pipelineState: state,
-      };
-    }
-
-    const toDieuTriId = state.toDieuTriId;
-    const sheetUri = buildTreatmentSheetTabUri(patientId, toDieuTriId, 0, webOrigin);
-
-    const existingUrl =
-      `${apiOrigin}/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tong-hop` +
-      `?nbDotDieuTriId=${encodeURIComponent(patientId)}` +
-      `&dsTrangThaiHoan=${encodeURIComponent(PREOP_SERVICE_ACTIVE_REFUND_STATES)}` +
-      `&dsChiDinhTuDichVuId=${encodeURIComponent(toDieuTriId)}` +
-      `&chiDinhTuLoaiDichVu=210`;
-
-    const existingPromise = requestHisApi({
-      fetchImpl,
-      storage,
-      bearerToken,
-      apiOrigin,
-      url: existingUrl,
-      method: "GET",
-      headers: { uri: sheetUri },
-      timeoutMs,
-      errorLabel: "Lỗi kiểm tra dịch vụ Thụt tháo trên tờ điều trị",
-    });
-
-    const noiTruPromise = requestHisApi({
-      fetchImpl,
-      storage,
-      bearerToken,
-      apiOrigin,
-      url: `${apiOrigin}/api/his/v1/nb-dot-dieu-tri/noi-tru/${encodeURIComponent(patientId)}`,
-      method: "GET",
-      headers: { uri: sheetUri },
-      timeoutMs,
-      errorLabel: "Lỗi tải thông tin nội trú",
-    });
-
-    const [existingRes, noiTruRes] = await Promise.all([existingPromise, noiTruPromise]);
-    const preAuthError = pickFirstAuthError([existingRes, noiTruRes]);
-    if (preAuthError) {
-      return {
-        ...preAuthError,
-        pipelineState: state,
-      };
-    }
-
-    if (!existingRes.ok) {
-      return {
-        ...existingRes,
-        pipelineState: state,
-      };
-    }
-
-    if (hasExistingEnemaOrder(extractArrayData(existingRes))) {
-      const nextState = await updatePreopSessionState(
-        { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
-        (current) => ({
-          ...current,
-          stage: PREOP_STAGES.ENEMA_ORDERED,
-        }),
-        storage
-      );
-      void broadcastPreopPipelineUpdate(
-        {
-          apiOrigin,
-          webOrigin,
-          patientId,
-          signerNhanVienId: signer.nhanVienId,
-          pipelineState: nextState,
-        },
-        deps
-      );
-      return {
-        ok: true,
-        status: "already_ordered",
-        warning: true,
-        code: "DUPLICATE_ENEMA",
-        message: "Đã có Thụt tháo trên tờ điều trị này — chuyển sang bước Thuốc cbm cs.",
-        pipelineState: nextState,
-      };
-    }
-
-    if (!noiTruRes.ok) {
-      return {
-        ...noiTruRes,
-        pipelineState: state,
-      };
-    }
-
-    const noiTru = isPlainObject(noiTruRes.data) ? noiTruRes.data : {};
-    const khoaId = noiTru.khoaNbId ?? "";
-    const maKhoaNb = noiTru.maKhoaNb ?? null;
-    const doiTuongKcb = noiTru.doiTuongKcb ?? 3;
-    const loaiDoiTuongId = noiTru.loaiDoiTuongId ?? "";
-    const ngaySinhDate = extractIsoDatePrefix(noiTru.ngaySinh) ?? "";
-    const vaoVienDate = extractIsoDatePrefix(noiTru.thoiGianVaoVien) ?? "";
-    const thoiGianYLenh =
-      state.thoiGianYLenh ||
-      composePreopLiveTimestamp(PREOP_CARE_DEFAULT_DATE_OFFSET, nowDate);
-
-    const catalogUrl =
-      `${apiOrigin}/api/his/v1/dm-dv-ky-thuat/tong-hop` +
-      `?page=0&size=100&active=true&timKiem=09090090` +
-      `&khoaChiDinhId=${encodeURIComponent(khoaId)}` +
-      `&dsLoaiDichVu=${encodeURIComponent("10,20,30,40")}` +
-      `&doiTuongKcb=${encodeURIComponent(doiTuongKcb)}` +
-      `&nbDotDieuTriId=${encodeURIComponent(patientId)}` +
-      `&loaiDoiTuongId=${encodeURIComponent(loaiDoiTuongId)}` +
-      `&thoiGianVaoVien=${encodeURIComponent(vaoVienDate)}` +
-      `&ngaySinh=${encodeURIComponent(ngaySinhDate)}` +
-      `&thoiGianThucHien=${encodeURIComponent(thoiGianYLenh)}` +
-      `&khoaChiDinh=false&dsDoiTuongSuDung=30&dsCoSoKcbId=1`;
-
-    const [catalogRes, quayRes] = await Promise.all([
-      requestHisApi({
-        fetchImpl,
-        storage,
-        bearerToken,
-        apiOrigin,
-        url: catalogUrl,
-        method: "GET",
-        headers: { uri: sheetUri },
-        timeoutMs,
-        errorLabel: "Lỗi tra cứu dịch vụ Thụt tháo (09090090)",
-      }),
-      fetchWithTwoTierCache({
-        storage,
-        cacheKey: `${STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX}${apiOrigin}::${signer.nhanVienId}`,
-        apiOrigin,
-        bearerToken,
-        nowMs,
-        fetcher: async (token) => {
-          const res = await requestHisApi({
-            fetchImpl,
-            storage,
-            bearerToken: token,
-            apiOrigin,
-            url: `${apiOrigin}/api/his/v1/dm-quay-tiep-don/theo-tai-khoan?active=true&dsCoSoKcbId=1`,
-            method: "GET",
-            headers: { uri: sheetUri },
-            timeoutMs,
-            errorLabel: "Lỗi tải quầy tiếp đón theo tài khoản",
-          });
-          if (!res.ok) {
-            return res;
-          }
-          return {
-            ...res,
-            data: projectReceptionCounters(res.data),
-          };
-        },
-      }),
-    ]);
-
-    const authError = pickFirstAuthError([catalogRes, quayRes]);
-    if (authError) {
-      return { ...authError, pipelineState: state };
-    }
-    if (!catalogRes.ok) {
-      return { ...catalogRes, pipelineState: state };
-    }
-    if (!quayRes.ok) {
-      return { ...quayRes, pipelineState: state };
-    }
-
-    const serviceItem = selectEnemaServiceItem(extractArrayData(catalogRes));
-    if (!serviceItem) {
-      return {
-        ok: false,
-        code: "SERVICE_NOT_FOUND",
-        message: "Không tìm thấy dịch vụ Thụt tháo (09090090) trên HIS.",
-        pipelineState: state,
-      };
-    }
-
-    const room = selectWardExecutionRoom(serviceItem.dsPhongThucHien, maKhoaNb);
-    const paymentType = selectPreferredPaymentType(
-      serviceItem.dsLoaiHinhThanhToan,
-      noiTru.loaiDoiTuongId
-    );
-    const quayList = extractArrayData(quayRes);
-    const activeQuay =
-      quayList.find((item) => isPlainObject(item) && item.active !== false && item.id != null) ??
-      quayList.find((item) => isPlainObject(item) && item.id != null) ??
-      null;
-
-    const phongThucHienId = room?.phongId ?? null;
-    const loaiHinhThanhToanId = resolvePreferredPaymentTypeId(paymentType);
-    const quayTiepDonId = activeQuay?.id ?? null;
-
-    const tinhTienPayload = buildEnemaTinhTienPayload({
-      patientId,
-      toDieuTriId,
-      khoaChiDinhId: khoaId,
-      thoiGianThucHien: thoiGianYLenh,
-      serviceItem,
-      phongThucHienId,
-      loaiHinhThanhToanId,
-    });
-
-    const tinhTienRes = await requestHisApi({
-      fetchImpl,
-      storage,
-      bearerToken,
-      apiOrigin,
-      url: `${apiOrigin}/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tinh-tien`,
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        uri: sheetUri,
-      },
-      body: JSON.stringify(tinhTienPayload),
-      timeoutMs,
-      errorLabel: "Lỗi tính tiền dịch vụ Thụt tháo",
-    });
-    if (!tinhTienRes.ok) {
-      return { ...tinhTienRes, pipelineState: state };
-    }
-    const tinhTienBatchErr = extractHisBatchItemError(tinhTienRes.json);
-    if (tinhTienBatchErr) {
-      return {
-        ok: false,
-        code: "HIS_BATCH_ERROR",
-        hisCode: tinhTienBatchErr.code,
-        message: tinhTienBatchErr.message,
-        pipelineState: state,
-      };
-    }
-
-    const tinhTienItem = extractArrayData(tinhTienRes)[0] ?? null;
-    const createPayload = buildEnemaCreatePayload({
-      patientId,
-      toDieuTriId,
-      khoaChiDinhId: khoaId,
-      thoiGianThucHien: thoiGianYLenh,
-      serviceItem,
-      tinhTienItem,
-      phongThucHienId,
-      loaiHinhThanhToanId,
-      quayTiepDonId,
-    });
-
-    const createRes = await requestHisApi({
-      fetchImpl,
-      storage,
-      bearerToken,
-      apiOrigin,
-      url: `${apiOrigin}/api/his/v1/nb-dv-cdha-tdcn-pt-tt`,
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        uri: sheetUri,
-      },
-      body: JSON.stringify(createPayload),
-      timeoutMs,
-      errorLabel: "Lỗi kê dịch vụ Thụt tháo",
-    });
-    if (!createRes.ok) {
-      return { ...createRes, pipelineState: state };
-    }
-    const createBatchErr = extractHisBatchItemError(createRes.json);
-    if (createBatchErr) {
-      return {
-        ok: false,
-        code: "HIS_BATCH_ERROR",
-        hisCode: createBatchErr.code,
-        message: createBatchErr.message,
-        pipelineState: state,
-      };
-    }
-
-    const nextState = await updatePreopSessionState(
-      { apiOrigin, patientId, signerNhanVienId: signer.nhanVienId, nowMs },
-      (current) => ({
-        ...current,
-        stage: PREOP_STAGES.ENEMA_ORDERED,
-      }),
-      storage
-    );
-
-    void broadcastPreopPipelineUpdate(
-      {
-        apiOrigin,
-        webOrigin,
-        patientId,
-        signerNhanVienId: signer.nhanVienId,
-        pipelineState: nextState,
-      },
-      deps
-    );
-
-    return {
-      ok: true,
-      status: "ordered",
-      pipelineState: nextState,
-    };
-  });
-}
-
-/**
  * Lazily queries warehouse stock for needed fallback drug substitutions (outside order set 21605),
  * optionally resolves `duongDungId` via `GET /api/his/v1/dm-dv-kho/{dichVuId}` when omitted, and
  * fails closed on HTTP/auth errors.
@@ -2684,7 +2332,7 @@ async function approveDeptHeadAndSignP088({
 }
 
 /**
- * Flow 3 (`ENEMA_ORDERED -> COMPLETED`): Prescribes available items from order set `21605`
+ * Flow 2 (`CARE_CREATED -> COMPLETED`): Prescribes available items from order set `21605`
  * (`loaiDonThuoc: 20`) with lazy fallback drug substitution, fills `"Đồng ý"` on the sheet
  * when needed, and signs level-1 `P088` (never `P058`).
  *
@@ -2921,7 +2569,7 @@ function buildCementOutcomeSummary({
     : existingLabel
       ? `đã có sẵn ${existingLabel}`
       : "không có thuốc cần kê thêm";
-  const prefix = `Đã hoàn tất CBM Bơm xi măng (Tờ #${toDieuTriId}) — ${drugSummary} & ký Tờ điều trị (P088) (đã bỏ qua Thụt tháo & Agatop/Stiprol)`;
+  const prefix = `Đã hoàn tất CBM Bơm xi măng (Tờ #${toDieuTriId}) — ${drugSummary} & ký Tờ điều trị (P088) (đã bỏ qua Agatop/Stiprol)`;
 
   if (outOfStock.length > 0 || warnings.length > 0) {
     return `${prefix} (có lưu ý):`;
@@ -2934,7 +2582,7 @@ function buildCementOutcomeSummary({
  *  - From `IDLE`: creates Level-2 Care sheet (with v5.8 diagnosis fallback & pre-flight guard)
  *    and immediately checkpoints `CARE_CREATED` + `toDieuTriId`.
  *  - From `CARE_CREATED`: reuses stored `toDieuTriId` with zero duplicate sheet creation.
- *  - Issues 0 Enema (`09090090`) calls and 0 `Stiprol` (`46119`) lookup/route calls.
+ *  - Issues 0 `Stiprol` (`46119`) lookup/route calls.
  *  - Filters order-set `21605` to exclude `Agatop`/`Stiprol`, checks non-destructively for
  *    pre-existing enema drugs on `dsThuoc`, prescribes remaining stocked drugs (`Seduxen 5mg`),
  *    fails closed on `OUT_OF_STOCK_ALL` without signing `P088`, and executes `"Đồng ý"` +
@@ -3173,7 +2821,6 @@ export async function runPreopCement(rawInput, deps = {}) {
         orderedDrugs: toOrder,
         alreadyOrderedDrugs: alreadyOrdered,
         outOfStockDrugs: outOfStock,
-        skippedEnema: true,
         skippedDrugs: excludedItems,
         preExistingEnemaWarning: preExistingEnema.warningMessage,
         preExistingEnemaDrugs: preExistingEnema.detectedDrugs,
@@ -3188,7 +2835,7 @@ export async function runPreopCement(rawInput, deps = {}) {
 }
 
 /**
- * Flow 4 (Independent): Creates a standalone `06:00:00` `"suất ăn"` treatment sheet with durable
+ * Flow 3 (Independent): Creates a standalone `06:00:00` `"suất ăn"` treatment sheet with durable
  * `pendingMealsByDate[dateKey]` checkpointing, orders `PT00.Trưa`, and signs level-1 `P088`.
  *
  * @param {unknown} rawInput

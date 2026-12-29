@@ -53,7 +53,6 @@ import {
   getPreopPipelineState,
   readPreopSessionState,
   runPreopCareLevel2,
-  runPreopEnema,
   runWithPreopStorageLock,
   writePreopSessionState,
 } from "../src/background/preop-service.js";
@@ -216,8 +215,8 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
       nowMs,
     });
 
-    const receptionKeyA = `${STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX}${HIS_API_ORIGIN}::4586`;
-    const receptionKeyB = `${STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX}${HIS_VDUH_API_ORIGIN}::9001`;
+    const receptionKeyA = `hisReceptionCounter::${HIS_API_ORIGIN}::4586`;
+    const receptionKeyB = `hisReceptionCounter::${HIS_VDUH_API_ORIGIN}::9001`;
     const preopKeyA = buildPreopSessionKey(HIS_API_ORIGIN, "597314", 4586);
     const preopKeyB = buildPreopSessionKey(HIS_VDUH_API_ORIGIN, "597314", 9001);
 
@@ -294,7 +293,7 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
       assert.equal(
         key.startsWith(`${STORAGE_KEYS.STAFF_CATALOG_ORIGIN_PREFIX}${HIS_API_ORIGIN}`) ||
           key.startsWith(`${STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX}${HIS_API_ORIGIN}`) ||
-          key.startsWith(`${STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX}${HIS_API_ORIGIN}`),
+          key.startsWith(`hisReceptionCounter::${HIS_API_ORIGIN}`),
         false,
         `Unexpected leftover Origin A catalog key after 401 fallback eviction: ${key}`
       );
@@ -329,7 +328,7 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
             (k) =>
               k.startsWith(STORAGE_KEYS.STAFF_CATALOG_ORIGIN_PREFIX) ||
               k.startsWith(STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX) ||
-              k.startsWith(STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX) ||
+              k.startsWith("hisReceptionCounter::") ||
               k.startsWith("testQuota::")
           )
         ) {
@@ -368,23 +367,7 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
     assert.equal(rawHitRes.ok, true);
     assert.equal(rawCacheFetchCount, 1);
 
-    // Seed CARE_CREATED for runPreopEnema reception counter test
-    await writePreopSessionState(
-      {
-        apiOrigin: HIS_API_ORIGIN,
-        patientId: "6100",
-        signerNhanVienId: 4586,
-        nowMs,
-        state: {
-          stage: PREOP_STAGES.CARE_CREATED,
-          toDieuTriId: 88100,
-          thoiGianYLenh: "2026-12-14 08:00:00",
-        },
-      },
-      quotaStorage
-    );
-
-    const fetchCounts = { staff: 0, perm: 0, quay: 0 };
+    const fetchCounts = { staff: 0, perm: 0 };
     const fetchImpl = async (url, init = {}) => {
       const method = (init.method ?? "GET").toUpperCase();
       if (url.includes("/dm-nhan-vien/tong-hop")) {
@@ -394,37 +377,6 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
       if (url.includes(`dsQuyenKyId=${REFERRAL_SIGN_PERMISSION_ID}`)) {
         fetchCounts.perm += 1;
         return createJsonResponse({ data: [{ id: 9001, ma: "VD01207", ten: "Vu Van Cuong" }] });
-      }
-      if (url.includes("/nb-dv-cdha-tdcn-pt-tt/tong-hop")) {
-        return createJsonResponse({ data: [] });
-      }
-      if (url.includes("/nb-dot-dieu-tri/noi-tru/6100")) {
-        return createJsonResponse({
-          data: { id: 6100, khoaNbId: 180, maKhoaNb: "KPTCS", loaiDoiTuongId: 1 },
-        });
-      }
-      if (url.includes("/dm-dv-ky-thuat/tong-hop")) {
-        return createJsonResponse({
-          data: [
-            {
-              dichVuId: 17891,
-              ma: "09090090",
-              ten: "Thut thao",
-              dsPhongThucHien: [{ phongId: 55, maKhoa: "KPTCS" }],
-              dsLoaiHinhThanhToan: [{ loaiHinhThanhToanId: 2 }],
-            },
-          ],
-        });
-      }
-      if (url.includes("/dm-quay-tiep-don/theo-tai-khoan")) {
-        fetchCounts.quay += 1;
-        return createJsonResponse({ data: [{ id: 88, active: true }] });
-      }
-      if (url.includes("/nb-dv-cdha-tdcn-pt-tt/tinh-tien")) {
-        return createJsonResponse({ data: [{ dichVuId: 17891 }] });
-      }
-      if (method === "POST" && url.endsWith("/api/his/v1/nb-dv-cdha-tdcn-pt-tt")) {
-        return createJsonResponse({ data: [{ id: 555 }] });
       }
       throw new Error(`Unexpected URL: ${method} ${url}`);
     };
@@ -443,11 +395,8 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
     assert.equal(permRes.ok, true);
     assert.equal(permRes.data[0].ma, "VD01207");
 
-    const enemaRes = await runPreopEnema({ nbDotDieuTriId: "6100" }, { fetchImpl, storage: quotaStorage, nowMs });
-    assert.equal(enemaRes.ok, true, enemaRes.message);
     assert.equal(fetchCounts.staff, 1);
     assert.equal(fetchCounts.perm, 1);
-    assert.equal(fetchCounts.quay, 1);
 
     // Tier-1 RAM cache still serves subsequent calls despite Tier-2 QUOTA_BYTES failure
     const staffHit = await fetchStaffDirectory({
@@ -459,7 +408,7 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
     assert.equal(fetchCounts.staff, 1);
   });
 
-  it("3. PERF-007: projects permission catalogs (dsQuyenKyId=3, 2202) and reception counters to minimal fields with full downstream parity", async () => {
+  it("3. PERF-007: projects permission catalogs (dsQuyenKyId=3, 2202) to minimal fields with full downstream parity", async () => {
     const storage = createMemoryStorage();
     const token = createFakeJwt({ nhanVienId: 4586, userName: "BS_KIEM_THU" });
     await writeBearerToken(storage, token, HIS_API_ORIGIN);
@@ -495,24 +444,6 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
         anhDaiDien: "z".repeat(600),
       },
     ];
-    const rawQuay = [
-      {
-        id: 12,
-        ma: "Q01",
-        ten: "Quay 01",
-        active: false,
-        dsKhoa: [{ id: 180, ten: "PTCS", moTa: "w".repeat(400) }],
-      },
-      {
-        id: 88,
-        ma: "Q02",
-        ten: "Quay 02",
-        active: true,
-        ghiChu: "k".repeat(400),
-      },
-    ];
-
-    let capturedCreateBody = null;
     const fetchImpl = async (url, init = {}) => {
       const method = (init.method ?? "GET").toUpperCase();
       if (url.includes(`dsQuyenKyId=${LOGIN_SIGN_PERMISSION_ID}`)) {
@@ -520,37 +451,6 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
       }
       if (url.includes(`dsQuyenKyId=${REFERRAL_SIGN_PERMISSION_ID}`)) {
         return createJsonResponse({ data: rawPerm2202 });
-      }
-      if (url.includes("/dm-quay-tiep-don/theo-tai-khoan")) {
-        return createJsonResponse({ data: rawQuay });
-      }
-      if (url.includes("/nb-dv-cdha-tdcn-pt-tt/tong-hop")) {
-        return createJsonResponse({ data: [] });
-      }
-      if (url.includes("/nb-dot-dieu-tri/noi-tru/6200")) {
-        return createJsonResponse({
-          data: { id: 6200, khoaNbId: 180, maKhoaNb: "KPTCS", loaiDoiTuongId: 1 },
-        });
-      }
-      if (url.includes("/dm-dv-ky-thuat/tong-hop")) {
-        return createJsonResponse({
-          data: [
-            {
-              dichVuId: 17891,
-              ma: "09090090",
-              ten: "Thut thao",
-              dsPhongThucHien: [{ phongId: 55, maKhoa: "KPTCS" }],
-              dsLoaiHinhThanhToan: [{ loaiHinhThanhToanId: 2 }],
-            },
-          ],
-        });
-      }
-      if (url.includes("/nb-dv-cdha-tdcn-pt-tt/tinh-tien")) {
-        return createJsonResponse({ data: [{ dichVuId: 17891 }] });
-      }
-      if (method === "POST" && url.endsWith("/api/his/v1/nb-dv-cdha-tdcn-pt-tt")) {
-        capturedCreateBody = JSON.parse(init.body);
-        return createJsonResponse({ data: [{ id: 555 }] });
       }
       throw new Error(`Unexpected URL: ${method} ${url}`);
     };
@@ -626,33 +526,6 @@ describe("v5.15 Phase 02: SW Cache Eviction, Pre-op Locks & Stream Timeouts", ()
         permissionCatalog: rawPerm2202,
       })
     );
-
-    // Reception counter projection & Pre-op active counter selection parity
-    await writePreopSessionState(
-      {
-        apiOrigin: HIS_API_ORIGIN,
-        patientId: "6200",
-        signerNhanVienId: 4586,
-        nowMs,
-        state: {
-          stage: PREOP_STAGES.CARE_CREATED,
-          toDieuTriId: 88200,
-          thoiGianYLenh: "2026-12-14 08:00:00",
-        },
-      },
-      storage
-    );
-    const enemaRes = await runPreopEnema({ nbDotDieuTriId: "6200" }, { fetchImpl, storage, nowMs });
-    assert.equal(enemaRes.ok, true, enemaRes.message);
-    assert.equal(capturedCreateBody[0].nbDvKyThuat.quayTiepDonId, 88);
-
-    const quayKey = `${STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX}${HIS_API_ORIGIN}::4586`;
-    const storedQuay = storage._map.get(quayKey);
-    assert.deepEqual(storedQuay.data, [
-      { id: 12, active: false },
-      { id: 88, active: true },
-    ]);
-    assert.ok(JSON.stringify(storedQuay.data).length < JSON.stringify(rawQuay).length / 4);
   });
 
   it("4. PERF-008: overlaps distinct patient Pre-op locks concurrently, serializes same-key mutations, supports non-blocking reads & Web Locks fallback", async () => {

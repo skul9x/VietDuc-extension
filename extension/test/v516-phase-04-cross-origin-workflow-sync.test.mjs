@@ -44,7 +44,7 @@ import {
 import {
   getPreopPipelineState,
   runPreopCareLevel2,
-  runPreopEnema,
+  runPreopMedicine,
 } from "../src/background/preop-service.js";
 import { createMessageHandler, writeBearerToken } from "../src/background/his-api-service.js";
 import { initPopupApp } from "../src/popup/popup.js";
@@ -102,7 +102,6 @@ const POPUP_EL_IDS = [
   "preop-case-lung-btn",
   "preop-case-co-btn",
   "preop-care-btn",
-  "preop-enema-btn",
   "preop-medicine-btn",
   "preop-cement-btn",
   "preop-meal-date-select",
@@ -1138,10 +1137,13 @@ describe("v5.16 Phase 04: Cross-Origin Clinical Workflow State Sync", () => {
     await writeBearerToken(sessionStorage, lanJwt, HIS_API_ORIGIN);
     await writeBearerToken(sessionStorage, vduhJwt, HIS_VDUH_API_ORIGIN);
 
+    let p088Signed = false;
+    let deptHeadAgreed = false;
     const preopFetch = async (url, init = {}) => {
       const u = String(url);
+      const method = (init.method || "GET").toUpperCase();
       if (u.includes("/nb-dot-dieu-tri/noi-tru/")) {
-        return makeJsonResponse({ code: 0, data: { id: 606001, khoaId: 180, dsCdChinhId: [101], dsCdChinh: [{ id: 101, ma: "M51.1", ten: "Thoát vị đĩa đệm" }] } });
+        return makeJsonResponse({ code: 0, data: { id: 606001, khoaId: 180, khoaNbId: 180, dsCdChinhId: [101], dsCdChinh: [{ id: 101, ma: "M51.1", ten: "Thoát vị đĩa đệm" }] } });
       }
       if (u.includes("/nb-to-dieu-tri/tong-hop")) {
         return makeJsonResponse({ code: 0, data: [{ id: 777001, cdChinh: "M51.1 - Thoát vị đĩa đệm", dsCdChinhId: [101] }] });
@@ -1152,20 +1154,74 @@ describe("v5.16 Phase 04: Cross-Origin Clinical Workflow State Sync", () => {
       if (u.includes("/dm-chi-so-song")) {
         return makeJsonResponse({ code: 0, data: [] });
       }
-      if (u.includes("/nb-to-dieu-tri") && init.method === "POST") {
+      if (u.includes("/nb-to-dieu-tri/to-dieu-tri/")) {
+        return makeJsonResponse({
+          code: 0,
+          data: {
+            dsToDieuTri: [{
+              id: 888999,
+              yKienTruongKhoa: deptHeadAgreed ? "Đồng ý" : null,
+              dsCdChinh: [{ id: 101, ma: "M51.1", ten: "Thoát vị đĩa đệm" }],
+              dsCdChinhId: [101],
+              dsThuoc: [{ id: 7001, dichVuId: 46074, sttHienThi: 1, thuocChiDinhNgoai: false }],
+            }],
+          },
+        });
+      }
+      if (u.includes("/nb-to-dieu-tri/888999") && method === "PATCH") {
+        deptHeadAgreed = true;
+        return makeJsonResponse({ code: 0, data: { id: 888999, yKienTruongKhoa: "Đồng ý" } });
+      }
+      if (u.includes("/nb-to-dieu-tri") && method === "PATCH") {
+        return makeJsonResponse({ code: 0, data: [{ id: 888999, yKienTruongKhoa: "Đồng ý", trangThai: 10 }] });
+      }
+      if (u.includes("/nb-to-dieu-tri") && method === "POST") {
         return makeJsonResponse({ code: 0, data: { id: 888999, thoiGianYLenh: "2026-12-16 09:00:00" } });
       }
-      if (u.includes("/dm-dv-ky-thuat/tong-hop")) {
-        return makeJsonResponse({ code: 0, data: [{ dichVuId: 17891, ma: "09090090", ten: "Thụt tháo" }] });
+      if (u.includes("/kho-thiet-lap-chon-kho/theo-tai-khoan")) {
+        return makeJsonResponse({ code: 0, data: [{ id: 402, ma: "KL", ten: "Kho lẻ" }] });
       }
-      if (u.includes("/nb-dv-ky-thuat/tong-hop")) {
+      if (u.includes("/kho-ton-kho/tong-hop")) {
+        return makeJsonResponse({
+          code: 0,
+          data: [{ dichVuId: 46074, ma: "26.11021.1", ten: "Seduxen - 5mg", loaiDichVu: 90, loaiDonThuoc: 30, soLuongKhaDung: 50, soLuongChiDinh: 2, soLuong1Lan: 2, soLan1Ngay: 1, soNgay: 1 }],
+        });
+      }
+      if (u.includes("/nb-dv-thuoc/tong-hop")) {
         return makeJsonResponse({ code: 0, data: [] });
       }
-      if (u.includes("/nb-dv-ky-thuat/tinh-tien")) {
-        return makeJsonResponse({ code: 0, data: [{ nbDichVu: { loaiDoiTuongId: 1 } }] });
+      if (u.includes("/nb-dv-thuoc/tinh-tien") || u.includes("/nb-dv-thuoc/tuong-tac-thuoc")) {
+        const body = init.body ? JSON.parse(init.body) : [];
+        return makeJsonResponse({ code: 0, data: body.map(() => ({ code: 0, nbDichVu: { dichVuId: 46074 } })) });
       }
-      if (u.includes("/nb-dv-ky-thuat") && init.method === "POST") {
-        return makeJsonResponse({ code: 0, data: [{ code: 0 }] });
+      if (u.includes("/nb-dv-thuoc") && method === "POST") {
+        return makeJsonResponse({ code: 0, data: [{ code: 0, id: 7001 }] });
+      }
+      if (u.includes("/nb-dich-vu/stt-hien-thi")) {
+        return makeJsonResponse({ code: 0, data: [] });
+      }
+      if (u.includes("/dm-nhan-vien-quyen-ky/nhan-vien")) {
+        return makeJsonResponse({ code: 0, data: [{ id: 5001, ma: "BS5001", ten: "BS Preop" }] });
+      }
+      if (u.includes("/nb-dot-dieu-tri/phieu-in/")) {
+        return makeJsonResponse({
+          code: 0,
+          data: [{
+            maBaoCao: "EMR_BA077",
+            maPhieu: "P088",
+            baoCaoId: 369,
+            dsSoPhieu: [{
+              soPhieu: "888999",
+              trangThai: p088Signed ? 10 : 0,
+              soCapKy: 1,
+              dsChuKy: p088Signed ? [{ chuKySo: 1, nguoiKyId: 5001, trangThai: 10 }] : [],
+            }],
+          }],
+        });
+      }
+      if (u.includes("/nv-lich-su-ky/trinh-ky") && method === "POST") {
+        p088Signed = true;
+        return makeJsonResponse({ code: 0, data: { id: 9901 } });
       }
       return makeJsonResponse({ code: 0, data: [] });
     };
@@ -1187,7 +1243,7 @@ describe("v5.16 Phase 04: Cross-Origin Clinical Workflow State Sync", () => {
     assert.equal(careRes.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
     assert.equal(runtimeBroadcasts.at(-1)?.sharedScope, "vduh-his");
 
-    // Step 2 check & ENEMA_ORDERED on VDUH
+    // Step 2 check & COMPLETED via runPreopMedicine on VDUH
     const vduhGetState = await getPreopPipelineState(
       { nbDotDieuTriId: "606001" },
       { apiOrigin: HIS_VDUH_API_ORIGIN, storage: sessionStorage, nowMs: now + 500 }
@@ -1196,12 +1252,12 @@ describe("v5.16 Phase 04: Cross-Origin Clinical Workflow State Sync", () => {
     assert.equal(vduhGetState.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
     assert.equal(vduhGetState.pipelineState.toDieuTriId, 888999);
 
-    const enemaRes = await runPreopEnema(
+    const medRes = await runPreopMedicine(
       { nbDotDieuTriId: "606001" },
       { apiOrigin: HIS_VDUH_API_ORIGIN, webOrigin: HIS_VDUH_ORIGIN, storage: sessionStorage, settingsStorage: localStorage, runtime: mockRuntime, fetchImpl: preopFetch, nowMs: now + 1000 }
     );
-    assert.equal(enemaRes.ok, true);
-    assert.equal(enemaRes.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
+    assert.equal(medRes.ok, true, medRes.message);
+    assert.equal(medRes.pipelineState.stage, PREOP_STAGES.COMPLETED);
 
     // Cross-origin PREOP_PIPELINE_UPDATED broadcast emitted from LAN updates VDUH Popup UI (ignoring other patients/custom scopes)
     const domEnv = createPopupDomEnv();
@@ -1250,10 +1306,10 @@ describe("v5.16 Phase 04: Cross-Origin Clinical Workflow State Sync", () => {
         sharedScope: "https://other.org",
         patientId: "606001",
         signerNhanVienId: 5001,
-        pipelineState: enemaRes.pipelineState,
+        pipelineState: medRes.pipelineState,
       });
     }
-    assert.notEqual(domEnv.elements.get("preop-stage-badge").textContent, "Bước 3/3: Chờ Thuốc & ký");
+    assert.notEqual(domEnv.elements.get("preop-stage-badge").textContent, "Đã xong 2 bước CBM");
 
     // Accepted: LAN origin / sharedScope "vduh-his"
     for (const fn of runtimeListeners) {
@@ -1263,10 +1319,10 @@ describe("v5.16 Phase 04: Cross-Origin Clinical Workflow State Sync", () => {
         sharedScope: "vduh-his",
         patientId: "606001",
         signerNhanVienId: 5001,
-        pipelineState: enemaRes.pipelineState,
+        pipelineState: medRes.pipelineState,
       });
     }
-    assert.equal(domEnv.elements.get("preop-stage-badge").textContent, "Bước 3/3: Chờ Thuốc & ký");
+    assert.equal(domEnv.elements.get("preop-stage-badge").textContent, "Đã xong 2 bước CBM");
     domEnv.win.dispatchEvent({ type: "pagehide" });
 
     // Shared defaultInFlightMap lock across LAN + VDUH

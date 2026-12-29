@@ -1,9 +1,10 @@
 /**
  * Pure domain logic for v5.6 Tab 2 Pre-Operative Spine Preparation flows:
  *  - Timezone-safe local calendar date/time composition (zero `.toISOString()`)
- *  - Session state sanitization and 3-step sequential FSM transition guards
- *  - HIS payload builders and selectors for Level-2 Care, Enema, Order-Set 21605
- *    Medicine + Dept Head Agree, Meal (PT00.Trưa), and Level-1 P088 Signing.
+ *  - Session state sanitization and 2-step sequential FSM transition guards (`Chăm sóc cấp 2 -> Thuốc cbm cs`)
+ *  - HIS payload builders and selectors for Level-2 Care, Order-Set 21605
+ *    Medicine + Dept Head Agree, 1-click CBM Bơm xi măng, independent Meal (PT00.Trưa),
+ *    and Level-1 P088 Signing.
  *
  * Kept 100% pure (no `chrome.*`, `window`, or `document`) for Service Worker and Node tests.
  */
@@ -16,8 +17,6 @@ import {
   PREOP_DIAGNOSIS_SOURCES,
   PREOP_DRUG_ORDER_TYPE,
   PREOP_DRUG_SUBSTITUTIONS,
-  PREOP_ENEMA_FALLBACK_ID,
-  PREOP_ENEMA_SERVICE_CODE,
   PREOP_FALLBACK_PHARMACY_ID,
   PREOP_MEAL_DEFAULT_DATE_OFFSET,
   PREOP_MEAL_FALLBACK_ID,
@@ -804,36 +803,18 @@ const PREOP_TRANSITION_RULES = Object.freeze({
     }
     return { valid: true, code: null, message: null };
   },
-  enema: (state) => {
+  medicine: (state) => {
     if (state.stage !== PREOP_STAGES.CARE_CREATED || !state.toDieuTriId) {
       return {
         valid: false,
         code: "STAGE_VIOLATION",
-        message: "Vui lòng thực hiện bước Chăm sóc cấp 2 trước khi kê Thụt tháo.",
-      };
-    }
-    return { valid: true, code: null, message: null };
-  },
-  medicine: (state) => {
-    if (state.stage !== PREOP_STAGES.ENEMA_ORDERED || !state.toDieuTriId) {
-      return {
-        valid: false,
-        code: "STAGE_VIOLATION",
-        message: "Vui lòng thực hiện bước Thụt tháo trước khi kê Thuốc cbm cs.",
+        message: "Vui lòng thực hiện bước Chăm sóc cấp 2 trước khi kê Thuốc cbm cs.",
       };
     }
     return { valid: true, code: null, message: null };
   },
   meal: () => ({ valid: true, code: null, message: null }),
   cement: (state, rawState) => {
-    if (isPlainObject(rawState) && rawState.stage === PREOP_STAGES.ENEMA_ORDERED) {
-      return {
-        valid: false,
-        code: "STAGE_VIOLATION",
-        message:
-          "Đã chỉ định Thụt tháo trong phiên — không thể chạy CBM Bơm xi măng. Vui lòng tiếp tục bước Thuốc cbm cs.",
-      };
-    }
     if (
       isPlainObject(rawState) &&
       rawState.stage === PREOP_STAGES.CARE_CREATED &&
@@ -860,7 +841,7 @@ const PREOP_TRANSITION_RULES = Object.freeze({
 });
 
 /**
- * Validates whether a pre-op action (`"care" | "enema" | "medicine" | "meal" | "cement"`) is
+ * Validates whether a pre-op action (`"care" | "medicine" | "meal" | "cement"`) is
  * permitted from the current pipeline state.
  *
  * @param {unknown} state
@@ -1563,278 +1544,6 @@ export function buildTreatmentSheetDiagnosisPatchPayload(
     dienBienThuong: source.dienBienThuong ?? true,
     nbDotDieuTriId: numericPatientId,
   };
-}
-
-/**
- * Selects the `09090090` (Thụt tháo) catalog item from `dm-dv-ky-thuat/tong-hop`.
- *
- * @param {unknown} items
- * @returns {Record<string, unknown> | null}
- */
-export function selectEnemaServiceItem(items) {
-  const list = Array.isArray(items)
-    ? items
-    : isPlainObject(items) && Array.isArray(items.data)
-      ? items.data
-      : [];
-  return (
-    list.find(
-      (item) =>
-        isPlainObject(item) &&
-        (item.ma === PREOP_ENEMA_SERVICE_CODE ||
-          Number(item.dichVuId ?? item.id) === PREOP_ENEMA_FALLBACK_ID)
-    ) ?? null
-  );
-}
-
-/**
- * Selects the execution room matching the patient's department code prefix (e.g. `B015.TTPT`),
- * falling back to the first room with a positive `phongId`.
- *
- * @param {unknown} dsPhongThucHien
- * @param {string | null | undefined} maKhoaNb
- * @returns {Record<string, unknown> | null}
- */
-export function selectWardExecutionRoom(dsPhongThucHien, maKhoaNb) {
-  if (!Array.isArray(dsPhongThucHien) || dsPhongThucHien.length === 0) {
-    return null;
-  }
-  const deptPrefix = normalizeOptionalText(maKhoaNb);
-  if (deptPrefix) {
-    const prefix = `${deptPrefix}.`;
-    const deptRoom = dsPhongThucHien.find(
-      (room) =>
-        isPlainObject(room) &&
-        parsePositiveInt(room.phongId) &&
-        typeof room.ma === "string" &&
-        room.ma.startsWith(prefix)
-    );
-    if (deptRoom) {
-      return deptRoom;
-    }
-  }
-  return (
-    dsPhongThucHien.find(
-      (room) => isPlainObject(room) && parsePositiveInt(room.phongId)
-    ) ?? null
-  );
-}
-
-/**
- * Selects the highest-priority payment type matching `loaiDoiTuongId` when present.
- *
- * @param {unknown} dsLoaiHinhThanhToan
- * @param {number | string | null | undefined} loaiDoiTuongId
- * @returns {Record<string, unknown> | null}
- */
-export function selectPreferredPaymentType(dsLoaiHinhThanhToan, loaiDoiTuongId) {
-  if (!Array.isArray(dsLoaiHinhThanhToan) || dsLoaiHinhThanhToan.length === 0) {
-    return null;
-  }
-  const validItems = dsLoaiHinhThanhToan.filter((item) => isPlainObject(item));
-  if (validItems.length === 0) {
-    return null;
-  }
-
-  const targetObjId = parsePositiveInt(loaiDoiTuongId);
-  const matching = targetObjId
-    ? validItems.filter((item) => Number(item.loaiDoiTuongId) === targetObjId)
-    : [];
-  const candidates = matching.length > 0 ? matching : validItems;
-
-  return [...candidates].sort(
-    (a, b) => Number(b.uuTien ?? 0) - Number(a.uuTien ?? 0)
-  )[0];
-}
-
-/**
- * Extracts the numeric `loaiHinhThanhToanId` from a `dsLoaiHinhThanhToan` catalog entry,
- * ignoring composite string row keys such as `"2407-93852"` in `entry.id`.
- *
- * @param {unknown} paymentType
- * @returns {number | null}
- */
-export function resolvePreferredPaymentTypeId(paymentType) {
-  if (!isPlainObject(paymentType)) {
-    return null;
-  }
-  return (
-    parsePositiveInt(paymentType.loaiHinhThanhToanId) ??
-    parsePositiveInt(paymentType.id)
-  );
-}
-
-/**
- * Checks if `09090090` (Thụt tháo) already exists on the treatment sheet's technical services.
- *
- * @param {unknown} serviceItems
- * @returns {boolean}
- */
-export function hasExistingEnemaOrder(serviceItems) {
-  const list = Array.isArray(serviceItems)
-    ? serviceItems
-    : isPlainObject(serviceItems) && Array.isArray(serviceItems.data)
-      ? serviceItems.data
-      : [];
-  return list.some(
-    (item) =>
-      isPlainObject(item) &&
-      (item.ma === PREOP_ENEMA_SERVICE_CODE ||
-        item.maDichVu === PREOP_ENEMA_SERVICE_CODE ||
-        Number(item.dichVuId) === PREOP_ENEMA_FALLBACK_ID ||
-        Number(item.nbDichVu?.dichVuId) === PREOP_ENEMA_FALLBACK_ID ||
-        item.nbDichVu?.dichVu?.ma === PREOP_ENEMA_SERVICE_CODE)
-  );
-}
-
-/**
- * Builds the `POST /api/his/v1/nb-dv-cdha-tdcn-pt-tt/tinh-tien` array payload for Enema.
- *
- * @param {object} params
- * @returns {Array<Record<string, unknown>>}
- */
-export function buildEnemaTinhTienPayload({
-  patientId,
-  toDieuTriId,
-  khoaChiDinhId,
-  thoiGianThucHien,
-  serviceItem = null,
-  phongThucHienId = null,
-  loaiHinhThanhToanId = null,
-}) {
-  const dichVuId = Number(serviceItem?.dichVuId ?? serviceItem?.id ?? PREOP_ENEMA_FALLBACK_ID);
-  const ma = serviceItem?.ma ?? PREOP_ENEMA_SERVICE_CODE;
-  const ten = serviceItem?.ten ?? "Thụt tháo";
-  const dsPhongThucHien = Array.isArray(serviceItem?.dsPhongThucHien)
-    ? cloneJsonSafe(serviceItem.dsPhongThucHien)
-    : [];
-  const dsLoaiHinhThanhToan = Array.isArray(serviceItem?.dsLoaiHinhThanhToan)
-    ? cloneJsonSafe(serviceItem.dsLoaiHinhThanhToan)
-    : [];
-  const resolvedPaymentId = parsePositiveInt(loaiHinhThanhToanId);
-
-  return [
-    {
-      nbDotDieuTriId: Number(patientId),
-      dsPhongThucHien,
-      dsLoaiHinhThanhToan,
-      maNhomDichVuCap1: serviceItem?.maNhomDichVuCap1 ?? "TT",
-      nbDichVu: {
-        chiDinhTuDichVuId: Number(toDieuTriId),
-        chiDinhTuLoaiDichVu: 210,
-        dichVu: {
-          ten,
-          ma,
-        },
-        dichVuId,
-        soLuong: 1,
-        loaiDichVu: serviceItem?.loaiDichVu ?? 40,
-        khoaChiDinhId: Number(khoaChiDinhId),
-        loaiHinhThanhToanId: resolvedPaymentId,
-        nguonKhacId: null,
-        thoiGianThucHien,
-      },
-      nbDvKyThuat: {
-        phongThucHienId: phongThucHienId ?? null,
-        tuVanVienId: null,
-        bacSiHoiChanId: null,
-        uuTien: false,
-        thanhToanSau: false,
-      },
-      benhPhamId: null,
-      ptTtNguoiThucHien: {},
-      phanLoaiPtTt: serviceItem?.phanLoaiPtTt ?? 30,
-      phuongPhapVoCamId: null,
-      dsThongTinBatBuocKhiChiDinh: null,
-    },
-  ];
-}
-
-/**
- * Builds the `POST /api/his/v1/nb-dv-cdha-tdcn-pt-tt` array payload for Enema,
- * propagating `giaBaoHiem`/`giaKhongBaoHiem` from `tinhTienItem.nbDichVu` and `quayTiepDonId`.
- *
- * @param {object} params
- * @returns {Array<Record<string, unknown>>}
- */
-export function buildEnemaCreatePayload({
-  patientId,
-  toDieuTriId,
-  khoaChiDinhId,
-  thoiGianThucHien,
-  serviceItem = null,
-  tinhTienItem = null,
-  phongThucHienId = null,
-  loaiHinhThanhToanId = null,
-  quayTiepDonId = null,
-}) {
-  const dichVuId = Number(serviceItem?.dichVuId ?? serviceItem?.id ?? PREOP_ENEMA_FALLBACK_ID);
-  const ma = serviceItem?.ma ?? PREOP_ENEMA_SERVICE_CODE;
-  const ten = serviceItem?.ten ?? "Thụt tháo";
-  const pricedDv = isPlainObject(tinhTienItem?.nbDichVu) ? tinhTienItem.nbDichVu : {};
-  const giaBaoHiem = pricedDv.giaBaoHiem ?? serviceItem?.giaBaoHiem ?? 0;
-  const giaKhongBaoHiem = pricedDv.giaKhongBaoHiem ?? serviceItem?.giaKhongBaoHiem ?? 0;
-  const resolvedPaymentId =
-    parsePositiveInt(loaiHinhThanhToanId) ??
-    parsePositiveInt(pricedDv.loaiHinhThanhToanId);
-  const dsPhongThucHien = Array.isArray(serviceItem?.dsPhongThucHien)
-    ? cloneJsonSafe(serviceItem.dsPhongThucHien)
-    : [];
-  const dsLoaiHinhThanhToan = Array.isArray(serviceItem?.dsLoaiHinhThanhToan)
-    ? cloneJsonSafe(serviceItem.dsLoaiHinhThanhToan)
-    : [];
-
-  return [
-    {
-      code: 0,
-      nbDotDieuTriId: Number(patientId),
-      viTriThucHien: null,
-      maNhomDichVuCap1: serviceItem?.maNhomDichVuCap1 ?? "TT",
-      nbDichVu: {
-        dichVu: {
-          ma,
-          ten,
-        },
-        dichVuId,
-        soLuong: 1,
-        chiDinhTuDichVuId: Number(toDieuTriId),
-        chiDinhTuLoaiDichVu: 210,
-        khoaChiDinhId: Number(khoaChiDinhId),
-        loaiDichVu: serviceItem?.loaiDichVu ?? 40,
-        thanhTien: 0,
-        loaiHinhThanhToanId: resolvedPaymentId,
-        tuTra: null,
-        khongTinhTien: null,
-        giaBaoHiem,
-        giaKhongBaoHiem,
-        ghiChu: null,
-        nguonKhacId: null,
-        thoiGianThucHien,
-      },
-      nbDvKyThuat: {
-        phongThucHienId: phongThucHienId ?? null,
-        tuVanVienId: null,
-        bacSiHoiChanId: null,
-        uuTien: false,
-        lyDoChiDinhId: null,
-        thoiGianBatDau: null,
-        thoiGianKetThuc: null,
-        quayTiepDonId: quayTiepDonId ?? null,
-        thanhToanSau: false,
-      },
-      nbChanDoan: {
-        cdSoBo: "",
-      },
-      dsPhongThucHien,
-      dsLoaiHinhThanhToan,
-      thoiGianThucHien,
-      benhPhamId: null,
-      nguoiThucHienId: null,
-      ptTtNguoiThucHien: {},
-      phanLoaiPtTt: serviceItem?.phanLoaiPtTt ?? 30,
-      phuongPhapVoCamId: null,
-    },
-  ];
 }
 
 /**

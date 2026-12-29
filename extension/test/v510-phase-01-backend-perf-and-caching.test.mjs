@@ -34,10 +34,10 @@ import {
 } from "../src/background/referral-service.js";
 import {
   runPreopCement,
-  runPreopEnema,
   runPreopMeal,
   writePreopSessionState,
 } from "../src/background/preop-service.js";
+import { fetchWithTwoTierCache } from "../src/background/session-catalog-cache.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BG_DIR = path.resolve(__dirname, "../src/background");
@@ -341,125 +341,71 @@ describe("v5.10 Phase 01: Backend Parallelization, 2-Tier Caching & Address RPC"
     assert.ok(waveCounter <= 14, `Expected <= 14 sequential waves, got ${waveCounter}`);
   });
 
-  it("2. Enema parallelization & 2-tier reception counter cache (runPreopEnema)", async () => {
+  it("2. 2-tier session catalog cache (fetchWithTwoTierCache): RAM hit, fresh SW Tier-2 survival, and signer scoping", async () => {
     const storage = createMemoryStorage();
     const tokenSignerA = createFakeJwt({ nhanVienId: 1001 });
     const tokenSignerB = createFakeJwt({ nhanVienId: 2002 });
-    await writeBearerToken(storage, tokenSignerA, HIS_API_ORIGIN);
-
     const nowMs = 1_700_000_000_000;
-    // Seed CARE_CREATED for two patients on origin A
-    for (const pid of ["6001", "6002"]) {
-      await writePreopSessionState(
-        {
-          apiOrigin: HIS_API_ORIGIN,
-          patientId: pid,
-          signerNhanVienId: 1001,
-          nowMs,
-          state: { stage: PREOP_STAGES.CARE_CREATED, toDieuTriId: Number(pid) + 1000, thoiGianYLenh: "2026-12-07 08:00:00" },
-        },
-        storage
-      );
-    }
+    const keyA = `testTwoTier::${HIS_API_ORIGIN}::1001`;
+    const keyB = `testTwoTier::${HIS_API_ORIGIN}::2002`;
 
-    const activeUrls = new Set();
-    let enemaNoiTruOverlapped = false;
-    let quayFetchCount = 0;
-
-    const fetchImpl = async (url, init = {}) => {
-      const method = (init.method ?? "GET").toUpperCase();
-      activeUrls.add(url);
-      if (
-        [...activeUrls].some((u) => u.includes("/nb-dv-cdha-tdcn-pt-tt/tong-hop")) &&
-        [...activeUrls].some((u) => u.includes("/nb-dot-dieu-tri/noi-tru/"))
-      ) {
-        enemaNoiTruOverlapped = true;
-      }
+    let fetchCount = 0;
+    const fetcher = async () => {
+      fetchCount += 1;
       await new Promise((r) => setTimeout(r, 2));
-      activeUrls.delete(url);
-
-      if (url.includes("/nb-dv-cdha-tdcn-pt-tt/tong-hop")) {
-        return createJsonResponse({ data: [] });
-      }
-      if (url.includes("/nb-dot-dieu-tri/noi-tru/")) {
-        return createJsonResponse({
-          data: {
-            khoaNbId: 180,
-            maKhoaNb: "KPTCS",
-            doiTuongKcb: 3,
-            loaiDoiTuongId: 1,
-            ngaySinh: "1980-01-01",
-            thoiGianVaoVien: "2026-12-05",
-          },
-        });
-      }
-      if (url.includes("/dm-dv-ky-thuat/tong-hop")) {
-        return createJsonResponse({
-          data: [
-            {
-              dichVuId: 17891,
-              ma: "09090090",
-              ten: "Thụt tháo",
-              dsPhongThucHien: [{ phongId: 55, maKhoa: "KPTCS" }],
-              dsLoaiHinhThanhToan: [{ loaiHinhThanhToanId: 2 }],
-            },
-          ],
-        });
-      }
-      if (url.includes("/dm-quay-tiep-don/theo-tai-khoan")) {
-        quayFetchCount += 1;
-        return createJsonResponse({ data: [{ id: 88, active: true }] });
-      }
-      if (url.includes("/nb-dv-cdha-tdcn-pt-tt/tinh-tien")) {
-        return createJsonResponse({ data: [{ dichVuId: 17891 }] });
-      }
-      if (method === "POST" && url.endsWith("/api/his/v1/nb-dv-cdha-tdcn-pt-tt")) {
-        return createJsonResponse({ data: [{ id: 555 }] });
-      }
-      throw new Error(`Unexpected URL in test 2: ${method} ${url}`);
+      return { ok: true, data: [{ id: 88, active: true, fetchSeq: fetchCount }] };
     };
 
-    const r1 = await runPreopEnema({ nbDotDieuTriId: "6001" }, { fetchImpl, storage, nowMs });
-    assert.equal(r1.ok, true, r1.message);
-    assert.equal(enemaNoiTruOverlapped, true, "existingEnema and noiTru must run concurrently");
-    assert.equal(quayFetchCount, 1);
+    // Cold miss -> fetches once and writes Tier-1 RAM + Tier-2 chrome.storage.session
+    const r1 = await fetchWithTwoTierCache({
+      storage,
+      cacheKey: keyA,
+      apiOrigin: HIS_API_ORIGIN,
+      bearerToken: tokenSignerA,
+      nowMs,
+      fetcher,
+    });
+    assert.equal(r1.ok, true);
+    assert.equal(fetchCount, 1);
+    assert.deepEqual(r1.data, [{ id: 88, active: true, fetchSeq: 1 }]);
 
-    // Second patient with same signer & origin hits Tier 1 RAM cache (0 quay fetches)
-    const r2 = await runPreopEnema({ nbDotDieuTriId: "6002" }, { fetchImpl, storage, nowMs: nowMs + 1000 });
-    assert.equal(r2.ok, true, r2.message);
-    assert.equal(quayFetchCount, 1);
+    // Second call with same signer & origin hits Tier-1 RAM cache (0 fetches)
+    const r2 = await fetchWithTwoTierCache({
+      storage,
+      cacheKey: keyA,
+      apiOrigin: HIS_API_ORIGIN,
+      bearerToken: tokenSignerA,
+      nowMs: nowMs + 1000,
+      fetcher,
+    });
+    assert.equal(r2.ok, true);
+    assert.equal(fetchCount, 1);
 
-    // Fresh SW simulation (new storage area pre-seeded with Tier 2 entry from first storage)
+    // Fresh SW simulation (new storage wrapper seeded with Tier-2 entry from first storage)
     const freshStorage = createMemoryStorage(Object.fromEntries(storage._map.entries()));
-    await writePreopSessionState(
-      {
-        apiOrigin: HIS_API_ORIGIN,
-        patientId: "6003",
-        signerNhanVienId: 1001,
-        nowMs,
-        state: { stage: PREOP_STAGES.CARE_CREATED, toDieuTriId: 7003, thoiGianYLenh: "2026-12-07 08:00:00" },
-      },
-      freshStorage
-    );
-    const r3 = await runPreopEnema({ nbDotDieuTriId: "6003" }, { fetchImpl, storage: freshStorage, nowMs: nowMs + 2000 });
-    assert.equal(r3.ok, true, r3.message);
-    assert.equal(quayFetchCount, 1, "Fresh SW must hit Tier 2 chrome.storage.session without fetching");
+    const r3 = await fetchWithTwoTierCache({
+      storage: freshStorage,
+      cacheKey: keyA,
+      apiOrigin: HIS_API_ORIGIN,
+      bearerToken: tokenSignerA,
+      nowMs: nowMs + 2000,
+      fetcher,
+    });
+    assert.equal(r3.ok, true);
+    assert.equal(fetchCount, 1, "Fresh SW must hit Tier 2 chrome.storage.session without fetching");
 
-    // Different signer (nhanVienId: 2002) must NOT reuse signer 1001's counter cache
-    await writeBearerToken(storage, tokenSignerB, HIS_API_ORIGIN);
-    await writePreopSessionState(
-      {
-        apiOrigin: HIS_API_ORIGIN,
-        patientId: "6004",
-        signerNhanVienId: 2002,
-        nowMs,
-        state: { stage: PREOP_STAGES.CARE_CREATED, toDieuTriId: 7004, thoiGianYLenh: "2026-12-07 08:00:00" },
-      },
-      storage
-    );
-    const r4 = await runPreopEnema({ nbDotDieuTriId: "6004" }, { fetchImpl, storage, nowMs: nowMs + 3000 });
-    assert.equal(r4.ok, true, r4.message);
-    assert.equal(quayFetchCount, 2, "Different signerNhanVienId must fetch its own reception counter");
+    // Different signer (nhanVienId: 2002) must NOT reuse signer 1001's cache entry
+    const r4 = await fetchWithTwoTierCache({
+      storage,
+      cacheKey: keyB,
+      apiOrigin: HIS_API_ORIGIN,
+      bearerToken: tokenSignerB,
+      nowMs: nowMs + 3000,
+      fetcher,
+    });
+    assert.equal(r4.ok, true);
+    assert.equal(fetchCount, 2, "Different signerNhanVienId must fetch its own cache entry");
+    assert.equal(r4.data[0].fetchSeq, 2);
   });
 
   it("3. Meal retry fast-path (runPreopMeal): skips loadPatientClinicalContext when pendingMealsByDate[dateKey].toDieuTriId exists", async () => {

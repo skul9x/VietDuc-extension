@@ -50,16 +50,18 @@ import {
   getPreopPipelineState,
   runPreopCareLevel2,
   runPreopCement,
-  runPreopEnema,
   runPreopMeal,
   runPreopMedicine,
 } from "./preop-service.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+const LEGACY_CATALOG_CACHE_PREFIXES = Object.freeze([
+  "hisReceptionCounter::",
+]);
 const CATALOG_CACHE_PREFIXES = Object.freeze([
   STORAGE_KEYS.STAFF_CATALOG_ORIGIN_PREFIX,
   STORAGE_KEYS.PERMISSION_CATALOG_ORIGIN_PREFIX,
-  STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX,
+  ...LEGACY_CATALOG_CACHE_PREFIXES,
 ]);
 const storageMutexes = new WeakMap();
 const tokenCacheByStorage = new WeakMap();
@@ -1615,26 +1617,6 @@ export function createMessageHandler(deps = {}) {
             dateOffset: message.dateOffset,
             dateKey: message.dateKey,
             templateCase: message.templateCase,
-            hisOrigin: message.hisOrigin,
-          },
-          {
-            ...deps,
-            storage,
-            apiOrigin,
-            webOrigin,
-            inFlightMap: preopInFlightMap,
-          }
-        ),
-        sendResponse
-      );
-    }
-
-    if (message.type === MESSAGE_TYPES.RUN_PREOP_ENEMA) {
-      return respondWithPromise(
-        runPreopEnema(
-          {
-            nbDotDieuTriId: message.nbDotDieuTriId,
-            patientId: message.patientId,
             hisOrigin: message.hisOrigin,
           },
           {

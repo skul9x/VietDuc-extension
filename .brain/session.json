@@ -1,30 +1,61 @@
 {
-  "updated_at": "2026-12-26T13:15:00+07:00",
+  "updated_at": "2026-12-29T12:39:35.625Z",
   "working_on": {
-    "feature": "v5.19 — Detailed User Guide & UX Optimization",
-    "task": "Completed Phase 04 (Build Pipeline, Legacy Reconciliation & QA)",
+    "feature": "v5.20 — Remove Technical Service 'Thụt tháo' (09090090) & Update Cement Pre-Op",
+    "task": "Completed Phase 04 (Legacy Test Reconciliation, Dist Build & QA) — v5.20 complete",
     "status": "completed",
     "files": [
-      "extension/scripts/build.mjs",
-      "extension/test/v510-phase-02-popup-lazy-hydration-and-splitting.test.mjs",
-      "extension/test/v514-phase-03-popup-p205-l2-queue-and-clinic-ui.test.mjs",
+      "docs/CHECKLIST-v520-remove-enema-service.md",
+      "extension/test/v520-phase-04-e2e-dist-and-static-audit.test.mjs",
       "extension/dist/",
-      "docs/CHECKLIST-v519-user-guide-and-ux.md",
-      "extension/test/v519-phase-04-e2e-dist-and-static-audit.test.mjs",
-      "plans/261226-1235-v519-user-guide-and-ux/phase-04-build-pipeline-reconciliation-and-qa.md",
-      "plans/261226-1235-v519-user-guide-and-ux/plan.md"
+      "plans/261229-1902-v520-remove-enema-service/phase-04-legacy-test-reconciliation-dist-build-and-qa.md",
+      "plans/261229-1902-v520-remove-enema-service/plan.md"
     ],
     "blockers": [],
-    "notes": "v5.19 complete: 519/519 tests passing across 113 suites (0 failures, 0 skipped). extension/dist/ rebuilt and validated."
+    "notes": "Deleted 2 obsolete fixtures (dm-dv-ky-thuat-thut-thao.json, dm-quay-tiep-don.json), reconciled all 32 legacy test files (14 Group A + 18 Group B), fixed expired hardcoded VALID_NOW_MS (14-day TTL) to Date.now() in v514-phase-04 and v515-phase-04, installed locked esbuild via npm ci, rebuilt & validated extension/dist/ (SW 280.03 KB, Popup 126.25 KB, Guide JS 6.30 KB), created CHECKLIST-v520-remove-enema-service.md, created v520-phase-04-e2e-dist-and-static-audit.test.mjs (3/3 pass), and verified npm --prefix extension test: 550/550 passing (117 suites, 0 fail, 0 skipped, 0 todo)."
   },
-  "pending_tasks": [
-    {
-      "task": "Wave 4 SW Deduplication & P3 Polish (Group 3 / fix.md): Extract domain-primitives.js, break 5 his-api-service.js circular imports, PERF-035, and P3 cleanups (PERF-002,027,029-034)",
-      "priority": "low",
-      "notes": "See docs/performance-audit/OPTIMIZATION_ROADMAP.md; preserve popup.js <= 6 static modules and ui-helpers.js isolation invariants"
-    }
-  ],
+  "pending_tasks": [],
   "recent_changes": [
+    {
+      "timestamp": "2026-12-29T19:29:09+07:00",
+      "type": "feature",
+      "description": "Completed v5.20 Phase 03 (Popup 2-Step UI & User Guide Synchronization): removed .preop-pair-actions and #preop-enema-btn from extension/src/popup/popup.html, re-indexed #preop-medicine-btn to data-step=2 full-width, updated #preop-cement-btn title and #preop-cement-note to 'Không Agatop/Stiprol'; replaced .preop-pair-actions with .preop-medicine-btn { width: 100%; } in extension/src/popup/popup.css (preserving dashed border, two-declaration stepper pills, and Light-Mode-only rules); removed all 4 preopEnemaBtn references from extension/src/popup/popup.js (preserving zero classList/innerHTML, <=6 static modules, <500 KB closure); updated extension/src/guide/guide.html to v5.20 (<title>, badge, quick-start card, #preop-block 1 -> 2 heading, 2-step <ol>, Không Agatop/Stiprol callout, zero thut thao keywords); updated README.md lines 31-32 (2-step Pre-Op + 1-click Cement) and line 77 (legacy hisReceptionCounter:: pruning on 401); created and verified 5/5 passing (0 failures, 0 skipped) in extension/test/v520-phase-03-popup-ui-and-guide-docs.test.mjs; marked phase-03 completed in phase-03 file and plan.md.",
+      "files": [
+        "extension/src/popup/popup.html",
+        "extension/src/popup/popup.css",
+        "extension/src/popup/popup.js",
+        "extension/src/guide/guide.html",
+        "README.md",
+        "extension/test/v520-phase-03-popup-ui-and-guide-docs.test.mjs",
+        "plans/261229-1902-v520-remove-enema-service/phase-03-popup-ui-and-guide-documentation-updates.md",
+        "plans/261229-1902-v520-remove-enema-service/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T19:22:00+07:00",
+      "type": "feature",
+      "description": "Completed v5.20 Phase 02 (Background Pre-Op Service Cleanup & Legacy Cache Pruning): removed 7 deleted preop-domain.js imports, unused fetchWithTwoTierCache import, projectReceptionCounters(), runPreopEnema(), and Cement data.skippedEnema from extension/src/background/preop-service.js while preserving PREOP_SERVICE_ACTIVE_REFUND_STATES, Agatop->Stiprol substitution, detectPreExistingCementEnemaDrugs(), and fail-closed OUT_OF_STOCK_ALL; updated runPreopMedicine JSDoc (Flow 2 CARE_CREATED -> COMPLETED), runPreopMeal JSDoc (Flow 3 Independent), runPreopCement JSDoc (removed 09090090), and buildCementOutcomeSummary copy ('(đã bỏ qua Agatop/Stiprol)'); removed runPreopEnema import and MESSAGE_TYPES.RUN_PREOP_ENEMA route from extension/src/background/his-api-service.js and replaced STORAGE_KEYS.RECEPTION_COUNTER_ORIGIN_PREFIX with module-private LEGACY_CATALOG_CACHE_PREFIXES = Object.freeze(['hisReceptionCounter::']) spread into CATALOG_CACHE_PREFIXES; created and verified 16/16 passing (0 failures, 0 skipped) in extension/test/v520-phase-02-background-preop-service-and-cache-pruning.test.mjs; marked phase-02 completed in phase-02 file and plan.md.",
+      "files": [
+        "extension/src/background/preop-service.js",
+        "extension/src/background/his-api-service.js",
+        "extension/test/v520-phase-02-background-preop-service-and-cache-pruning.test.mjs",
+        "plans/261229-1902-v520-remove-enema-service/phase-02-background-preop-service-and-legacy-cache-pruning.md",
+        "plans/261229-1902-v520-remove-enema-service/plan.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T19:18:52+07:00",
+      "type": "feature",
+      "description": "Completed v5.20 Phase 01 (Pre-Op Domain, 2-Step FSM & View-Model Migration): removed RECEPTION_COUNTER_ORIGIN_PREFIX, RUN_PREOP_ENEMA, ENEMA_ORDERED, PREOP_ENEMA_SERVICE_CODE, and PREOP_ENEMA_FALLBACK_ID from extension/src/shared/constants.js while preserving PREOP_SERVICE_ACTIVE_REFUND_STATES and all Agatop/Stiprol/Cement constants; removed 7 Enema technical-service exports, the enema transition rule, and the ENEMA_ORDERED cement branch from extension/src/shared/preop-domain.js (medicine now gated by CARE_CREATED with valid toDieuTriId, zero ENEMA_ORDERED literals); added module-private LEGACY_ENEMA_ORDERED_STAGE upfront migration in sanitizePreopSessionState() and computePreopPanelDisplay() inside extension/src/shared/ui-helpers.js, collapsed PREOP_STAGE_DESCRIPTORS to 2-step labels (Bước 1/2, Bước 2/2, Đã xong 2 bước CBM), removed enemaEnabled/enemaButtonText/DUPLICATE_ENEMA/PREOP_FALLBACK_ERROR_MESSAGES.enema, and updated care & cement outcome copy (preserving ./constants.js + ./url-parser.js import boundary); verified 9/9 passing (0 failures, 0 skipped) in extension/test/v520-phase-01-preop-domain-fsm-and-viewmodel.test.mjs; marked phase-01 completed and plan.md in progress.",
+      "files": [
+        "extension/src/shared/constants.js",
+        "extension/src/shared/preop-domain.js",
+        "extension/src/shared/ui-helpers.js",
+        "extension/test/v520-phase-01-preop-domain-fsm-and-viewmodel.test.mjs",
+        "plans/261229-1902-v520-remove-enema-service/phase-01-preop-domain-fsm-and-viewmodel-migration.md",
+        "plans/261229-1902-v520-remove-enema-service/plan.md"
+      ]
+    },
     {
       "timestamp": "2026-12-26T13:15:00+07:00",
       "type": "feature",
@@ -1401,6 +1432,34 @@
         "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/phase-04-legacy-reconciliation-bundle-and-qa.md",
         "plans/261226-1043-v518-director-p036-p060-batch-queue-and-ux/plan.md"
       ]
+    },
+    {
+      "timestamp": "2026-12-29T19:13:24+07:00",
+      "type": "docs",
+      "description": "Reviewed and refined v5.20 4-phase plan against BRIEF-v520-remove-enema-service.md, live codebase, and MV3/FSM best practices: fixed createHisApiMessageHandler->createMessageHandler and initPopupController->initPopupApp; clarified upfront migration + post-migration validation with ENEMA_ORDERED confined to ui-helpers.js; documented intentional omission of chrome.runtime.onInstalled in favor of lazy migration + clearBearerToken() pruning; required removing 09090090 from runPreopCement JSDoc and updating runPreopMeal to Flow 3; added README.md line 77 update; corrected Group B legacy test details for v515-phase-02 (PERF-001/006/007), v516-phase-04 (badge 'Đã xong 2 bước CBM'), v516-phase-05, and v519-phase-02 (line 274 DOM stub). Plan-only; zero extension/ edits.",
+      "files": [
+        "plans/261229-1902-v520-remove-enema-service/plan.md",
+        "plans/261229-1902-v520-remove-enema-service/phase-01-preop-domain-fsm-and-viewmodel-migration.md",
+        "plans/261229-1902-v520-remove-enema-service/phase-02-background-preop-service-and-legacy-cache-pruning.md",
+        "plans/261229-1902-v520-remove-enema-service/phase-03-popup-ui-and-guide-documentation-updates.md",
+        "plans/261229-1902-v520-remove-enema-service/phase-04-legacy-test-reconciliation-dist-build-and-qa.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-29T12:39:35.625Z",
+      "type": "feature",
+      "description": "Completed v5.20 Phase 04: deleted 2 obsolete enema fixtures, reconciled 32 legacy test suites (14 Group A + 18 Group B) plus pre-existing 14-day TTL clock fix in v514-phase-04/v515-phase-04, installed locked esbuild via npm ci, rebuilt and validated extension/dist/ (SW 280.03 KB, Popup 126.25 KB, 9 manifest targets, 17 content JS files, 22 total JS/HTML files), created docs/CHECKLIST-v520-remove-enema-service.md, added v520-phase-04-e2e-dist-and-static-audit.test.mjs (3/3 pass), and passed full regression suite 550/550 (0 fail, 0 skipped).",
+      "files": [
+        "extension/test/fixtures/preop-597314/dm-dv-ky-thuat-thut-thao.json (deleted)",
+        "extension/test/fixtures/preop-597314/dm-quay-tiep-don.json (deleted)",
+        "docs/CHECKLIST-v520-remove-enema-service.md",
+        "extension/test/v520-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "extension/test/v514-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "extension/test/v515-phase-04-e2e-dist-and-static-audit.test.mjs",
+        "extension/dist/",
+        "plans/261229-1902-v520-remove-enema-service/phase-04-legacy-test-reconciliation-dist-build-and-qa.md",
+        "plans/261229-1902-v520-remove-enema-service/plan.md"
+      ]
     }
   ],
   "errors_encountered": [
@@ -1569,6 +1628,10 @@
       "timestamp": "2026-12-26T10:57:24+07:00",
       "decision": "v5.18 Plan Guardrails (D1-D4 refined): Use normalizeWorkflowScopeForStorage (real helper) and cover-sheet-service.js imports; pass skipEnrichment: true + forwarded patientName/maHoSo on auto-enqueue inside 4-form signing (0 extra HTTP calls); double-check BATCH_IN_PROGRESS before & inside lock; wrap batch runner in try/finally and handle 401 on post-check; write only batchState in Step 4 and derive active row via currentBatchPatientId; keep #director-queue-section visible across Tab 1 routes (hiding only #director-sign-group when !isInpatientPatientContext()); preserve title/aria-label='Gán kí thủ trưởng (P036, P060)' on #director-sign-btn; guard queue UI/RPC/onChanged with hasDirectorL2QueueUiElements(); use non-disabled empty-list focus fallback ending at #director-queue-list[tabindex='-1']; define .badge-info with two-declaration ::before marker and glyph-free formPills; validate HTTP(S) origins in buildPatientDetailWebUrl().",
       "reason": "Eliminates stale/broken helper citations, prevents unexpected HTTP calls and TOCTOU races in MV3 SW, ensures crash-safe batch state, preserves v512/v515/v517 legacy tests without weakening invariants, and meets WAI-ARIA progressbar/focus/contrast requirements."
+    },
+    {
+      "decision": "v5.20: Upfront ENEMA_ORDERED->CARE_CREATED migration in ui-helpers.js + legacy hisReceptionCounter:: pruning via clearBearerToken() without adding chrome.runtime.onInstalled",
+      "reason": "chrome.storage.session is ephemeral per browser session, test/setup.mjs does not stub onInstalled, and lazy read-time migration + collectOriginCatalogKeysForEviction() covers mid-session upgrades idempotently across Chrome 112-130+ without expanding SW listener surface."
     }
   ],
   "last_audit": {

@@ -44,6 +44,7 @@ import {
 import { resolveHisSharedWorkflowScope } from "./url-parser.js";
 
 const VALID_STAGE_SET = new Set(Object.values(PREOP_STAGES));
+const LEGACY_ENEMA_ORDERED_STAGE = "ENEMA_ORDERED";
 const VALID_P205_L2_STATUS_SET = new Set(Object.values(P205_L2_ITEM_STATUSES));
 const VALID_DIRECTOR_L2_STATUS_SET = new Set(Object.values(DIRECTOR_L2_ITEM_STATUSES));
 const DIRECTOR_FORM_ORDER = Object.freeze([
@@ -450,8 +451,9 @@ export function createDefaultPreopSessionState() {
 
 /**
  * Sanitizes a raw session state object read from `chrome.storage.session`.
- * Self-heals missing/corrupt `toDieuTriId` on `CARE_CREATED` / `ENEMA_ORDERED` back to `IDLE`
- * and cleans/prunes `pendingMealsByDate`.
+ * Migrates legacy `ENEMA_ORDERED` stage entries to `CARE_CREATED`, self-heals
+ * missing/corrupt `toDieuTriId` on `CARE_CREATED` back to `IDLE`, and cleans/prunes
+ * `pendingMealsByDate`.
  *
  * @param {unknown} raw
  * @returns {ReturnType<typeof createDefaultPreopSessionState>}
@@ -462,16 +464,16 @@ export function sanitizePreopSessionState(raw) {
     return defaults;
   }
 
-  let stage = typeof raw.stage === "string" && VALID_STAGE_SET.has(raw.stage)
-    ? raw.stage
-    : PREOP_STAGES.IDLE;
+  const normalizedRawStage =
+    raw.stage === LEGACY_ENEMA_ORDERED_STAGE ? PREOP_STAGES.CARE_CREATED : raw.stage;
+  let stage =
+    typeof normalizedRawStage === "string" && VALID_STAGE_SET.has(normalizedRawStage)
+      ? normalizedRawStage
+      : PREOP_STAGES.IDLE;
   let toDieuTriId = parsePositiveInt(raw.toDieuTriId);
   let thoiGianYLenh = normalizeOptionalText(raw.thoiGianYLenh);
 
-  if (
-    (stage === PREOP_STAGES.CARE_CREATED || stage === PREOP_STAGES.ENEMA_ORDERED) &&
-    !toDieuTriId
-  ) {
+  if (stage === PREOP_STAGES.CARE_CREATED && !toDieuTriId) {
     stage = PREOP_STAGES.IDLE;
     toDieuTriId = null;
     thoiGianYLenh = null;
@@ -2794,26 +2796,22 @@ export function computeDirectorL2QueueDisplay({
 
 const PREOP_STAGE_DESCRIPTORS = Object.freeze({
   IDLE: Object.freeze({
-    stageBadgeText: "Bước 1/3: Chờ CS cấp 2",
+    stageBadgeText: "Bước 1/2: Chờ CS cấp 2",
     stageBadgeTone: "badge-muted",
   }),
   CARE_CREATED: Object.freeze({
-    stageBadgeText: "Bước 2/3: Chờ Thụt tháo",
-    stageBadgeTone: "badge-warn",
-  }),
-  ENEMA_ORDERED: Object.freeze({
-    stageBadgeText: "Bước 3/3: Chờ Thuốc & ký",
+    stageBadgeText: "Bước 2/2: Chờ Thuốc & ký",
     stageBadgeTone: "badge-warn",
   }),
   COMPLETED: Object.freeze({
-    stageBadgeText: "Đã xong 3 bước CBM",
+    stageBadgeText: "Đã xong 2 bước CBM",
     stageBadgeTone: "badge-ok",
   }),
 });
 
 /**
  * Computes pure stepper button locks, badge text/tone, and busy labels for the
- * v5.6 Tab 2 Pre-Operative Preparation panel.
+ * Tab 2 Pre-Operative Preparation panel (2-step sequential FSM + Cement Pre-Op + Meal).
  *
  * @param {object} [state]
  */
@@ -2821,7 +2819,11 @@ export function computePreopPanelDisplay(state = {}) {
   const source = state && typeof state === "object" ? state : {};
   const hasPatient = Boolean(source.hasPatient);
   const rawStage = typeof source.stage === "string" ? source.stage : "IDLE";
-  const stage = Object.hasOwn(PREOP_STAGE_DESCRIPTORS, rawStage) ? rawStage : "IDLE";
+  const normalizedRawStage =
+    rawStage === LEGACY_ENEMA_ORDERED_STAGE ? "CARE_CREATED" : rawStage;
+  const stage = Object.hasOwn(PREOP_STAGE_DESCRIPTORS, normalizedRawStage)
+    ? normalizedRawStage
+    : "IDLE";
   const busy = Boolean(source.busy);
   const busyAction = typeof source.busyAction === "string" ? source.busyAction : null;
   const mealOrderedDates = Array.isArray(source.mealOrderedDates) ? source.mealOrderedDates : [];
@@ -2834,8 +2836,6 @@ export function computePreopPanelDisplay(state = {}) {
 
   const careButtonText =
     busyAction === "care" ? "Đang tạo CS cấp 2..." : "Chăm sóc cấp 2";
-  const enemaButtonText =
-    busyAction === "enema" ? "Đang đặt Thụt tháo..." : "Thụt tháo";
   const medicineButtonText =
     busyAction === "medicine" ? "Đang kê Thuốc & ký..." : "Thuốc cbm cs";
   const cementButtonText =
@@ -2858,13 +2858,11 @@ export function computePreopPanelDisplay(state = {}) {
       careToggleDisabled: true,
       careDateDisabled: true,
       careEnabled: false,
-      enemaEnabled: false,
       medicineEnabled: false,
       cementEnabled: false,
       mealEnabled: false,
       mealDateDisabled: true,
       careButtonText,
-      enemaButtonText,
       medicineButtonText,
       cementButtonText,
       mealButtonText,
@@ -2885,13 +2883,11 @@ export function computePreopPanelDisplay(state = {}) {
     careToggleDisabled: !isIdle || busy,
     careDateDisabled: !isIdle || busy,
     careEnabled: isIdle && !busy,
-    enemaEnabled: stage === "CARE_CREATED" && !busy,
-    medicineEnabled: stage === "ENEMA_ORDERED" && !busy,
+    medicineEnabled: stage === "CARE_CREATED" && !busy,
     cementEnabled: canRunCement && !busy,
     mealEnabled: !busy && !mealAlreadyOrderedForSelectedDate,
     mealDateDisabled: busy,
     careButtonText,
-    enemaButtonText,
     medicineButtonText,
     cementButtonText,
     mealButtonText,
@@ -2900,7 +2896,6 @@ export function computePreopPanelDisplay(state = {}) {
 
 const PREOP_FALLBACK_ERROR_MESSAGES = Object.freeze({
   care: "Không thể tạo Chăm sóc cấp 2.",
-  enema: "Không thể đặt Thụt tháo.",
   medicine: "Không thể kê thuốc CBM CS.",
   cement: "Không thể thực hiện CBM Bơm xi măng.",
   meal: "Không thể đặt Suất ăn.",
@@ -2909,10 +2904,7 @@ const PREOP_FALLBACK_ERROR_MESSAGES = Object.freeze({
 function buildPreopWarningFallbackHeadline(actionKey, response) {
   if (actionKey === "care") {
     const idSuffix = response?.data?.toDieuTriId ? ` (Tờ #${response.data.toDieuTriId})` : "";
-    return `Đã tạo Chăm sóc cấp 2${idSuffix} — tiếp theo: Thụt tháo (lưu ý):`;
-  }
-  if (actionKey === "enema") {
-    return "Đã chỉ định Thụt tháo — tiếp theo: Thuốc cbm cs (lưu ý):";
+    return `Đã tạo Chăm sóc cấp 2${idSuffix} — tiếp theo: Thuốc cbm cs (lưu ý):`;
   }
   if (actionKey === "meal") {
     const dateSuffix = response?.data?.dateKey ? ` (${response.data.dateKey})` : "";
@@ -2923,14 +2915,14 @@ function buildPreopWarningFallbackHeadline(actionKey, response) {
   }
   if (actionKey === "cement") {
     const idSuffix = response?.data?.toDieuTriId ? ` (Tờ #${response.data.toDieuTriId})` : "";
-    return `Đã hoàn tất CBM Bơm xi măng${idSuffix} & ký P088 (đã bỏ qua Thụt tháo & Agatop/Stiprol — lưu ý):`;
+    return `Đã hoàn tất CBM Bơm xi măng${idSuffix} & ký P088 (đã bỏ qua Agatop/Stiprol — lưu ý):`;
   }
   return "Thao tác chuẩn bị mổ hoàn tất (có lưu ý):";
 }
 
 /**
  * Formats the UI outcome (`type`, `message`, `details`) for a pre-op action response
- * across both the Toolbar Popup and Floating Widget.
+ * in the Toolbar Popup.
  *
  * @param {string} actionKey
  * @param {Record<string, unknown> | null | undefined} response
@@ -2972,12 +2964,10 @@ export function formatPreopActionOutcome(
       .map((item) => item.trim())
     : [];
 
-  if (response.code === "DUPLICATE_ENEMA" || response.warning === true) {
+  if (response.warning === true) {
     return {
       type: "warning",
-      message:
-        explicitMessage ||
-        "Đã có Thụt tháo trên tờ điều trị này — chuyển sang bước Thuốc cbm cs.",
+      message: explicitMessage || "Thao tác chuẩn bị mổ hoàn tất (có lưu ý):",
       details: warnings,
     };
   }
@@ -2995,15 +2985,7 @@ export function formatPreopActionOutcome(
     return {
       type: "success",
       message:
-        explicitMessage || `Đã tạo Chăm sóc cấp 2${idSuffix} — tiếp theo: Thụt tháo.`,
-      details: [],
-    };
-  }
-  if (actionKey === "enema") {
-    return {
-      type: "success",
-      message:
-        explicitMessage || "Đã chỉ định Thụt tháo — tiếp theo: Thuốc cbm cs.",
+        explicitMessage || `Đã tạo Chăm sóc cấp 2${idSuffix} — tiếp theo: Thuốc cbm cs.`,
       details: [],
     };
   }
@@ -3021,7 +3003,7 @@ export function formatPreopActionOutcome(
       type: "success",
       message:
         explicitMessage ||
-        `Đã hoàn tất CBM Bơm xi măng${idSuffix} & ký Tờ điều trị (P088) thành công (đã bỏ qua Thụt tháo & Agatop/Stiprol).`,
+        `Đã hoàn tất CBM Bơm xi măng${idSuffix} & ký Tờ điều trị (P088) thành công (đã bỏ qua Agatop/Stiprol).`,
       details: [],
     };
   }

@@ -77,7 +77,6 @@ const POPUP_EL_IDS = [
   "preop-case-lung-btn",
   "preop-case-co-btn",
   "preop-care-btn",
-  "preop-enema-btn",
   "preop-medicine-btn",
   "preop-cement-btn",
   "preop-meal-date-select",
@@ -904,7 +903,7 @@ describe("v5.15 Phase 01: Popup Hydration, Draft Persistence, P205 Queue List & 
       tracked.getCalls.some((k) => Array.isArray(k) && k.includes(STORAGE_KEYS.MUC_A_DRAFTS))
     );
     assert.equal(env.elements.get("muc-a-ngoai-khoa-input").value, "Nháp chưa hết phiên");
-    assert.equal(env.elements.get("preop-stage-badge").textContent, "Bước 2/3: Chờ Thụt tháo");
+    assert.equal(env.elements.get("preop-stage-badge").textContent, "Bước 2/2: Chờ Thuốc & ký");
     assert.equal(env.elements.get("consult-extract-badge").textContent, "Chưa gán ký");
 
     // Settle Tab 1 RPCs afterward

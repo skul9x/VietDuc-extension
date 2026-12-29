@@ -453,13 +453,11 @@ function createPopupDomFixture() {
   careActionRow.appendChild(caseToggle);
   careActionRow.appendChild(addEl("button", "preop-care-btn", "btn btn-primary preop-btn preop-care-btn", "Chăm sóc cấp 2", { disabled: true }));
 
-  const pairRow = addEl("div", "", "preop-pair-actions");
-  pairRow.appendChild(addEl("button", "preop-enema-btn", "btn btn-secondary preop-btn preop-enema-btn", "Thụt tháo", { disabled: true }));
-  pairRow.appendChild(addEl("button", "preop-medicine-btn", "btn btn-secondary preop-btn preop-medicine-btn", "Thuốc cbm cs", { disabled: true }));
+  const medicineBtn = addEl("button", "preop-medicine-btn", "btn btn-secondary preop-btn preop-medicine-btn", "Thuốc cbm cs", { disabled: true });
 
   const cementGroup = addEl("div", "", "preop-cement-group");
   cementGroup.appendChild(addEl("button", "preop-cement-btn", "btn btn-cement preop-btn preop-cement-btn", "CBM Bơm xi măng", { disabled: true, attrs: { "aria-describedby": "preop-cement-note" } }));
-  cementGroup.appendChild(addEl("div", "preop-cement-note", "helper-label preop-cement-note", "Không thụt tháo · Không Agatop/Stiprol"));
+  cementGroup.appendChild(addEl("div", "preop-cement-note", "helper-label preop-cement-note", "Không Agatop/Stiprol"));
 
   const mealRow = addEl("div", "", "preop-row preop-meal-row");
   mealRow.appendChild(addEl("select", "preop-meal-date-select", "select-input preop-date-select"));
@@ -470,7 +468,7 @@ function createPopupDomFixture() {
   preopSection.appendChild(preopHeader);
   preopSection.appendChild(careDateRow);
   preopSection.appendChild(careActionRow);
-  preopSection.appendChild(pairRow);
+  preopSection.appendChild(medicineBtn);
   preopSection.appendChild(cementGroup);
   preopSection.appendChild(mealRow);
   preopSection.appendChild(preopStatus);
@@ -506,7 +504,6 @@ function createCementReplayServer({
   const fNoiTruAdmission = loadJson(resolve(V58_FIXTURE_DIR, "noi-tru-admission-only.json"));
   const fVitals = loadJson(resolve(PREOP_FIXTURE_DIR, "nb-chi-so-song-597314.json"));
   const fCreateSheet = loadJson(resolve(PREOP_FIXTURE_DIR, "nb-to-dieu-tri-create-1281905.json"));
-  const fQuay = loadJson(resolve(PREOP_FIXTURE_DIR, "dm-quay-tiep-don.json"));
   const fKho = loadJson(resolve(PREOP_FIXTURE_DIR, "kho-thiet-lap-chon-kho.json"));
   const fTonKho = loadJson(resolve(STIPROL_FIXTURE_DIR, "kho-ton-kho-21605.json"));
   const fEditor = loadJson(resolve(PREOP_FIXTURE_DIR, "nb-to-dieu-tri-editor-1281905.json"));
@@ -600,9 +597,6 @@ function createCementReplayServer({
         }
       }
       return createJsonResponse(cloned);
-    }
-    if (method === "GET" && pathname === "/api/his/v1/dm-quay-tiep-don/theo-tai-khoan") {
-      return createJsonResponse(fQuay);
     }
     if (method === "GET" && pathname === "/api/his/v1/nb-dv-thuoc/tong-hop") {
       return createJsonResponse({ code: 0, data: state.orderedDrugs });
@@ -863,10 +857,9 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
       assert.equal(tabSendCount, 0);
       assert.ok(broadcasts.some((m) => m.type === MESSAGE_TYPES.PREOP_PIPELINE_UPDATED && m.apiOrigin === HIS_API_ORIGIN));
 
-      // Verifies all 4 CBM buttons lock cleanly & Suất ăn stays independent
-      assert.match(popup.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
+      // Verifies all 3 CBM buttons lock cleanly & Suất ăn stays independent
+      assert.match(popup.els["preop-stage-badge"].textContent, /Đã xong 2 bước CBM/);
       assert.equal(popup.els["preop-care-btn"].disabled, true);
-      assert.equal(popup.els["preop-enema-btn"].disabled, true);
       assert.equal(popup.els["preop-medicine-btn"].disabled, true);
       assert.equal(popup.els["preop-cement-btn"].disabled, true);
       assert.equal(popup.els["preop-meal-btn"].disabled, false);
@@ -964,7 +957,6 @@ describe("v5.9 Phase 04: Dual-Origin Cement E2E Replay, Headless Autofill E2E & 
       assert.match(statusBox.textContent, /Agatop|Stiprol/);
       assert.equal(vduhPopup.els["preop-cement-btn"].disabled, true);
       assert.equal(vduhPopup.els["preop-care-btn"].disabled, true);
-      assert.equal(vduhPopup.els["preop-enema-btn"].disabled, true);
       assert.equal(vduhPopup.els["preop-medicine-btn"].disabled, true);
       vduhPopup.win.dispatchEvent({ type: "pagehide" });
     }

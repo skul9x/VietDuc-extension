@@ -87,7 +87,6 @@ const POPUP_EL_IDS = [
   "preop-case-lung-btn",
   "preop-case-co-btn",
   "preop-care-btn",
-  "preop-enema-btn",
   "preop-medicine-btn",
   "preop-cement-btn",
   "preop-meal-date-select",

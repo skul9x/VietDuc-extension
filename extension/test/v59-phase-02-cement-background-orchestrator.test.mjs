@@ -33,7 +33,6 @@ import {
   getPreopPipelineState,
   runPreopCareLevel2,
   runPreopCement,
-  runPreopEnema,
   runPreopMedicine,
   writePreopSessionState,
 } from "../src/background/preop-service.js";
@@ -252,42 +251,6 @@ function createCementHisEnvironment({
           ...body,
         },
       });
-    }
-
-    if (method === "GET" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tong-hop") {
-      return createJsonResponse({
-        code: 0,
-        data: state.enemaOrdered ? [{ id: 901, maDichVu: "09090090", dichVuId: 17891 }] : [],
-      });
-    }
-
-    if (method === "GET" && pathname === "/api/his/v1/dm-dv-ky-thuat/tong-hop") {
-      return createJsonResponse({
-        code: 0,
-        data: [
-          {
-            dichVuId: 17891,
-            ma: "09090090",
-            ten: "Thụt tháo",
-            loaiDichVu: 40,
-            dsPhongThucHien: [{ ma: "B015.TTPT", phongId: 2706 }],
-            dsLoaiHinhThanhToan: [{ id: "2401-1", loaiHinhThanhToanId: 1, loaiDoiTuongId: 104, uuTien: 1 }],
-          },
-        ],
-      });
-    }
-
-    if (method === "GET" && pathname === "/api/his/v1/dm-quay-tiep-don/theo-tai-khoan") {
-      return createJsonResponse({ code: 0, data: [{ id: 10, active: true }] });
-    }
-
-    if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tinh-tien") {
-      return createJsonResponse({ code: 0, data: [{ code: 0, thanhTien: 0 }] });
-    }
-
-    if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt") {
-      state.enemaOrdered = true;
-      return createJsonResponse({ code: 0, data: [{ code: 0, id: 901 }] });
     }
 
     if (method === "GET" && pathname === "/api/his/v1/kho-thiet-lap-chon-kho/theo-tai-khoan") {
@@ -584,7 +547,7 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
 
       assert.equal(res.data.toDieuTriId, 1281905);
       assert.equal(res.data.reusedExistingSheet, false);
-      assert.equal(res.data.skippedEnema, true);
+      assert.equal("skippedEnema" in res.data, false);
       assert.equal(res.data.preExistingEnemaWarning, null);
       assert.deepEqual(
         res.data.orderedDrugs.map((d) => d.dichVuId),
@@ -597,7 +560,7 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
       assert.match(res.message, /Bơm xi măng/);
       assert.match(res.message, /1281905/);
       assert.match(res.message, /Seduxen/);
-      assert.match(res.message, /đã bỏ qua Thụt tháo & Agatop\/Stiprol/);
+      assert.match(res.message, /đã bỏ qua Agatop\/Stiprol/);
       assert.deepEqual(res.warnings, []);
 
       // Verify 0 Enema and 0 Stiprol HTTP calls
@@ -796,26 +759,7 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
     assert.equal(completedReject.code, "STAGE_VIOLATION");
     assert.equal(zeroWriteEnv.calls.length, 0);
 
-    // STAGE_VIOLATION on ENEMA_ORDERED (0 HTTP calls)
-    await writePreopSessionState(
-      {
-        apiOrigin: HIS_API_ORIGIN,
-        patientId: "597314",
-        signerNhanVienId: 4586,
-        state: { stage: PREOP_STAGES.ENEMA_ORDERED, toDieuTriId: 1281905 },
-      },
-      storage
-    );
-    const enemaReject = await runPreopCement(
-      { nbDotDieuTriId: "597314" },
-      { storage, fetchImpl: zeroWriteEnv.fetchImpl }
-    );
-    assert.equal(enemaReject.ok, false);
-    assert.equal(enemaReject.code, "STAGE_VIOLATION");
-    assert.match(enemaReject.message, /Thụt tháo/);
-    assert.equal(zeroWriteEnv.calls.length, 0);
-
-    // Corrupt CARE_CREATED missing toDieuTriId -> sanitized to IDLE? Wait: check raw/sanitized guard
+    // Corrupt CARE_CREATED missing toDieuTriId -> sanitized to IDLE
     const rawKey = buildPreopSessionKey(HIS_API_ORIGIN, "597314", 4586);
     await storage.set({ [rawKey]: { stage: PREOP_STAGES.CARE_CREATED, toDieuTriId: null } });
     const stateCheck = await getPreopPipelineState({ nbDotDieuTriId: "597314" }, { storage });
@@ -953,7 +897,7 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
       const outcome = formatPreopActionOutcome("cement", res);
       assert.equal(outcome.type, "warning");
       assert.equal(outcome.details.length, 1);
-      assert.match(outcome.message, /đã bỏ qua Thụt tháo & Agatop\/Stiprol/);
+      assert.match(outcome.message, /đã bỏ qua Agatop\/Stiprol/);
     });
 
     await t.test("alreadyOrdered Seduxen + already_signed P088 idempotency", async () => {
@@ -1261,13 +1205,6 @@ describe("v5.9 Phase 02: Cement Background Orchestrator & Broadcast Cleanup", ()
       );
       assert.equal(careRes.ok, true);
       assert.equal(careRes.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
-
-      const enemaRes = await runPreopEnema(
-        { nbDotDieuTriId: "597314" },
-        { storage, fetchImpl: env.fetchImpl, runtime: { sendMessage: async () => {} } }
-      );
-      assert.equal(enemaRes.ok, true);
-      assert.equal(enemaRes.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
 
       const medRes = await runPreopMedicine(
         { nbDotDieuTriId: "597314" },

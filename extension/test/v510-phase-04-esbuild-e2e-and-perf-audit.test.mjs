@@ -237,7 +237,6 @@ function createPopupDomEnv() {
     "muc-a-status",
     "preop-stage-badge",
     "preop-care-btn",
-    "preop-enema-btn",
     "preop-medicine-btn",
     "preop-cement-btn",
     "preop-meal-btn",
@@ -421,12 +420,6 @@ function createDualOriginReplayFetch() {
           }),
           { status: 200 }
         );
-      }
-
-      if (pathname === "/api/his/v1/dm-quay-tiep-don/theo-tai-khoan") {
-        return new Response(JSON.stringify({ code: 0, data: [{ id: 501, ten: "Quầy Nội trú 1" }] }), {
-          status: 200,
-        });
       }
 
       if (pathname === "/api/his/v1/nb-to-dieu-tri" && method === "GET") {

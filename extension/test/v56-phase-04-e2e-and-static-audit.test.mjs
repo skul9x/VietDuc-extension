@@ -32,8 +32,6 @@ const EXPECTED_FIXTURE_FILES = [
   "nb-dot-dieu-tri-noi-tru-597314.json",
   "nb-chi-so-song-597314.json",
   "nb-to-dieu-tri-create-1281905.json",
-  "dm-dv-ky-thuat-thut-thao.json",
-  "dm-quay-tiep-don.json",
   "kho-thiet-lap-chon-kho.json",
   "kho-ton-kho-21605.json",
   "nb-to-dieu-tri-editor-1281905.json",
@@ -150,8 +148,6 @@ function createFixtureReplayFetch({
   const fNoiTru = loadJsonFixture("nb-dot-dieu-tri-noi-tru-597314.json");
   const fVitals = loadJsonFixture("nb-chi-so-song-597314.json");
   const fCreateSheet = loadJsonFixture("nb-to-dieu-tri-create-1281905.json");
-  const fEnemaCat = loadJsonFixture("dm-dv-ky-thuat-thut-thao.json");
-  const fQuay = loadJsonFixture("dm-quay-tiep-don.json");
   const fKho = loadJsonFixture("kho-thiet-lap-chon-kho.json");
   const fTonKho = loadJsonFixture("kho-ton-kho-21605.json");
   const fEditor = loadJsonFixture("nb-to-dieu-tri-editor-1281905.json");
@@ -171,7 +167,6 @@ function createFixtureReplayFetch({
   const state = {
     careSheetId: 1281905,
     mealSheetId: 1281923,
-    orderedEnema: false,
     orderedDrugs: [],
     orderedMeals: [],
     deptHeadAgreed: false,
@@ -227,49 +222,11 @@ function createFixtureReplayFetch({
       cloned.data.thoiGianYLenh = body?.thoiGianYLenh ?? cloned.data.thoiGianYLenh;
       return createJsonResponse(cloned);
     }
-    if (method === "GET" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tong-hop") {
-      return createJsonResponse({
-        code: 0,
-        data: state.orderedEnema ? [{ id: 901, maDichVu: "09090090", dichVuId: 17891 }] : [],
-      });
-    }
     if (method === "GET" && pathname === "/api/his/v1/dm-dv-ky-thuat/tong-hop") {
       const timKiem = parsedUrl.searchParams.get("timKiem");
-      if (timKiem === "09090090") {
-        return createJsonResponse(fEnemaCat);
-      }
       if (timKiem === "pt00") {
         return createJsonResponse(fMealCat);
       }
-    }
-    if (method === "GET" && pathname === "/api/his/v1/dm-quay-tiep-don/theo-tai-khoan") {
-      return createJsonResponse(fQuay);
-    }
-    if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tinh-tien") {
-      if (typeof body?.[0]?.nbDichVu?.loaiHinhThanhToanId !== "number") {
-        return createJsonResponse({ code: 1, message: "Dữ liệu sai định dạng" }, 400);
-      }
-      return createJsonResponse({
-        code: 0,
-        data: [
-          {
-            code: 0,
-            nbDichVu: {
-              dichVuId: 17891,
-              giaBaoHiem: 96100,
-              giaKhongBaoHiem: 96100,
-              loaiHinhThanhToanId: 2,
-            },
-          },
-        ],
-      });
-    }
-    if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt") {
-      if (typeof body?.[0]?.nbDichVu?.loaiHinhThanhToanId !== "number") {
-        return createJsonResponse({ code: 1, message: "Dữ liệu sai định dạng" }, 400);
-      }
-      state.orderedEnema = true;
-      return createJsonResponse({ code: 0, data: [{ code: 0, id: 9901 }] });
     }
     if (method === "GET" && pathname === "/api/his/v1/kho-thiet-lap-chon-kho/theo-tai-khoan") {
       return createJsonResponse(fKho);
@@ -732,9 +689,7 @@ function createPopupDomFixture() {
   careActionRow.appendChild(caseToggle);
   careActionRow.appendChild(addEl("button", "preop-care-btn", "btn btn-primary preop-btn preop-care-btn", "Chăm sóc cấp 2", { disabled: true }));
 
-  const pairRow = addEl("div", "", "preop-pair-actions");
-  pairRow.appendChild(addEl("button", "preop-enema-btn", "btn btn-secondary preop-btn preop-enema-btn", "Thụt tháo", { disabled: true }));
-  pairRow.appendChild(addEl("button", "preop-medicine-btn", "btn btn-secondary preop-btn preop-medicine-btn", "Thuốc cbm cs", { disabled: true }));
+  const medicineBtn = addEl("button", "preop-medicine-btn", "btn btn-secondary preop-btn preop-medicine-btn", "Thuốc cbm cs", { disabled: true });
 
   const mealRow = addEl("div", "", "preop-row preop-meal-row");
   mealRow.appendChild(addEl("label", "", "preop-label", "Ngày ăn:", { attrs: { for: "preop-meal-date-select" } }));
@@ -749,7 +704,7 @@ function createPopupDomFixture() {
   preopSection.appendChild(preopHeader);
   preopSection.appendChild(careDateRow);
   preopSection.appendChild(careActionRow);
-  preopSection.appendChild(pairRow);
+  preopSection.appendChild(medicineBtn);
   preopSection.appendChild(mealRow);
   preopSection.appendChild(preopStatus);
   panelConsultation.appendChild(preopSection);
@@ -864,7 +819,7 @@ function stripJsComments(source) {
 }
 
 describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Continuity & Static Audit", () => {
-  it("1. Full 4-step E2E replay against preop-597314 fixtures (Care Mổ cổ/Mổ lưng, Enema 0-sign, Medicine partial & full batched array, Meal + pendingMealsByDate retry)", async () => {
+  it("1. Full 2-step E2E replay against preop-597314 fixtures (Care Mổ cổ/Mổ lưng, Medicine partial & full batched array, Meal + pendingMealsByDate retry)", async () => {
     // 1A. Mổ cổ + Partial Stock (Agatop: 0, Seduxen: 4257) + Suất ăn with mid-flow failure & pendingMealsByDate recovery
     {
       const replay = createFixtureReplayFetch({ stockMode: "partial", failMealPostOnce: true });
@@ -909,33 +864,9 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
       assert.equal(carePost.body.thongTinChiSoSong.nhipTho, 19);
 
       assert.equal(popupDom.els["preop-care-btn"].disabled, true);
-      assert.equal(popupDom.els["preop-enema-btn"].disabled, false);
+      assert.equal(popupDom.els["preop-medicine-btn"].disabled, false);
 
-      // Step 2: Thụt tháo -> verify phongThucHienId 2706, quayTiepDonId 193, prices, and ZERO signing calls
-      const reqCountBeforeEnema = replay.requests.length;
-      popupDom.els["preop-enema-btn"].click();
-      await flushMicrotasks();
-
-      const enemaReqs = replay.requests.slice(reqCountBeforeEnema);
-      const enemaTinhTien = enemaReqs.find((r) => r.method === "POST" && r.pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tinh-tien");
-      assert.ok(enemaTinhTien, "Expected POST /nb-dv-cdha-tdcn-pt-tt/tinh-tien");
-      assert.equal(enemaTinhTien.body[0].nbDichVu.loaiHinhThanhToanId, 2);
-      const enemaPost = enemaReqs.find((r) => r.method === "POST" && r.pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt");
-      assert.ok(enemaPost, "Expected POST /nb-dv-cdha-tdcn-pt-tt");
-      assert.equal(enemaPost.body[0].nbDichVu.dichVuId, 17891);
-      assert.equal(enemaPost.body[0].nbDichVu.loaiHinhThanhToanId, 2);
-      assert.equal(enemaPost.body[0].nguoiThucHienId, null);
-      assert.equal(enemaPost.body[0].nbDvKyThuat.phongThucHienId, 2706);
-      assert.equal(enemaPost.body[0].nbDvKyThuat.quayTiepDonId, 193);
-      assert.equal(enemaPost.body[0].nbDichVu.giaBaoHiem, 96100);
-      assert.equal(enemaPost.body[0].nbDichVu.giaKhongBaoHiem, 96100);
-      assert.equal(
-        enemaReqs.some((r) => r.pathname.includes("trinh-ky") || r.pathname.includes("phieu-in")),
-        false,
-        "Thụt tháo must make 0 signing/phieu-in calls"
-      );
-
-      // Step 3: Thuốc cbm cs with partial stock (Agatop: 0, Seduxen: 4257)
+      // Step 2: Thuốc cbm cs with partial stock (Agatop: 0, Seduxen: 4257)
       const reqCountBeforeMed = replay.requests.length;
       popupDom.els["preop-medicine-btn"].click();
       await flushMicrotasks();
@@ -968,7 +899,7 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
       assert.match(popupDom.els["preop-status"].children[0].className, /status-warning/);
       assert.match(popupDom.els["preop-status"].textContent, /Agatop - 133ml hết tồn kho/);
       assert.match(popupDom.els["preop-status"].textContent, /Stiprol - 6\.75g\/9g hết tồn kho/);
-      assert.match(popupDom.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
+      assert.match(popupDom.els["preop-stage-badge"].textContent, /Đã xong 2 bước CBM/);
 
       // Step 4: Suất ăn — first attempt fails mid-flow on POST /nb-dv-suat-an after sheet 1281923 is checkpointed
       const dateOptions = buildPreopDateOptions(FIXED_LOCAL_NOW);
@@ -1038,9 +969,6 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
       assert.equal(careRes.ok, true);
       const carePost = replay.requests.find((r) => r.method === "POST" && r.pathname === "/api/his/v1/nb-to-dieu-tri");
       assert.equal(carePost.body.dienBienBenh, PREOP_CARE_PROGRESS_BY_CASE[TEMPLATE_CASES.LUNG]);
-
-      const enemaRes = await sendRpc({ type: MESSAGE_TYPES.RUN_PREOP_ENEMA, nbDotDieuTriId: "597314" });
-      assert.equal(enemaRes.ok, true);
 
       const medStartIdx = replay.requests.length;
       const medRes = await sendRpc({ type: MESSAGE_TYPES.RUN_PREOP_MEDICINE, nbDotDieuTriId: "597314" });
@@ -1134,16 +1062,9 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
 
     // popupDom2 received live broadcast immediately
     assert.equal(popupDom2.els["preop-care-btn"].disabled, true);
-    assert.equal(popupDom2.els["preop-enema-btn"].disabled, false);
-    assert.equal(popupDom2.els["preop-medicine-btn"].disabled, true);
+    assert.equal(popupDom2.els["preop-medicine-btn"].disabled, false);
 
-    // Run Step 2 (Thụt tháo) from popupDom2 -> live-syncs to popupDom1
-    popupDom2.els["preop-enema-btn"].click();
-    await flushMicrotasks();
-    assert.equal(popupDom1.els["preop-enema-btn"].disabled, true);
-    assert.equal(popupDom1.els["preop-medicine-btn"].disabled, false);
-
-    // Reopen fresh Popup instance -> hydrates ENEMA_ORDERED from chrome.storage.session and completes Step 3
+    // Reopen fresh Popup instance -> hydrates CARE_CREATED from chrome.storage.session and completes Step 2
     const popupDom3 = createPopupDomFixture();
     await initPopupApp({
       doc: popupDom3.doc,
@@ -1158,7 +1079,6 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
     await flushMicrotasks();
 
     assert.equal(popupDom3.els["preop-care-btn"].disabled, true);
-    assert.equal(popupDom3.els["preop-enema-btn"].disabled, true);
     assert.equal(popupDom3.els["preop-medicine-btn"].disabled, false);
 
     popupDom3.els["preop-medicine-btn"].click();
@@ -1167,7 +1087,7 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
     // Popup views reach COMPLETED with 0 HIS reloads
     assert.equal(popupDom3.els["preop-medicine-btn"].disabled, true);
     assert.equal(popupDom1.els["preop-medicine-btn"].disabled, true);
-    assert.match(popupDom3.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
+    assert.match(popupDom3.els["preop-stage-badge"].textContent, /Đã xong 2 bước CBM/);
     assert.equal(contentDom.win.getReloadCount(), 0);
     assert.equal(popupDom3.win.getReloadCount(), 0);
 
@@ -1204,7 +1124,7 @@ describe("v5.6 Phase 04: Anonymized Fixtures, Full E2E Replay, Cross-Surface Con
     assert.equal(checklist.includes("10.212.1.100:2320"), true);
     assert.equal(checklist.includes("his.vduh.org"), true);
 
-    // Verify all 12 fixtures exist & parse cleanly
+    // Verify all 10 remaining fixtures exist & parse cleanly
     const actualFixtures = readdirSync(FIXTURE_DIR).sort();
     assert.deepEqual(actualFixtures, [...EXPECTED_FIXTURE_FILES].sort());
     for (const file of EXPECTED_FIXTURE_FILES) {

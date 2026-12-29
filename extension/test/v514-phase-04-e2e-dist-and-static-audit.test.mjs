@@ -33,7 +33,7 @@ const REPO_ROOT = path.resolve(EXTENSION_ROOT, "..");
 const P205_L2_FIXTURE_DIR = path.resolve(__dirname, "fixtures", "p205-level2-604362");
 const CLINIC_FIXTURE_DIR = path.resolve(__dirname, "fixtures", "clinic-consultation-609248");
 
-const VALID_NOW_MS = Date.UTC(2026, 11, 12, 13, 0, 0);
+const VALID_NOW_MS = Date.now();
 const VALID_EXP_SEC = Math.floor(VALID_NOW_MS / 1000) + 7200;
 
 function readJsonFixture(dirPath, filename) {

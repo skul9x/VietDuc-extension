@@ -271,7 +271,7 @@ function createGuideDomStub() {
       tagName: "ARTICLE",
       id: "preop-block",
       parentElement: secConsultation,
-      textContent: "Chuẩn bị mổ CBM Bơm xi măng không thụt tháo Agatop Stiprol P088",
+      textContent: "Chuẩn bị mổ CBM Bơm xi măng Không Agatop/Stiprol P088",
       attrs: { "data-guide-searchable": "", "data-search-keywords": "bom xi mang agatop stiprol" },
     })
   );

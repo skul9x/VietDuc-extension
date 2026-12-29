@@ -6,7 +6,7 @@
   "project": {
     "name": "HIS Surgery & Diagnosis Quick-View",
     "type": "Chrome Extension (Manifest V3)",
-    "status": "v5_18_completed"
+    "status": "v5_20_completed"
   },
   "tech_stack": {
     "extension": {
@@ -588,6 +588,12 @@
       "name": "Persistent Director Level-2 (P036, P060) Batch Queue & Light-Mode UX",
       "status": "completed",
       "summary": "Durable cross-origin hisDirectorL2Queue::vduh-his / hisDirectorL2Batch::vduh-his queue with auto-enqueue on 4-form signing, partial per-form retention, Web Locks + crash recovery, dedicated #director-queue-section card, 1-click patient open, and rebuilt extension/dist/ MV3 bundle."
+    },
+    {
+      "id": "v5.20-remove-enema-service",
+      "name": "Remove Technical Service Thut thao (09090090) & 2-Step Pre-Op Spine Flow",
+      "status": "completed",
+      "summary": "Removed obsolete technical service 09090090/17891 across domain, SW, router, Popup UI, guide.html (v5.20), README.md, and 2 dead fixtures; collapsed Pre-Op FSM to IDLE -> CARE_CREATED -> COMPLETED with safe ENEMA_ORDERED -> CARE_CREATED migration in ui-helpers.js and legacy hisReceptionCounter:: pruning in his-api-service.js; preserved Agatop->Stiprol substitution and Cement exclusion (Khong Agatop/Stiprol); rebuilt extension/dist/ (SW 280.03 KB, Popup 126.25 KB); reconciled 32 legacy test suites (+ TTL clock fix in v514-04/v515-04); 550/550 tests passing (0 fail, 0 skipped)."
     }
   ],
   "knowledge_items": {
@@ -724,5 +730,5 @@
       "Least-privilege manifest permissions (activeTab, storage, webRequest, clipboardWrite) and scoped host_permissions."
     ]
   },
-  "updated_at": "2026-12-26T04:11:59.660Z"
+  "updated_at": "2026-12-29T12:39:35.625Z"
 }

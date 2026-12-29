@@ -72,7 +72,6 @@ const POPUP_EL_IDS = [
   "preop-case-lung-btn",
   "preop-case-co-btn",
   "preop-care-btn",
-  "preop-enema-btn",
   "preop-medicine-btn",
   "preop-cement-btn",
   "preop-meal-date-select",
@@ -572,7 +571,6 @@ describe("v5.14 Phase 03: Popup P205 Level-2 Queue Panel, Batch Controls & Clini
       assert.equal(elements.get("muc-a-section").hidden, true);
       for (const inpatientBtnId of [
         "preop-care-btn",
-        "preop-enema-btn",
         "preop-medicine-btn",
         "preop-cement-btn",
         "preop-meal-btn",

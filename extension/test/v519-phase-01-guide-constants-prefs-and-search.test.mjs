@@ -330,7 +330,7 @@ describe("v5.19 Phase 01: Guide Constants, Preferences & Pure Search Helpers", (
 
     // filterGuideEntries active and inactive states
     const entries = [
-      { id: "sec-1", text: "Bơm xi măng không thụt tháo P088" },
+      { id: "sec-1", text: "Bơm xi măng Không Agatop/Stiprol P088" },
       { id: "sec-2", text: "Hàng đợi P036 P060 đang chờ ký số C1" },
       { id: "sec-3", text: "Mất phiên đăng nhập F5 tải lại HIS" },
       { id: "", text: "Invalid entry should be ignored" },

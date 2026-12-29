@@ -361,7 +361,6 @@ function createPopupDomEnv() {
   addEl("preop-case-lung-btn", "button");
   addEl("preop-case-co-btn", "button");
   addEl("preop-care-btn", "button", { disabled: true });
-  addEl("preop-enema-btn", "button", { disabled: true });
   addEl("preop-medicine-btn", "button", { disabled: true });
   addEl("preop-cement-btn", "button", { disabled: true });
   addEl("preop-meal-date-select", "select");

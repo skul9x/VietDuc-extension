@@ -147,8 +147,6 @@ function createDiagnosisReplayFetch({
   mealSheetId = 1291010,
 } = {}) {
   const fVitals = loadJsonFixture(PREOP_BASE_FIXTURE_DIR, "nb-chi-so-song-597314.json");
-  const fEnemaCat = loadJsonFixture(PREOP_BASE_FIXTURE_DIR, "dm-dv-ky-thuat-thut-thao.json");
-  const fQuay = loadJsonFixture(PREOP_BASE_FIXTURE_DIR, "dm-quay-tiep-don.json");
   const fKho = loadJsonFixture(PREOP_BASE_FIXTURE_DIR, "kho-thiet-lap-chon-kho.json");
   const fTonKho = loadJsonFixture(PREOP_BASE_FIXTURE_DIR, "kho-ton-kho-21605.json");
   const fMealCat = loadJsonFixture(PREOP_BASE_FIXTURE_DIR, "dm-dv-ky-thuat-pt00.json");
@@ -289,37 +287,11 @@ function createDiagnosisReplayFetch({
       });
     }
 
-    if (method === "GET" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tong-hop") {
-      return createJsonResponse({
-        code: 0,
-        data: state.orderedEnema ? [{ id: 901, maDichVu: "09090090", dichVuId: 17891 }] : [],
-      });
-    }
-
     if (method === "GET" && pathname === "/api/his/v1/dm-dv-ky-thuat/tong-hop") {
       const timKiem = parsedUrl.searchParams.get("timKiem");
-      if (timKiem === "09090090") {
-        return createJsonResponse(structuredClone(fEnemaCat));
-      }
       if (timKiem === "pt00") {
         return createJsonResponse(structuredClone(fMealCat));
       }
-    }
-
-    if (method === "GET" && pathname === "/api/his/v1/dm-quay-tiep-don/theo-tai-khoan") {
-      return createJsonResponse(structuredClone(fQuay));
-    }
-
-    if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tinh-tien") {
-      return createJsonResponse({
-        code: 0,
-        data: [{ code: 0, nbDichVu: { dichVuId: 17891, giaBaoHiem: 96100, giaKhongBaoHiem: 96100, loaiHinhThanhToanId: 2 } }],
-      });
-    }
-
-    if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt") {
-      state.orderedEnema = true;
-      return createJsonResponse({ code: 0, data: [{ code: 0, id: 9901 }] });
     }
 
     if (method === "GET" && pathname === "/api/his/v1/kho-thiet-lap-chon-kho/theo-tai-khoan") {
@@ -830,9 +802,7 @@ function createPopupDomFixture(
   careActionRow.appendChild(caseToggle);
   careActionRow.appendChild(addEl("button", "preop-care-btn", "btn btn-primary preop-btn preop-care-btn", "Chăm sóc cấp 2", { disabled: true }));
 
-  const pairRow = addEl("div", "", "preop-pair-actions");
-  pairRow.appendChild(addEl("button", "preop-enema-btn", "btn btn-secondary preop-btn preop-enema-btn", "Thụt tháo", { disabled: true }));
-  pairRow.appendChild(addEl("button", "preop-medicine-btn", "btn btn-secondary preop-btn preop-medicine-btn", "Thuốc cbm cs", { disabled: true }));
+  const medicineBtn = addEl("button", "preop-medicine-btn", "btn btn-secondary preop-btn preop-medicine-btn", "Thuốc cbm cs", { disabled: true });
 
   const mealRow = addEl("div", "", "preop-row preop-meal-row");
   mealRow.appendChild(addEl("label", "", "preop-label", "Ngày ăn:", { attrs: { for: "preop-meal-date-select" } }));
@@ -847,7 +817,7 @@ function createPopupDomFixture(
   preopSection.appendChild(preopHeader);
   preopSection.appendChild(careDateRow);
   preopSection.appendChild(careActionRow);
-  preopSection.appendChild(pairRow);
+  preopSection.appendChild(medicineBtn);
   preopSection.appendChild(mealRow);
   preopSection.appendChild(preopStatus);
   panelConsultation.appendChild(preopSection);
@@ -1041,22 +1011,10 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
       assert.match(careStatusBox.textContent, /Đã tạo Chăm sóc cấp 2.*lưu ý/);
       assert.match(careStatusBox.textContent, /CĐ vào viện \(S12\.90\)/);
       assert.equal(popupDom2.els["preop-care-btn"].disabled, true);
-      assert.equal(popupDom2.els["preop-enema-btn"].disabled, false);
-
-      // Step 2: Thụt tháo (Popup 2) -> 0 trinh-ky calls
-      popupDom2.els["preop-enema-btn"].click();
-      await flushMicrotasks();
-
-      assert.equal(
-        replay.requests.some((r) => r.pathname === "/api/his/v1/nv-lich-su-ky/trinh-ky"),
-        false,
-        "Enema must NOT trigger trinh-ky"
-      );
-      assert.equal(popupDom2.els["preop-enema-btn"].disabled, true);
-      assert.equal(popupDom2.els["preop-medicine-btn"].disabled, false);
       assert.equal(popupDom.els["preop-medicine-btn"].disabled, false);
+      assert.equal(popupDom2.els["preop-medicine-btn"].disabled, false);
 
-      // Step 3: Thuốc cbm cs (Popup) -> bare PATCH response -> complete P088 trinh-ky payload
+      // Step 2: Thuốc cbm cs (Popup) -> bare PATCH response -> complete P088 trinh-ky payload
       const medReqStart = replay.requests.length;
       popupDom.els["preop-medicine-btn"].click();
       await flushMicrotasks();
@@ -1088,7 +1046,7 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
         true
       );
       assert.equal(popupDom2.els["preop-medicine-btn"].disabled, true);
-      assert.match(popupDom2.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
+      assert.match(popupDom2.els["preop-stage-badge"].textContent, /Đã xong 2 bước CBM/);
 
       // Step 4: Suất ăn (Popup) -> meal sheet & P088 carry admission diagnosis + yellow warning
       const tomorrowKey = buildPreopDateOptions(FIXED_LOCAL_NOW)[1].dateKey;
@@ -1282,8 +1240,8 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
     }
   });
 
-  it("2. Self-healing E2E replay (ENEMA_ORDERED + pendingMealsByDate) and fail-fast MISSING_DIAGNOSIS replay on 100%-blank chart", async () => {
-    // 2A. ENEMA_ORDERED empty-diagnosis sheet self-healing via Thuốc cbm cs
+  it("2. Self-healing E2E replay (CARE_CREATED + pendingMealsByDate) and fail-fast MISSING_DIAGNOSIS replay on 100%-blank chart", async () => {
+    // 2A. CARE_CREATED empty-diagnosis sheet self-healing via Thuốc cbm cs
     {
       const replay = createDiagnosisReplayFetch({
         scenario: "self_heal_enema",
@@ -1299,7 +1257,7 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
           patientId: "598101",
           signerNhanVienId: 11152,
           state: {
-            stage: PREOP_STAGES.ENEMA_ORDERED,
+            stage: PREOP_STAGES.CARE_CREATED,
             toDieuTriId: 1291005,
             thoiGianYLenh: "2026-12-06 09:00:00",
             templateCase: TEMPLATE_CASES.LUNG,
@@ -1359,7 +1317,7 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
       assert.ok(statusBox);
       assert.ok(statusBox.className.includes("status-warning"));
       assert.match(statusBox.textContent, /Đã tự bổ sung CĐ vào viện \(S12\.90\) trước khi ký P088/);
-      assert.match(popupDom.els["preop-stage-badge"].textContent, /Đã xong 3 bước CBM/);
+      assert.match(popupDom.els["preop-stage-badge"].textContent, /Đã xong 2 bước CBM/);
       assert.equal(popupDom.els["preop-medicine-btn"].disabled, true);
       popupDom.win.dispatchEvent({ type: "pagehide" });
     }
@@ -1491,7 +1449,7 @@ describe("v5.8 Phase 03: Anonymized Diagnosis-Fallback Fixtures, E2E Replay & St
       assert.ok(careErrBox.className.includes("status-error"));
       assert.equal(careErrBox.textContent, PREOP_MISSING_DIAGNOSIS_MESSAGE);
       assert.equal(popupDom.els["preop-care-btn"].disabled, false);
-      assert.match(popupDom.els["preop-stage-badge"].textContent, /Bước 1\/3: Chờ CS cấp 2/);
+      assert.match(popupDom.els["preop-stage-badge"].textContent, /Bước 1\/2: Chờ CS cấp 2/);
 
       // Meal attempt -> blocked before ton-tai-to-dieu-tri / POST nb-to-dieu-tri / POST nb-dv-suat-an
       popupDom.els["preop-meal-btn"].click();

@@ -41,7 +41,7 @@ import {
 import {
   getPreopPipelineState,
   runPreopCareLevel2,
-  runPreopEnema,
+  runPreopMedicine,
 } from "../src/background/preop-service.js";
 import { initContentApp } from "../src/content/content-main.js";
 import { initPopupApp } from "../src/popup/popup.js";
@@ -746,37 +746,39 @@ describe("v5.16 Phase 05: Integrated Cross-Wave E2E, esbuild Dist Validation & T
           },
         });
       }
-      if (pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tong-hop") {
-        return jsonResponse({ code: 0, data: [] });
+      if (pathname === "/api/his/v1/kho-thiet-lap-chon-kho/theo-tai-khoan") {
+        return jsonResponse({ code: 0, data: [{ id: 402, ma: "KL", ten: "Kho lẻ" }] });
       }
-      if (pathname === "/api/his/v1/dm-quay-tiep-don/theo-tai-khoan") {
-        return jsonResponse({ code: 0, data: [{ id: 193, active: true, ma: "Q193" }] });
-      }
-      if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tinh-tien") {
-        return jsonResponse({ code: 0, data: [{ nbDichVu: { loaiDoiTuongId: 104, loaiHinhThanhToanId: 1 } }] });
-      }
-      if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt") {
-        preopServer.enemaOrdered = true;
-        return jsonResponse({ code: 0, data: [{ id: 55001, code: 0 }] });
-      }
-      if (pathname.includes("/dm-dv-ky-thuat/tong-hop")) {
+      if (pathname === "/api/his/v1/kho-ton-kho/tong-hop") {
         return jsonResponse({
           code: 0,
-          data: [
-            {
-              dichVuId: 17891,
-              ma: "09090090",
-              ten: "Thụt tháo",
-              loaiDichVu: 40,
-              maNhomDichVuCap1: "TT",
-              phanLoaiPtTt: 30,
-              dsPhongThucHien: [{ ma: "B015.TTPT", phongId: 2706 }],
-              dsLoaiHinhThanhToan: [{ id: "2401-73982", loaiHinhThanhToanId: 1, loaiDoiTuongId: 104, uuTien: 1 }],
-            },
-          ],
+          data: [{ dichVuId: 46074, ma: "26.11021.1", ten: "Seduxen - 5mg", loaiDichVu: 90, loaiDonThuoc: 30, soLuongKhaDung: 50, soLuongChiDinh: 2, soLuong1Lan: 2, soLan1Ngay: 1, soNgay: 1 }],
         });
       }
-      if (pathname === "/api/his/v1/nb-to-dieu-tri/to-dieu-tri/1281990") {
+      if (pathname === "/api/his/v1/nb-dv-thuoc/tong-hop") {
+        return jsonResponse({ code: 0, data: [] });
+      }
+      if (pathname === "/api/his/v1/nb-dv-thuoc/tinh-tien" || pathname === "/api/his/v1/nb-dv-thuoc/tuong-tac-thuoc") {
+        const body = init.body ? JSON.parse(init.body) : [];
+        return jsonResponse({ code: 0, data: body.map(() => ({ code: 0, nbDichVu: { dichVuId: 46074 } })) });
+      }
+      if (method === "POST" && pathname === "/api/his/v1/nb-dv-thuoc") {
+        return jsonResponse({ code: 0, data: [{ code: 0, id: 7001 }] });
+      }
+      if (pathname === "/api/his/v1/nb-dich-vu/stt-hien-thi") {
+        return jsonResponse({ code: 0, data: [] });
+      }
+      if (method === "PATCH" && pathname === "/api/his/v1/nb-to-dieu-tri/1281990") {
+        preopServer.deptHeadAgreed = true;
+        return jsonResponse({ code: 0, data: { id: 1281990, yKienTruongKhoa: "Đồng ý" } });
+      }
+      if (method === "PATCH" && pathname === "/api/his/v1/nb-to-dieu-tri") {
+        return jsonResponse({ code: 0, data: [{ id: 1281990, yKienTruongKhoa: "Đồng ý", trangThai: 10 }] });
+      }
+      if (
+        pathname === "/api/his/v1/nb-to-dieu-tri/to-dieu-tri/1281990" ||
+        pathname === "/api/his/v1/nb-to-dieu-tri/tong-hop/1281990"
+      ) {
         return jsonResponse({
           code: 0,
           data: {
@@ -784,8 +786,10 @@ describe("v5.16 Phase 05: Integrated Cross-Wave E2E, esbuild Dist Validation & T
               {
                 id: 1281990,
                 nbDotDieuTriId: 604362,
+                yKienTruongKhoa: preopServer.deptHeadAgreed ? "Đồng ý" : null,
                 dsCdChinh: [{ id: 8606, ma: "S12.90", ten: "Gãy cột sống" }],
                 dsCdChinhId: [8606],
+                dsThuoc: [{ id: 7001, dichVuId: 46074, sttHienThi: 1, thuocChiDinhNgoai: false }],
               },
             ],
           },
@@ -812,6 +816,28 @@ describe("v5.16 Phase 05: Integrated Cross-Wave E2E, esbuild Dist Validation & T
       if (pathname === "/api/his/v1/nb-dot-dieu-tri/phieu-in/604362") {
         if (url.includes("maManHinh=002")) {
           return jsonResponse({ code: 0, data: [] });
+        }
+        if (url.includes("maManHinh=007")) {
+          return jsonResponse({
+            code: 0,
+            data: [
+              {
+                maBaoCao: "EMR_BA077",
+                maPhieu: "P088",
+                baoCaoId: 369,
+                dsSoPhieu: [
+                  {
+                    soPhieu: "1281990",
+                    trangThai: preopServer.p088Signed ? 10 : 0,
+                    soCapKy: 1,
+                    dsChuKy: preopServer.p088Signed
+                      ? [{ chuKySo: 1, nguoiKyId: 4586, trangThai: 10 }]
+                      : [],
+                  },
+                ],
+              },
+            ],
+          });
         }
         return jsonResponse({
           code: 0,
@@ -854,7 +880,12 @@ describe("v5.16 Phase 05: Integrated Cross-Wave E2E, esbuild Dist Validation & T
         });
       }
       if (method === "POST" && pathname === "/api/his/v1/nv-lich-su-ky/trinh-ky") {
-        preopServer.l1Signed = true;
+        const body = init.body ? JSON.parse(init.body) : {};
+        if (body.baoCaoId === 369) {
+          preopServer.p088Signed = true;
+        } else {
+          preopServer.l1Signed = true;
+        }
         return new Response("", { status: 200 });
       }
       if (pathname === "/api/his/v1/dm-nhan-vien-quyen-ky/nhan-vien") {
@@ -908,7 +939,7 @@ describe("v5.16 Phase 05: Integrated Cross-Wave E2E, esbuild Dist Validation & T
     );
 
     // 1f. Wave 2D on https://his.vduh.org:
-    //     - Pre-op seamlessly continues CARE_CREATED -> ENEMA_ORDERED using VDUH API origin & VDUH JWT
+    //     - Pre-op seamlessly continues CARE_CREATED -> COMPLETED via runPreopMedicine() using VDUH API origin & VDUH JWT
     //     - Popup shows "Đã lưu DS" and remembered C1 signed status while Server Truth is still pending/unauthenticated
     //     - Server Truth level2Signed=true on VDUH updates remembered cache AND removes stale item from shared queue
     const vduhUrls = [];
@@ -937,7 +968,7 @@ describe("v5.16 Phase 05: Integrated Cross-Wave E2E, esbuild Dist Validation & T
     );
     assert.equal(vduhPreopRead.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
 
-    const vduhEnemaRes = await runPreopEnema(
+    const vduhMedRes = await runPreopMedicine(
       { nbDotDieuTriId: "604362" },
       {
         storage: sessionTracked.storage,
@@ -953,8 +984,8 @@ describe("v5.16 Phase 05: Integrated Cross-Wave E2E, esbuild Dist Validation & T
         nowDate: VALID_NOW_DATE,
       }
     );
-    assert.equal(vduhEnemaRes.ok, true, vduhEnemaRes.message);
-    assert.equal(vduhEnemaRes.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
+    assert.equal(vduhMedRes.ok, true, vduhMedRes.message);
+    assert.equal(vduhMedRes.pipelineState.stage, PREOP_STAGES.COMPLETED);
     assert.ok(vduhUrls.length > 0);
 
     // Popup opened on his.vduh.org before auth shows remembered C1 + "Đã lưu DS"

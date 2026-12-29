@@ -366,7 +366,7 @@ async function seedEnemaOrderedStage(storage, patientId, toDieuTriId = 1286926) 
       patientId,
       signerNhanVienId: 4586,
       state: {
-        stage: PREOP_STAGES.ENEMA_ORDERED,
+        stage: PREOP_STAGES.CARE_CREATED,
         toDieuTriId,
         thoiGianYLenh: "2026-12-04 13:00:00",
         templateCase: TEMPLATE_CASES.LUNG,
@@ -713,7 +713,6 @@ function createPopupDomFixture() {
     })
   );
   preopSection.appendChild(addEl("button", "preop-care-btn", "btn btn-primary", "Chăm sóc cấp 2", { disabled: true }));
-  preopSection.appendChild(addEl("button", "preop-enema-btn", "btn btn-secondary", "Thụt tháo", { disabled: true }));
   preopSection.appendChild(addEl("button", "preop-medicine-btn", "btn btn-secondary", "Thuốc cbm cs", { disabled: true }));
   preopSection.appendChild(addEl("select", "preop-meal-date-select", "select-input preop-date-select"));
   preopSection.appendChild(addEl("button", "preop-meal-btn", "btn btn-secondary", "Suất ăn", { disabled: true }));
@@ -952,7 +951,7 @@ describe("v5.7 Phase 02: Background Stiprol Fallback Lookup, Batched Prescribing
     );
     assert.equal(createFallback.body[1].duongDungId, PREOP_STIPROL_ROUTE_ID);
 
-    // 2c. dm-dv-kho returns 401 -> fails closed immediately (no nb-dv-thuoc, keeps ENEMA_ORDERED)
+    // 2c. dm-dv-kho returns 401 -> fails closed immediately (no nb-dv-thuoc, keeps CARE_CREATED)
     await seedEnemaOrderedStage(storage, "594812", 1286929);
     const unauthEnv = createStiprolHisEnvironment({
       patientId: "594812",
@@ -971,7 +970,7 @@ describe("v5.7 Phase 02: Background Stiprol Fallback Lookup, Batched Prescribing
     );
     assert.equal(unauthRes.ok, false);
     assert.equal(unauthRes.code, "UNAUTHORIZED");
-    assert.equal(unauthRes.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
+    assert.equal(unauthRes.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
     assert.equal(
       unauthEnv.calls.some((c) => c.pathname.startsWith("/api/his/v1/nb-dv-thuoc") && c.method === "POST"),
       false
@@ -1026,7 +1025,7 @@ describe("v5.7 Phase 02: Background Stiprol Fallback Lookup, Batched Prescribing
       { storage, fetchImpl: retryEnv.fetchImpl }
     );
     assert.equal(firstAttempt.ok, false);
-    assert.equal(firstAttempt.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
+    assert.equal(firstAttempt.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
 
     const callsBeforeRetry = retryEnv.calls.length;
     const retryAttempt = await runPreopMedicine(
@@ -1122,7 +1121,7 @@ describe("v5.7 Phase 02: Background Stiprol Fallback Lookup, Batched Prescribing
       "Không tìm thấy Stiprol - 6.75g/9g trong kho",
     ]);
 
-    // 4c. All-3-OOS -> OUT_OF_STOCK_ALL halting at ENEMA_ORDERED before P088
+    // 4c. All-3-OOS -> OUT_OF_STOCK_ALL halting at CARE_CREATED before P088
     await seedEnemaOrderedStage(storage, "594832", 1286942);
     const allOosEnv = createStiprolHisEnvironment({
       patientId: "594832",
@@ -1138,13 +1137,13 @@ describe("v5.7 Phase 02: Background Stiprol Fallback Lookup, Batched Prescribing
     assert.equal(allOosRes.ok, false);
     assert.equal(allOosRes.code, "OUT_OF_STOCK_ALL");
     assert.match(allOosRes.message, /Seduxen, Agatop, Stiprol/);
-    assert.equal(allOosRes.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
+    assert.equal(allOosRes.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
     assert.equal(
       allOosEnv.calls.some((c) => c.pathname === "/api/his/v1/nv-lich-su-ky/trinh-ky"),
       false
     );
 
-    // 4d. Fail-closed HTTP 500 during Stiprol lookup -> halts at ENEMA_ORDERED with 0 nb-dv-thuoc writes & 0 P088 signing
+    // 4d. Fail-closed HTTP 500 during Stiprol lookup -> halts at CARE_CREATED with 0 nb-dv-thuoc writes & 0 P088 signing
     await seedEnemaOrderedStage(storage, "594833", 1286943);
     const lookup500Env = createStiprolHisEnvironment({
       patientId: "594833",
@@ -1163,7 +1162,7 @@ describe("v5.7 Phase 02: Background Stiprol Fallback Lookup, Batched Prescribing
       { storage, fetchImpl: lookup500Env.fetchImpl }
     );
     assert.equal(lookup500Res.ok, false);
-    assert.equal(lookup500Res.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
+    assert.equal(lookup500Res.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
     assert.equal(
       lookup500Env.calls.some(
         (c) => c.method === "POST" && c.pathname.startsWith("/api/his/v1/nb-dv-thuoc")
@@ -1175,7 +1174,7 @@ describe("v5.7 Phase 02: Background Stiprol Fallback Lookup, Batched Prescribing
       false
     );
     const persisted = await getPreopPipelineState({ nbDotDieuTriId: "594833" }, { storage });
-    assert.equal(persisted.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
+    assert.equal(persisted.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
   });
 
   it("5. Verifies Popup & Floating Widget yellow status-warning rendering and shared formatPreopActionOutcome() deduplication", async () => {

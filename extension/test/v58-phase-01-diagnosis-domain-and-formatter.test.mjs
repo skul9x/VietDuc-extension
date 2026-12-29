@@ -469,18 +469,8 @@ describe("v5.8 Phase 01: Pre-Op Diagnosis Domain & Outcome Formatting", () => {
         },
         expected: {
           type: "warning",
-          message: "Đã tạo Chăm sóc cấp 2 (Tờ #1281905) — tiếp theo: Thụt tháo (lưu ý):",
+          message: "Đã tạo Chăm sóc cấp 2 (Tờ #1281905) — tiếp theo: Thuốc cbm cs (lưu ý):",
           details: ["Đã tự lấy CĐ vào viện (S12.90) vì chưa có tờ điều trị trước đó."],
-        },
-      },
-      {
-        name: "enema warning without explicit message uses enema headline",
-        actionKey: "enema",
-        response: { ok: true, warnings: ["Lưu ý kiểm tra giờ thực hiện."] },
-        expected: {
-          type: "warning",
-          message: "Đã chỉ định Thụt tháo — tiếp theo: Thuốc cbm cs (lưu ý):",
-          details: ["Lưu ý kiểm tra giờ thực hiện."],
         },
       },
       {
@@ -525,22 +515,12 @@ describe("v5.8 Phase 01: Pre-Op Diagnosis Domain & Outcome Formatting", () => {
         },
       },
       {
-        name: "DUPLICATE_ENEMA warning preserved cleanly",
-        actionKey: "enema",
-        response: { ok: true, code: "DUPLICATE_ENEMA", warning: true },
-        expected: {
-          type: "warning",
-          message: "Đã có Thụt tháo trên tờ điều trị này — chuyển sang bước Thuốc cbm cs.",
-          details: [],
-        },
-      },
-      {
         name: "care success",
         actionKey: "care",
         response: { ok: true, data: { toDieuTriId: 1281905 } },
         expected: {
           type: "success",
-          message: "Đã tạo Chăm sóc cấp 2 (Tờ #1281905) — tiếp theo: Thụt tháo.",
+          message: "Đã tạo Chăm sóc cấp 2 (Tờ #1281905) — tiếp theo: Thuốc cbm cs.",
           details: [],
         },
       },

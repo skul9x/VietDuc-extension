@@ -381,28 +381,14 @@ describe("v5.7 Phase 01: Stiprol Substitution Domain, Uniform Builder & Shared F
       details: ["Agatop - 133ml: hết tồn kho"],
     });
 
-    const dupEnema = formatPreopActionOutcome("enema", {
-      ok: true,
-      code: "DUPLICATE_ENEMA",
-      warning: true,
-    });
-    assert.equal(dupEnema.type, "warning");
-    assert.match(dupEnema.message, /Đã có Thụt tháo/);
-    assert.deepEqual(dupEnema.details, []);
-
     assert.deepEqual(
       formatPreopActionOutcome("care", { ok: true, data: { toDieuTriId: 1286926 } }),
       {
         type: "success",
-        message: "Đã tạo Chăm sóc cấp 2 (Tờ #1286926) — tiếp theo: Thụt tháo.",
+        message: "Đã tạo Chăm sóc cấp 2 (Tờ #1286926) — tiếp theo: Thuốc cbm cs.",
         details: [],
       }
     );
-    assert.deepEqual(formatPreopActionOutcome("enema", { ok: true }), {
-      type: "success",
-      message: "Đã chỉ định Thụt tháo — tiếp theo: Thuốc cbm cs.",
-      details: [],
-    });
     assert.deepEqual(formatPreopActionOutcome("medicine", { ok: true }), {
       type: "success",
       message: "Đã kê bộ thuốc CBM CS & ký Tờ điều trị (P088) thành công.",

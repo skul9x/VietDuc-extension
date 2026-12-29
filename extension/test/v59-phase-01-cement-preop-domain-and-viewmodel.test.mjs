@@ -89,7 +89,6 @@ describe("v5.9 Phase 01: Cement Pre-Op Domain & View-Model", () => {
     assert.equal(Object.isFrozen(MESSAGE_TYPES), true);
     assert.equal(MESSAGE_TYPES.RUN_PREOP_CEMENT, "RUN_PREOP_CEMENT");
     assert.equal(MESSAGE_TYPES.RUN_PREOP_CARE_LEVEL2, "RUN_PREOP_CARE_LEVEL2");
-    assert.equal(MESSAGE_TYPES.RUN_PREOP_ENEMA, "RUN_PREOP_ENEMA");
     assert.equal(MESSAGE_TYPES.RUN_PREOP_MEDICINE, "RUN_PREOP_MEDICINE");
     assert.equal(MESSAGE_TYPES.RUN_PREOP_MEAL, "RUN_PREOP_MEAL");
 
@@ -167,7 +166,7 @@ describe("v5.9 Phase 01: Cement Pre-Op Domain & View-Model", () => {
       });
     });
 
-    await t.test("cement rejected with STAGE_VIOLATION on missing/corrupt CARE_CREATED toDieuTriId, ENEMA_ORDERED, and COMPLETED", () => {
+    await t.test("cement rejected with STAGE_VIOLATION on missing/corrupt CARE_CREATED toDieuTriId and COMPLETED", () => {
       for (const badId of [null, undefined, 0, -5, "bad", ""]) {
         const res = validatePreopStageTransition(
           { stage: PREOP_STAGES.CARE_CREATED, toDieuTriId: badId },
@@ -175,17 +174,6 @@ describe("v5.9 Phase 01: Cement Pre-Op Domain & View-Model", () => {
         );
         assert.equal(res.valid, false);
         assert.equal(res.code, "STAGE_VIOLATION");
-      }
-
-      for (const enemaState of [
-        { stage: PREOP_STAGES.ENEMA_ORDERED, toDieuTriId: 1281905 },
-        { stage: PREOP_STAGES.ENEMA_ORDERED },
-        { stage: PREOP_STAGES.ENEMA_ORDERED, toDieuTriId: 0 },
-      ]) {
-        const res = validatePreopStageTransition(enemaState, "cement");
-        assert.equal(res.valid, false);
-        assert.equal(res.code, "STAGE_VIOLATION");
-        assert.match(res.message, /Thụt tháo/);
       }
 
       const completedRes = validatePreopStageTransition(
@@ -196,7 +184,7 @@ describe("v5.9 Phase 01: Cement Pre-Op Domain & View-Model", () => {
       assert.equal(completedRes.code, "STAGE_VIOLATION");
     });
 
-    await t.test("prototype-unsafe / invalid action keys and standard 3-step regression matrix", () => {
+    await t.test("prototype-unsafe / invalid action keys and standard 2-step regression matrix", () => {
       for (const badAction of ["__proto__", "constructor", "prototype", "unknown", null]) {
         const res = validatePreopStageTransition({ stage: PREOP_STAGES.IDLE }, badAction);
         assert.equal(res.valid, false);
@@ -204,17 +192,10 @@ describe("v5.9 Phase 01: Cement Pre-Op Domain & View-Model", () => {
       }
 
       assert.equal(validatePreopStageTransition({ stage: PREOP_STAGES.IDLE }, "care").valid, true);
-      assert.equal(validatePreopStageTransition({ stage: PREOP_STAGES.IDLE }, "enema").valid, false);
+      assert.equal(validatePreopStageTransition({ stage: PREOP_STAGES.IDLE }, "medicine").valid, false);
       assert.equal(
         validatePreopStageTransition(
           { stage: PREOP_STAGES.CARE_CREATED, toDieuTriId: 1281905 },
-          "enema"
-        ).valid,
-        true
-      );
-      assert.equal(
-        validatePreopStageTransition(
-          { stage: PREOP_STAGES.ENEMA_ORDERED, toDieuTriId: 1281905 },
           "medicine"
         ).valid,
         true
@@ -395,19 +376,17 @@ describe("v5.9 Phase 01: Cement Pre-Op Domain & View-Model", () => {
     assert.equal(({}).polluted, undefined);
   });
 
-  it("5. verifies computePreopPanelDisplay() cement locking, 4-button COMPLETED lock, and independent Suất ăn", () => {
+  it("5. verifies computePreopPanelDisplay() cement locking, 3-button COMPLETED lock, and independent Suất ăn", () => {
     const noPatient = computePreopPanelDisplay({ hasPatient: false });
     assert.equal(noPatient.cementEnabled, false);
     assert.equal(noPatient.cementButtonText, "CBM Bơm xi măng");
     assert.equal(noPatient.careEnabled, false);
-    assert.equal(noPatient.enemaEnabled, false);
     assert.equal(noPatient.medicineEnabled, false);
     assert.equal(noPatient.mealEnabled, false);
 
     const idle = computePreopPanelDisplay({ hasPatient: true, stage: PREOP_STAGES.IDLE });
     assert.equal(idle.cementEnabled, true);
     assert.equal(idle.careEnabled, true);
-    assert.equal(idle.enemaEnabled, false);
     assert.equal(idle.medicineEnabled, false);
     assert.equal(idle.mealEnabled, true);
 
@@ -417,26 +396,14 @@ describe("v5.9 Phase 01: Cement Pre-Op Domain & View-Model", () => {
     });
     assert.equal(careCreated.cementEnabled, true);
     assert.equal(careCreated.careEnabled, false);
-    assert.equal(careCreated.enemaEnabled, true);
-    assert.equal(careCreated.medicineEnabled, false);
+    assert.equal(careCreated.medicineEnabled, true);
     assert.equal(careCreated.mealEnabled, true);
-
-    const enemaOrdered = computePreopPanelDisplay({
-      hasPatient: true,
-      stage: PREOP_STAGES.ENEMA_ORDERED,
-    });
-    assert.equal(enemaOrdered.cementEnabled, false);
-    assert.equal(enemaOrdered.careEnabled, false);
-    assert.equal(enemaOrdered.enemaEnabled, false);
-    assert.equal(enemaOrdered.medicineEnabled, true);
-    assert.equal(enemaOrdered.mealEnabled, true);
 
     const completed = computePreopPanelDisplay({
       hasPatient: true,
       stage: PREOP_STAGES.COMPLETED,
     });
     assert.equal(completed.careEnabled, false);
-    assert.equal(completed.enemaEnabled, false);
     assert.equal(completed.medicineEnabled, false);
     assert.equal(completed.cementEnabled, false);
     assert.equal(completed.mealEnabled, true);
@@ -485,7 +452,7 @@ describe("v5.9 Phase 01: Cement Pre-Op Domain & View-Model", () => {
     assert.equal(cleanSuccess.type, "success");
     assert.match(cleanSuccess.message, /CBM Bơm xi măng \(Tờ #1286926\)/);
     assert.match(cleanSuccess.message, /P088/);
-    assert.match(cleanSuccess.message, /bỏ qua Thụt tháo & Agatop\/Stiprol/);
+    assert.match(cleanSuccess.message, /đã bỏ qua Agatop\/Stiprol/);
     assert.deepEqual(cleanSuccess.details, []);
 
     const warningOutcome = formatPreopActionOutcome("cement", {
@@ -499,7 +466,7 @@ describe("v5.9 Phase 01: Cement Pre-Op Domain & View-Model", () => {
       ],
     });
     assert.equal(warningOutcome.type, "warning");
-    assert.match(warningOutcome.message, /CBM Bơm xi măng \(Tờ #1286926\).*P088.*bỏ qua Thụt tháo & Agatop\/Stiprol/);
+    assert.match(warningOutcome.message, /CBM Bơm xi măng \(Tờ #1286926\).*P088.*đã bỏ qua Agatop\/Stiprol/);
     assert.deepEqual(warningOutcome.details, [
       "Phát hiện thuốc thụt đã kê sẵn trên tờ điều trị (Agatop - 133ml) — vui lòng kiểm tra và điều chỉnh thủ công trên HIS nếu không dùng.",
       "Đã tự lấy CĐ vào viện (M51.1) vì chưa có tờ điều trị trước đó.",
@@ -564,7 +531,7 @@ describe("v5.9 Phase 01: Cement Pre-Op Domain & View-Model", () => {
     // Standard action messages remain intact
     assert.equal(
       formatPreopActionOutcome("care", { ok: true, data: { toDieuTriId: 1281905 } }).message,
-      "Đã tạo Chăm sóc cấp 2 (Tờ #1281905) — tiếp theo: Thụt tháo."
+      "Đã tạo Chăm sóc cấp 2 (Tờ #1281905) — tiếp theo: Thuốc cbm cs."
     );
     assert.equal(
       formatPreopActionOutcome("medicine", { ok: true }).message,

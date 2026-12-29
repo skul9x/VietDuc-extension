@@ -25,7 +25,6 @@ import {
 import {
   getPreopPipelineState,
   runPreopCareLevel2,
-  runPreopEnema,
   runPreopMeal,
   runPreopMedicine,
   runWithPreopStorageLock,
@@ -218,29 +217,6 @@ function createMockHisEnvironment({
     }
     if (method === "GET" && pathname === "/api/his/v1/dm-dv-ky-thuat/tong-hop") {
       const timKiem = parsedUrl.searchParams.get("timKiem");
-      if (timKiem === "09090090") {
-        return createJsonResponse({
-          code: 0,
-          data: [
-            {
-              dichVuId: 17891,
-              ma: "09090090",
-              ten: "Thụt tháo",
-              loaiDichVu: 40,
-              maNhomDichVuCap1: "TT",
-              phanLoaiPtTt: 30,
-              dsPhongThucHien: [
-                { ma: "A01.TTPT", phongId: 1111 },
-                { ma: "B015.TTPT", phongId: 2706 },
-              ],
-              dsLoaiHinhThanhToan: [
-                { id: "2401-73982", loaiHinhThanhToanId: 1, loaiDoiTuongId: 104, uuTien: 1 },
-                { id: "2407-93852", loaiHinhThanhToanId: 2, loaiDoiTuongId: 104, uuTien: 5 },
-              ],
-            },
-          ],
-        });
-      }
       if (timKiem === "pt00") {
         return createJsonResponse({
           code: 0,
@@ -254,30 +230,6 @@ function createMockHisEnvironment({
           ],
         });
       }
-    }
-    if (method === "GET" && pathname === "/api/his/v1/dm-quay-tiep-don/theo-tai-khoan") {
-      return createJsonResponse({
-        code: 0,
-        data: [{ id: 193, active: true, ma: "Q193" }],
-      });
-    }
-    if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tinh-tien") {
-      if (typeof body?.[0]?.nbDichVu?.loaiHinhThanhToanId !== "number") {
-        return createJsonResponse({ code: 1, message: "Dữ liệu sai định dạng" }, 400);
-      }
-      return createJsonResponse({
-        code: 0,
-        data: [
-          {
-            code: 0,
-            nbDichVu: { giaBaoHiem: 45000, giaKhongBaoHiem: 60000, loaiHinhThanhToanId: 2 },
-          },
-        ],
-      });
-    }
-    if (method === "POST" && pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt") {
-      state.enemaOrdered = true;
-      return createJsonResponse({ code: 0, data: [{ code: 0, id: 902 }] });
     }
     if (method === "GET" && pathname === "/api/his/v1/kho-thiet-lap-chon-kho/theo-tai-khoan") {
       return createJsonResponse({
@@ -504,45 +456,6 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     );
     assert.equal(lungPost.body.dienBienBenh, PREOP_CARE_PROGRESS_BY_CASE[TEMPLATE_CASES.LUNG]);
 
-    const enemaRes = await runPreopEnema(
-      { nbDotDieuTriId: "597314" },
-      { storage, fetchImpl: partialEnv.fetchImpl, nowDate, tabs: tabsMock, runtime: runtimeMock }
-    );
-    assert.equal(enemaRes.ok, true);
-    assert.equal(enemaRes.status, "ordered");
-    assert.equal(enemaRes.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
-
-    const enemaLookup = partialEnv.calls.find(
-      (c) => c.method === "GET" && c.pathname === "/api/his/v1/dm-dv-ky-thuat/tong-hop"
-    );
-    assert.equal(enemaLookup.searchParams.get("timKiem"), "09090090");
-    assert.equal(enemaLookup.searchParams.get("ngaySinh"), "1963-10-25");
-    assert.equal(enemaLookup.searchParams.get("thoiGianVaoVien"), "2026-12-03");
-    assert.equal(enemaLookup.searchParams.get("thoiGianThucHien"), "2026-12-03 22:15:30");
-
-    const enemaTinhTien = partialEnv.calls.find(
-      (c) => c.method === "POST" && c.pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt/tinh-tien"
-    );
-    assert.equal(enemaTinhTien.body[0].nbDichVu.loaiHinhThanhToanId, 2);
-
-    const enemaCreate = partialEnv.calls.find(
-      (c) => c.method === "POST" && c.pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt"
-    );
-    assert.equal(enemaCreate.body[0].nbDichVu.giaBaoHiem, 45000);
-    assert.equal(enemaCreate.body[0].nbDichVu.giaKhongBaoHiem, 60000);
-    assert.equal(enemaCreate.body[0].nbDichVu.loaiHinhThanhToanId, 2);
-    assert.equal(enemaCreate.body[0].nguoiThucHienId, null);
-    assert.equal(enemaCreate.body[0].nbDvKyThuat.phongThucHienId, 2706);
-    assert.equal(enemaCreate.body[0].nbDvKyThuat.quayTiepDonId, 193);
-    assert.equal(
-      enemaCreate.headers.uri,
-      `${HIS_WEB_ORIGIN}/quan-ly-noi-tru/chi-tiet-nguoi-benh-noi-tru/to-dieu-tri/1281905?tab=0`
-    );
-    assert.equal(
-      partialEnv.calls.some((c) => c.pathname === "/api/his/v1/nv-lich-su-ky/trinh-ky"),
-      false
-    );
-
     const medRes = await runPreopMedicine(
       { nbDotDieuTriId: "597314" },
       { storage, fetchImpl: partialEnv.fetchImpl, nowDate, tabs: tabsMock, runtime: runtimeMock }
@@ -623,10 +536,6 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
       { nbDotDieuTriId: "597316" },
       { storage, fetchImpl: fullEnv.fetchImpl, nowDate }
     );
-    await runPreopEnema(
-      { nbDotDieuTriId: "597316" },
-      { storage, fetchImpl: fullEnv.fetchImpl, nowDate }
-    );
     const fullMedRes = await runPreopMedicine(
       { nbDotDieuTriId: "597316" },
       { storage, fetchImpl: fullEnv.fetchImpl, nowDate }
@@ -654,13 +563,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     const countMutations = () =>
       env.calls.filter((c) => ["POST", "PUT", "PATCH", "DELETE"].includes(c.method)).length;
 
-    // IDLE rejects enema and medicine
-    const idleEnema = await runPreopEnema(
-      { nbDotDieuTriId: "597320" },
-      { storage, fetchImpl: env.fetchImpl }
-    );
-    assert.equal(idleEnema.ok, false);
-    assert.equal(idleEnema.code, "STAGE_VIOLATION");
+    // IDLE rejects medicine
     const idleMed = await runPreopMedicine(
       { nbDotDieuTriId: "597320" },
       { storage, fetchImpl: env.fetchImpl }
@@ -669,7 +572,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     assert.equal(idleMed.code, "STAGE_VIOLATION");
     assert.equal(countMutations(), 0);
 
-    // CARE_CREATED rejects duplicate care and premature medicine
+    // CARE_CREATED rejects duplicate care
     await writePreopSessionState(
       { apiOrigin: HIS_API_ORIGIN, patientId: "597320", signerNhanVienId: 11152, state: {
         stage: PREOP_STAGES.CARE_CREATED,
@@ -685,15 +588,9 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     );
     assert.equal(dupCare.ok, false);
     assert.equal(dupCare.code, "STAGE_VIOLATION");
-    const earlyMed = await runPreopMedicine(
-      { nbDotDieuTriId: "597320" },
-      { storage, fetchImpl: env.fetchImpl }
-    );
-    assert.equal(earlyMed.ok, false);
-    assert.equal(earlyMed.code, "STAGE_VIOLATION");
     assert.equal(countMutations(), 0);
 
-    // COMPLETED rejects care, enema, and medicine
+    // COMPLETED rejects care and medicine
     await writePreopSessionState(
       { apiOrigin: HIS_API_ORIGIN, patientId: "597320", signerNhanVienId: 11152, state: {
         stage: PREOP_STAGES.COMPLETED,
@@ -703,7 +600,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
       } },
       storage
     );
-    for (const fn of [runPreopCareLevel2, runPreopEnema, runPreopMedicine]) {
+    for (const fn of [runPreopCareLevel2, runPreopMedicine]) {
       const res = await fn({ nbDotDieuTriId: "597320" }, { storage, fetchImpl: env.fetchImpl });
       assert.equal(res.ok, false);
       assert.equal(res.code, "STAGE_VIOLATION");
@@ -711,36 +608,20 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     assert.equal(countMutations(), 0);
   });
 
-  it("3. handles duplicate Enema check-before-act, OUT_OF_STOCK_ALL, HTTP 200 batch item errors, Medicine retry idempotency, Meal checkpoint recovery, and duplicate Meal date guard", async () => {
+  it("3. handles OUT_OF_STOCK_ALL, HTTP 200 batch item errors, Medicine retry idempotency, Meal checkpoint recovery, and duplicate Meal date guard", async () => {
     const storage = createMemoryStorage();
     const token = createFakeJwt();
     await writeBearerToken(storage, token, HIS_API_ORIGIN);
     const nowDate = new Date(2026, 11, 3, 22, 20, 0);
 
-    // 3a. Duplicate Enema check-before-act
-    const dupEnemaEnv = createMockHisEnvironment({
-      patientId: "597330",
-      duplicateEnemaOnSheet: true,
-    });
+    // 3a. Seed CARE_CREATED on patient 597330
+    const seedCareEnv = createMockHisEnvironment({ patientId: "597330" });
     await runPreopCareLevel2(
       { nbDotDieuTriId: "597330" },
-      { storage, fetchImpl: dupEnemaEnv.fetchImpl, nowDate }
-    );
-    const dupEnemaRes = await runPreopEnema(
-      { nbDotDieuTriId: "597330" },
-      { storage, fetchImpl: dupEnemaEnv.fetchImpl, nowDate }
-    );
-    assert.equal(dupEnemaRes.ok, true);
-    assert.equal(dupEnemaRes.status, "already_ordered");
-    assert.equal(dupEnemaRes.warning, true);
-    assert.equal(dupEnemaRes.code, "DUPLICATE_ENEMA");
-    assert.equal(dupEnemaRes.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
-    assert.equal(
-      dupEnemaEnv.calls.some((c) => c.pathname === "/api/his/v1/nb-dv-cdha-tdcn-pt-tt"),
-      false
+      { storage, fetchImpl: seedCareEnv.fetchImpl, nowDate }
     );
 
-    // 3b. All-OOS halts before P088 signing and keeps ENEMA_ORDERED
+    // 3b. All-OOS halts before P088 signing and keeps CARE_CREATED
     const oosEnv = createMockHisEnvironment({ patientId: "597330", stockMode: "all_oos" });
     const oosRes = await runPreopMedicine(
       { nbDotDieuTriId: "597330" },
@@ -753,7 +634,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
       false
     );
     const oosState = await getPreopPipelineState({ nbDotDieuTriId: "597330" }, { storage, nowDate });
-    assert.equal(oosState.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
+    assert.equal(oosState.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
 
     // 3c. HTTP 200 per-item batch error (code !== 0 in data[])
     const batchErrEnv = createMockHisEnvironment({
@@ -776,7 +657,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     assert.equal(batchErrRes.ok, false);
     assert.equal(batchErrRes.code, "HIS_BATCH_ERROR");
     assert.equal(batchErrRes.hisCode, 7902);
-    assert.equal(batchErrRes.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
+    assert.equal(batchErrRes.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
 
     // 3d. runPreopMedicine mid-step retry idempotency (transient 502 on trinh-ky, then retry)
     let failTrinhKyOnce = true;
@@ -795,16 +676,12 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
       { nbDotDieuTriId: "597331" },
       { storage, fetchImpl: retryMedEnv.fetchImpl, nowDate }
     );
-    await runPreopEnema(
-      { nbDotDieuTriId: "597331" },
-      { storage, fetchImpl: retryMedEnv.fetchImpl, nowDate }
-    );
     const firstMedAttempt = await runPreopMedicine(
       { nbDotDieuTriId: "597331" },
       { storage, fetchImpl: retryMedEnv.fetchImpl, nowDate }
     );
     assert.equal(firstMedAttempt.ok, false);
-    assert.equal(firstMedAttempt.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
+    assert.equal(firstMedAttempt.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
 
     const callsBeforeRetry = retryMedEnv.calls.length;
     const secondMedAttempt = await runPreopMedicine(
@@ -1028,7 +905,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
       patientId: "597340",
       failOn: () => createJsonResponse({ message: "Unauthorized" }, 401),
     });
-    const unauthRes = await runPreopEnema(
+    const unauthRes = await runPreopMedicine(
       { nbDotDieuTriId: "597340" },
       { storage, fetchImpl: unauthEnv.fetchImpl, apiOrigin: HIS_VDUH_API_ORIGIN, webOrigin: HIS_VDUH_ORIGIN, nowDate: vduhNowDate }
     );
@@ -1087,7 +964,7 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
                       { id: 7002, dichVuId: 46161, sttHienThi: 2, thuocChiDinhNgoai: false },
                     ]
                   : [],
-                dsPtTt: isCareSheet ? [{ id: 901, tenDichVu: "Thụt tháo" }] : [],
+                dsPtTt: isCareSheet ? [{ id: 901, tenDichVu: "Dịch vụ kỹ thuật" }] : [],
                 dsSuatAn: isCareSheet ? [] : [{ id: 8801, maDichVu: "PT00.Trưa" }],
               },
             ],
@@ -1129,7 +1006,6 @@ describe("v5.6 Phase 02: Background Pre-Op Orchestrator, Session FSM & Shared P0
     };
 
     await runPreopCareLevel2({ nbDotDieuTriId: "597350" }, { storage, fetchImpl: spyFetch, nowDate });
-    await runPreopEnema({ nbDotDieuTriId: "597350" }, { storage, fetchImpl: spyFetch, nowDate });
     const medRes = await runPreopMedicine({ nbDotDieuTriId: "597350" }, { storage, fetchImpl: spyFetch, nowDate });
     assert.equal(medRes.ok, true);
 

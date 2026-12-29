@@ -840,7 +840,6 @@ function createPopupDomFixture() {
     })
   );
   preopSection.appendChild(addEl("button", "preop-care-btn", "btn btn-primary", "Chăm sóc cấp 2", { disabled: true }));
-  preopSection.appendChild(addEl("button", "preop-enema-btn", "btn btn-secondary", "Thụt tháo", { disabled: true }));
   preopSection.appendChild(addEl("button", "preop-medicine-btn", "btn btn-secondary", "Thuốc cbm cs", { disabled: true }));
   preopSection.appendChild(addEl("select", "preop-meal-date-select", "select-input preop-date-select"));
   preopSection.appendChild(addEl("button", "preop-meal-btn", "btn btn-secondary", "Suất ăn", { disabled: true }));
@@ -1259,7 +1258,7 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
           patientId: "594850",
           signerNhanVienId: 4586,
           state: {
-            stage: PREOP_STAGES.ENEMA_ORDERED,
+            stage: PREOP_STAGES.CARE_CREATED,
             toDieuTriId: 1286950,
             thoiGianYLenh: "2026-12-06 10:15:00",
             templateCase: TEMPLATE_CASES.LUNG,
@@ -1357,7 +1356,7 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
           patientId: "594851",
           signerNhanVienId: 4586,
           state: {
-            stage: PREOP_STAGES.ENEMA_ORDERED,
+            stage: PREOP_STAGES.CARE_CREATED,
             toDieuTriId: 1286951,
             thoiGianYLenh: "2026-12-06 10:20:00",
           },
@@ -1450,7 +1449,7 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
       );
     });
 
-    await t.test("4d. Truly blank chart in signTreatmentSheetP088() fails closed with MISSING_DIAGNOSIS and preserves ENEMA_ORDERED & pendingMealsByDate", async () => {
+    await t.test("4d. Truly blank chart in signTreatmentSheetP088() fails closed with MISSING_DIAGNOSIS and preserves CARE_CREATED & pendingMealsByDate", async () => {
       const storage = createMemoryStorage();
       await writeBearerToken(storage, createFakeJwt(), HIS_API_ORIGIN);
       await writePreopSessionState(
@@ -1459,7 +1458,7 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
           patientId: "594853",
           signerNhanVienId: 4586,
           state: {
-            stage: PREOP_STAGES.ENEMA_ORDERED,
+            stage: PREOP_STAGES.CARE_CREATED,
             toDieuTriId: 1286953,
             thoiGianYLenh: "2026-12-06 10:35:00",
             pendingMealsByDate: {
@@ -1498,7 +1497,7 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
       );
       assert.equal(medFail.ok, false);
       assert.equal(medFail.code, PREOP_MISSING_DIAGNOSIS_CODE);
-      assert.equal(medFail.pipelineState.stage, PREOP_STAGES.ENEMA_ORDERED);
+      assert.equal(medFail.pipelineState.stage, PREOP_STAGES.CARE_CREATED);
 
       const mealFail = await runPreopMeal(
         { nbDotDieuTriId: "594853", dateOffset: 1 },
@@ -1745,7 +1744,7 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
               patientId,
               signerNhanVienId: 4586,
               state: {
-                stage: PREOP_STAGES.ENEMA_ORDERED,
+                stage: PREOP_STAGES.CARE_CREATED,
                 toDieuTriId: 1286960,
                 thoiGianYLenh: "2026-12-06 10:50:00",
               },
@@ -1797,7 +1796,7 @@ describe("v5.8 Phase 02: Background Lazy Fallback, Pre-Flight Guard & P088 Self-
       assert.equal(popupWarn.careHtmlSnapshot.className, "status-box status-warning");
       assert.match(
         popupWarn.careHtmlSnapshot.text,
-        /Đã tạo Chăm sóc cấp 2 \(Tờ #1286960\) — tiếp theo: Thụt tháo \(lưu ý\):/
+        /Đã tạo Chăm sóc cấp 2 \(Tờ #1286960\) — tiếp theo: Thuốc cbm cs \(lưu ý\):/
       );
       assert.match(popupWarn.careHtmlSnapshot.text, /CĐ vào viện \(S12\.90\)/);
 

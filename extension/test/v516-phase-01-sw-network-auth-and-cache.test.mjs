@@ -810,7 +810,7 @@ describe("v5.16 Phase 01: SW Network, Auth & Cache Hardening", () => {
         [getBearerTokenStorageKey(HIS_API_ORIGIN)]: jwt,
       });
 
-      // Seed ENEMA_ORDERED state for Medicine test
+      // Seed CARE_CREATED state for Medicine test
       await writePreopSessionState(
         {
           apiOrigin: HIS_API_ORIGIN,
@@ -818,7 +818,7 @@ describe("v5.16 Phase 01: SW Network, Auth & Cache Hardening", () => {
           signerNhanVienId: 4586,
           nowMs,
           state: {
-            stage: PREOP_STAGES.ENEMA_ORDERED,
+            stage: PREOP_STAGES.CARE_CREATED,
             toDieuTriId: 9901,
             thoiGianYLenh: "2026-12-16 09:00:00",
           },
